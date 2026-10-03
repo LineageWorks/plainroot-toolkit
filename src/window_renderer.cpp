@@ -6,9 +6,55 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <cstdio>
+#include <cstring>
 
 namespace {
+
+bool same_optional_string(const char *left, const char *right) {
+  if (left == nullptr || right == nullptr) return left == right;
+  return std::strcmp(left, right) == 0;
+}
+
+bool same_command(const lattice_render_command_v2 &left,
+                  const lattice_render_command_v2 &right) {
+  const auto &a = left.base;
+  const auto &b = right.base;
+  if (a.type != b.type || a.target_id != b.target_id ||
+      a.user_tag != b.user_tag ||
+      !std::equal(std::begin(a.color), std::end(a.color), std::begin(b.color)) ||
+      a.x != b.x || a.y != b.y || a.width != b.width ||
+      a.height != b.height || !same_optional_string(a.text, b.text) ||
+      a.font_size != b.font_size || a.has_clip != b.has_clip ||
+      a.clip_x != b.clip_x || a.clip_y != b.clip_y ||
+      a.clip_width != b.clip_width || a.clip_height != b.clip_height ||
+      a.bar_count != b.bar_count || a.bar_channel != b.bar_channel ||
+      a.bar_gap != b.bar_gap || a.corner_radius != b.corner_radius ||
+      a.spectrum_count != b.spectrum_count || left.image_id != right.image_id ||
+      !std::equal(std::begin(left.uv), std::end(left.uv),
+                  std::begin(right.uv)) ||
+      left.layout != right.layout)
+    return false;
+  for (uint32_t index = 0; index < a.spectrum_count; ++index)
+    if (a.spectrum[index] != b.spectrum[index]) return false;
+  return true;
+}
+
+bool same_commands(const lattice_render_command_list_v2 *left,
+                   const lattice_render_command_list_v2 *right) {
+  const auto count = lattice_render_command_list_v2_count(left);
+  if (count != lattice_render_command_list_v2_count(right)) return false;
+  for (size_t index = 0; index < count; ++index) {
+    lattice_render_command_v2 a{};
+    a.struct_size = sizeof(a);
+    lattice_render_command_v2 b{};
+    b.struct_size = sizeof(b);
+    if (!lattice_render_command_list_v2_get(left, index, &a) ||
+        !lattice_render_command_list_v2_get(right, index, &b) ||
+        !same_command(a, b))
+      return false;
+  }
+  return true;
+}
 
 int target_count(void *, size_t *count) {
   if (count == nullptr)
@@ -143,13 +189,26 @@ lattice_toolkit_result_v1 refresh_window_ui(lattice_toolkit_window *window,
               "unable to lay out the window's UI tree");
     return LATTICE_TOOLKIT_RESULT_UI_ERROR;
   }
-  lattice_render_command_list_v2_clear(window->commands);
-  if (lattice_ui_context_emit_v1(window->ui_context, window->commands) !=
+  auto *next_commands = lattice_render_command_list_v2_create();
+  if (next_commands == nullptr) {
+    set_error(error_buffer, error_buffer_size,
+              "unable to allocate updated window UI commands");
+    return LATTICE_TOOLKIT_RESULT_OUT_OF_MEMORY;
+  }
+  if (lattice_ui_context_emit_v1(window->ui_context, next_commands) !=
       LATTICE_UI_RESULT_OK) {
+    lattice_render_command_list_v2_destroy(next_commands);
     set_error(error_buffer, error_buffer_size,
               "unable to emit the window's UI commands");
     return LATTICE_TOOLKIT_RESULT_UI_ERROR;
   }
+  if (same_commands(window->commands, next_commands)) {
+    lattice_render_command_list_v2_destroy(next_commands);
+    return LATTICE_TOOLKIT_RESULT_OK;
+  }
+  auto *previous_commands = window->commands;
+  window->commands = next_commands;
+  lattice_render_command_list_v2_destroy(previous_commands);
   window->dirty = true;
   return LATTICE_TOOLKIT_RESULT_OK;
 }
