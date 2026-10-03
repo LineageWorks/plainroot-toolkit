@@ -160,14 +160,17 @@ process_event(lattice_toolkit_application *application,
     return send_ui_event(window, LATTICE_UI_EVENT_POINTER_UP, 0, 0, -1.0F,
                          -1.0F, error_buffer, error_buffer_size);
   case LATTICE_WAYLAND_EVENT_POINTER_BUTTON:
-    if (event.code == BTN_LEFT)
+    if (event.code == BTN_LEFT) {
+      window->pointer_x = event.x;
+      window->pointer_y = event.y;
       return send_ui_event(window,
                            (event.flags & LATTICE_WAYLAND_EVENT_FLAG_PRESSED) !=
                                    0
                                ? LATTICE_UI_EVENT_POINTER_DOWN
                                : LATTICE_UI_EVENT_POINTER_UP,
-                           0, 0, window->pointer_x, window->pointer_y,
-                           error_buffer, error_buffer_size);
+                           0, 0, event.x, event.y, error_buffer,
+                           error_buffer_size);
+    }
     return LATTICE_TOOLKIT_RESULT_OK;
   default:
     return LATTICE_TOOLKIT_RESULT_OK;
