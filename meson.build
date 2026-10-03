@@ -20,6 +20,7 @@ toolkit_library = library(
   'lattice-toolkit',
   [
     'src/application.cpp',
+    'src/application_outputs.cpp',
     'src/application_tasks.cpp',
     'src/events.cpp',
     'src/window_api.cpp',

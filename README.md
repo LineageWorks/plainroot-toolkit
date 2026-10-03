@@ -10,6 +10,8 @@ The initial API provides:
 - thread-safe task posting for worker results, delivered on the application
   thread during event dispatch;
 - ordinary Wayland toplevel creation and close-request handling;
+- backend-neutral output snapshots with logical geometry, scale, name, and
+  description;
 - UI event translation and logical-size layout for a borrowed
   `lattice-ui` context;
 - Vulkan-backed rendering with output scale, surface generations, and
@@ -24,6 +26,9 @@ returns; window destruction is rejected while the event loop is active.
 Worker threads can return results with `lattice_toolkit_application_post_v1`;
 posted callbacks run on the application thread. The application must outlive
 all threads that may post tasks to it.
+Output enumeration is a connection-time snapshot. Output IDs are stable for
+that connection; hotplug notifications and refreshed snapshots are not yet
+part of the API.
 Window creation returns before the compositor configures it; the event loop
 initializes rendering after the first configure. Applications can create
 additional windows while the event loop is active. Window destruction is

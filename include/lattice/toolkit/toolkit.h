@@ -78,6 +78,18 @@ typedef struct lattice_toolkit_window_state_v1 {
   float scale;
 } lattice_toolkit_window_state_v1;
 
+typedef struct lattice_toolkit_output_v1 {
+  uint32_t struct_size;
+  uint64_t output_id;
+  int32_t x;
+  int32_t y;
+  uint32_t width_logical;
+  uint32_t height_logical;
+  uint32_t scale;
+  char name[128];
+  char description[256];
+} lattice_toolkit_output_v1;
+
 enum lattice_toolkit_window_state_flags_v1 {
   LATTICE_TOOLKIT_WINDOW_CONFIGURED = 1u << 0,
   LATTICE_TOOLKIT_WINDOW_CLOSE_REQUESTED = 1u << 1,
@@ -109,6 +121,14 @@ lattice_toolkit_application_create_v1(
     char *error_buffer, size_t error_buffer_size);
 LATTICE_TOOLKIT_API void lattice_toolkit_application_destroy(
     lattice_toolkit_application *application);
+/* Output snapshots are read on the application's owner thread. IDs remain
+ * stable for the lifetime of the Wayland connection. */
+LATTICE_TOOLKIT_API size_t lattice_toolkit_application_output_count_v1(
+    const lattice_toolkit_application *application);
+LATTICE_TOOLKIT_API lattice_toolkit_result_v1
+lattice_toolkit_application_get_output_v1(
+    const lattice_toolkit_application *application, size_t index,
+    lattice_toolkit_output_v1 *output);
 /* Runs until quit is requested or all windows close. Rendering is compositor
  * paced and only submits frames after UI, size, or scale changes. */
 LATTICE_TOOLKIT_API lattice_toolkit_result_v1
