@@ -1,5 +1,6 @@
 #include "demo_ui.hpp"
 #include "demo_side_panel.hpp"
+#include "demo_text_content.hpp"
 
 #include <cstdio>
 #include <fstream>
@@ -133,6 +134,8 @@ bool DemoUi::build_screen(std::string* error) {
   auto* choices_tab = lattice_ui_tab_create_v1(context_, "Choices", 7);
   auto* range_tab = lattice_ui_tab_create_v1(context_, "Range & media", 13);
   auto* side_panel_tab = lattice_ui_tab_create_v1(context_, "Side panel", 10);
+  auto* text_content_tab =
+      lattice_ui_tab_create_v1(context_, "Text content", 12);
   auto* forms_page = lattice_ui_box_create_v1(
       context_, LATTICE_UI_AXIS_VERTICAL, 12.0F, 0.0F);
   auto* choices_page = lattice_ui_box_create_v1(
@@ -140,6 +143,8 @@ bool DemoUi::build_screen(std::string* error) {
   auto* range_page = lattice_ui_box_create_v1(
       context_, LATTICE_UI_AXIS_VERTICAL, 12.0F, 0.0F);
   auto* side_panel_page = lattice_ui_box_create_v1(
+      context_, LATTICE_UI_AXIS_VERTICAL, 12.0F, 0.0F);
+  auto* text_content_page = lattice_ui_box_create_v1(
       context_, LATTICE_UI_AXIS_VERTICAL, 12.0F, 0.0F);
   auto* forms_columns = lattice_ui_box_create_v1(
       context_, LATTICE_UI_AXIS_HORIZONTAL, 24.0F, 0.0F);
@@ -161,8 +166,10 @@ bool DemoUi::build_screen(std::string* error) {
       context_, LATTICE_UI_AXIS_VERTICAL, 10.0F, 1.0F);
   if (tabs == nullptr || forms_tab == nullptr || choices_tab == nullptr ||
       range_tab == nullptr || side_panel_tab == nullptr ||
+      text_content_tab == nullptr ||
       forms_page == nullptr || choices_page == nullptr || range_page == nullptr ||
-      side_panel_page == nullptr || forms_columns == nullptr || forms_left == nullptr ||
+      side_panel_page == nullptr || text_content_page == nullptr ||
+      forms_columns == nullptr || forms_left == nullptr ||
       forms_right == nullptr || choices_columns == nullptr ||
       choices_left == nullptr || choices_right == nullptr ||
       range_columns == nullptr || range_left == nullptr || range_right == nullptr ||
@@ -171,10 +178,12 @@ bool DemoUi::build_screen(std::string* error) {
       !add_child(tabs, choices_tab, error) ||
       !add_child(tabs, range_tab, error) ||
       !add_child(tabs, side_panel_tab, error) ||
+      !add_child(tabs, text_content_tab, error) ||
       !add_child(forms_tab, forms_page, error) ||
       !add_child(choices_tab, choices_page, error) ||
       !add_child(range_tab, range_page, error) ||
       !add_child(side_panel_tab, side_panel_page, error) ||
+      !add_child(text_content_tab, text_content_page, error) ||
       !add_child(forms_page, forms_columns, error) ||
       !add_child(forms_columns, forms_left, error) ||
       !add_child(forms_columns, forms_right, error) ||
@@ -184,7 +193,8 @@ bool DemoUi::build_screen(std::string* error) {
       !add_child(range_page, range_columns, error) ||
       !add_child(range_columns, range_left, error) ||
       !add_child(range_columns, range_right, error) ||
-      !showcase::append_side_panel_view(context_, side_panel_page, error))
+      !showcase::append_side_panel_view(context_, side_panel_page, error) ||
+      !showcase::append_text_content_view(context_, text_content_page, error))
     return false;
 
   const char* name_label = "Display name";
