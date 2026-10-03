@@ -47,7 +47,8 @@ The optional showcase in `examples/showcase` exercises toolkit application
 bootstrap, windowing, input routing, rendering, and composition with
 `lattice-ui` widgets, including switchable views and pointer- and
 keyboard-navigable tabs grouped into Text & forms, Choices, and Range & media
-pages. Transient modal toplevels remain a later presentation
+pages, plus a Side panel page showing list-driven view switching. Transient
+modal toplevels remain a later presentation
 option; the initial modal path is drawn and input-filtered inside the existing
 window.
 
