@@ -28,8 +28,10 @@ Register `lattice_toolkit_window_set_ready_callback_v1` before starting the
 event loop to create runtime images after the renderer initializes. Image
 creation and updates copy straight-alpha RGBA8 pixels. Image IDs belong to that
 window's renderer and can be passed to `lattice_ui_image_create_v1`; decoding
-files into pixels remains the application's responsibility. UI image widgets
-support contain, cover, and stretch fitting and accept an accessible name.
+files into pixels can use the separate `lattice-image` library. Decode before
+the event loop, then upload the returned RGBA data in the renderer-ready
+callback. UI image widgets support contain, cover, and stretch fitting and
+accept an accessible name.
 
 The optional showcase in `examples/showcase` exercises toolkit application
 bootstrap, windowing, input routing, rendering, and composition with
