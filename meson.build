@@ -10,7 +10,7 @@ project(
   ],
 )
 
-ui_dep = dependency('lattice-ui', version: '>= 0.4.0')
+ui_dep = dependency('lattice-ui', version: '>= 0.5.0')
 wayland_dep = dependency('lattice-wayland', version: '>= 0.1.0')
 gfx_vulkan_dep = dependency('lattice-gfx-vulkan', version: '>= 0.2.0')
 vulkan_dep = dependency('vulkan', version: '>= 1.2')
@@ -54,7 +54,7 @@ pkg.generate(
   description: 'Application lifecycle, windows, input, and rendering for LatticeDesktop',
   version: meson.project_version(),
   subdirs: '.',
-  requires: ['lattice-ui >= 0.4.0'],
+  requires: ['lattice-ui >= 0.5.0'],
   requires_private: [
     'lattice-wayland >= 0.1.0',
     'lattice-gfx-vulkan >= 0.2.0',

@@ -42,11 +42,41 @@ bool append_text_content_view(lattice_ui_context* context,
       "links; Enter activates the focused link.",
       LATTICE_UI_COLOR_TEXT_SECONDARY);
   auto* paragraph = lattice_ui_rich_text_create_v1(context, 0.0F, 0.0F);
+  auto* note = lattice_ui_callout_create_v1(
+      context, LATTICE_UI_COLOR_ACCENT, 0.0F);
+  auto* note_text = label(
+      context, "Callouts can contain ordinary UI widgets.",
+      LATTICE_UI_COLOR_TEXT_PRIMARY);
+  auto* divider = lattice_ui_divider_create_v1(
+      context, LATTICE_UI_AXIS_HORIZONTAL,
+      LATTICE_UI_COLOR_SURFACE_VARIANT, 0.0F);
+  auto* disclosure = lattice_ui_disclosure_create_v1(
+      context, "Expandable details", 18, 1, 0.0F, nullptr, nullptr);
+  auto* disclosure_text = label(
+      context, "Disclosure content participates in normal layout.",
+      LATTICE_UI_COLOR_TEXT_SECONDARY);
+  const char* code = "int main() {\n  return 0;\n}";
+  auto* code_block = lattice_ui_code_block_create_v1(
+      context, code, static_cast<uint32_t>(std::string_view(code).size()),
+      540.0F, 3, 0.0F);
+  auto* standalone_link = lattice_ui_link_create_v1(
+      context, "Standalone link", 15, "https://example.org/lattice", 27,
+      0.0F, link_activated, nullptr);
   if (column == nullptr || title == nullptr || description == nullptr ||
-      paragraph == nullptr || !add_child(parent, column, error) ||
+      paragraph == nullptr || note == nullptr || note_text == nullptr ||
+      divider == nullptr || disclosure == nullptr || disclosure_text == nullptr ||
+      code_block == nullptr || standalone_link == nullptr ||
+      !add_child(parent, column, error) ||
       !add_child(column, title, error) ||
       !add_child(column, description, error) ||
-      !add_child(column, paragraph, error))
+      !add_child(column, paragraph, error) ||
+      !add_child(column, note, error) ||
+      !add_child(note, note_text, error) ||
+      !add_child(column, divider, error) ||
+      !add_child(column, disclosure, error) ||
+      !add_child(disclosure, disclosure_text, error) ||
+      !add_child(column, code_block, error) ||
+      !add_child(column, standalone_link, error))
     return false;
 
   const auto append = [paragraph](const char* text, uint32_t color,
