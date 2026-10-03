@@ -1,4 +1,5 @@
 #include "demo_ui.hpp"
+#include "demo_tabs.hpp"
 
 #include <cstdio>
 #include <fstream>
@@ -107,7 +108,7 @@ bool DemoUi::build_screen(std::string* error) {
 
   const char* heading = "Lattice Toolkit Showcase";
   const char* description = "A Wayland window built from lattice-ui widgets. "
-                            "Use Tab and Enter to navigate.";
+                            "Use Tab, Enter, and arrow keys to navigate.";
   auto* title = lattice_ui_label_create_v1(
       context_, heading,
       static_cast<uint32_t>(std::string_view(heading).size()),
@@ -309,6 +310,7 @@ bool DemoUi::build_screen(std::string* error) {
                       error)) {
     return false;
   }
+  if (!showcase::append_tabs_demo(context_, content, error)) return false;
   if (lattice_ui_context_set_root_v1(context_, root) != LATTICE_UI_RESULT_OK) {
     set_error(error, "unable to set the showcase window content");
     return false;

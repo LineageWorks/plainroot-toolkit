@@ -66,6 +66,7 @@ if get_option('build_showcase')
     [
       'examples/showcase/main.cpp',
       'examples/showcase/demo_ui.cpp',
+      'examples/showcase/demo_tabs.cpp',
     ],
     include_directories: include_directories('include'),
     link_with: toolkit_library,
