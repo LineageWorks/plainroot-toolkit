@@ -87,9 +87,11 @@ bool DemoUi::build_screen(std::string* error) {
     return false;
   }
   button_bindings_.clear();
-  auto* root =
+  auto* root = lattice_ui_scroll_area_create_v1(context_, 0.0F, 0.0F, 1.0F);
+  auto* content =
       lattice_ui_box_create_v1(context_, LATTICE_UI_AXIS_VERTICAL, 14.0F, 1.0F);
-  if (root == nullptr) {
+  if (root == nullptr || content == nullptr ||
+      !add_child(root, content, error)) {
     set_error(error, "unable to create the showcase window layout");
     return false;
   }
@@ -105,7 +107,18 @@ bool DemoUi::build_screen(std::string* error) {
       context_, description,
       static_cast<uint32_t>(std::string_view(description).size()),
       LATTICE_UI_COLOR_TEXT_SECONDARY, 0.0F);
-  if (!add_child(root, title, error) || !add_child(root, detail, error))
+  if (!add_child(content, title, error) || !add_child(content, detail, error))
+    return false;
+
+  auto* columns =
+      lattice_ui_box_create_v1(context_, LATTICE_UI_AXIS_HORIZONTAL, 24.0F, 1.0F);
+  auto* left_column = lattice_ui_box_create_v1(
+      context_, LATTICE_UI_AXIS_VERTICAL, 12.0F, 1.0F);
+  auto* right_column = lattice_ui_box_create_v1(
+      context_, LATTICE_UI_AXIS_VERTICAL, 10.0F, 1.0F);
+  if (!add_child(content, columns, error) ||
+      !add_child(columns, left_column, error) ||
+      !add_child(columns, right_column, error))
     return false;
 
   const char* name_label = "Display name";
@@ -119,15 +132,18 @@ bool DemoUi::build_screen(std::string* error) {
       context_, "", 0, name_hint,
       static_cast<uint32_t>(std::string_view(name_hint).size()), 128, 0.0F,
       nullptr, nullptr);
-  if (!add_child(root, name_field, error) ||
+  if (!add_child(left_column, name_field, error) ||
       !add_child(name_field, text_input, error))
     return false;
 
   const char* notes_label = "Notes";
   const char* notes_help =
-      "Double-click a word, triple-click a line, then drag to extend the selection.";
+      "Scroll to browse all lines. Double-click a word or triple-click a line, "
+      "then drag to extend the selection.";
   const char* notes_hint = "Write a few lines...";
-  const char* notes_text = "First line\nSecond line\nThird line";
+  const char* notes_text =
+      "First line\nSecond line\nThird line\nFourth line\nFifth line\n"
+      "Sixth line\nSeventh line\nEighth line";
   auto* notes_field = lattice_ui_form_field_create_v1(
       context_, notes_label,
       static_cast<uint32_t>(std::string_view(notes_label).size()), notes_help,
@@ -135,9 +151,9 @@ bool DemoUi::build_screen(std::string* error) {
   auto* notes_area = lattice_ui_text_area_create_v1(
       context_, notes_text,
       static_cast<uint32_t>(std::string_view(notes_text).size()), notes_hint,
-      static_cast<uint32_t>(std::string_view(notes_hint).size()), 2048, 3,
+      static_cast<uint32_t>(std::string_view(notes_hint).size()), 2048, 4,
       0.0F, nullptr, nullptr);
-  if (!add_child(root, notes_field, error) ||
+  if (!add_child(left_column, notes_field, error) ||
       !add_child(notes_field, notes_area, error))
     return false;
 
@@ -146,28 +162,28 @@ bool DemoUi::build_screen(std::string* error) {
       context_, checkbox_label,
       static_cast<uint32_t>(std::string_view(checkbox_label).size()), 1, 0.0F,
       nullptr, nullptr);
-  if (!add_child(root, checkbox, error)) return false;
+  if (!add_child(left_column, checkbox, error)) return false;
 
   const char* switch_label = "Enable notifications";
   auto* toggle = lattice_ui_switch_create_v1(
       context_, switch_label,
       static_cast<uint32_t>(std::string_view(switch_label).size()), 1, 0.0F,
       nullptr, nullptr);
-  if (!add_child(root, toggle, error)) return false;
+  if (!add_child(left_column, toggle, error)) return false;
 
   const char* volume_label = "Volume";
   auto* volume = lattice_ui_slider_create_v1(
       context_, volume_label,
       static_cast<uint32_t>(std::string_view(volume_label).size()), 0.0, 100.0,
       1.0, 65.0, 0.0F, nullptr, nullptr);
-  if (!add_child(root, volume, error)) return false;
+  if (!add_child(right_column, volume, error)) return false;
 
   const char* scale_label = "Scale";
   auto* scale = lattice_ui_number_stepper_create_v1(
       context_, scale_label,
       static_cast<uint32_t>(std::string_view(scale_label).size()), 0.5, 3.0,
       0.1, 1.0, 0.0F, nullptr, nullptr);
-  if (!add_child(root, scale, error)) return false;
+  if (!add_child(right_column, scale, error)) return false;
 
   const char* list_heading = "Startup behavior";
   auto* list_label = lattice_ui_label_create_v1(
@@ -180,8 +196,8 @@ bool DemoUi::build_screen(std::string* error) {
       context_, "Restore last session", 20, 1, 0.0F);
   auto* list_item_b = lattice_ui_list_box_option_create_v1(
       context_, "Open a clean session", 20, 2, 0.0F);
-  if (!add_child(root, list_label, error) ||
-      !add_child(root, list_box, error) ||
+  if (!add_child(right_column, list_label, error) ||
+      !add_child(right_column, list_box, error) ||
       !add_child(list_box, list_item_a, error) ||
       !add_child(list_box, list_item_b, error) ||
       lattice_ui_list_box_set_value_v1(list_box, 1) != LATTICE_UI_RESULT_OK) {
@@ -199,7 +215,7 @@ bool DemoUi::build_screen(std::string* error) {
       6.0F, 0.0F);
   auto* password_input = lattice_ui_password_field_create_v1(
       context_, "", 0, "Enter a password", 16, 128, 0.0F, nullptr, nullptr);
-  if (!add_child(root, password_field, error) ||
+  if (!add_child(right_column, password_field, error) ||
       !add_child(password_field, password_input, error))
     return false;
 
@@ -213,7 +229,7 @@ bool DemoUi::build_screen(std::string* error) {
       search_help,
       static_cast<uint32_t>(std::string_view(search_help).size()),
       6.0F, 0.0F);
-  if (!add_child(root, search_form_field, error) ||
+  if (!add_child(right_column, search_form_field, error) ||
       !add_child(search_form_field, search_field, error))
     return false;
 
@@ -224,8 +240,8 @@ bool DemoUi::build_screen(std::string* error) {
       LATTICE_UI_COLOR_TEXT_PRIMARY, 0.0F);
   auto* radio_group = lattice_ui_radio_group_create_v1(
       context_, 6.0F, 0.0F, nullptr, nullptr);
-  if (!add_child(root, radio_label, error) ||
-      !add_child(root, radio_group, error))
+  if (!add_child(right_column, radio_label, error) ||
+      !add_child(right_column, radio_group, error))
     return false;
   const char* choices[] = {"System", "Light", "Dark"};
   for (int32_t index = 0; index < 3; ++index) {
@@ -241,8 +257,9 @@ bool DemoUi::build_screen(std::string* error) {
     return false;
   }
 
-  if (!create_button(root, "Open dialog", Action::open_dialog, error) ||
-      !create_button(root, "Change theme", Action::change_theme, error)) {
+  if (!create_button(right_column, "Open dialog", Action::open_dialog, error) ||
+      !create_button(right_column, "Change theme", Action::change_theme,
+                      error)) {
     return false;
   }
   if (lattice_ui_context_set_root_v1(context_, root) != LATTICE_UI_RESULT_OK) {

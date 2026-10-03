@@ -39,6 +39,10 @@ uint32_t map_key(uint32_t code) {
     return LATTICE_UI_KEY_HOME;
   case KEY_END:
     return LATTICE_UI_KEY_END;
+  case KEY_PAGEUP:
+    return LATTICE_UI_KEY_PAGE_UP;
+  case KEY_PAGEDOWN:
+    return LATTICE_UI_KEY_PAGE_DOWN;
   case KEY_UP:
     return LATTICE_UI_KEY_UP;
   case KEY_DOWN:
@@ -77,6 +81,21 @@ lattice_toolkit_result_v1 send_ui_event(lattice_toolkit_window *window,
   }
   return lattice::toolkit::refresh_window_ui(window, error_buffer,
                                              error_buffer_size);
+}
+
+lattice_toolkit_result_v1 send_ui_scroll(lattice_toolkit_window *window,
+                                         float delta_x, float delta_y,
+                                         char *error_buffer,
+                                         size_t error_buffer_size) {
+  if (lattice_ui_context_handle_scroll_v1(
+          window->ui_context, window->pointer_x, window->pointer_y,
+          delta_x, delta_y) != LATTICE_UI_RESULT_OK) {
+    lattice::toolkit::set_error(error_buffer, error_buffer_size,
+                                "the UI context rejected pointer scrolling");
+    return LATTICE_TOOLKIT_RESULT_UI_ERROR;
+  }
+  return lattice::toolkit::refresh_window_ui(window, error_buffer,
+                                              error_buffer_size);
 }
 
 } // namespace
@@ -203,6 +222,9 @@ process_event(lattice_toolkit_application *application,
     return send_ui_event(window, LATTICE_UI_EVENT_POINTER_MOVE, 0, 0,
                          event.x, event.y, error_buffer,
                          error_buffer_size);
+  case LATTICE_WAYLAND_EVENT_POINTER_AXIS:
+    return send_ui_scroll(window, event.delta_x, event.delta_y,
+                          error_buffer, error_buffer_size);
   case LATTICE_WAYLAND_EVENT_POINTER_LEAVE:
     window->pointer_button_down = false;
     return send_ui_event(window, LATTICE_UI_EVENT_POINTER_UP, 0, 0, -1.0F,
