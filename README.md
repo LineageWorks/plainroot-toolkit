@@ -23,9 +23,11 @@ initializes rendering after the first configure. Applications can create
 additional windows while the event loop is active. Window destruction is
 available outside callbacks and after the event loop returns.
 
-The showcase in `lattice-ui/examples/showcase` is the first consumer. Transient
-modal toplevels remain a later presentation option; the initial modal path is
-drawn and input-filtered inside the existing window.
+The optional showcase in `examples/showcase` exercises toolkit application
+bootstrap, windowing, input routing, rendering, and composition with
+`lattice-ui` widgets. Transient modal toplevels remain a later presentation
+option; the initial modal path is drawn and input-filtered inside the existing
+window.
 
 ## Build from the project-family checkout
 
@@ -44,6 +46,16 @@ meson setup builddir --prefix=/usr \
 meson compile -C builddir
 ```
 
+To build and run the Wayland/Vulkan showcase after configuring the libraries:
+
+```sh
+meson configure builddir -Dbuild_showcase=true
+meson compile -C builddir
+./builddir/lattice-toolkit-showcase
+```
+
+The showcase is not installed. An alternate font file may be passed as its
+first argument.
+
 Consumers can use the Meson/pkg-config `lattice-toolkit` dependency and include
-`<lattice/toolkit/toolkit.h>`. The showcase can then be configured against this
-build directory's `meson-uninstalled` metadata.
+`<lattice/toolkit/toolkit.h>`.

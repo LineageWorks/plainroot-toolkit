@@ -1,0 +1,326 @@
+#include "demo_ui.hpp"
+
+#include <cstdio>
+#include <fstream>
+#include <iterator>
+#include <string_view>
+
+namespace showcase {
+namespace {
+
+void set_error(std::string* error, std::string_view message) {
+  if (error != nullptr) *error = message;
+}
+
+bool add_child(lattice_ui_widget* parent, lattice_ui_widget* child,
+               std::string* error) {
+  if (child != nullptr &&
+      lattice_ui_widget_add_child_v1(parent, child) == LATTICE_UI_RESULT_OK)
+    return true;
+  set_error(error, "unable to add a widget to the showcase window");
+  return false;
+}
+
+} // namespace
+
+DemoUi::~DemoUi() {
+  if (context_ != nullptr) lattice_ui_context_destroy(context_);
+}
+
+bool DemoUi::initialize(const std::string& font_path, std::string* error) {
+  std::ifstream font(font_path, std::ios::binary);
+  if (!font) {
+    if (error != nullptr) *error = "unable to open the UI font: " + font_path;
+    return false;
+  }
+  font_data_.assign(std::istreambuf_iterator<char>(font),
+                    std::istreambuf_iterator<char>());
+  if (font_data_.empty()) {
+    set_error(error, "the UI font file is empty");
+    return false;
+  }
+
+  lattice_ui_theme_v1 theme{};
+  theme.struct_size = sizeof(theme);
+  if (lattice_ui_theme_default_v1(theme_preset_, &theme) !=
+      LATTICE_UI_RESULT_OK) {
+    set_error(error, "unable to create the default UI theme");
+    return false;
+  }
+  lattice_ui_context_options_v1 options{};
+  options.struct_size = sizeof(options);
+  options.theme = &theme;
+  options.font_data = font_data_.data();
+  options.font_data_size = font_data_.size();
+  options.text_direction = LATTICE_UI_TEXT_LTR;
+  options.language = "en-US";
+  context_ = lattice_ui_context_create_v1(&options);
+  if (context_ == nullptr) {
+    set_error(error, "unable to create the UI context");
+    return false;
+  }
+  return build_screen(error);
+}
+
+void DemoUi::button_activated(void* data, lattice_ui_widget*) {
+  auto* binding = static_cast<ButtonBinding*>(data);
+  std::string error;
+  if (!binding->owner->apply_action(binding->action, &error))
+    std::fprintf(stderr, "lattice-toolkit-showcase: %s\n", error.c_str());
+}
+
+bool DemoUi::create_button(lattice_ui_widget* parent, const char* text,
+                           Action action, std::string* error) {
+  auto binding = std::make_unique<ButtonBinding>(ButtonBinding{this, action});
+  const auto* label = text == nullptr ? "" : text;
+  const auto length = static_cast<uint32_t>(std::string_view(label).size());
+  auto* button = lattice_ui_button_create_v1(context_, label, length, 0.0F,
+                                             button_activated, binding.get());
+  if (button == nullptr || !add_child(parent, button, error)) return false;
+  button_bindings_.push_back(std::move(binding));
+  return true;
+}
+
+bool DemoUi::build_screen(std::string* error) {
+  if (lattice_ui_context_clear(context_) != LATTICE_UI_RESULT_OK) {
+    set_error(error, "unable to clear the previous UI screen");
+    return false;
+  }
+  button_bindings_.clear();
+  auto* root =
+      lattice_ui_box_create_v1(context_, LATTICE_UI_AXIS_VERTICAL, 14.0F, 1.0F);
+  if (root == nullptr) {
+    set_error(error, "unable to create the showcase window layout");
+    return false;
+  }
+
+  const char* heading = "Lattice Toolkit Showcase";
+  const char* description = "A Wayland window built from lattice-ui widgets. "
+                            "Use Tab and Enter to navigate.";
+  auto* title = lattice_ui_label_create_v1(
+      context_, heading,
+      static_cast<uint32_t>(std::string_view(heading).size()),
+      LATTICE_UI_COLOR_TEXT_PRIMARY, 0.0F);
+  auto* detail = lattice_ui_label_create_v1(
+      context_, description,
+      static_cast<uint32_t>(std::string_view(description).size()),
+      LATTICE_UI_COLOR_TEXT_SECONDARY, 0.0F);
+  if (!add_child(root, title, error) || !add_child(root, detail, error))
+    return false;
+
+  const char* name_label = "Display name";
+  const char* name_help = "Enter a name for this device.";
+  const char* name_hint = "e.g. Workstation";
+  auto* name_field = lattice_ui_form_field_create_v1(
+      context_, name_label, static_cast<uint32_t>(std::string_view(name_label).size()),
+      name_help, static_cast<uint32_t>(std::string_view(name_help).size()),
+      6.0F, 0.0F);
+  auto* text_input = lattice_ui_text_field_create_v1(
+      context_, "", 0, name_hint,
+      static_cast<uint32_t>(std::string_view(name_hint).size()), 128, 0.0F,
+      nullptr, nullptr);
+  if (!add_child(root, name_field, error) ||
+      !add_child(name_field, text_input, error))
+    return false;
+
+  const char* notes_label = "Notes";
+  const char* notes_help =
+      "Double-click a word, triple-click a line, then drag to extend the selection.";
+  const char* notes_hint = "Write a few lines...";
+  const char* notes_text = "First line\nSecond line\nThird line";
+  auto* notes_field = lattice_ui_form_field_create_v1(
+      context_, notes_label,
+      static_cast<uint32_t>(std::string_view(notes_label).size()), notes_help,
+      static_cast<uint32_t>(std::string_view(notes_help).size()), 6.0F, 0.0F);
+  auto* notes_area = lattice_ui_text_area_create_v1(
+      context_, notes_text,
+      static_cast<uint32_t>(std::string_view(notes_text).size()), notes_hint,
+      static_cast<uint32_t>(std::string_view(notes_hint).size()), 2048, 3,
+      0.0F, nullptr, nullptr);
+  if (!add_child(root, notes_field, error) ||
+      !add_child(notes_field, notes_area, error))
+    return false;
+
+  const char* checkbox_label = "Start with the desktop";
+  auto* checkbox = lattice_ui_checkbox_create_v1(
+      context_, checkbox_label,
+      static_cast<uint32_t>(std::string_view(checkbox_label).size()), 1, 0.0F,
+      nullptr, nullptr);
+  if (!add_child(root, checkbox, error)) return false;
+
+  const char* switch_label = "Enable notifications";
+  auto* toggle = lattice_ui_switch_create_v1(
+      context_, switch_label,
+      static_cast<uint32_t>(std::string_view(switch_label).size()), 1, 0.0F,
+      nullptr, nullptr);
+  if (!add_child(root, toggle, error)) return false;
+
+  const char* volume_label = "Volume";
+  auto* volume = lattice_ui_slider_create_v1(
+      context_, volume_label,
+      static_cast<uint32_t>(std::string_view(volume_label).size()), 0.0, 100.0,
+      1.0, 65.0, 0.0F, nullptr, nullptr);
+  if (!add_child(root, volume, error)) return false;
+
+  const char* scale_label = "Scale";
+  auto* scale = lattice_ui_number_stepper_create_v1(
+      context_, scale_label,
+      static_cast<uint32_t>(std::string_view(scale_label).size()), 0.5, 3.0,
+      0.1, 1.0, 0.0F, nullptr, nullptr);
+  if (!add_child(root, scale, error)) return false;
+
+  const char* list_heading = "Startup behavior";
+  auto* list_label = lattice_ui_label_create_v1(
+      context_, list_heading,
+      static_cast<uint32_t>(std::string_view(list_heading).size()),
+      LATTICE_UI_COLOR_TEXT_PRIMARY, 0.0F);
+  auto* list_box = lattice_ui_list_box_create_v1(
+      context_, 4.0F, 0.0F, nullptr, nullptr);
+  auto* list_item_a = lattice_ui_list_box_option_create_v1(
+      context_, "Restore last session", 20, 1, 0.0F);
+  auto* list_item_b = lattice_ui_list_box_option_create_v1(
+      context_, "Open a clean session", 20, 2, 0.0F);
+  if (!add_child(root, list_label, error) ||
+      !add_child(root, list_box, error) ||
+      !add_child(list_box, list_item_a, error) ||
+      !add_child(list_box, list_item_b, error) ||
+      lattice_ui_list_box_set_value_v1(list_box, 1) != LATTICE_UI_RESULT_OK) {
+    set_error(error, "unable to create the list box example");
+    return false;
+  }
+
+  const char* password_label = "Password";
+  const char* password_help = "The value is masked while editing.";
+  auto* password_field = lattice_ui_form_field_create_v1(
+      context_, password_label,
+      static_cast<uint32_t>(std::string_view(password_label).size()),
+      password_help,
+      static_cast<uint32_t>(std::string_view(password_help).size()),
+      6.0F, 0.0F);
+  auto* password_input = lattice_ui_password_field_create_v1(
+      context_, "", 0, "Enter a password", 16, 128, 0.0F, nullptr, nullptr);
+  if (!add_child(root, password_field, error) ||
+      !add_child(password_field, password_input, error))
+    return false;
+
+  const char* search_label = "Search";
+  const char* search_help = "Search fields use the same UTF-8 editing contract.";
+  auto* search_field = lattice_ui_search_field_create_v1(
+      context_, "", 0, "Search settings", 15, 256, 0.0F, nullptr, nullptr);
+  auto* search_form_field = lattice_ui_form_field_create_v1(
+      context_, search_label,
+      static_cast<uint32_t>(std::string_view(search_label).size()),
+      search_help,
+      static_cast<uint32_t>(std::string_view(search_help).size()),
+      6.0F, 0.0F);
+  if (!add_child(root, search_form_field, error) ||
+      !add_child(search_form_field, search_field, error))
+    return false;
+
+  const char* radio_heading = "Color preference";
+  auto* radio_label = lattice_ui_label_create_v1(
+      context_, radio_heading,
+      static_cast<uint32_t>(std::string_view(radio_heading).size()),
+      LATTICE_UI_COLOR_TEXT_PRIMARY, 0.0F);
+  auto* radio_group = lattice_ui_radio_group_create_v1(
+      context_, 6.0F, 0.0F, nullptr, nullptr);
+  if (!add_child(root, radio_label, error) ||
+      !add_child(root, radio_group, error))
+    return false;
+  const char* choices[] = {"System", "Light", "Dark"};
+  for (int32_t index = 0; index < 3; ++index) {
+    const auto* choice = choices[index];
+    auto* option = lattice_ui_radio_button_create_v1(
+        context_, choice, static_cast<uint32_t>(std::string_view(choice).size()),
+        index, 0.0F);
+    if (!add_child(radio_group, option, error)) return false;
+  }
+  if (lattice_ui_radio_group_set_value_v1(radio_group, 0) !=
+      LATTICE_UI_RESULT_OK) {
+    set_error(error, "unable to select the initial color preference");
+    return false;
+  }
+
+  if (!create_button(root, "Open dialog", Action::open_dialog, error) ||
+      !create_button(root, "Change theme", Action::change_theme, error)) {
+    return false;
+  }
+  if (lattice_ui_context_set_root_v1(context_, root) != LATTICE_UI_RESULT_OK) {
+    set_error(error, "unable to set the showcase window content");
+    return false;
+  }
+  return true;
+}
+
+bool DemoUi::build_dialog(std::string* error) {
+  if (modal_root_ != nullptr) return true;
+  modal_root_ =
+      lattice_ui_box_create_v1(context_, LATTICE_UI_AXIS_VERTICAL, 14.0F, 0.0F);
+  if (modal_root_ == nullptr) {
+    set_error(error, "unable to create the showcase modal dialog");
+    return false;
+  }
+  const char* heading = "About this demo";
+  const char* description =
+      "This in-window modal keeps focus here until you close it.";
+  auto* title = lattice_ui_label_create_v1(
+      context_, heading,
+      static_cast<uint32_t>(std::string_view(heading).size()),
+      LATTICE_UI_COLOR_TEXT_PRIMARY, 0.0F);
+  auto* detail = lattice_ui_label_create_v1(
+      context_, description,
+      static_cast<uint32_t>(std::string_view(description).size()),
+      LATTICE_UI_COLOR_TEXT_SECONDARY, 0.0F);
+  if (!add_child(modal_root_, title, error) ||
+      !add_child(modal_root_, detail, error) ||
+      !create_button(modal_root_, "Close dialog", Action::close_dialog, error))
+    return false;
+  return true;
+}
+
+bool DemoUi::apply_action(Action action, std::string* error) {
+  switch (action) {
+    case Action::open_dialog:
+      if (!build_dialog(error)) return false;
+      {
+        lattice_ui_modal_options_v1 options{};
+        options.struct_size = sizeof(options);
+        options.dismiss_on_escape = 1;
+        options.dismiss_on_backdrop = 0;
+        if (lattice_ui_context_show_modal_v1(context_, modal_root_, &options,
+                                             nullptr,
+                                             nullptr) != LATTICE_UI_RESULT_OK) {
+          set_error(error, "unable to show the showcase modal dialog");
+          return false;
+        }
+      }
+      return true;
+    case Action::close_dialog:
+      if (lattice_ui_context_dismiss_modal_v1(context_) !=
+          LATTICE_UI_RESULT_OK) {
+        set_error(error, "unable to close the showcase modal dialog");
+        return false;
+      }
+      return true;
+    case Action::change_theme: {
+      theme_preset_ = theme_preset_ == LATTICE_UI_THEME_DARK
+                          ? LATTICE_UI_THEME_LIGHT
+                      : theme_preset_ == LATTICE_UI_THEME_LIGHT
+                          ? LATTICE_UI_THEME_HIGH_CONTRAST
+                          : LATTICE_UI_THEME_DARK;
+      lattice_ui_theme_v1 theme{};
+      theme.struct_size = sizeof(theme);
+      if (lattice_ui_theme_default_v1(theme_preset_, &theme) !=
+              LATTICE_UI_RESULT_OK ||
+          lattice_ui_context_set_theme_v1(context_, &theme) !=
+              LATTICE_UI_RESULT_OK) {
+        set_error(error, "unable to apply the selected theme");
+        return false;
+      }
+      return true;
+    }
+  }
+  return false;
+}
+
+} // namespace showcase

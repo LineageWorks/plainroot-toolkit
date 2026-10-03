@@ -57,3 +57,17 @@ pkg.generate(
     'xkbcommon',
   ],
 )
+
+if get_option('build_showcase')
+  executable(
+    'lattice-toolkit-showcase',
+    [
+      'examples/showcase/main.cpp',
+      'examples/showcase/demo_ui.cpp',
+    ],
+    include_directories: include_directories('include'),
+    link_with: toolkit_library,
+    dependencies: ui_dep,
+    install: false,
+  )
+endif
