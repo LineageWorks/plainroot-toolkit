@@ -1,0 +1,188 @@
+#include "internal.hpp"
+
+#define VK_USE_PLATFORM_WAYLAND_KHR
+#include <vulkan/vulkan_wayland.h>
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdio>
+
+namespace {
+
+int target_count(void *, size_t *count) {
+  if (count == nullptr)
+    return 0;
+  *count = 1;
+  return 1;
+}
+
+int get_target(void *data, size_t index, lattice_gfx_vulkan_target_v1 *target) {
+  if (data == nullptr || index != 0 || target == nullptr ||
+      target->struct_size < sizeof(*target))
+    return 0;
+  const auto &window = *static_cast<lattice_toolkit_window *>(data);
+  if (!window.configured || window.closed)
+    return 0;
+  target->target_id = window.id;
+  target->user_tag = const_cast<lattice_toolkit_window *>(&window);
+  target->target_name = window.app_id.c_str();
+  target->width =
+      static_cast<uint32_t>(std::lround(window.width * window.scale));
+  target->height =
+      static_cast<uint32_t>(std::lround(window.height * window.scale));
+  target->generation = window.generation;
+  target->flags = LATTICE_GFX_VULKAN_TARGET_CONFIGURED;
+  return target->width > 0 && target->height > 0;
+}
+
+int create_surface(void *data, VkInstance instance,
+                   const lattice_gfx_vulkan_target_v1 *,
+                   VkSurfaceKHR *surface) {
+  if (data == nullptr || surface == nullptr)
+    return 0;
+  auto &window = *static_cast<lattice_toolkit_window *>(data);
+  if (window.application == nullptr || window.wayland_window == nullptr)
+    return 0;
+  VkWaylandSurfaceCreateInfoKHR info{};
+  info.sType = VK_STRUCTURE_TYPE_WAYLAND_SURFACE_CREATE_INFO_KHR;
+  info.display = static_cast<wl_display *>(
+      lattice_wayland_display_native_handle(window.application->display));
+  info.surface = static_cast<wl_surface *>(
+      lattice_wayland_window_native_surface(window.wayland_window));
+  return vkCreateWaylandSurfaceKHR(instance, &info, nullptr, surface) ==
+         VK_SUCCESS;
+}
+
+} // namespace
+
+namespace lattice::toolkit {
+
+void close_window_backend(lattice_toolkit_window *window) {
+  if (window == nullptr)
+    return;
+  if (window->renderer != nullptr) {
+    lattice_gfx_vulkan_renderer_shutdown(window->renderer);
+    lattice_gfx_vulkan_renderer_destroy(window->renderer);
+    window->renderer = nullptr;
+  }
+  if (window->commands != nullptr) {
+    lattice_render_command_list_v2_destroy(window->commands);
+    window->commands = nullptr;
+  }
+  if (window->wayland_window != nullptr) {
+    lattice_wayland_window_destroy(window->wayland_window);
+    window->wayland_window = nullptr;
+  }
+  window->frame_pending = false;
+}
+
+void finalize_deferred_closes(lattice_toolkit_application *application) {
+  for (const auto &window : application->windows) {
+    if (!window->close_deferred)
+      continue;
+    window->close_deferred = false;
+    close_window_backend(window.get());
+  }
+}
+
+lattice_toolkit_result_v1
+initialize_window_renderer(lattice_toolkit_window *window, char *error_buffer,
+                           size_t error_buffer_size) {
+  lattice_gfx_vulkan_settings_v1 settings{};
+  settings.struct_size = sizeof(settings);
+  std::copy(window->clear_color, window->clear_color + 4, settings.clear_color);
+  const std::array<const char *, 2> extensions = {
+      VK_KHR_SURFACE_EXTENSION_NAME, VK_KHR_WAYLAND_SURFACE_EXTENSION_NAME};
+  lattice_gfx_vulkan_options_v1 options{};
+  options.struct_size = sizeof(options);
+  options.default_settings = settings;
+  options.instance_extensions = extensions.data();
+  options.instance_extension_count = extensions.size();
+
+  lattice_gfx_vulkan_surface_provider_v1 provider{};
+  provider.struct_size = sizeof(provider);
+  provider.user_data = window;
+  provider.target_count = target_count;
+  provider.get_target = get_target;
+  provider.create_surface = create_surface;
+  std::array<char, 512> message{};
+  window->renderer = lattice_gfx_vulkan_renderer_create(
+      &options, &provider, message.data(), message.size());
+  if (window->renderer == nullptr) {
+    set_error(error_buffer, error_buffer_size, message.data());
+    return LATTICE_TOOLKIT_RESULT_GRAPHICS_ERROR;
+  }
+  if (!lattice_gfx_vulkan_renderer_initialize(window->renderer, message.data(),
+                                              message.size())) {
+    set_error(error_buffer, error_buffer_size, message.data());
+    return LATTICE_TOOLKIT_RESULT_GRAPHICS_ERROR;
+  }
+  window->commands = lattice_render_command_list_v2_create();
+  if (window->commands == nullptr) {
+    set_error(error_buffer, error_buffer_size,
+              "unable to allocate the window's render command list");
+    return LATTICE_TOOLKIT_RESULT_OUT_OF_MEMORY;
+  }
+  return LATTICE_TOOLKIT_RESULT_OK;
+}
+
+lattice_toolkit_result_v1 refresh_window_ui(lattice_toolkit_window *window,
+                                            char *error_buffer,
+                                            size_t error_buffer_size) {
+  if (window == nullptr || window->ui_context == nullptr ||
+      window->commands == nullptr || !window->configured)
+    return LATTICE_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  lattice_ui_rect_v1 bounds{};
+  bounds.struct_size = sizeof(bounds);
+  bounds.width = static_cast<float>(window->width);
+  bounds.height = static_cast<float>(window->height);
+  if (lattice_ui_context_layout_v1(window->ui_context, &bounds) !=
+      LATTICE_UI_RESULT_OK) {
+    set_error(error_buffer, error_buffer_size,
+              "unable to lay out the window's UI tree");
+    return LATTICE_TOOLKIT_RESULT_UI_ERROR;
+  }
+  lattice_render_command_list_v2_clear(window->commands);
+  if (lattice_ui_context_emit_v1(window->ui_context, window->commands) !=
+      LATTICE_UI_RESULT_OK) {
+    set_error(error_buffer, error_buffer_size,
+              "unable to emit the window's UI commands");
+    return LATTICE_TOOLKIT_RESULT_UI_ERROR;
+  }
+  window->dirty = true;
+  return LATTICE_TOOLKIT_RESULT_OK;
+}
+
+lattice_toolkit_result_v1 draw_window(lattice_toolkit_window *window,
+                                      char *error_buffer,
+                                      size_t error_buffer_size) {
+  if (window == nullptr || window->closed || window->renderer == nullptr ||
+      window->commands == nullptr || !window->configured)
+    return LATTICE_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  if (!lattice_wayland_window_request_frame(window->wayland_window)) {
+    set_error(error_buffer, error_buffer_size,
+              "unable to request a compositor paced frame");
+    return LATTICE_TOOLKIT_RESULT_BACKEND_ERROR;
+  }
+  window->frame_pending = true;
+  lattice_gfx_vulkan_frame_v2 frame{};
+  frame.struct_size = sizeof(frame);
+  frame.target_id = window->id;
+  frame.target_generation = window->generation;
+  frame.user_tag = window;
+  frame.scale = window->scale;
+  frame.commands = window->commands;
+  std::array<char, 512> message{};
+  if (!lattice_gfx_vulkan_renderer_submit_frame_v2(
+          window->renderer, &frame, message.data(), message.size()) ||
+      !lattice_gfx_vulkan_renderer_render_frame(
+          window->renderer, message.data(), message.size())) {
+    set_error(error_buffer, error_buffer_size, message.data());
+    return LATTICE_TOOLKIT_RESULT_GRAPHICS_ERROR;
+  }
+  window->dirty = false;
+  return LATTICE_TOOLKIT_RESULT_OK;
+}
+
+} // namespace lattice::toolkit
