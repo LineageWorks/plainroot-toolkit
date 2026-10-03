@@ -214,6 +214,29 @@ bool DemoUi::build_screen(std::string* error) {
     return false;
   }
 
+  const char* dropdown_heading = "Appearance preset";
+  auto* dropdown_label = lattice_ui_label_create_v1(
+      context_, dropdown_heading,
+      static_cast<uint32_t>(std::string_view(dropdown_heading).size()),
+      LATTICE_UI_COLOR_TEXT_PRIMARY, 0.0F);
+  auto* dropdown = lattice_ui_dropdown_create_v1(
+      context_, "Choose a preset", 15, 0.0F, nullptr, nullptr);
+  const char* presets[] = {"Wallpaper colors", "Dark", "Light"};
+  if (!add_child(right_column, dropdown_label, error) ||
+      !add_child(right_column, dropdown, error))
+    return false;
+  for (int32_t index = 0; index < 3; ++index) {
+    const auto* preset = presets[index];
+    auto* option = lattice_ui_list_box_option_create_v1(
+        context_, preset,
+        static_cast<uint32_t>(std::string_view(preset).size()), index, 0.0F);
+    if (!add_child(dropdown, option, error)) return false;
+  }
+  if (lattice_ui_dropdown_set_value_v1(dropdown, 0) != LATTICE_UI_RESULT_OK) {
+    set_error(error, "unable to select the initial dropdown option");
+    return false;
+  }
+
   const char* password_label = "Password";
   const char* password_help = "The value is masked while editing.";
   auto* password_field = lattice_ui_form_field_create_v1(
