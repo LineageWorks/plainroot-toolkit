@@ -1,5 +1,4 @@
 #include "demo_ui.hpp"
-#include "demo_tabs.hpp"
 
 #include <cstdio>
 #include <fstream>
@@ -107,8 +106,8 @@ bool DemoUi::build_screen(std::string* error) {
   }
 
   const char* heading = "Lattice Toolkit Showcase";
-  const char* description = "A Wayland window built from lattice-ui widgets. "
-                            "Use Tab, Enter, and arrow keys to navigate.";
+  const char* description = "Browse widget types by tab. Use Tab to reach "
+                            "the tab strip, then Left or Right to switch.";
   auto* title = lattice_ui_label_create_v1(
       context_, heading,
       static_cast<uint32_t>(std::string_view(heading).size()),
@@ -120,15 +119,56 @@ bool DemoUi::build_screen(std::string* error) {
   if (!add_child(content, title, error) || !add_child(content, detail, error))
     return false;
 
-  auto* columns =
-      lattice_ui_box_create_v1(context_, LATTICE_UI_AXIS_HORIZONTAL, 24.0F, 1.0F);
-  auto* left_column = lattice_ui_box_create_v1(
+  auto* tabs = lattice_ui_tabs_create_v1(context_, 0.0F);
+  auto* forms_tab = lattice_ui_tab_create_v1(context_, "Text & forms", 12);
+  auto* choices_tab = lattice_ui_tab_create_v1(context_, "Choices", 7);
+  auto* range_tab = lattice_ui_tab_create_v1(context_, "Range & media", 13);
+  auto* forms_page = lattice_ui_box_create_v1(
+      context_, LATTICE_UI_AXIS_VERTICAL, 12.0F, 0.0F);
+  auto* choices_page = lattice_ui_box_create_v1(
+      context_, LATTICE_UI_AXIS_VERTICAL, 12.0F, 0.0F);
+  auto* range_page = lattice_ui_box_create_v1(
+      context_, LATTICE_UI_AXIS_VERTICAL, 12.0F, 0.0F);
+  auto* forms_columns = lattice_ui_box_create_v1(
+      context_, LATTICE_UI_AXIS_HORIZONTAL, 24.0F, 0.0F);
+  auto* forms_left = lattice_ui_box_create_v1(
       context_, LATTICE_UI_AXIS_VERTICAL, 12.0F, 1.0F);
-  auto* right_column = lattice_ui_box_create_v1(
+  auto* forms_right = lattice_ui_box_create_v1(
       context_, LATTICE_UI_AXIS_VERTICAL, 10.0F, 1.0F);
-  if (!add_child(content, columns, error) ||
-      !add_child(columns, left_column, error) ||
-      !add_child(columns, right_column, error))
+  auto* choices_columns = lattice_ui_box_create_v1(
+      context_, LATTICE_UI_AXIS_HORIZONTAL, 24.0F, 0.0F);
+  auto* choices_left = lattice_ui_box_create_v1(
+      context_, LATTICE_UI_AXIS_VERTICAL, 12.0F, 1.0F);
+  auto* choices_right = lattice_ui_box_create_v1(
+      context_, LATTICE_UI_AXIS_VERTICAL, 10.0F, 1.0F);
+  auto* range_columns = lattice_ui_box_create_v1(
+      context_, LATTICE_UI_AXIS_HORIZONTAL, 24.0F, 0.0F);
+  auto* range_left = lattice_ui_box_create_v1(
+      context_, LATTICE_UI_AXIS_VERTICAL, 12.0F, 1.0F);
+  auto* range_right = lattice_ui_box_create_v1(
+      context_, LATTICE_UI_AXIS_VERTICAL, 10.0F, 1.0F);
+  if (tabs == nullptr || forms_tab == nullptr || choices_tab == nullptr ||
+      range_tab == nullptr || forms_page == nullptr || choices_page == nullptr ||
+      range_page == nullptr || forms_columns == nullptr || forms_left == nullptr ||
+      forms_right == nullptr || choices_columns == nullptr ||
+      choices_left == nullptr || choices_right == nullptr ||
+      range_columns == nullptr || range_left == nullptr || range_right == nullptr ||
+      !add_child(content, tabs, error) ||
+      !add_child(tabs, forms_tab, error) ||
+      !add_child(tabs, choices_tab, error) ||
+      !add_child(tabs, range_tab, error) ||
+      !add_child(forms_tab, forms_page, error) ||
+      !add_child(choices_tab, choices_page, error) ||
+      !add_child(range_tab, range_page, error) ||
+      !add_child(forms_page, forms_columns, error) ||
+      !add_child(forms_columns, forms_left, error) ||
+      !add_child(forms_columns, forms_right, error) ||
+      !add_child(choices_page, choices_columns, error) ||
+      !add_child(choices_columns, choices_left, error) ||
+      !add_child(choices_columns, choices_right, error) ||
+      !add_child(range_page, range_columns, error) ||
+      !add_child(range_columns, range_left, error) ||
+      !add_child(range_columns, range_right, error))
     return false;
 
   const char* name_label = "Display name";
@@ -142,7 +182,7 @@ bool DemoUi::build_screen(std::string* error) {
       context_, "", 0, name_hint,
       static_cast<uint32_t>(std::string_view(name_hint).size()), 128, 0.0F,
       nullptr, nullptr);
-  if (!add_child(left_column, name_field, error) ||
+  if (!add_child(forms_left, name_field, error) ||
       !add_child(name_field, text_input, error))
     return false;
 
@@ -163,7 +203,7 @@ bool DemoUi::build_screen(std::string* error) {
       static_cast<uint32_t>(std::string_view(notes_text).size()), notes_hint,
       static_cast<uint32_t>(std::string_view(notes_hint).size()), 2048, 4,
       0.0F, nullptr, nullptr);
-  if (!add_child(left_column, notes_field, error) ||
+  if (!add_child(forms_left, notes_field, error) ||
       !add_child(notes_field, notes_area, error))
     return false;
 
@@ -172,28 +212,28 @@ bool DemoUi::build_screen(std::string* error) {
       context_, checkbox_label,
       static_cast<uint32_t>(std::string_view(checkbox_label).size()), 1, 0.0F,
       nullptr, nullptr);
-  if (!add_child(left_column, checkbox, error)) return false;
+  if (!add_child(forms_right, checkbox, error)) return false;
 
   const char* switch_label = "Enable notifications";
   auto* toggle = lattice_ui_switch_create_v1(
       context_, switch_label,
       static_cast<uint32_t>(std::string_view(switch_label).size()), 1, 0.0F,
       nullptr, nullptr);
-  if (!add_child(left_column, toggle, error)) return false;
+  if (!add_child(forms_right, toggle, error)) return false;
 
   const char* volume_label = "Volume";
   auto* volume = lattice_ui_slider_create_v1(
       context_, volume_label,
       static_cast<uint32_t>(std::string_view(volume_label).size()), 0.0, 100.0,
       1.0, 65.0, 0.0F, nullptr, nullptr);
-  if (!add_child(right_column, volume, error)) return false;
+  if (!add_child(range_left, volume, error)) return false;
 
   const char* scale_label = "Scale";
   auto* scale = lattice_ui_number_stepper_create_v1(
       context_, scale_label,
       static_cast<uint32_t>(std::string_view(scale_label).size()), 0.5, 3.0,
       0.1, 1.0, 0.0F, nullptr, nullptr);
-  if (!add_child(right_column, scale, error)) return false;
+  if (!add_child(range_left, scale, error)) return false;
 
   const char* list_heading = "Startup behavior";
   auto* list_label = lattice_ui_label_create_v1(
@@ -206,8 +246,8 @@ bool DemoUi::build_screen(std::string* error) {
       context_, "Restore last session", 20, 1, 0.0F);
   auto* list_item_b = lattice_ui_list_box_option_create_v1(
       context_, "Open a clean session", 20, 2, 0.0F);
-  if (!add_child(right_column, list_label, error) ||
-      !add_child(right_column, list_box, error) ||
+  if (!add_child(choices_left, list_label, error) ||
+      !add_child(choices_left, list_box, error) ||
       !add_child(list_box, list_item_a, error) ||
       !add_child(list_box, list_item_b, error) ||
       lattice_ui_list_box_set_value_v1(list_box, 1) != LATTICE_UI_RESULT_OK) {
@@ -223,8 +263,8 @@ bool DemoUi::build_screen(std::string* error) {
   auto* dropdown = lattice_ui_dropdown_create_v1(
       context_, "Choose a preset", 15, 0.0F, nullptr, nullptr);
   const char* presets[] = {"Wallpaper colors", "Dark", "Light"};
-  if (!add_child(right_column, dropdown_label, error) ||
-      !add_child(right_column, dropdown, error))
+  if (!add_child(choices_left, dropdown_label, error) ||
+      !add_child(choices_left, dropdown, error))
     return false;
   for (int32_t index = 0; index < 3; ++index) {
     const auto* preset = presets[index];
@@ -248,7 +288,7 @@ bool DemoUi::build_screen(std::string* error) {
       6.0F, 0.0F);
   auto* password_input = lattice_ui_password_field_create_v1(
       context_, "", 0, "Enter a password", 16, 128, 0.0F, nullptr, nullptr);
-  if (!add_child(right_column, password_field, error) ||
+  if (!add_child(forms_left, password_field, error) ||
       !add_child(password_field, password_input, error))
     return false;
 
@@ -262,7 +302,7 @@ bool DemoUi::build_screen(std::string* error) {
       search_help,
       static_cast<uint32_t>(std::string_view(search_help).size()),
       6.0F, 0.0F);
-  if (!add_child(right_column, search_form_field, error) ||
+  if (!add_child(forms_left, search_form_field, error) ||
       !add_child(search_form_field, search_field, error))
     return false;
 
@@ -273,8 +313,8 @@ bool DemoUi::build_screen(std::string* error) {
       LATTICE_UI_COLOR_TEXT_PRIMARY, 0.0F);
   auto* radio_group = lattice_ui_radio_group_create_v1(
       context_, 6.0F, 0.0F, nullptr, nullptr);
-  if (!add_child(right_column, radio_label, error) ||
-      !add_child(right_column, radio_group, error))
+  if (!add_child(choices_right, radio_label, error) ||
+      !add_child(choices_right, radio_group, error))
     return false;
   const char* choices[] = {"System", "Light", "Dark"};
   for (int32_t index = 0; index < 3; ++index) {
@@ -301,16 +341,15 @@ bool DemoUi::build_screen(std::string* error) {
       LATTICE_UI_IMAGE_FIT_CONTAIN, preview_accessible_name,
       static_cast<uint32_t>(std::string_view(preview_accessible_name).size()),
       0.0F);
-  if (!add_child(right_column, preview_heading, error) ||
-      !add_child(right_column, image_widget_, error))
+  if (!add_child(range_right, preview_heading, error) ||
+      !add_child(range_right, image_widget_, error))
     return false;
 
-  if (!create_button(right_column, "Open dialog", Action::open_dialog, error) ||
-      !create_button(right_column, "Change theme", Action::change_theme,
+  if (!create_button(range_right, "Open dialog", Action::open_dialog, error) ||
+      !create_button(range_right, "Change theme", Action::change_theme,
                       error)) {
     return false;
   }
-  if (!showcase::append_tabs_demo(context_, content, error)) return false;
   if (lattice_ui_context_set_root_v1(context_, root) != LATTICE_UI_RESULT_OK) {
     set_error(error, "unable to set the showcase window content");
     return false;
