@@ -26,6 +26,18 @@ lattice_toolkit_window::~lattice_toolkit_window() {
 }
 
 lattice_toolkit_application::~lattice_toolkit_application() {
+  std::deque<lattice_toolkit_posted_task> pending;
+  {
+    std::lock_guard lock(posted_tasks_mutex);
+    pending.swap(posted_tasks);
+  }
+  for (const auto &task : pending) {
+    if (task.destroy == nullptr) continue;
+    try {
+      task.destroy(task.user_data);
+    } catch (...) {
+    }
+  }
   windows.clear();
   if (display != nullptr) {
     lattice_wayland_display_destroy(display);
@@ -107,7 +119,7 @@ lattice_toolkit_application_run_v1(lattice_toolkit_application *application,
     if (!any_open)
       break;
     const auto result = lattice::toolkit::dispatch_events(
-        application, -1, error_buffer, error_buffer_size);
+        application, 16, error_buffer, error_buffer_size);
     if (result != LATTICE_TOOLKIT_RESULT_OK)
       return result;
   }

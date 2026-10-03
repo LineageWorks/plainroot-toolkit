@@ -5,6 +5,8 @@
 #include <lattice/wayland/wayland.h>
 
 #include <memory>
+#include <deque>
+#include <mutex>
 #include <string>
 #include <thread>
 #include <vector>
@@ -44,6 +46,12 @@ struct lattice_toolkit_window {
   ~lattice_toolkit_window();
 };
 
+struct lattice_toolkit_posted_task {
+  lattice_toolkit_application_task_fn callback = nullptr;
+  lattice_toolkit_application_task_destroy_fn destroy = nullptr;
+  void *user_data = nullptr;
+};
+
 struct lattice_toolkit_application {
   lattice_wayland_display *display = nullptr;
   std::vector<std::unique_ptr<lattice_toolkit_window>> windows;
@@ -51,6 +59,8 @@ struct lattice_toolkit_application {
   bool dispatching = false;
   bool quit_requested = false;
   std::thread::id owner_thread;
+  std::mutex posted_tasks_mutex;
+  std::deque<lattice_toolkit_posted_task> posted_tasks;
 
   ~lattice_toolkit_application();
 };
@@ -78,5 +88,6 @@ lattice_toolkit_result_v1 draw_window(lattice_toolkit_window *window,
                                       size_t error_buffer_size);
 void close_window_backend(lattice_toolkit_window *window);
 void finalize_deferred_closes(lattice_toolkit_application *application);
+void run_posted_tasks(lattice_toolkit_application *application) noexcept;
 
 } // namespace lattice::toolkit

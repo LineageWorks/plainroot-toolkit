@@ -283,6 +283,7 @@ dispatch_events(lattice_toolkit_application *application,
     if (result != LATTICE_TOOLKIT_RESULT_OK)
       return result;
   }
+  run_posted_tasks(application);
   return LATTICE_TOOLKIT_RESULT_OK;
 }
 

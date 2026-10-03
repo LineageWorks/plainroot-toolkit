@@ -93,10 +93,16 @@ typedef int (*lattice_toolkit_window_close_fn)(
  * UI frame is emitted. Runtime images can be created from this callback. */
 typedef void (*lattice_toolkit_window_ready_fn)(
     void *user_data, lattice_toolkit_window *window);
+/* Posted callbacks execute on the application thread during event dispatch.
+ * On successful posting, destroy is called once after callback execution or
+ * when the application discards a queued callback during destruction. */
+typedef void (*lattice_toolkit_application_task_fn)(void *user_data);
+typedef void (*lattice_toolkit_application_task_destroy_fn)(void *user_data);
 
 LATTICE_TOOLKIT_API uint32_t lattice_toolkit_abi_version(void);
 /* The application owns the Wayland connection and all windows created from
- * it. Calls, callbacks, and event dispatch use the creating thread. */
+ * it. Calls other than application_post, callbacks, and event dispatch use
+ * the creating thread. */
 LATTICE_TOOLKIT_API lattice_toolkit_application *
 lattice_toolkit_application_create_v1(
     const lattice_toolkit_application_options_v1 *options,
@@ -111,6 +117,15 @@ lattice_toolkit_application_run_v1(lattice_toolkit_application *application,
                                    size_t error_buffer_size);
 LATTICE_TOOLKIT_API void lattice_toolkit_application_quit(
     lattice_toolkit_application *application);
+/* May be called from worker threads. The application must outlive every
+ * thread that can post to it. On failure, ownership of user_data stays with
+ * the caller. While running, the event loop checks posted work after Wayland
+ * dispatch and waits in slices of at most 16 ms when idle. */
+LATTICE_TOOLKIT_API lattice_toolkit_result_v1
+lattice_toolkit_application_post_v1(
+    lattice_toolkit_application *application,
+    lattice_toolkit_application_task_fn callback, void *user_data,
+    lattice_toolkit_application_task_destroy_fn destroy);
 
 /* Window creation is asynchronous with respect to compositor configuration;
  * the application event loop initializes it after the first configure. The
