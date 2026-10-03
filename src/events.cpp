@@ -151,6 +151,9 @@ process_event(lattice_toolkit_application *application,
           initialize_window_renderer(window, error_buffer, error_buffer_size);
       if (result != LATTICE_TOOLKIT_RESULT_OK)
         return result;
+      window->ready_callback_called = true;
+      if (window->ready_callback != nullptr)
+        window->ready_callback(window->ready_user_data, window);
       return refresh_window_ui(window, error_buffer, error_buffer_size);
     }
     window->dirty = true;

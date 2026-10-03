@@ -27,6 +27,14 @@ DemoUi::~DemoUi() {
   if (context_ != nullptr) lattice_ui_context_destroy(context_);
 }
 
+lattice_ui_result_v1 DemoUi::set_image_resource(
+    lattice_render_image_id image_id) {
+  image_id_ = image_id;
+  return image_widget_ == nullptr
+      ? LATTICE_UI_RESULT_OK
+      : lattice_ui_image_set_resource_v1(image_widget_, image_id_, 96, 64);
+}
+
 bool DemoUi::initialize(const std::string& font_path, std::string* error) {
   std::ifstream font(font_path, std::ios::binary);
   if (!font) {
@@ -87,6 +95,7 @@ bool DemoUi::build_screen(std::string* error) {
     return false;
   }
   button_bindings_.clear();
+  image_widget_ = nullptr;
   auto* root = lattice_ui_scroll_area_create_v1(context_, 0.0F, 0.0F, 1.0F);
   auto* content =
       lattice_ui_box_create_v1(context_, LATTICE_UI_AXIS_VERTICAL, 14.0F, 1.0F);
@@ -256,6 +265,21 @@ bool DemoUi::build_screen(std::string* error) {
     set_error(error, "unable to select the initial color preference");
     return false;
   }
+
+  const char* preview_label = "Image widget";
+  auto* preview_heading = lattice_ui_label_create_v1(
+      context_, preview_label,
+      static_cast<uint32_t>(std::string_view(preview_label).size()),
+      LATTICE_UI_COLOR_TEXT_PRIMARY, 0.0F);
+  const char* preview_accessible_name = "Color gradient preview";
+  image_widget_ = lattice_ui_image_create_v1(
+      context_, image_id_, 96, 64, 180.0F, 120.0F,
+      LATTICE_UI_IMAGE_FIT_CONTAIN, preview_accessible_name,
+      static_cast<uint32_t>(std::string_view(preview_accessible_name).size()),
+      0.0F);
+  if (!add_child(right_column, preview_heading, error) ||
+      !add_child(right_column, image_widget_, error))
+    return false;
 
   if (!create_button(right_column, "Open dialog", Action::open_dialog, error) ||
       !create_button(right_column, "Change theme", Action::change_theme,

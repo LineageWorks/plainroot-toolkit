@@ -18,6 +18,7 @@ public:
 
   bool initialize(const std::string& font_path, std::string* error);
   lattice_ui_context* context() const noexcept { return context_; }
+  lattice_ui_result_v1 set_image_resource(lattice_render_image_id image_id);
 
 private:
   enum class Action { open_dialog, close_dialog, change_theme };
@@ -36,6 +37,8 @@ private:
   std::vector<uint8_t> font_data_;
   std::vector<std::unique_ptr<ButtonBinding>> button_bindings_;
   lattice_ui_context* context_ = nullptr;
+  lattice_ui_widget* image_widget_ = nullptr;
+  lattice_render_image_id image_id_ = 0;
   lattice_ui_widget* modal_root_ = nullptr;
   lattice_ui_theme_preset_v1 theme_preset_ = LATTICE_UI_THEME_DARK;
 };

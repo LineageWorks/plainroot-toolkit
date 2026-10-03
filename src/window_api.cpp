@@ -118,6 +118,20 @@ lattice_toolkit_window_get_state(const lattice_toolkit_window *window,
 }
 
 extern "C" lattice_toolkit_result_v1
+lattice_toolkit_window_set_ready_callback_v1(
+    lattice_toolkit_window *window, lattice_toolkit_window_ready_fn callback,
+    void *user_data) {
+  if (window == nullptr || window->application == nullptr ||
+      !lattice::toolkit::on_owner_thread(window->application) ||
+      window->application->running || window->renderer != nullptr ||
+      window->ready_callback_called)
+    return LATTICE_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  window->ready_callback = callback;
+  window->ready_user_data = user_data;
+  return LATTICE_TOOLKIT_RESULT_OK;
+}
+
+extern "C" lattice_toolkit_result_v1
 lattice_toolkit_window_request_redraw(lattice_toolkit_window *window) {
   if (window == nullptr || window->closed || window->application == nullptr ||
       !lattice::toolkit::on_owner_thread(window->application))

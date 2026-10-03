@@ -4,7 +4,44 @@
 
 #include <array>
 #include <cstdio>
+#include <cstdint>
 #include <string>
+
+namespace {
+
+void window_ready(void* user_data, lattice_toolkit_window* window) {
+  constexpr uint32_t width = 96;
+  constexpr uint32_t height = 64;
+  std::array<uint8_t, width * height * 4> pixels{};
+  for (uint32_t y = 0; y < height; ++y) {
+    for (uint32_t x = 0; x < width; ++x) {
+      const size_t offset = (static_cast<size_t>(y) * width + x) * 4;
+      pixels[offset] = static_cast<uint8_t>(x * 255 / (width - 1));
+      pixels[offset + 1] = static_cast<uint8_t>(y * 255 / (height - 1));
+      pixels[offset + 2] = 180;
+      pixels[offset + 3] = 255;
+    }
+  }
+  lattice_toolkit_image_data_v1 image{};
+  image.struct_size = sizeof(image);
+  image.width = width;
+  image.height = height;
+  image.rgba = pixels.data();
+  image.byte_count = pixels.size();
+  std::array<char, 512> error{};
+  lattice_render_image_id image_id = 0;
+  const auto result = lattice_toolkit_window_create_image_v1(
+      window, &image, &image_id, error.data(), error.size());
+  if (result != LATTICE_TOOLKIT_RESULT_OK ||
+      static_cast<showcase::DemoUi*>(user_data)->set_image_resource(image_id) !=
+          LATTICE_UI_RESULT_OK) {
+    std::fprintf(stderr, "lattice-toolkit-showcase: %s\n",
+                 error[0] == '\0' ? "unable to set the preview image"
+                                   : error.data());
+  }
+}
+
+}  // namespace
 
 int main(int argc, char** argv) {
   const std::string font_path =
@@ -44,6 +81,14 @@ int main(int argc, char** argv) {
           application, &window_options, nullptr, nullptr, &window,
           message.data(), message.size()) != LATTICE_TOOLKIT_RESULT_OK) {
     std::fprintf(stderr, "lattice-toolkit-showcase: %s\n", message.data());
+    lattice_toolkit_application_destroy(application);
+    return 1;
+  }
+  if (lattice_toolkit_window_set_ready_callback_v1(
+          window, window_ready, &ui) != LATTICE_TOOLKIT_RESULT_OK) {
+    std::fprintf(stderr,
+                 "lattice-toolkit-showcase: unable to register window ready callback\n");
+    lattice_toolkit_window_destroy(window);
     lattice_toolkit_application_destroy(application);
     return 1;
   }

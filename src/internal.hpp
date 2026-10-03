@@ -16,7 +16,9 @@ struct lattice_toolkit_window {
   lattice_render_command_list_v2 *commands = nullptr;
   lattice_ui_context *ui_context = nullptr;
   lattice_toolkit_window_close_fn close_requested = nullptr;
+  lattice_toolkit_window_ready_fn ready_callback = nullptr;
   void *user_data = nullptr;
+  void *ready_user_data = nullptr;
   std::string title;
   std::string app_id;
   uint64_t id = 0;
@@ -31,6 +33,7 @@ struct lattice_toolkit_window {
   float pointer_y = 0.0F;
   bool pointer_button_down = false;
   bool configured = false;
+  bool ready_callback_called = false;
   bool keyboard_focused = false;
   bool close_request_received = false;
   bool close_deferred = false;

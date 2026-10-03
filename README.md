@@ -12,6 +12,7 @@ The initial API provides:
   `lattice-ui` context;
 - Vulkan-backed rendering with output scale, surface generations, and
   compositor-paced frame scheduling;
+- per-window runtime RGBA images, available from a renderer-ready callback;
 - in-window modal UI through the attached context.
 
 The application owns its windows. A window borrows its UI context, which must
@@ -22,6 +23,13 @@ Window creation returns before the compositor configures it; the event loop
 initializes rendering after the first configure. Applications can create
 additional windows while the event loop is active. Window destruction is
 available outside callbacks and after the event loop returns.
+
+Register `lattice_toolkit_window_set_ready_callback_v1` before starting the
+event loop to create runtime images after the renderer initializes. Image
+creation and updates copy straight-alpha RGBA8 pixels. Image IDs belong to that
+window's renderer and can be passed to `lattice_ui_image_create_v1`; decoding
+files into pixels remains the application's responsibility. UI image widgets
+support contain, cover, and stretch fitting and accept an accessible name.
 
 The optional showcase in `examples/showcase` exercises toolkit application
 bootstrap, windowing, input routing, rendering, and composition with

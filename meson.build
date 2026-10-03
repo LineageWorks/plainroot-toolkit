@@ -22,6 +22,7 @@ toolkit_library = library(
     'src/application.cpp',
     'src/events.cpp',
     'src/window_api.cpp',
+    'src/window_image.cpp',
     'src/window_renderer.cpp',
   ],
   dependencies: [ui_dep, wayland_dep, gfx_vulkan_dep, vulkan_dep,

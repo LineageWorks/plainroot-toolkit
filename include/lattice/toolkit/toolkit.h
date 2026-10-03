@@ -27,6 +27,17 @@ extern "C" {
 typedef struct lattice_toolkit_application lattice_toolkit_application;
 typedef struct lattice_toolkit_window lattice_toolkit_window;
 
+/* Tightly packed or row-strided straight-alpha RGBA8 pixels. The toolkit
+ * copies pixel data synchronously when the image is created or updated. */
+typedef struct lattice_toolkit_image_data_v1 {
+  uint32_t struct_size;
+  uint32_t width;
+  uint32_t height;
+  size_t row_stride;
+  const uint8_t *rgba;
+  size_t byte_count;
+} lattice_toolkit_image_data_v1;
+
 typedef enum lattice_toolkit_result_v1 {
   LATTICE_TOOLKIT_RESULT_OK = 0,
   LATTICE_TOOLKIT_RESULT_INVALID_ARGUMENT = 1,
@@ -78,6 +89,10 @@ enum lattice_toolkit_window_state_flags_v1 {
  * the window open. The callback runs synchronously on the application thread. */
 typedef int (*lattice_toolkit_window_close_fn)(
     void *user_data, lattice_toolkit_window *window);
+/* Called once after the window's renderer is initialized and before its first
+ * UI frame is emitted. Runtime images can be created from this callback. */
+typedef void (*lattice_toolkit_window_ready_fn)(
+    void *user_data, lattice_toolkit_window *window);
 
 LATTICE_TOOLKIT_API uint32_t lattice_toolkit_abi_version(void);
 /* The application owns the Wayland connection and all windows created from
@@ -116,6 +131,29 @@ lattice_toolkit_window_request_close(lattice_toolkit_window *window);
 LATTICE_TOOLKIT_API lattice_toolkit_result_v1 lattice_toolkit_window_get_state(
     const lattice_toolkit_window *window,
     lattice_toolkit_window_state_v1 *state);
+/* Register before application_run. The callback runs on the toolkit thread,
+ * after the renderer is ready and before the first frame. */
+LATTICE_TOOLKIT_API lattice_toolkit_result_v1
+lattice_toolkit_window_set_ready_callback_v1(
+    lattice_toolkit_window *window, lattice_toolkit_window_ready_fn callback,
+    void *user_data);
+/* Runtime images are scoped to a window's renderer. Image IDs can be passed
+ * to lattice_ui_image_create_v1; file decoding is the caller's responsibility. */
+LATTICE_TOOLKIT_API lattice_toolkit_result_v1
+lattice_toolkit_window_create_image_v1(
+    lattice_toolkit_window *window, const lattice_toolkit_image_data_v1 *image,
+    lattice_render_image_id *image_id, char *error_buffer,
+    size_t error_buffer_size);
+LATTICE_TOOLKIT_API lattice_toolkit_result_v1
+lattice_toolkit_window_update_image_v1(
+    lattice_toolkit_window *window, lattice_render_image_id image_id,
+    const lattice_toolkit_image_data_v1 *image, char *error_buffer,
+    size_t error_buffer_size);
+/* Destruction fails while a submitted target frame still references the ID. */
+LATTICE_TOOLKIT_API lattice_toolkit_result_v1
+lattice_toolkit_window_destroy_image_v1(
+    lattice_toolkit_window *window, lattice_render_image_id image_id,
+    char *error_buffer, size_t error_buffer_size);
 /* Call after changing UI state outside a toolkit-dispatched input callback. */
 LATTICE_TOOLKIT_API lattice_toolkit_result_v1
 lattice_toolkit_window_request_redraw(lattice_toolkit_window *window);
