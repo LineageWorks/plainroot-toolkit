@@ -1,7 +1,7 @@
 project(
   'lattice-toolkit',
   ['c', 'cpp'],
-  version: '0.1.0',
+  version: '0.2.0',
   meson_version: '>= 1.3.0',
   default_options: [
     'warning_level=3',
@@ -10,10 +10,11 @@ project(
   ],
 )
 
-ui_dep = dependency('lattice-ui', version: '>= 0.2.0')
+ui_dep = dependency('lattice-ui', version: '>= 0.3.0')
 wayland_dep = dependency('lattice-wayland', version: '>= 0.1.0')
 gfx_vulkan_dep = dependency('lattice-gfx-vulkan', version: '>= 0.2.0')
 vulkan_dep = dependency('vulkan', version: '>= 1.2')
+xkbcommon_dep = dependency('xkbcommon')
 
 toolkit_library = library(
   'lattice-toolkit',
@@ -23,7 +24,8 @@ toolkit_library = library(
     'src/window_api.cpp',
     'src/window_renderer.cpp',
   ],
-  dependencies: [ui_dep, wayland_dep, gfx_vulkan_dep, vulkan_dep],
+  dependencies: [ui_dep, wayland_dep, gfx_vulkan_dep, vulkan_dep,
+                 xkbcommon_dep],
   include_directories: include_directories('include'),
   cpp_args: ['-DLATTICE_TOOLKIT_BUILD', '-fvisibility-inlines-hidden'],
   version: meson.project_version(),
@@ -47,10 +49,11 @@ pkg.generate(
   description: 'Application lifecycle, windows, input, and rendering for LatticeDesktop',
   version: meson.project_version(),
   subdirs: '.',
-  requires: ['lattice-ui >= 0.2.0'],
+  requires: ['lattice-ui >= 0.3.0'],
   requires_private: [
     'lattice-wayland >= 0.1.0',
     'lattice-gfx-vulkan >= 0.2.0',
     'vulkan >= 1.2',
+    'xkbcommon',
   ],
 )

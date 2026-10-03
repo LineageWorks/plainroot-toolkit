@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include <linux/input-event-codes.h>
+#include <xkbcommon/xkbcommon.h>
 
 namespace {
 
@@ -26,6 +27,22 @@ uint32_t map_key(uint32_t code) {
     return LATTICE_UI_KEY_ENTER;
   case KEY_SPACE:
     return LATTICE_UI_KEY_SPACE;
+  case KEY_BACKSPACE:
+    return LATTICE_UI_KEY_BACKSPACE;
+  case KEY_DELETE:
+    return LATTICE_UI_KEY_DELETE;
+  case KEY_LEFT:
+    return LATTICE_UI_KEY_LEFT;
+  case KEY_RIGHT:
+    return LATTICE_UI_KEY_RIGHT;
+  case KEY_HOME:
+    return LATTICE_UI_KEY_HOME;
+  case KEY_END:
+    return LATTICE_UI_KEY_END;
+  case KEY_UP:
+    return LATTICE_UI_KEY_UP;
+  case KEY_DOWN:
+    return LATTICE_UI_KEY_DOWN;
   default:
     return 0;
   }
@@ -35,6 +52,8 @@ uint32_t map_modifiers(uint32_t modifiers) {
   uint32_t mapped = 0;
   if ((modifiers & LATTICE_WAYLAND_MODIFIER_SHIFT) != 0)
     mapped |= LATTICE_UI_MODIFIER_SHIFT;
+  if ((modifiers & LATTICE_WAYLAND_MODIFIER_CONTROL) != 0)
+    mapped |= LATTICE_UI_MODIFIER_CONTROL;
   return mapped;
 }
 
@@ -144,25 +163,56 @@ process_event(lattice_toolkit_application *application,
                          error_buffer, error_buffer_size);
   case LATTICE_WAYLAND_EVENT_KEY:
     if ((event.flags & LATTICE_WAYLAND_EVENT_FLAG_PRESSED) != 0) {
-      const uint32_t key = map_key(event.code);
+      uint32_t key = map_key(event.code);
+      if ((event.modifiers & LATTICE_WAYLAND_MODIFIER_CONTROL) != 0 &&
+          event.code == KEY_A)
+        key = LATTICE_UI_KEY_SELECT_ALL;
       if (key != 0)
         return send_ui_event(window, LATTICE_UI_EVENT_KEY_DOWN, key,
                              map_modifiers(event.modifiers), 0.0F, 0.0F,
                              error_buffer, error_buffer_size);
+      if ((event.modifiers & (LATTICE_WAYLAND_MODIFIER_CONTROL |
+                              LATTICE_WAYLAND_MODIFIER_ALT |
+                              LATTICE_WAYLAND_MODIFIER_SUPER)) == 0) {
+        std::array<char, 8> utf8{};
+        const int length = xkb_keysym_to_utf8(event.keysym, utf8.data(),
+                                              utf8.size());
+        if (length > 1) {
+          const auto result = lattice_ui_context_insert_text_v1(
+              window->ui_context, utf8.data(),
+              static_cast<uint32_t>(length - 1));
+          if (result != LATTICE_UI_RESULT_OK) {
+            lattice::toolkit::set_error(error_buffer, error_buffer_size,
+                                        "the UI context rejected text input");
+            return LATTICE_TOOLKIT_RESULT_UI_ERROR;
+          }
+          return lattice::toolkit::refresh_window_ui(window, error_buffer,
+                                                     error_buffer_size);
+        }
+      }
     }
     return LATTICE_TOOLKIT_RESULT_OK;
   case LATTICE_WAYLAND_EVENT_POINTER_ENTER:
-  case LATTICE_WAYLAND_EVENT_POINTER_MOTION:
     window->pointer_x = event.x;
     window->pointer_y = event.y;
     return LATTICE_TOOLKIT_RESULT_OK;
+  case LATTICE_WAYLAND_EVENT_POINTER_MOTION:
+    window->pointer_x = event.x;
+    window->pointer_y = event.y;
+    if (!window->pointer_button_down) return LATTICE_TOOLKIT_RESULT_OK;
+    return send_ui_event(window, LATTICE_UI_EVENT_POINTER_MOVE, 0, 0,
+                         event.x, event.y, error_buffer,
+                         error_buffer_size);
   case LATTICE_WAYLAND_EVENT_POINTER_LEAVE:
+    window->pointer_button_down = false;
     return send_ui_event(window, LATTICE_UI_EVENT_POINTER_UP, 0, 0, -1.0F,
                          -1.0F, error_buffer, error_buffer_size);
   case LATTICE_WAYLAND_EVENT_POINTER_BUTTON:
     if (event.code == BTN_LEFT) {
       window->pointer_x = event.x;
       window->pointer_y = event.y;
+      window->pointer_button_down =
+          (event.flags & LATTICE_WAYLAND_EVENT_FLAG_PRESSED) != 0;
       return send_ui_event(window,
                            (event.flags & LATTICE_WAYLAND_EVENT_FLAG_PRESSED) !=
                                    0

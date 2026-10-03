@@ -29,6 +29,7 @@ struct lattice_toolkit_window {
   float clear_color[4]{};
   float pointer_x = 0.0F;
   float pointer_y = 0.0F;
+  bool pointer_button_down = false;
   bool configured = false;
   bool keyboard_focused = false;
   bool close_request_received = false;
