@@ -77,3 +77,13 @@ if get_option('build_showcase')
     install: false,
   )
 endif
+
+shortcut_tests = executable(
+  'lattice-toolkit-shortcut-tests',
+  ['tests/shortcuts_test.cpp', 'src/shortcuts.cpp', 'src/shortcut_keys.cpp'],
+  dependencies: [ui_dep, wayland_dep, gfx_vulkan_dep, vulkan_dep,
+                 xkbcommon_dep],
+  include_directories: [include_directories('include'),
+                        include_directories('src')],
+)
+test('Toolkit shortcuts', shortcut_tests)
