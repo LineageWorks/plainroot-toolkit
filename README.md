@@ -17,7 +17,9 @@ The initial API provides:
 - Vulkan-backed rendering with output scale, surface generations, and
   compositor-paced frame scheduling;
 - per-window runtime RGBA images, available from a renderer-ready callback;
-- in-window modal UI through the attached context.
+- in-window modal UI through the attached context;
+- application, window, and modal-scope keyboard actions with runtime
+  replacement/removal, conflict detection, and readable chord parsing.
 
 The application owns its windows. A window borrows its UI context, which must
 remain alive until that window is destroyed. Calls and callbacks run on the
@@ -33,6 +35,38 @@ Window creation returns before the compositor configures it; the event loop
 initializes rendering after the first configure. Applications can create
 additional windows while the event loop is active. Window destruction is
 available outside callbacks and after the event loop returns.
+
+Register shortcuts with stable action IDs and callbacks. Printable keys use
+the active keyboard layout and lowercase Unicode key identity; named keys use
+toolkit constants. Lock modifiers are ignored. UI controls receive key events
+first, then active modal bindings, window bindings, and application bindings
+are checked in order. A more specific scope shadows the same chord in broader
+scopes. Bindings in one scope cannot share a chord. Replacing a scope's full
+binding list is atomic and is suitable for applying an app-owned configuration
+reload; `lattice-toolkit` never reads or writes that configuration. Editable
+controls reserve Ctrl+V so an application About shortcut cannot intercept it;
+clipboard transfer for text controls is still a separate feature.
+
+```c
+uint32_t key = 0;
+uint32_t modifiers = 0;
+lattice_toolkit_shortcut_parse_v1("Ctrl+H", &key, &modifiers);
+
+lattice_toolkit_shortcut_v1 help = {0};
+help.struct_size = sizeof(help);
+help.action_id = "help";
+help.description = "Show help";
+help.key = key;
+help.modifiers = modifiers;
+help.callback = show_help;
+lattice_toolkit_application_set_shortcuts_v1(application, &help, 1);
+```
+
+Applications can replace the descriptor array at runtime after loading their
+own defaults and overrides with `lattice-config`.
+
+`lattice_toolkit_shortcut_format_v1` reports the required byte count excluding
+the terminating NUL; provide a buffer of at least `written + 1` bytes.
 
 Register `lattice_toolkit_window_set_ready_callback_v1` before starting the
 event loop to create runtime images after the renderer initializes. Image
@@ -50,7 +84,8 @@ keyboard-navigable tabs grouped into Text & forms, Choices, and Range & media
 pages, plus a Side panel page showing list-driven view switching. Transient
 modal toplevels remain a later presentation
 option; the initial modal path is drawn and input-filtered inside the existing
-window.
+window. Press F1 to invoke the application-level Help action and open the
+showcase dialog.
 
 ## Build from the project-family checkout
 

@@ -9,6 +9,22 @@
 
 namespace {
 
+void show_help(void* user_data, lattice_toolkit_application*,
+               lattice_toolkit_window*, const char*) {
+  auto* ui = static_cast<showcase::DemoUi*>(user_data);
+  std::string error;
+  if (!ui->show_dialog(&error))
+    std::fprintf(stderr, "lattice-toolkit-showcase: %s\n", error.c_str());
+}
+
+void close_help(void* user_data, lattice_toolkit_application*,
+                lattice_toolkit_window*, const char*) {
+  auto* ui = static_cast<showcase::DemoUi*>(user_data);
+  std::string error;
+  if (!ui->close_dialog(&error))
+    std::fprintf(stderr, "lattice-toolkit-showcase: %s\n", error.c_str());
+}
+
 void window_ready(void* user_data, lattice_toolkit_window* window) {
   constexpr uint32_t width = 96;
   constexpr uint32_t height = 64;
@@ -88,6 +104,42 @@ int main(int argc, char** argv) {
           window, window_ready, &ui) != LATTICE_TOOLKIT_RESULT_OK) {
     std::fprintf(stderr,
                  "lattice-toolkit-showcase: unable to register window ready callback\n");
+    lattice_toolkit_window_destroy(window);
+    lattice_toolkit_application_destroy(application);
+    return 1;
+  }
+
+  uint32_t help_key = 0;
+  uint32_t help_modifiers = 0;
+  if (lattice_toolkit_shortcut_parse_v1("F1", &help_key, &help_modifiers) !=
+      LATTICE_TOOLKIT_RESULT_OK) {
+    std::fprintf(stderr, "lattice-toolkit-showcase: invalid Help shortcut\n");
+    lattice_toolkit_window_destroy(window);
+    lattice_toolkit_application_destroy(application);
+    return 1;
+  }
+  lattice_toolkit_shortcut_v1 help{};
+  help.struct_size = sizeof(help);
+  help.action_id = "help";
+  help.description = "Show help and About information";
+  help.key = help_key;
+  help.modifiers = help_modifiers;
+  help.callback = show_help;
+  help.user_data = &ui;
+  if (lattice_toolkit_application_set_shortcuts_v1(application, &help, 1) !=
+      LATTICE_TOOLKIT_RESULT_OK) {
+    std::fprintf(stderr, "lattice-toolkit-showcase: unable to register Help shortcut\n");
+    lattice_toolkit_window_destroy(window);
+    lattice_toolkit_application_destroy(application);
+    return 1;
+  }
+  lattice_toolkit_shortcut_v1 close_help_binding = help;
+  close_help_binding.action_id = "dismiss-help";
+  close_help_binding.description = "Close the help dialog";
+  close_help_binding.callback = close_help;
+  if (lattice_toolkit_window_set_modal_shortcuts_v1(
+          window, &close_help_binding, 1) != LATTICE_TOOLKIT_RESULT_OK) {
+    std::fprintf(stderr, "lattice-toolkit-showcase: unable to register modal Help shortcut\n");
     lattice_toolkit_window_destroy(window);
     lattice_toolkit_application_destroy(application);
     return 1;

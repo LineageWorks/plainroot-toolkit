@@ -23,6 +23,8 @@ toolkit_library = library(
     'src/application_outputs.cpp',
     'src/application_tasks.cpp',
     'src/events.cpp',
+    'src/shortcuts.cpp',
+    'src/shortcut_keys.cpp',
     'src/window_api.cpp',
     'src/window_image.cpp',
     'src/window_renderer.cpp',

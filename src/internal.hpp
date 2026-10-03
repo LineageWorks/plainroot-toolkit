@@ -9,7 +9,18 @@
 #include <mutex>
 #include <string>
 #include <thread>
+#include <unordered_set>
 #include <vector>
+
+struct lattice_toolkit_shortcut_entry {
+  std::string action_id;
+  std::string description;
+  uint32_t key = 0;
+  uint32_t modifiers = 0;
+  uint32_t flags = 0;
+  lattice_toolkit_shortcut_fn callback = nullptr;
+  void *user_data = nullptr;
+};
 
 struct lattice_toolkit_window {
   lattice_toolkit_application *application = nullptr;
@@ -23,6 +34,9 @@ struct lattice_toolkit_window {
   void *ready_user_data = nullptr;
   std::string title;
   std::string app_id;
+  std::vector<lattice_toolkit_shortcut_entry> shortcuts;
+  std::vector<lattice_toolkit_shortcut_entry> modal_shortcuts;
+  std::unordered_set<uint32_t> held_key_codes;
   uint64_t id = 0;
   uint64_t generation = 0;
   uint32_t width = 0;
@@ -55,6 +69,7 @@ struct lattice_toolkit_posted_task {
 struct lattice_toolkit_application {
   lattice_wayland_display *display = nullptr;
   std::vector<std::unique_ptr<lattice_toolkit_window>> windows;
+  std::vector<lattice_toolkit_shortcut_entry> shortcuts;
   bool running = false;
   bool dispatching = false;
   bool quit_requested = false;
@@ -89,5 +104,12 @@ lattice_toolkit_result_v1 draw_window(lattice_toolkit_window *window,
 void close_window_backend(lattice_toolkit_window *window);
 void finalize_deferred_closes(lattice_toolkit_application *application);
 void run_posted_tasks(lattice_toolkit_application *application) noexcept;
+bool valid_shortcut_key(uint32_t key);
+uint32_t ui_key_from_wayland(const lattice_wayland_event_v1 &event);
+uint32_t shortcut_key_from_wayland(const lattice_wayland_event_v1 &event);
+uint32_t shortcut_modifiers_from_wayland(uint32_t modifiers);
+bool invoke_shortcut(lattice_toolkit_application *application,
+                     lattice_toolkit_window *window, uint32_t key,
+                     uint32_t modifiers, bool repeated);
 
 } // namespace lattice::toolkit

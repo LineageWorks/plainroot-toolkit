@@ -16,49 +16,36 @@ lattice_toolkit_window *find_window(lattice_toolkit_application *application,
   return nullptr;
 }
 
-uint32_t map_key(uint32_t code) {
-  switch (code) {
-  case KEY_ESC:
-    return LATTICE_UI_KEY_ESCAPE;
-  case KEY_TAB:
-    return LATTICE_UI_KEY_TAB;
-  case KEY_ENTER:
-  case KEY_KPENTER:
-    return LATTICE_UI_KEY_ENTER;
-  case KEY_SPACE:
-    return LATTICE_UI_KEY_SPACE;
-  case KEY_BACKSPACE:
-    return LATTICE_UI_KEY_BACKSPACE;
-  case KEY_DELETE:
-    return LATTICE_UI_KEY_DELETE;
-  case KEY_LEFT:
-    return LATTICE_UI_KEY_LEFT;
-  case KEY_RIGHT:
-    return LATTICE_UI_KEY_RIGHT;
-  case KEY_HOME:
-    return LATTICE_UI_KEY_HOME;
-  case KEY_END:
-    return LATTICE_UI_KEY_END;
-  case KEY_PAGEUP:
-    return LATTICE_UI_KEY_PAGE_UP;
-  case KEY_PAGEDOWN:
-    return LATTICE_UI_KEY_PAGE_DOWN;
-  case KEY_UP:
-    return LATTICE_UI_KEY_UP;
-  case KEY_DOWN:
-    return LATTICE_UI_KEY_DOWN;
-  default:
-    return 0;
-  }
-}
-
-uint32_t map_modifiers(uint32_t modifiers) {
+uint32_t map_ui_modifiers(uint32_t modifiers) {
   uint32_t mapped = 0;
   if ((modifiers & LATTICE_WAYLAND_MODIFIER_SHIFT) != 0)
     mapped |= LATTICE_UI_MODIFIER_SHIFT;
   if ((modifiers & LATTICE_WAYLAND_MODIFIER_CONTROL) != 0)
     mapped |= LATTICE_UI_MODIFIER_CONTROL;
+  if ((modifiers & LATTICE_WAYLAND_MODIFIER_ALT) != 0)
+    mapped |= LATTICE_UI_MODIFIER_ALT;
+  if ((modifiers & LATTICE_WAYLAND_MODIFIER_SUPER) != 0)
+    mapped |= LATTICE_UI_MODIFIER_SUPER;
   return mapped;
+}
+
+lattice_toolkit_result_v1 send_ui_key(lattice_toolkit_window *window,
+                                      uint32_t key, uint32_t modifiers,
+                                      uint8_t *handled, char *error_buffer,
+                                      size_t error_buffer_size) {
+  lattice_ui_event_v1 event{};
+  event.struct_size = sizeof(event);
+  event.type = LATTICE_UI_EVENT_KEY_DOWN;
+  event.key = key;
+  event.modifiers = map_ui_modifiers(modifiers);
+  if (lattice_ui_context_handle_event_v2(window->ui_context, &event, handled) !=
+      LATTICE_UI_RESULT_OK) {
+    lattice::toolkit::set_error(error_buffer, error_buffer_size,
+                                "the UI context rejected a key event");
+    return LATTICE_TOOLKIT_RESULT_UI_ERROR;
+  }
+  return lattice::toolkit::refresh_window_ui(window, error_buffer,
+                                             error_buffer_size);
 }
 
 lattice_toolkit_result_v1 send_ui_event(lattice_toolkit_window *window,
@@ -181,39 +168,57 @@ process_event(lattice_toolkit_application *application,
     return LATTICE_TOOLKIT_RESULT_OK;
   case LATTICE_WAYLAND_EVENT_KEYBOARD_FOCUS_OUT:
     window->keyboard_focused = false;
+    window->held_key_codes.clear();
     return send_ui_event(window, LATTICE_UI_EVENT_FOCUS_LOST, 0, 0, 0.0F, 0.0F,
                          error_buffer, error_buffer_size);
-  case LATTICE_WAYLAND_EVENT_KEY:
-    if ((event.flags & LATTICE_WAYLAND_EVENT_FLAG_PRESSED) != 0) {
-      uint32_t key = map_key(event.code);
-      if ((event.modifiers & LATTICE_WAYLAND_MODIFIER_CONTROL) != 0 &&
-          event.code == KEY_A)
-        key = LATTICE_UI_KEY_SELECT_ALL;
-      if (key != 0)
-        return send_ui_event(window, LATTICE_UI_EVENT_KEY_DOWN, key,
-                             map_modifiers(event.modifiers), 0.0F, 0.0F,
-                             error_buffer, error_buffer_size);
-      if ((event.modifiers & (LATTICE_WAYLAND_MODIFIER_CONTROL |
-                              LATTICE_WAYLAND_MODIFIER_ALT |
-                              LATTICE_WAYLAND_MODIFIER_SUPER)) == 0) {
-        std::array<char, 8> utf8{};
-        const int length = xkb_keysym_to_utf8(event.keysym, utf8.data(),
-                                              utf8.size());
-        if (length > 1) {
-          const auto result = lattice_ui_context_insert_text_v1(
-              window->ui_context, utf8.data(),
-              static_cast<uint32_t>(length - 1));
-          if (result != LATTICE_UI_RESULT_OK) {
-            lattice::toolkit::set_error(error_buffer, error_buffer_size,
-                                        "the UI context rejected text input");
-            return LATTICE_TOOLKIT_RESULT_UI_ERROR;
-          }
-          return lattice::toolkit::refresh_window_ui(window, error_buffer,
-                                                     error_buffer_size);
+  case LATTICE_WAYLAND_EVENT_KEY: {
+    if ((event.flags & LATTICE_WAYLAND_EVENT_FLAG_PRESSED) == 0) {
+      window->held_key_codes.erase(event.code);
+      return LATTICE_TOOLKIT_RESULT_OK;
+    }
+    const bool repeated = !window->held_key_codes.insert(event.code).second;
+    const uint32_t shortcut_key = shortcut_key_from_wayland(event);
+    const uint32_t shortcut_modifiers =
+        shortcut_modifiers_from_wayland(event.modifiers);
+    const bool has_shortcut_modifier = shortcut_modifiers != 0;
+    const bool printable = shortcut_key >= 0x20 && shortcut_key <= 0x10ffff;
+    const uint32_t ui_key = ui_key_from_wayland(event);
+
+    if (printable && !has_shortcut_modifier) {
+      std::array<char, 8> utf8{};
+      const int length = xkb_keysym_to_utf8(event.keysym, utf8.data(), utf8.size());
+      if (length > 1) {
+        const auto inserted = lattice_ui_context_insert_text_v1(
+            window->ui_context, utf8.data(), static_cast<uint32_t>(length - 1));
+        if (inserted != LATTICE_UI_RESULT_OK) {
+          lattice::toolkit::set_error(error_buffer, error_buffer_size,
+                                      "the UI context rejected text input");
+          return LATTICE_TOOLKIT_RESULT_UI_ERROR;
         }
+        return lattice::toolkit::refresh_window_ui(window, error_buffer,
+                                                    error_buffer_size);
       }
     }
+
+    bool handled = false;
+    if (ui_key != 0) {
+      uint8_t ui_handled = 0;
+      const auto result = send_ui_key(window, ui_key, event.modifiers,
+                                      &ui_handled, error_buffer,
+                                      error_buffer_size);
+      if (result != LATTICE_TOOLKIT_RESULT_OK) return result;
+      handled = ui_handled != 0;
+    }
+    if (!handled && shortcut_key != 0 &&
+        (has_shortcut_modifier || !printable) &&
+        invoke_shortcut(application, window, shortcut_key,
+                        shortcut_modifiers, repeated)) {
+      window->dirty = true;
+      if (window->closed) return LATTICE_TOOLKIT_RESULT_OK;
+      return refresh_window_ui(window, error_buffer, error_buffer_size);
+    }
     return LATTICE_TOOLKIT_RESULT_OK;
+  }
   case LATTICE_WAYLAND_EVENT_POINTER_ENTER:
     window->pointer_x = event.x;
     window->pointer_y = event.y;

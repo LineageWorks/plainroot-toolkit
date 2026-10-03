@@ -1,0 +1,175 @@
+#include "internal.hpp"
+
+#include <algorithm>
+#include <cstring>
+
+namespace {
+constexpr uint32_t kModifierMask = LATTICE_TOOLKIT_SHORTCUT_SHIFT |
+    LATTICE_TOOLKIT_SHORTCUT_CONTROL | LATTICE_TOOLKIT_SHORTCUT_ALT |
+    LATTICE_TOOLKIT_SHORTCUT_SUPER;
+constexpr size_t kMaxShortcuts = 128;
+
+lattice_toolkit_result_v1 build_shortcuts(
+    const lattice_toolkit_shortcut_v1 *source, size_t count,
+    std::vector<lattice_toolkit_shortcut_entry> *result) {
+  if ((count != 0 && source == nullptr) || count > kMaxShortcuts)
+    return LATTICE_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  std::vector<lattice_toolkit_shortcut_entry> candidate;
+  candidate.reserve(count);
+  for (size_t i = 0; i < count; ++i) {
+    const auto &item = source[i];
+    if (item.struct_size < sizeof(item) || item.action_id == nullptr ||
+        item.action_id[0] == '\0' || std::strlen(item.action_id) > 127 ||
+        item.callback == nullptr || !lattice::toolkit::valid_shortcut_key(item.key) ||
+        (item.modifiers & ~kModifierMask) != 0 ||
+        (item.flags & ~LATTICE_TOOLKIT_SHORTCUT_ALLOW_REPEAT) != 0 ||
+        (item.key <= 0x10ffff && item.modifiers == 0))
+      return LATTICE_TOOLKIT_RESULT_INVALID_ARGUMENT;
+    if (item.description != nullptr && std::strlen(item.description) > 512)
+      return LATTICE_TOOLKIT_RESULT_INVALID_ARGUMENT;
+    for (const auto &existing : candidate) {
+      if (existing.action_id == item.action_id ||
+          (existing.key == item.key && existing.modifiers == item.modifiers))
+        return LATTICE_TOOLKIT_RESULT_SHORTCUT_CONFLICT;
+    }
+    candidate.push_back({item.action_id,
+        item.description == nullptr ? "" : item.description,
+        item.key, item.modifiers, item.flags, item.callback, item.user_data});
+  }
+  *result = std::move(candidate);
+  return LATTICE_TOOLKIT_RESULT_OK;
+}
+
+template <typename Entries>
+bool remove_action(Entries *entries, const char *action_id) {
+  if (entries == nullptr || action_id == nullptr || action_id[0] == '\0') return false;
+  const auto found = std::find_if(entries->begin(), entries->end(),
+      [action_id](const auto &entry) { return entry.action_id == action_id; });
+  if (found == entries->end()) return false;
+  entries->erase(found);
+  return true;
+}
+
+const lattice_toolkit_shortcut_entry *find_chord(
+    const std::vector<lattice_toolkit_shortcut_entry> &entries,
+    uint32_t key, uint32_t modifiers, bool repeated) {
+  const auto found = std::find_if(entries.begin(), entries.end(),
+      [=](const auto &entry) {
+        return entry.key == key && entry.modifiers == modifiers &&
+               (!repeated || (entry.flags & LATTICE_TOOLKIT_SHORTCUT_ALLOW_REPEAT));
+      });
+  return found == entries.end() ? nullptr : &*found;
+}
+
+}  // namespace
+
+namespace lattice::toolkit {
+bool invoke_shortcut(lattice_toolkit_application *application,
+                     lattice_toolkit_window *window, uint32_t key,
+                     uint32_t modifiers, bool repeated) {
+  if (application == nullptr || window == nullptr) return false;
+  uint8_t modal = 0;
+  if (lattice_ui_context_has_modal_v1(window->ui_context, &modal) ==
+          LATTICE_UI_RESULT_OK && modal != 0) {
+    if (const auto *entry = find_chord(window->modal_shortcuts, key,
+                                       modifiers, repeated)) {
+      const auto action = *entry;
+      try { action.callback(action.user_data, application, window, action.action_id.c_str()); }
+      catch (...) {}
+      return true;
+    }
+  }
+  if (const auto *entry = find_chord(window->shortcuts, key, modifiers, repeated)) {
+    const auto action = *entry;
+    try { action.callback(action.user_data, application, window, action.action_id.c_str()); }
+    catch (...) {}
+    return true;
+  }
+  if (const auto *entry = find_chord(application->shortcuts, key,
+                                     modifiers, repeated)) {
+    const auto action = *entry;
+    try { action.callback(action.user_data, application, window, action.action_id.c_str()); }
+    catch (...) {}
+    return true;
+  }
+  return false;
+}
+
+}  // namespace lattice::toolkit
+
+extern "C" lattice_toolkit_result_v1
+lattice_toolkit_application_set_shortcuts_v1(
+    lattice_toolkit_application *application,
+    const lattice_toolkit_shortcut_v1 *shortcuts, size_t count) {
+  if (!lattice::toolkit::on_owner_thread(application))
+    return LATTICE_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  try {
+    std::vector<lattice_toolkit_shortcut_entry> candidate;
+    const auto result = build_shortcuts(shortcuts, count, &candidate);
+    if (result != LATTICE_TOOLKIT_RESULT_OK) return result;
+    application->shortcuts.swap(candidate);
+    return LATTICE_TOOLKIT_RESULT_OK;
+  } catch (const std::bad_alloc &) { return LATTICE_TOOLKIT_RESULT_OUT_OF_MEMORY; }
+  catch (...) { return LATTICE_TOOLKIT_RESULT_INTERNAL_ERROR; }
+}
+
+extern "C" lattice_toolkit_result_v1
+lattice_toolkit_application_remove_shortcut_v1(
+    lattice_toolkit_application *application, const char *action_id) {
+  if (!lattice::toolkit::on_owner_thread(application) || action_id == nullptr)
+    return LATTICE_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  return remove_action(&application->shortcuts, action_id)
+      ? LATTICE_TOOLKIT_RESULT_OK : LATTICE_TOOLKIT_RESULT_INVALID_ARGUMENT;
+}
+
+extern "C" lattice_toolkit_result_v1 lattice_toolkit_window_set_shortcuts_v1(
+    lattice_toolkit_window *window, const lattice_toolkit_shortcut_v1 *shortcuts,
+    size_t count) {
+  if (window == nullptr || window->application == nullptr ||
+      !lattice::toolkit::on_owner_thread(window->application))
+    return LATTICE_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  try {
+    std::vector<lattice_toolkit_shortcut_entry> candidate;
+    const auto result = build_shortcuts(shortcuts, count, &candidate);
+    if (result != LATTICE_TOOLKIT_RESULT_OK) return result;
+    window->shortcuts.swap(candidate);
+    return LATTICE_TOOLKIT_RESULT_OK;
+  } catch (const std::bad_alloc &) { return LATTICE_TOOLKIT_RESULT_OUT_OF_MEMORY; }
+  catch (...) { return LATTICE_TOOLKIT_RESULT_INTERNAL_ERROR; }
+}
+
+extern "C" lattice_toolkit_result_v1
+lattice_toolkit_window_set_modal_shortcuts_v1(
+    lattice_toolkit_window *window, const lattice_toolkit_shortcut_v1 *shortcuts,
+    size_t count) {
+  if (window == nullptr || window->application == nullptr ||
+      !lattice::toolkit::on_owner_thread(window->application))
+    return LATTICE_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  try {
+    std::vector<lattice_toolkit_shortcut_entry> candidate;
+    const auto result = build_shortcuts(shortcuts, count, &candidate);
+    if (result != LATTICE_TOOLKIT_RESULT_OK) return result;
+    window->modal_shortcuts.swap(candidate);
+    return LATTICE_TOOLKIT_RESULT_OK;
+  } catch (const std::bad_alloc &) { return LATTICE_TOOLKIT_RESULT_OUT_OF_MEMORY; }
+  catch (...) { return LATTICE_TOOLKIT_RESULT_INTERNAL_ERROR; }
+}
+
+extern "C" lattice_toolkit_result_v1 lattice_toolkit_window_remove_shortcut_v1(
+    lattice_toolkit_window *window, const char *action_id) {
+  if (window == nullptr || window->application == nullptr || action_id == nullptr ||
+      !lattice::toolkit::on_owner_thread(window->application))
+    return LATTICE_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  return remove_action(&window->shortcuts, action_id)
+      ? LATTICE_TOOLKIT_RESULT_OK : LATTICE_TOOLKIT_RESULT_INVALID_ARGUMENT;
+}
+
+extern "C" lattice_toolkit_result_v1
+lattice_toolkit_window_remove_modal_shortcut_v1(
+    lattice_toolkit_window *window, const char *action_id) {
+  if (window == nullptr || window->application == nullptr || action_id == nullptr ||
+      !lattice::toolkit::on_owner_thread(window->application))
+    return LATTICE_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  return remove_action(&window->modal_shortcuts, action_id)
+      ? LATTICE_TOOLKIT_RESULT_OK : LATTICE_TOOLKIT_RESULT_INVALID_ARGUMENT;
+}

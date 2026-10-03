@@ -17,6 +17,8 @@ public:
   DemoUi& operator=(const DemoUi&) = delete;
 
   bool initialize(const std::string& font_path, std::string* error);
+  bool show_dialog(std::string* error);
+  bool close_dialog(std::string* error);
   lattice_ui_context* context() const noexcept { return context_; }
   lattice_ui_result_v1 set_image_resource(lattice_render_image_id image_id);
 

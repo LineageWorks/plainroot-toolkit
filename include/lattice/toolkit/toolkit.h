@@ -27,6 +27,10 @@ extern "C" {
 typedef struct lattice_toolkit_application lattice_toolkit_application;
 typedef struct lattice_toolkit_window lattice_toolkit_window;
 
+typedef void (*lattice_toolkit_shortcut_fn)(
+    void *user_data, lattice_toolkit_application *application,
+    lattice_toolkit_window *window, const char *action_id);
+
 /* Tightly packed or row-strided straight-alpha RGBA8 pixels. The toolkit
  * copies pixel data synchronously when the image is created or updated. */
 typedef struct lattice_toolkit_image_data_v1 {
@@ -46,7 +50,63 @@ typedef enum lattice_toolkit_result_v1 {
   LATTICE_TOOLKIT_RESULT_GRAPHICS_ERROR = 4,
   LATTICE_TOOLKIT_RESULT_OUT_OF_MEMORY = 5,
   LATTICE_TOOLKIT_RESULT_INTERNAL_ERROR = 6,
+  LATTICE_TOOLKIT_RESULT_SHORTCUT_CONFLICT = 7,
+  LATTICE_TOOLKIT_RESULT_BUFFER_TOO_SMALL = 8,
 } lattice_toolkit_result_v1;
+
+enum lattice_toolkit_shortcut_modifiers_v1 {
+  LATTICE_TOOLKIT_SHORTCUT_SHIFT = 1u << 0,
+  LATTICE_TOOLKIT_SHORTCUT_CONTROL = 1u << 1,
+  LATTICE_TOOLKIT_SHORTCUT_ALT = 1u << 2,
+  LATTICE_TOOLKIT_SHORTCUT_SUPER = 1u << 3,
+};
+
+enum lattice_toolkit_shortcut_flags_v1 {
+  LATTICE_TOOLKIT_SHORTCUT_ALLOW_REPEAT = 1u << 0,
+};
+
+/* Printable keys use their lowercase Unicode scalar value as the key. Space
+ * and non-printing keys use the named constants. Named keys occupy the
+ * reserved value range and remain independent of evdev/XKB. */
+enum lattice_toolkit_key_v1 {
+  LATTICE_TOOLKIT_KEY_ESCAPE = 0x110001,
+  LATTICE_TOOLKIT_KEY_TAB = 0x110002,
+  LATTICE_TOOLKIT_KEY_ENTER = 0x110003,
+  LATTICE_TOOLKIT_KEY_SPACE = 0x110004,
+  LATTICE_TOOLKIT_KEY_BACKSPACE = 0x110005,
+  LATTICE_TOOLKIT_KEY_DELETE = 0x110006,
+  LATTICE_TOOLKIT_KEY_LEFT = 0x110007,
+  LATTICE_TOOLKIT_KEY_RIGHT = 0x110008,
+  LATTICE_TOOLKIT_KEY_UP = 0x110009,
+  LATTICE_TOOLKIT_KEY_DOWN = 0x11000a,
+  LATTICE_TOOLKIT_KEY_HOME = 0x11000b,
+  LATTICE_TOOLKIT_KEY_END = 0x11000c,
+  LATTICE_TOOLKIT_KEY_PAGE_UP = 0x11000d,
+  LATTICE_TOOLKIT_KEY_PAGE_DOWN = 0x11000e,
+  LATTICE_TOOLKIT_KEY_F1 = 0x110101,
+  LATTICE_TOOLKIT_KEY_F2 = 0x110102,
+  LATTICE_TOOLKIT_KEY_F3 = 0x110103,
+  LATTICE_TOOLKIT_KEY_F4 = 0x110104,
+  LATTICE_TOOLKIT_KEY_F5 = 0x110105,
+  LATTICE_TOOLKIT_KEY_F6 = 0x110106,
+  LATTICE_TOOLKIT_KEY_F7 = 0x110107,
+  LATTICE_TOOLKIT_KEY_F8 = 0x110108,
+  LATTICE_TOOLKIT_KEY_F9 = 0x110109,
+  LATTICE_TOOLKIT_KEY_F10 = 0x11010a,
+  LATTICE_TOOLKIT_KEY_F11 = 0x11010b,
+  LATTICE_TOOLKIT_KEY_F12 = 0x11010c,
+};
+
+typedef struct lattice_toolkit_shortcut_v1 {
+  uint32_t struct_size;
+  const char *action_id; /* Required, 1..127 bytes; copied. */
+  const char *description; /* Optional UTF-8 label, up to 512 bytes; copied. */
+  uint32_t key;
+  uint32_t modifiers;
+  uint32_t flags;
+  lattice_toolkit_shortcut_fn callback;
+  void *user_data; /* Borrowed while registered and while its callback runs. */
+} lattice_toolkit_shortcut_v1;
 
 typedef struct lattice_toolkit_application_options_v1 {
   uint32_t struct_size;
@@ -137,6 +197,19 @@ lattice_toolkit_application_run_v1(lattice_toolkit_application *application,
                                    size_t error_buffer_size);
 LATTICE_TOOLKIT_API void lattice_toolkit_application_quit(
     lattice_toolkit_application *application);
+/* Each call atomically replaces the bindings in that scope. Callbacks run on
+ * the application thread with the focused window. Do not throw exceptions
+ * through the C callback boundary. A NULL array with
+ * count zero clears the scope. Chords are unique within a scope; modal and
+ * window bindings shadow application bindings. These APIs may be called from
+ * callbacks to apply configuration changes immediately. */
+LATTICE_TOOLKIT_API lattice_toolkit_result_v1
+lattice_toolkit_application_set_shortcuts_v1(
+    lattice_toolkit_application *application,
+    const lattice_toolkit_shortcut_v1 *shortcuts, size_t count);
+LATTICE_TOOLKIT_API lattice_toolkit_result_v1
+lattice_toolkit_application_remove_shortcut_v1(
+    lattice_toolkit_application *application, const char *action_id);
 /* May be called from worker threads. The application must outlive every
  * thread that can post to it. On failure, ownership of user_data stays with
  * the caller. While running, the event loop checks posted work after Wayland
@@ -192,6 +265,34 @@ lattice_toolkit_window_destroy_image_v1(
 /* Call after changing UI state outside a toolkit-dispatched input callback. */
 LATTICE_TOOLKIT_API lattice_toolkit_result_v1
 lattice_toolkit_window_request_redraw(lattice_toolkit_window *window);
+LATTICE_TOOLKIT_API lattice_toolkit_result_v1
+lattice_toolkit_window_set_shortcuts_v1(
+    lattice_toolkit_window *window,
+    const lattice_toolkit_shortcut_v1 *shortcuts, size_t count);
+/* Modal bindings are considered only while the window's UI context has an
+ * active in-window modal. Window and application bindings remain available
+ * for chords not claimed by the more specific scope. */
+LATTICE_TOOLKIT_API lattice_toolkit_result_v1
+lattice_toolkit_window_set_modal_shortcuts_v1(
+    lattice_toolkit_window *window,
+    const lattice_toolkit_shortcut_v1 *shortcuts, size_t count);
+LATTICE_TOOLKIT_API lattice_toolkit_result_v1
+lattice_toolkit_window_remove_shortcut_v1(
+    lattice_toolkit_window *window, const char *action_id);
+LATTICE_TOOLKIT_API lattice_toolkit_result_v1
+lattice_toolkit_window_remove_modal_shortcut_v1(
+    lattice_toolkit_window *window, const char *action_id);
+/* Parses/prints readable chords such as "Ctrl+Shift+H". For printable keys,
+ * identifiers follow the active keyboard layout and use lowercase Unicode. */
+LATTICE_TOOLKIT_API lattice_toolkit_result_v1
+lattice_toolkit_shortcut_parse_v1(const char *chord, uint32_t *key,
+                                  uint32_t *modifiers);
+/* `written` receives the required byte count excluding NUL. The output buffer
+ * must have at least `written + 1` bytes. */
+LATTICE_TOOLKIT_API lattice_toolkit_result_v1
+lattice_toolkit_shortcut_format_v1(uint32_t key, uint32_t modifiers,
+                                   char *buffer, size_t buffer_size,
+                                   size_t *written);
 
 #ifdef __cplusplus
 }

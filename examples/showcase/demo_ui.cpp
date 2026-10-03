@@ -36,6 +36,14 @@ lattice_ui_result_v1 DemoUi::set_image_resource(
       : lattice_ui_image_set_resource_v1(image_widget_, image_id_, 96, 64);
 }
 
+bool DemoUi::show_dialog(std::string* error) {
+  return apply_action(Action::open_dialog, error);
+}
+
+bool DemoUi::close_dialog(std::string* error) {
+  return apply_action(Action::close_dialog, error);
+}
+
 bool DemoUi::initialize(const std::string& font_path, std::string* error) {
   std::ifstream font(font_path, std::ios::binary);
   if (!font) {
