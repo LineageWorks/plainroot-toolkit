@@ -1,5 +1,6 @@
 #include "demo_ui.hpp"
 #include "demo_side_panel.hpp"
+#include "demo_system_info.hpp"
 #include "demo_text_content.hpp"
 
 #include <cstdio>
@@ -35,6 +36,14 @@ lattice_ui_result_v1 DemoUi::set_image_resource(
   return image_widget_ == nullptr
       ? LATTICE_UI_RESULT_OK
       : lattice_ui_image_set_resource_v1(image_widget_, image_id_, 96, 64);
+}
+
+void DemoUi::update_system_info(
+    const lattice_system_info_snapshot_v1& snapshot) {
+  showcase::update_system_info_labels(
+      cpu_info_label_, memory_info_label_, snapshot.valid_fields,
+      snapshot.cpu_usage_percent, snapshot.memory_used_bytes,
+      snapshot.memory_total_bytes);
 }
 
 bool DemoUi::show_dialog(std::string* error) {
@@ -106,6 +115,8 @@ bool DemoUi::build_screen(std::string* error) {
   }
   button_bindings_.clear();
   image_widget_ = nullptr;
+  cpu_info_label_ = nullptr;
+  memory_info_label_ = nullptr;
   auto* root = lattice_ui_scroll_area_create_v1(context_, 0.0F, 0.0F, 1.0F);
   auto* content =
       lattice_ui_box_create_v1(context_, LATTICE_UI_AXIS_VERTICAL, 14.0F, 1.0F);
@@ -136,6 +147,7 @@ bool DemoUi::build_screen(std::string* error) {
   auto* side_panel_tab = lattice_ui_tab_create_v1(context_, "Side panel", 10);
   auto* text_content_tab =
       lattice_ui_tab_create_v1(context_, "Text content", 12);
+  auto* system_info_tab = lattice_ui_tab_create_v1(context_, "System info", 11);
   auto* forms_page = lattice_ui_box_create_v1(
       context_, LATTICE_UI_AXIS_VERTICAL, 12.0F, 0.0F);
   auto* choices_page = lattice_ui_box_create_v1(
@@ -145,6 +157,8 @@ bool DemoUi::build_screen(std::string* error) {
   auto* side_panel_page = lattice_ui_box_create_v1(
       context_, LATTICE_UI_AXIS_VERTICAL, 12.0F, 0.0F);
   auto* text_content_page = lattice_ui_box_create_v1(
+      context_, LATTICE_UI_AXIS_VERTICAL, 12.0F, 0.0F);
+  auto* system_info_page = lattice_ui_box_create_v1(
       context_, LATTICE_UI_AXIS_VERTICAL, 12.0F, 0.0F);
   auto* forms_columns = lattice_ui_box_create_v1(
       context_, LATTICE_UI_AXIS_HORIZONTAL, 24.0F, 0.0F);
@@ -167,8 +181,10 @@ bool DemoUi::build_screen(std::string* error) {
   if (tabs == nullptr || forms_tab == nullptr || choices_tab == nullptr ||
       range_tab == nullptr || side_panel_tab == nullptr ||
       text_content_tab == nullptr ||
+      system_info_tab == nullptr ||
       forms_page == nullptr || choices_page == nullptr || range_page == nullptr ||
       side_panel_page == nullptr || text_content_page == nullptr ||
+      system_info_page == nullptr ||
       forms_columns == nullptr || forms_left == nullptr ||
       forms_right == nullptr || choices_columns == nullptr ||
       choices_left == nullptr || choices_right == nullptr ||
@@ -179,11 +195,13 @@ bool DemoUi::build_screen(std::string* error) {
       !add_child(tabs, range_tab, error) ||
       !add_child(tabs, side_panel_tab, error) ||
       !add_child(tabs, text_content_tab, error) ||
+      !add_child(tabs, system_info_tab, error) ||
       !add_child(forms_tab, forms_page, error) ||
       !add_child(choices_tab, choices_page, error) ||
       !add_child(range_tab, range_page, error) ||
       !add_child(side_panel_tab, side_panel_page, error) ||
       !add_child(text_content_tab, text_content_page, error) ||
+      !add_child(system_info_tab, system_info_page, error) ||
       !add_child(forms_page, forms_columns, error) ||
       !add_child(forms_columns, forms_left, error) ||
       !add_child(forms_columns, forms_right, error) ||
@@ -194,7 +212,10 @@ bool DemoUi::build_screen(std::string* error) {
       !add_child(range_columns, range_left, error) ||
       !add_child(range_columns, range_right, error) ||
       !showcase::append_side_panel_view(context_, side_panel_page, error) ||
-      !showcase::append_text_content_view(context_, text_content_page, error))
+      !showcase::append_text_content_view(context_, text_content_page, error) ||
+      !showcase::append_system_info_view(context_, system_info_page,
+                                         &cpu_info_label_,
+                                         &memory_info_label_, error))
     return false;
 
   const char* name_label = "Display name";

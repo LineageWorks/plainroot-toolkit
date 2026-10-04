@@ -81,7 +81,10 @@ The optional showcase in `examples/showcase` exercises toolkit application
 bootstrap, windowing, input routing, rendering, and composition with
 `lattice-ui` widgets, including switchable views and pointer- and
 keyboard-navigable tabs grouped into Text & forms, Choices, and Range & media
-pages, plus a Side panel page showing list-driven view switching. Transient
+pages, a Side panel page showing list-driven view switching, and a System info
+page with live read-only CPU and memory metrics from `lattice-system-info`.
+The showcase polls metrics off the UI thread and applies updates on the toolkit
+thread. Transient
 modal toplevels remain a later presentation
 option; the initial modal path is drawn and input-filtered inside the existing
 window. Press F1 to invoke the application-level Help action and open the
@@ -96,11 +99,12 @@ Meson metadata so source changes do not require installation:
 meson compile -C ../lattice-render/build
 meson compile -C ../lattice-wayland/builddir
 meson compile -C ../lattice-gfx-vulkan/build
+meson compile -C ../lattice-system-info/builddir
 meson setup ../lattice-ui/builddir --prefix=/usr \
   -Dpkg_config_path="$(realpath ../lattice-render/build/meson-uninstalled)"
 meson compile -C ../lattice-ui/builddir
 meson setup builddir --prefix=/usr \
-  -Dpkg_config_path="$(realpath ../lattice-ui/builddir/meson-uninstalled),$(realpath ../lattice-wayland/builddir/meson-uninstalled),$(realpath ../lattice-gfx-vulkan/build/meson-uninstalled),$(realpath ../lattice-render/build/meson-uninstalled)"
+  -Dpkg_config_path="$(realpath ../lattice-ui/builddir/meson-uninstalled),$(realpath ../lattice-wayland/builddir/meson-uninstalled),$(realpath ../lattice-gfx-vulkan/build/meson-uninstalled),$(realpath ../lattice-render/build/meson-uninstalled),$(realpath ../lattice-system-info/builddir/meson-uninstalled)"
 meson compile -C builddir
 ```
 

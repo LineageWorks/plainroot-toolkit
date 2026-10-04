@@ -1,4 +1,5 @@
 #include "demo_ui.hpp"
+#include "system_info_poller.hpp"
 
 #include <lattice/toolkit/toolkit.h>
 
@@ -82,7 +83,7 @@ int main(int argc, char** argv) {
   lattice_toolkit_window_options_v1 window_options{};
   window_options.struct_size = sizeof(window_options);
   window_options.title = "Lattice Toolkit Showcase";
-  window_options.app_id = "org.praxion.lattice.toolkit-showcase";
+  window_options.app_id = "org.lattice.ToolkitShowcase";
   window_options.initial_width = 1024;
   window_options.initial_height = 720;
   window_options.minimum_width = 480;
@@ -145,8 +146,14 @@ int main(int argc, char** argv) {
     return 1;
   }
 
+  showcase::SystemInfoPoller system_info_poller;
+  if (!system_info_poller.start(application, &ui))
+    std::fprintf(stderr,
+                 "lattice-toolkit-showcase: system information polling is unavailable\n");
+
   const auto result = lattice_toolkit_application_run_v1(
       application, message.data(), message.size());
+  system_info_poller.stop();
   if (result != LATTICE_TOOLKIT_RESULT_OK)
     std::fprintf(stderr, "lattice-toolkit-showcase: %s\n", message.data());
   lattice_toolkit_window_destroy(window);

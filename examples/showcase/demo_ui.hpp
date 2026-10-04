@@ -1,6 +1,7 @@
 #pragma once
 
 #include <lattice/ui/widgets.h>
+#include <lattice/system_info/system_info.h>
 
 #include <cstdint>
 #include <memory>
@@ -19,6 +20,7 @@ public:
   bool initialize(const std::string& font_path, std::string* error);
   bool show_dialog(std::string* error);
   bool close_dialog(std::string* error);
+  void update_system_info(const lattice_system_info_snapshot_v1& snapshot);
   lattice_ui_context* context() const noexcept { return context_; }
   lattice_ui_result_v1 set_image_resource(lattice_render_image_id image_id);
 
@@ -40,6 +42,8 @@ private:
   std::vector<std::unique_ptr<ButtonBinding>> button_bindings_;
   lattice_ui_context* context_ = nullptr;
   lattice_ui_widget* image_widget_ = nullptr;
+  lattice_ui_widget* cpu_info_label_ = nullptr;
+  lattice_ui_widget* memory_info_label_ = nullptr;
   lattice_render_image_id image_id_ = 0;
   lattice_ui_widget* modal_root_ = nullptr;
   lattice_ui_theme_preset_v1 theme_preset_ = LATTICE_UI_THEME_DARK;

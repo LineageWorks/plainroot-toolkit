@@ -64,6 +64,8 @@ pkg.generate(
 )
 
 if get_option('build_showcase')
+  system_info_dep = dependency('lattice-system-info', version: '>= 0.1.0')
+  threads_dep = dependency('threads')
   executable(
     'lattice-toolkit-showcase',
     [
@@ -71,10 +73,12 @@ if get_option('build_showcase')
       'examples/showcase/demo_ui.cpp',
       'examples/showcase/demo_side_panel.cpp',
       'examples/showcase/demo_text_content.cpp',
+      'examples/showcase/demo_system_info.cpp',
+      'examples/showcase/system_info_poller.cpp',
     ],
     include_directories: include_directories('include'),
     link_with: toolkit_library,
-    dependencies: ui_dep,
+    dependencies: [ui_dep, system_info_dep, threads_dep],
     install: false,
   )
 endif
