@@ -103,7 +103,9 @@ lattice_toolkit_result_v1 draw_window(lattice_toolkit_window *window,
                                       size_t error_buffer_size);
 void close_window_backend(lattice_toolkit_window *window);
 void finalize_deferred_closes(lattice_toolkit_application *application);
-void run_posted_tasks(lattice_toolkit_application *application) noexcept;
+lattice_toolkit_result_v1
+run_posted_tasks(lattice_toolkit_application *application, char *error_buffer,
+                 size_t error_buffer_size) noexcept;
 bool valid_shortcut_key(uint32_t key);
 uint32_t ui_key_from_wayland(const lattice_wayland_event_v1 &event);
 uint32_t shortcut_key_from_wayland(const lattice_wayland_event_v1 &event);

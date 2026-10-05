@@ -5,12 +5,16 @@
 
 namespace lattice::toolkit {
 
-void run_posted_tasks(lattice_toolkit_application *application) noexcept {
+lattice_toolkit_result_v1 run_posted_tasks(
+    lattice_toolkit_application *application, char *error_buffer,
+    size_t error_buffer_size) noexcept {
   std::deque<lattice_toolkit_posted_task> tasks;
   {
     std::lock_guard lock(application->posted_tasks_mutex);
     tasks.swap(application->posted_tasks);
   }
+
+  if (tasks.empty()) return LATTICE_TOOLKIT_RESULT_OK;
 
   for (const auto &task : tasks) {
     try {
@@ -26,6 +30,15 @@ void run_posted_tasks(lattice_toolkit_application *application) noexcept {
       }
     }
   }
+
+  for (const auto &window : application->windows) {
+    if (window->closed || !window->configured || window->ui_context == nullptr)
+      continue;
+    const auto result = refresh_window_ui(window.get(), error_buffer,
+                                          error_buffer_size);
+    if (result != LATTICE_TOOLKIT_RESULT_OK) return result;
+  }
+  return LATTICE_TOOLKIT_RESULT_OK;
 }
 
 }  // namespace lattice::toolkit

@@ -288,8 +288,7 @@ dispatch_events(lattice_toolkit_application *application,
     if (result != LATTICE_TOOLKIT_RESULT_OK)
       return result;
   }
-  run_posted_tasks(application);
-  return LATTICE_TOOLKIT_RESULT_OK;
+  return run_posted_tasks(application, error_buffer, error_buffer_size);
 }
 
 } // namespace lattice::toolkit
