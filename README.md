@@ -121,3 +121,7 @@ first argument.
 
 Consumers can use the Meson/pkg-config `lattice-toolkit` dependency and include
 `<lattice/toolkit/toolkit.h>`.
+
+## License
+
+Copyright © 2026 Alexei Nasra. This project is licensed under the GNU Lesser General Public License, version 3 or any later version. See [LICENSE](LICENSE) and [COPYING](COPYING).
