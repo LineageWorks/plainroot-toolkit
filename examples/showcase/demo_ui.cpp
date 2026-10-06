@@ -2,6 +2,7 @@
 #include "demo_markdown.hpp"
 #include "demo_side_panel.hpp"
 #include "demo_system_info.hpp"
+#include "demo_styling.hpp"
 #include "demo_text_content.hpp"
 
 #include <cstdio>
@@ -97,6 +98,7 @@ bool DemoUi::initialize(const std::string& font_path, std::string* error) {
     set_error(error, "unable to create the UI context");
     return false;
   }
+  if (!showcase::configure_styling(context_, error)) return false;
   return build_screen(error);
 }
 
@@ -174,6 +176,8 @@ bool DemoUi::build_screen(std::string* error) {
       context_, LATTICE_UI_AXIS_VERTICAL, 12.0F, 0.0F);
   auto* system_info_page = lattice_ui_box_create_v1(
       context_, LATTICE_UI_AXIS_VERTICAL, 12.0F, 0.0F);
+  auto* styling_page = lattice_ui_box_create_v1(
+      context_, LATTICE_UI_AXIS_VERTICAL, 12.0F, 0.0F);
   auto* forms_columns = lattice_ui_box_create_v1(
       context_, LATTICE_UI_AXIS_HORIZONTAL, 24.0F, 0.0F);
   auto* forms_left = lattice_ui_box_create_v1(
@@ -197,7 +201,7 @@ bool DemoUi::build_screen(std::string* error) {
       forms_page == nullptr || choices_page == nullptr || range_page == nullptr ||
       side_panel_page == nullptr || text_content_page == nullptr ||
       markdown_page == nullptr ||
-      system_info_page == nullptr ||
+      system_info_page == nullptr || styling_page == nullptr ||
       forms_columns == nullptr || forms_left == nullptr ||
       forms_right == nullptr || choices_columns == nullptr ||
       choices_left == nullptr || choices_right == nullptr ||
@@ -214,6 +218,7 @@ bool DemoUi::build_screen(std::string* error) {
       !add_child(views, text_content_page, error) ||
       !add_child(views, markdown_page, error) ||
       !add_child(views, system_info_page, error) ||
+      !add_child(views, styling_page, error) ||
       !add_child(forms_page, forms_columns, error) ||
       !add_child(forms_columns, forms_left, error) ||
       !add_child(forms_columns, forms_right, error) ||
@@ -230,6 +235,8 @@ bool DemoUi::build_screen(std::string* error) {
                                          &cpu_info_label_,
                                          &memory_info_label_, error))
     return false;
+  if (!showcase::append_styling_view(context_, styling_page, error))
+    return false;
 
   const auto add_navigation_option = [&](const char* label, int32_t value) {
     auto* option = lattice_ui_list_box_option_create_v1(
@@ -244,6 +251,7 @@ bool DemoUi::build_screen(std::string* error) {
       !add_navigation_option("Text content", 4) ||
       !add_navigation_option("Markdown", 5) ||
       !add_navigation_option("System info", 6) ||
+      !add_navigation_option("Styling", 7) ||
       lattice_ui_list_box_set_value_v1(navigation, 0) !=
           LATTICE_UI_RESULT_OK)
     return false;
