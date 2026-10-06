@@ -76,6 +76,7 @@ if get_option('build_showcase')
       'examples/showcase/demo_ui.cpp',
       'examples/showcase/demo_side_panel.cpp',
       'examples/showcase/demo_text_content.cpp',
+      'examples/showcase/demo_styling.cpp',
       'examples/showcase/demo_markdown.cpp',
       'examples/showcase/demo_system_info.cpp',
       'examples/showcase/system_info_poller.cpp',

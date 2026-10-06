@@ -3,6 +3,7 @@
 #include "demo_side_panel.hpp"
 #include "demo_system_info.hpp"
 #include "demo_text_content.hpp"
+#include "demo_styling.hpp"
 
 #include <cstdio>
 #include <fstream>
@@ -87,6 +88,7 @@ bool DemoUi::initialize(const std::string& font_path, std::string* error) {
     set_error(error, "unable to create the UI context");
     return false;
   }
+  if (!showcase::configure_styling(context_, error)) return false;
   return build_screen(error);
 }
 
@@ -150,6 +152,7 @@ bool DemoUi::build_screen(std::string* error) {
       lattice_ui_tab_create_v1(context_, "Text content", 12);
   auto* markdown_tab = lattice_ui_tab_create_v1(context_, "Markdown", 8);
   auto* system_info_tab = lattice_ui_tab_create_v1(context_, "System info", 11);
+  auto* styling_tab = lattice_ui_tab_create_v1(context_, "Styling", 7);
   auto* forms_page = lattice_ui_box_create_v1(
       context_, LATTICE_UI_AXIS_VERTICAL, 12.0F, 0.0F);
   auto* choices_page = lattice_ui_box_create_v1(
@@ -163,6 +166,8 @@ bool DemoUi::build_screen(std::string* error) {
   auto* markdown_page = lattice_ui_box_create_v1(
       context_, LATTICE_UI_AXIS_VERTICAL, 12.0F, 0.0F);
   auto* system_info_page = lattice_ui_box_create_v1(
+      context_, LATTICE_UI_AXIS_VERTICAL, 12.0F, 0.0F);
+  auto* styling_page = lattice_ui_box_create_v1(
       context_, LATTICE_UI_AXIS_VERTICAL, 12.0F, 0.0F);
   auto* forms_columns = lattice_ui_box_create_v1(
       context_, LATTICE_UI_AXIS_HORIZONTAL, 24.0F, 0.0F);
@@ -186,11 +191,11 @@ bool DemoUi::build_screen(std::string* error) {
       range_tab == nullptr || side_panel_tab == nullptr ||
       text_content_tab == nullptr ||
       markdown_tab == nullptr ||
-      system_info_tab == nullptr ||
+      system_info_tab == nullptr || styling_tab == nullptr ||
       forms_page == nullptr || choices_page == nullptr || range_page == nullptr ||
       side_panel_page == nullptr || text_content_page == nullptr ||
       markdown_page == nullptr ||
-      system_info_page == nullptr ||
+      system_info_page == nullptr || styling_page == nullptr ||
       forms_columns == nullptr || forms_left == nullptr ||
       forms_right == nullptr || choices_columns == nullptr ||
       choices_left == nullptr || choices_right == nullptr ||
@@ -203,6 +208,7 @@ bool DemoUi::build_screen(std::string* error) {
       !add_child(tabs, text_content_tab, error) ||
       !add_child(tabs, markdown_tab, error) ||
       !add_child(tabs, system_info_tab, error) ||
+      !add_child(tabs, styling_tab, error) ||
       !add_child(forms_tab, forms_page, error) ||
       !add_child(choices_tab, choices_page, error) ||
       !add_child(range_tab, range_page, error) ||
@@ -210,6 +216,7 @@ bool DemoUi::build_screen(std::string* error) {
       !add_child(text_content_tab, text_content_page, error) ||
       !add_child(markdown_tab, markdown_page, error) ||
       !add_child(system_info_tab, system_info_page, error) ||
+      !add_child(styling_tab, styling_page, error) ||
       !add_child(forms_page, forms_columns, error) ||
       !add_child(forms_columns, forms_left, error) ||
       !add_child(forms_columns, forms_right, error) ||
@@ -226,6 +233,7 @@ bool DemoUi::build_screen(std::string* error) {
                                          &cpu_info_label_,
                                          &memory_info_label_, error))
     return false;
+  if (!showcase::append_styling_view(context_, styling_page, error)) return false;
 
   const char* name_label = "Display name";
   const char* name_help = "Enter a name for this device.";
