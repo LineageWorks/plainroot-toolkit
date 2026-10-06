@@ -25,6 +25,16 @@ bool add_child(lattice_ui_widget* parent, lattice_ui_widget* child,
   return false;
 }
 
+void navigation_changed(void* user_data, lattice_ui_widget* navigation) {
+  auto* views = static_cast<lattice_ui_widget*>(user_data);
+  int32_t selected = 0;
+  uint32_t has_selection = 0;
+  if (lattice_ui_list_box_get_value_v1(navigation, &selected, &has_selection) ==
+          LATTICE_UI_RESULT_OK && has_selection != 0 && selected >= 0)
+    (void)lattice_ui_view_switcher_set_active_v1(
+        views, static_cast<uint32_t>(selected));
+}
+
 } // namespace
 
 DemoUi::~DemoUi() {
@@ -128,8 +138,8 @@ bool DemoUi::build_screen(std::string* error) {
   }
 
   const char* heading = "Lattice Toolkit Showcase";
-  const char* description = "Browse widget types by tab. Use Tab to reach "
-                            "the tab strip, then Left or Right to switch.";
+  const char* description = "Choose a section from the sidebar to browse "
+                            "widgets and toolkit features.";
   auto* title = lattice_ui_label_create_v1(
       context_, heading,
       static_cast<uint32_t>(std::string_view(heading).size()),
@@ -141,15 +151,15 @@ bool DemoUi::build_screen(std::string* error) {
   if (!add_child(content, title, error) || !add_child(content, detail, error))
     return false;
 
-  auto* tabs = lattice_ui_tabs_create_v1(context_, 0.0F);
-  auto* forms_tab = lattice_ui_tab_create_v1(context_, "Text & forms", 12);
-  auto* choices_tab = lattice_ui_tab_create_v1(context_, "Choices", 7);
-  auto* range_tab = lattice_ui_tab_create_v1(context_, "Range & media", 13);
-  auto* side_panel_tab = lattice_ui_tab_create_v1(context_, "Side panel", 10);
-  auto* text_content_tab =
-      lattice_ui_tab_create_v1(context_, "Text content", 12);
-  auto* markdown_tab = lattice_ui_tab_create_v1(context_, "Markdown", 8);
-  auto* system_info_tab = lattice_ui_tab_create_v1(context_, "System info", 11);
+  auto* workspace = lattice_ui_box_create_v1(
+      context_, LATTICE_UI_AXIS_HORIZONTAL, 20.0F, 1.0F);
+  auto* navigation_panel = lattice_ui_box_create_v1(
+      context_, LATTICE_UI_AXIS_VERTICAL, 8.0F, 0.0F);
+  auto* navigation_heading = lattice_ui_label_create_v1(
+      context_, "Sections", 8, LATTICE_UI_COLOR_TEXT_PRIMARY, 0.0F);
+  auto* views = lattice_ui_view_switcher_create_v1(context_, 1.0F);
+  auto* navigation = lattice_ui_list_box_create_v1(
+      context_, 4.0F, 0.0F, navigation_changed, views);
   auto* forms_page = lattice_ui_box_create_v1(
       context_, LATTICE_UI_AXIS_VERTICAL, 12.0F, 0.0F);
   auto* choices_page = lattice_ui_box_create_v1(
@@ -182,11 +192,8 @@ bool DemoUi::build_screen(std::string* error) {
       context_, LATTICE_UI_AXIS_VERTICAL, 12.0F, 1.0F);
   auto* range_right = lattice_ui_box_create_v1(
       context_, LATTICE_UI_AXIS_VERTICAL, 10.0F, 1.0F);
-  if (tabs == nullptr || forms_tab == nullptr || choices_tab == nullptr ||
-      range_tab == nullptr || side_panel_tab == nullptr ||
-      text_content_tab == nullptr ||
-      markdown_tab == nullptr ||
-      system_info_tab == nullptr ||
+  if (workspace == nullptr || navigation_panel == nullptr ||
+      navigation_heading == nullptr || navigation == nullptr || views == nullptr ||
       forms_page == nullptr || choices_page == nullptr || range_page == nullptr ||
       side_panel_page == nullptr || text_content_page == nullptr ||
       markdown_page == nullptr ||
@@ -195,21 +202,18 @@ bool DemoUi::build_screen(std::string* error) {
       forms_right == nullptr || choices_columns == nullptr ||
       choices_left == nullptr || choices_right == nullptr ||
       range_columns == nullptr || range_left == nullptr || range_right == nullptr ||
-      !add_child(content, tabs, error) ||
-      !add_child(tabs, forms_tab, error) ||
-      !add_child(tabs, choices_tab, error) ||
-      !add_child(tabs, range_tab, error) ||
-      !add_child(tabs, side_panel_tab, error) ||
-      !add_child(tabs, text_content_tab, error) ||
-      !add_child(tabs, markdown_tab, error) ||
-      !add_child(tabs, system_info_tab, error) ||
-      !add_child(forms_tab, forms_page, error) ||
-      !add_child(choices_tab, choices_page, error) ||
-      !add_child(range_tab, range_page, error) ||
-      !add_child(side_panel_tab, side_panel_page, error) ||
-      !add_child(text_content_tab, text_content_page, error) ||
-      !add_child(markdown_tab, markdown_page, error) ||
-      !add_child(system_info_tab, system_info_page, error) ||
+      !add_child(content, workspace, error) ||
+      !add_child(workspace, navigation_panel, error) ||
+      !add_child(workspace, views, error) ||
+      !add_child(navigation_panel, navigation_heading, error) ||
+      !add_child(navigation_panel, navigation, error) ||
+      !add_child(views, forms_page, error) ||
+      !add_child(views, choices_page, error) ||
+      !add_child(views, range_page, error) ||
+      !add_child(views, side_panel_page, error) ||
+      !add_child(views, text_content_page, error) ||
+      !add_child(views, markdown_page, error) ||
+      !add_child(views, system_info_page, error) ||
       !add_child(forms_page, forms_columns, error) ||
       !add_child(forms_columns, forms_left, error) ||
       !add_child(forms_columns, forms_right, error) ||
@@ -225,6 +229,23 @@ bool DemoUi::build_screen(std::string* error) {
       !showcase::append_system_info_view(context_, system_info_page,
                                          &cpu_info_label_,
                                          &memory_info_label_, error))
+    return false;
+
+  const auto add_navigation_option = [&](const char* label, int32_t value) {
+    auto* option = lattice_ui_list_box_option_create_v1(
+        context_, label, static_cast<uint32_t>(std::string_view(label).size()),
+        value, 0.0F);
+    return add_child(navigation, option, error);
+  };
+  if (!add_navigation_option("Text & forms", 0) ||
+      !add_navigation_option("Choices", 1) ||
+      !add_navigation_option("Range & media", 2) ||
+      !add_navigation_option("Side panel", 3) ||
+      !add_navigation_option("Text content", 4) ||
+      !add_navigation_option("Markdown", 5) ||
+      !add_navigation_option("System info", 6) ||
+      lattice_ui_list_box_set_value_v1(navigation, 0) !=
+          LATTICE_UI_RESULT_OK)
     return false;
 
   const char* name_label = "Display name";

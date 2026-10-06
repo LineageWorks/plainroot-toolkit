@@ -1,57 +1,33 @@
 #include "demo_markdown.hpp"
 
+#include <lattice/ui/content.h>
 #include <lattice/ui/mdviewer.h>
 
 #include <cstdio>
+#include <fstream>
+#include <iterator>
+#include <limits>
+#include <string>
 #include <string_view>
+
+#ifndef SHOWCASE_TOOLKIT_README_PATH
+#define SHOWCASE_TOOLKIT_README_PATH "lattice-toolkit/README.md"
+#endif
 
 namespace showcase {
 namespace {
 
-constexpr std::string_view markdown = R"md(# Markdown text rendering
-
-This page goes through **lattice-ui-mdviewer** and MD4C. It exercises ordinary
-paragraph wrapping, *emphasis*, ~~strikethrough~~, `inline code`, and a [link](https://example.org/lattice).
-
-## Unicode and wrapping
-
-The quick brown fox jumps over the lazy dog. Καλημέρα κόσμε. שלום עולם. 日本語の表示も確認します。 Repeated text helps exercise line wrapping and glyph runs across several lines in the showcase window.
-
-> A block quote uses the same text layout path as other rich text, with its own container and spacing.
-
-## Lists and tasks
-
-- First item with a longer description that should wrap naturally when the view is narrow.
-- Second item
-- [x] Completed task
-- [ ] Pending task
-
-1. Ordered item
-2. Another item
-
-## Code
-
-```cpp
-const char* message = "Markdown viewer";
-render_text(message);
-```
-
-## Table
-
-| Element | Expected rendering |
-| --- | --- |
-| Heading | Distinct text style |
-| Link | Focusable and activatable |
-| Code | Monospaced content |
-
----
-
-> [!NOTE]
-> This view is intended to make text layout paths easy to reproduce and inspect.
-)md";
-
 void set_error(std::string* error, std::string_view message) {
   if (error != nullptr) *error = message;
+}
+
+bool add_child(lattice_ui_widget* parent, lattice_ui_widget* child,
+               std::string* error) {
+  if (parent != nullptr && child != nullptr &&
+      lattice_ui_widget_add_child_v1(parent, child) == LATTICE_UI_RESULT_OK)
+    return true;
+  set_error(error, "unable to build the Markdown showcase view");
+  return false;
 }
 
 void link_activated(void*, const char* uri, uint32_t length) {
@@ -59,20 +35,52 @@ void link_activated(void*, const char* uri, uint32_t length) {
                static_cast<int>(length), uri);
 }
 
+bool read_toolkit_readme(std::string* source, std::string* error) {
+  std::ifstream file(SHOWCASE_TOOLKIT_README_PATH, std::ios::binary);
+  if (!file) {
+    set_error(error, "unable to open lattice-toolkit/README.md");
+    return false;
+  }
+  source->assign(std::istreambuf_iterator<char>(file),
+                 std::istreambuf_iterator<char>());
+  if (file.bad() || source->empty()) {
+    set_error(error, "unable to read lattice-toolkit/README.md");
+    return false;
+  }
+  if (source->size() > std::numeric_limits<uint32_t>::max()) {
+    set_error(error, "lattice-toolkit/README.md is too large to display");
+    return false;
+  }
+  return true;
+}
+
 } // namespace
 
 bool append_markdown_view(lattice_ui_context* context,
                           lattice_ui_widget* parent, std::string* error) {
+  std::string source;
+  if (!read_toolkit_readme(&source, error)) return false;
+
   constexpr std::string_view description_text =
-      "Scroll through the sample and activate its link. This combines the "
-      "parser, rich text, code, list, and table widgets.";
+      "Browse the toolkit README as Markdown source or as a rendered document.";
   auto* heading = lattice_ui_label_create_v1(
       context, "Markdown viewer", 15, LATTICE_UI_COLOR_TEXT_PRIMARY, 0.0F);
   auto* description = lattice_ui_label_create_v1(
       context, description_text.data(),
       static_cast<uint32_t>(description_text.size()),
       LATTICE_UI_COLOR_TEXT_SECONDARY, 0.0F);
-  lattice_ui_widget* document = nullptr;
+  auto* tabs = lattice_ui_tabs_create_v1(context, 0.0F);
+  auto* source_tab = lattice_ui_tab_create_v1(context, "Source", 6);
+  auto* preview_tab = lattice_ui_tab_create_v1(context, "Preview", 7);
+  auto* source_page = lattice_ui_box_create_v1(
+      context, LATTICE_UI_AXIS_VERTICAL, 8.0F, 0.0F);
+  auto* preview_page = lattice_ui_box_create_v1(
+      context, LATTICE_UI_AXIS_VERTICAL, 8.0F, 0.0F);
+  auto* code = lattice_ui_code_block_create_v1(
+      context, source.data(), static_cast<uint32_t>(source.size()),
+      0.0F, 14, 0.0F);
+
+  lattice_ui_widget* preview = nullptr;
   lattice_ui_mdviewer_options_v1 options{};
   options.struct_size = sizeof(options);
   options.extensions = LATTICE_UI_MDVIEWER_TABLES |
@@ -84,20 +92,24 @@ bool append_markdown_view(lattice_ui_context* context,
   options.code_visible_lines = 5;
   options.link_activated = link_activated;
 
-  if (heading == nullptr || description == nullptr || parent == nullptr ||
-      lattice_ui_mdviewer_create_v1(
-          context, markdown.data(), static_cast<uint32_t>(markdown.size()),
-          &options, &document) != LATTICE_UI_RESULT_OK ||
-      document == nullptr ||
-      lattice_ui_widget_add_child_v1(parent, heading) != LATTICE_UI_RESULT_OK ||
-      lattice_ui_widget_add_child_v1(parent, description) !=
-          LATTICE_UI_RESULT_OK ||
-      lattice_ui_widget_add_child_v1(parent, document) !=
-          LATTICE_UI_RESULT_OK) {
-    set_error(error, "unable to create the Markdown showcase view");
+  if (lattice_ui_mdviewer_create_v1(
+          context, source.data(), static_cast<uint32_t>(source.size()),
+          &options, &preview) != LATTICE_UI_RESULT_OK) {
+    set_error(error, "unable to render lattice-toolkit/README.md");
     return false;
   }
-  return true;
+
+  return heading != nullptr && description != nullptr && tabs != nullptr &&
+         source_tab != nullptr && preview_tab != nullptr &&
+         source_page != nullptr && preview_page != nullptr && code != nullptr &&
+         preview != nullptr && add_child(parent, heading, error) &&
+         add_child(parent, description, error) && add_child(parent, tabs, error) &&
+         add_child(tabs, source_tab, error) &&
+         add_child(tabs, preview_tab, error) &&
+         add_child(source_tab, source_page, error) &&
+         add_child(preview_tab, preview_page, error) &&
+         add_child(source_page, code, error) &&
+         add_child(preview_page, preview, error);
 }
 
 } // namespace showcase

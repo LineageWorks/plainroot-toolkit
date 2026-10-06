@@ -69,6 +69,8 @@ if get_option('build_showcase')
   system_info_dep = dependency('lattice-system-info', version: '>= 0.1.0')
   mdviewer_dep = dependency('lattice-ui-mdviewer', version: '>= 0.1.0')
   threads_dep = dependency('threads')
+  showcase_readme_path = meson.current_source_dir() / 'README.md'
+  showcase_readme_define = '-DSHOWCASE_TOOLKIT_README_PATH="' + showcase_readme_path + '"'
   executable(
     'lattice-toolkit-showcase',
     [
@@ -81,6 +83,7 @@ if get_option('build_showcase')
       'examples/showcase/system_info_poller.cpp',
     ],
     include_directories: include_directories('include'),
+    c_args: [showcase_readme_define],
     link_with: toolkit_library,
     dependencies: [ui_dep, mdviewer_dep, system_info_dep, threads_dep],
     install: false,
