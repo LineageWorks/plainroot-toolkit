@@ -117,7 +117,10 @@ meson compile -C builddir
 ```
 
 The showcase is not installed. An alternate font file may be passed as its
-first argument.
+first argument. Its styling page reads
+`examples/showcase/styles/showcase.css` at startup, so edits take effect on the
+next launch without rebuilding. Set `LATTICE_TOOLKIT_SHOWCASE_STYLESHEET` to
+load a stylesheet from another path.
 
 Consumers can use the Meson/pkg-config `lattice-toolkit` dependency and include
 `<lattice/toolkit/toolkit.h>`.

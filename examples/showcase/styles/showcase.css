@@ -1,0 +1,44 @@
+.style-card {
+  background-color: var(--lattice-color-surface-variant);
+  border-color: var(--lattice-color-focus);
+  border-width: 1px;
+  border-radius: 14px;
+  padding: 16px 20px;
+}
+
+.style-card:hover {
+  background-color: var(--lattice-color-surface);
+}
+
+.style-stack {
+  gap: 18px;
+}
+
+.style-disabled:disabled {
+  color: var(--lattice-color-text-secondary);
+  background-color: var(--lattice-color-surface-variant);
+}
+
+button.style-action {
+  color: var(--lattice-color-on-primary);
+  background-color: var(--lattice-color-primary);
+  border-color: var(--lattice-color-focus);
+  border-width: 1px;
+  border-radius: 12px;
+}
+
+button.style-action:hover {
+  color: var(--lattice-color-text-primary);
+  background-color: var(--lattice-color-surface);
+}
+
+button.style-action:focus {
+  color: var(--lattice-color-text-primary);
+  background-color: var(--lattice-color-surface);
+  border-width: 3px;
+}
+
+button.style-action:active {
+  color: var(--lattice-color-text-primary);
+  background-color: var(--lattice-color-surface-variant);
+}

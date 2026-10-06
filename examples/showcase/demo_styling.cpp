@@ -2,10 +2,49 @@
 
 #include <lattice/ui/style.h>
 
+#include <cstdlib>
+#include <fstream>
+#include <string>
 #include <string_view>
+
+#ifndef SHOWCASE_STYLESHEET_PATH
+#define SHOWCASE_STYLESHEET_PATH "examples/showcase/styles/showcase.css"
+#endif
 
 namespace showcase {
 namespace {
+
+constexpr size_t kMaxStylesheetBytes = 1024 * 1024;
+
+bool read_stylesheet(std::string* stylesheet, std::string* error) {
+  const char* override_path =
+      std::getenv("LATTICE_TOOLKIT_SHOWCASE_STYLESHEET");
+  const char* path = override_path != nullptr && override_path[0] != '\0'
+      ? override_path : SHOWCASE_STYLESHEET_PATH;
+  std::ifstream file(path, std::ios::binary);
+  if (!file) {
+    if (error != nullptr) *error = "unable to open showcase stylesheet: ";
+    if (error != nullptr) error->append(path);
+    return false;
+  }
+  file.seekg(0, std::ios::end);
+  const auto length = static_cast<std::streamoff>(file.tellg());
+  if (length < 0 ||
+      length > static_cast<std::streamoff>(kMaxStylesheetBytes)) {
+    if (error != nullptr) *error = "showcase stylesheet is too large";
+    return false;
+  }
+  stylesheet->resize(static_cast<size_t>(length));
+  file.seekg(0, std::ios::beg);
+  if (!stylesheet->empty())
+    file.read(stylesheet->data(),
+              static_cast<std::streamsize>(stylesheet->size()));
+  if (!file || static_cast<size_t>(file.gcount()) != stylesheet->size()) {
+    if (error != nullptr) *error = "unable to read showcase stylesheet";
+    return false;
+  }
+  return true;
+}
 
 bool add_child(lattice_ui_widget* parent, lattice_ui_widget* child,
                std::string* error) {
@@ -26,51 +65,13 @@ lattice_ui_widget* label(lattice_ui_context* context, const char* text,
 }  // namespace
 
 bool configure_styling(lattice_ui_context* context, std::string* error) {
-  constexpr char stylesheet[] = R"CSS(
-.style-card {
-  background-color: var(--lattice-color-surface-variant);
-  border-color: var(--lattice-color-focus);
-  border-width: 1px;
-  border-radius: 14px;
-  padding: 16px 20px;
-}
-.style-card:hover {
-  background-color: var(--lattice-color-surface);
-}
-.style-stack { gap: 18px; }
-.style-disabled:disabled {
-  color: var(--lattice-color-text-secondary);
-  background-color: var(--lattice-color-surface-variant);
-}
-button.style-action {
-  color: var(--lattice-color-on-primary);
-  background-color: var(--lattice-color-primary);
-  border-color: var(--lattice-color-focus);
-  border-width: 1px;
-  border-radius: 12px;
-}
-button.style-action:hover {
-  color: var(--lattice-color-text-primary);
-  background-color: var(--lattice-color-surface);
-}
-button.style-action:focus {
-  color: var(--lattice-color-text-primary);
-  background-color: var(--lattice-color-surface);
-}
-button.style-action:active {
-  color: var(--lattice-color-text-primary);
-  background-color: var(--lattice-color-surface);
-}
-button.style-action:focus { border-width: 3px; }
-button.style-action:active {
-  background-color: var(--lattice-color-surface-variant);
-}
-)CSS";
+  std::string stylesheet;
+  if (!read_stylesheet(&stylesheet, error)) return false;
   if (lattice_ui_context_set_stylesheet_v1(
-          context, stylesheet, sizeof(stylesheet) - 1) ==
+          context, stylesheet.data(), stylesheet.size()) ==
       LATTICE_UI_RESULT_OK)
     return true;
-  if (error != nullptr) *error = "unable to configure showcase stylesheet";
+  if (error != nullptr) *error = "unable to parse showcase stylesheet";
   return false;
 }
 
@@ -86,7 +87,8 @@ bool append_styling_view(lattice_ui_context* context,
   auto* detail = label(
       context,
       "This card uses semantic theme colors, configurable padding, border, "
-      "radius, and state rules. Tab to the action, then hover or press it.",
+      "radius, and state rules from a CSS file. Tab to the action, then hover "
+      "or press it.",
       LATTICE_UI_COLOR_TEXT_SECONDARY);
   auto* actions = lattice_ui_box_create_v1(
       context, LATTICE_UI_AXIS_HORIZONTAL, 12.0F, 0.0F);
