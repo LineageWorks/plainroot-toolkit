@@ -26,96 +26,51 @@ lattice_ui_widget* label(lattice_ui_context* context, const char* text,
 }  // namespace
 
 bool configure_styling(lattice_ui_context* context, std::string* error) {
-  lattice_ui_style_rule_v2 rules[8]{};
-  for (auto& rule : rules) {
-    rule.struct_size = sizeof(rule);
-    rule.declarations.struct_size = sizeof(rule.declarations);
-    rule.declarations.base.struct_size = sizeof(rule.declarations.base);
-  }
-  rules[0].classes_utf8 = "style-card";
-  rules[0].classes_length = 10;
-  rules[0].declarations.base.property_mask =
-      LATTICE_UI_STYLE_CORNER_RADIUS;
-  rules[0].declarations.base.corner_radius = 14.0F;
-  rules[0].declarations.property_mask =
-      LATTICE_UI_STYLE_SURFACE_COLOR_ROLE_V2 |
-      LATTICE_UI_STYLE_BORDER_COLOR_ROLE_V2 |
-      LATTICE_UI_STYLE_BORDER_WIDTH_V2 | LATTICE_UI_STYLE_PADDING_V2;
-  rules[0].declarations.surface_color_role = LATTICE_UI_COLOR_SURFACE_VARIANT;
-  rules[0].declarations.border_color_role = LATTICE_UI_COLOR_FOCUS;
-  rules[0].declarations.border_width = 1.0F;
-  rules[0].declarations.padding_left = 20.0F;
-  rules[0].declarations.padding_top = 16.0F;
-  rules[0].declarations.padding_right = 20.0F;
-  rules[0].declarations.padding_bottom = 16.0F;
-  rules[1].classes_utf8 = "style-card";
-  rules[1].classes_length = 10;
-  rules[1].state_mask = LATTICE_UI_WIDGET_STATE_HOVERED;
-  rules[1].state_values = LATTICE_UI_WIDGET_STATE_HOVERED;
-  rules[1].declarations.property_mask =
-      LATTICE_UI_STYLE_SURFACE_COLOR_ROLE_V2;
-  rules[1].declarations.surface_color_role = LATTICE_UI_COLOR_SURFACE;
-  rules[2].classes_utf8 = "style-stack";
-  rules[2].classes_length = 11;
-  rules[2].declarations.property_mask = LATTICE_UI_STYLE_GAP_V2;
-  rules[2].declarations.gap = 18.0F;
-  rules[3].classes_utf8 = "style-disabled";
-  rules[3].classes_length = 14;
-  rules[3].state_mask = LATTICE_UI_WIDGET_STATE_DISABLED;
-  rules[3].state_values = LATTICE_UI_WIDGET_STATE_DISABLED;
-  rules[3].declarations.base.property_mask =
-      LATTICE_UI_STYLE_TEXT_COLOR_ROLE;
-  rules[3].declarations.base.text_color_role =
-      LATTICE_UI_COLOR_TEXT_SECONDARY;
-  rules[3].declarations.property_mask =
-      LATTICE_UI_STYLE_SURFACE_COLOR_ROLE_V2;
-  rules[3].declarations.surface_color_role = LATTICE_UI_COLOR_SURFACE_VARIANT;
-  rules[4].classes_utf8 = "style-action";
-  rules[4].classes_length = 12;
-  rules[4].declarations.base.property_mask =
-      LATTICE_UI_STYLE_TEXT_COLOR_ROLE | LATTICE_UI_STYLE_CORNER_RADIUS;
-  rules[4].declarations.base.text_color_role = LATTICE_UI_COLOR_ON_ACCENT;
-  rules[4].declarations.base.corner_radius = 12.0F;
-  rules[4].declarations.property_mask =
-      LATTICE_UI_STYLE_SURFACE_COLOR_ROLE_V2 |
-      LATTICE_UI_STYLE_BORDER_COLOR_ROLE_V2 |
-      LATTICE_UI_STYLE_BORDER_WIDTH_V2;
-  rules[4].declarations.surface_color_role = LATTICE_UI_COLOR_ACCENT;
-  rules[4].declarations.border_color_role = LATTICE_UI_COLOR_FOCUS;
-  rules[4].declarations.border_width = 1.0F;
-  rules[5].classes_utf8 = "style-action";
-  rules[5].classes_length = 12;
-  rules[5].state_mask = LATTICE_UI_WIDGET_STATE_HOVERED;
-  rules[5].state_values = LATTICE_UI_WIDGET_STATE_HOVERED;
-  rules[5].declarations.base.property_mask = LATTICE_UI_STYLE_TEXT_COLOR_ROLE;
-  rules[5].declarations.base.text_color_role = LATTICE_UI_COLOR_TEXT_PRIMARY;
-  rules[5].declarations.property_mask =
-      LATTICE_UI_STYLE_SURFACE_COLOR_ROLE_V2;
-  rules[5].declarations.surface_color_role = LATTICE_UI_COLOR_SURFACE;
-  rules[6].classes_utf8 = "style-action";
-  rules[6].classes_length = 12;
-  rules[6].state_mask = LATTICE_UI_WIDGET_STATE_FOCUSED;
-  rules[6].state_values = LATTICE_UI_WIDGET_STATE_FOCUSED;
-  rules[6].declarations.base.property_mask = LATTICE_UI_STYLE_TEXT_COLOR_ROLE;
-  rules[6].declarations.base.text_color_role = LATTICE_UI_COLOR_TEXT_PRIMARY;
-  rules[6].declarations.property_mask =
-      LATTICE_UI_STYLE_SURFACE_COLOR_ROLE_V2 |
-      LATTICE_UI_STYLE_BORDER_WIDTH_V2;
-  rules[6].declarations.surface_color_role = LATTICE_UI_COLOR_SURFACE_VARIANT;
-  rules[6].declarations.border_width = 3.0F;
-  rules[7].classes_utf8 = "style-action";
-  rules[7].classes_length = 12;
-  rules[7].state_mask = LATTICE_UI_WIDGET_STATE_PRESSED;
-  rules[7].state_values = LATTICE_UI_WIDGET_STATE_PRESSED;
-  rules[7].declarations.base.property_mask = LATTICE_UI_STYLE_TEXT_COLOR_ROLE;
-  rules[7].declarations.base.text_color_role = LATTICE_UI_COLOR_TEXT_PRIMARY;
-  rules[7].declarations.property_mask =
-      LATTICE_UI_STYLE_SURFACE_COLOR_ROLE_V2;
-  rules[7].declarations.surface_color_role = LATTICE_UI_COLOR_SURFACE_VARIANT;
-  if (lattice_ui_context_set_style_rules_v2(context, rules, 8) ==
+  constexpr char stylesheet[] = R"CSS(
+.style-card {
+  background-color: var(--lattice-color-surface-variant);
+  border-color: var(--lattice-color-focus);
+  border-width: 1px;
+  border-radius: 14px;
+  padding: 16px 20px;
+}
+.style-card:hover {
+  background-color: var(--lattice-color-surface);
+}
+.style-stack { gap: 18px; }
+.style-disabled:disabled {
+  color: var(--lattice-color-text-secondary);
+  background-color: var(--lattice-color-surface-variant);
+}
+button.style-action {
+  color: var(--lattice-color-on-primary);
+  background-color: var(--lattice-color-primary);
+  border-color: var(--lattice-color-focus);
+  border-width: 1px;
+  border-radius: 12px;
+}
+button.style-action:hover {
+  color: var(--lattice-color-text-primary);
+  background-color: var(--lattice-color-surface);
+}
+button.style-action:focus {
+  color: var(--lattice-color-text-primary);
+  background-color: var(--lattice-color-surface);
+}
+button.style-action:active {
+  color: var(--lattice-color-text-primary);
+  background-color: var(--lattice-color-surface);
+}
+button.style-action:focus { border-width: 3px; }
+button.style-action:active {
+  background-color: var(--lattice-color-surface-variant);
+}
+)CSS";
+  if (lattice_ui_context_set_stylesheet_v1(
+          context, stylesheet, sizeof(stylesheet) - 1) ==
       LATTICE_UI_RESULT_OK)
     return true;
-  if (error != nullptr) *error = "unable to configure showcase style rules";
+  if (error != nullptr) *error = "unable to configure showcase stylesheet";
   return false;
 }
 
