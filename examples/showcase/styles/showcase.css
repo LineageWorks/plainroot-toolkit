@@ -42,3 +42,59 @@ button.style-action:active {
   color: var(--lattice-color-text-primary);
   background-color: var(--lattice-color-surface-variant);
 }
+
+/* Markdown preview classes provided by lattice-ui-mdviewer. */
+.lattice-md-heading-1 {
+  color: var(--lattice-color-primary);
+  background-color: var(--lattice-color-surface-variant);
+  border-radius: 8px;
+  margin: 0 0 var(--lattice-space-2) 0;
+}
+
+.lattice-md-heading-2 {
+  color: var(--lattice-color-primary);
+  margin: var(--lattice-space-3) 0 var(--lattice-space-1) 0;
+}
+
+.lattice-md-paragraph {
+  margin: 0 0 var(--lattice-space-1) 0;
+}
+
+.lattice-md-list {
+  gap: var(--lattice-space-1);
+}
+
+.lattice-md-list-marker {
+  color: var(--lattice-color-text-secondary);
+}
+
+.lattice-md-code-block {
+  background-color: var(--lattice-color-surface-variant);
+  border-color: var(--lattice-color-focus);
+  border-width: 1px;
+  border-radius: 8px;
+  margin: var(--lattice-space-2) 0;
+}
+
+.lattice-md-quote {
+  background-color: var(--lattice-color-surface-variant);
+  border-color: var(--lattice-color-primary);
+  border-width: 3px;
+  border-radius: 8px;
+  padding: var(--lattice-space-3);
+  margin: var(--lattice-space-2) 0;
+}
+
+.lattice-md-admonition {
+  background-color: var(--lattice-color-surface-variant);
+  border-color: var(--lattice-color-focus);
+  border-width: 2px;
+  border-radius: 8px;
+  padding: var(--lattice-space-3);
+}
+
+.lattice-md-table-header {
+  color: var(--lattice-color-primary);
+  background-color: var(--lattice-color-surface-variant);
+  border-radius: 4px;
+}
