@@ -131,10 +131,13 @@ bool DemoUi::build_screen(std::string* error) {
   cpu_info_label_ = nullptr;
   memory_info_label_ = nullptr;
   auto* root = lattice_ui_scroll_area_create_v1(context_, 0.0F, 0.0F, 1.0F);
+  auto* page_padding =
+      lattice_ui_padding_create_v1(context_, 24.0F, 16.0F, 24.0F, 16.0F, 1.0F);
   auto* content =
       lattice_ui_box_create_v1(context_, LATTICE_UI_AXIS_VERTICAL, 14.0F, 1.0F);
-  if (root == nullptr || content == nullptr ||
-      !add_child(root, content, error)) {
+  if (root == nullptr || page_padding == nullptr || content == nullptr ||
+      !add_child(root, page_padding, error) ||
+      !add_child(page_padding, content, error)) {
     set_error(error, "unable to create the showcase window layout");
     return false;
   }
