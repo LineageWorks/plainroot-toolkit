@@ -67,6 +67,7 @@ pkg.generate(
 
 if get_option('build_showcase')
   system_info_dep = dependency('lattice-system-info', version: '>= 0.1.0')
+  core_dep = dependency('lattice-core', version: '>= 0.1.0')
   mdviewer_dep = dependency('lattice-ui-mdviewer', version: '>= 0.1.0')
   threads_dep = dependency('threads')
   pipewire_dep = dependency('libpipewire-0.3', version: '>= 0.3')
@@ -105,7 +106,8 @@ if get_option('build_showcase')
     cpp_args: [showcase_readme_define, showcase_stylesheet_define,
       '-DAUDIO_VISUALIZER_BARS_LUA_PATH="' + visualizer_bars_script + '"'],
     link_with: toolkit_library,
-    dependencies: [ui_dep, mdviewer_dep, system_info_dep, canvas_lua_dep, threads_dep,
+    dependencies: [ui_dep, mdviewer_dep, system_info_dep, core_dep,
+                   canvas_lua_dep, threads_dep,
                    pipewire_dep, cava_dep, audio_visualizer_dep],
     install: false,
   )
