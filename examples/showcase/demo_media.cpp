@@ -1,7 +1,5 @@
 #include "demo_media.hpp"
 
-#include <algorithm>
-#include <cmath>
 #include <new>
 #include <string_view>
 
@@ -28,20 +26,6 @@ void update_levels_task(void* data) {
 }
 
 void destroy_levels_task(void* data) { delete static_cast<LevelsTask*>(data); }
-
-std::string spectrum_line(
-    const std::array<double, AudioSourceMonitor::kBarCount>& bars) {
-  constexpr std::array<std::string_view, 9> levels = {
-      "·", "▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"};
-  std::string result;
-  result.reserve(bars.size() * 3);
-  for (const double value : bars) {
-    const auto level = static_cast<std::size_t>(std::lround(
-        std::clamp(value, 0.0, 1.0) * (levels.size() - 1)));
-    result += levels[level];
-  }
-  return result;
-}
 
 }  // namespace
 
@@ -72,12 +56,6 @@ bool MediaView::append(lattice_ui_context* context, lattice_ui_widget* parent,
       context, waiting_status.data(),
       static_cast<uint32_t>(waiting_status.size()),
       LATTICE_UI_COLOR_TEXT_SECONDARY, 0.0F);
-  constexpr std::string_view initial_levels =
-      "························";
-  levels_label_ = lattice_ui_label_create_v1(
-      context, initial_levels.data(),
-      static_cast<uint32_t>(initial_levels.size()),
-      LATTICE_UI_COLOR_ACCENT, 0.0F);
   visualizer_widget_ = lattice_ui_scroll_area_create_v1(
       context, 0.0F, 144.0F, 1.0F);
   if (visualizer_widget_ != nullptr &&
@@ -92,13 +70,12 @@ bool MediaView::append(lattice_ui_context* context, lattice_ui_widget* parent,
       LATTICE_UI_COLOR_TEXT_SECONDARY, 0.0F);
   return title != nullptr && source_label != nullptr &&
       source_dropdown_ != nullptr && source_status_ != nullptr &&
-      levels_label_ != nullptr && visualizer_widget_ != nullptr &&
+      visualizer_widget_ != nullptr &&
       description != nullptr &&
       add_child(parent, title, error) && add_child(parent, source_label, error) &&
       add_child(parent, source_dropdown_, error) &&
       add_child(parent, source_status_, error) &&
       add_child(parent, visualizer_widget_, error) &&
-      add_child(parent, levels_label_, error) &&
       add_child(parent, description, error);
 }
 
@@ -185,10 +162,6 @@ void MediaView::bars_changed(
 void MediaView::update_bars(
     const std::array<double, AudioSourceMonitor::kBarCount>& bars) {
   lua_view_.set_bars(bars);
-  if (levels_label_ == nullptr) return;
-  const std::string text = spectrum_line(bars);
-  (void)lattice_ui_widget_set_text_v1(
-      levels_label_, text.c_str(), static_cast<uint32_t>(text.size()));
 }
 
 bool MediaView::populate_sources(const std::vector<std::string>& labels) {

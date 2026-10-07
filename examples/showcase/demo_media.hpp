@@ -37,7 +37,6 @@ class MediaView final {
   lattice_ui_context* context_ = nullptr;
   lattice_ui_widget* source_dropdown_ = nullptr;
   lattice_ui_widget* source_status_ = nullptr;
-  lattice_ui_widget* levels_label_ = nullptr;
   lattice_ui_widget* visualizer_widget_ = nullptr;
   visualizer_test::LuaBarsView lua_view_;
   lattice_toolkit_application* application_ = nullptr;
