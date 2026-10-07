@@ -65,8 +65,10 @@ bool MediaView::append(lattice_ui_context* context, lattice_ui_widget* parent,
       static_cast<uint32_t>(std::string_view(
           "Discovering PipeWire sources…").size()), 0.0F,
       source_changed, this);
+  constexpr std::string_view waiting_status = "Waiting for PipeWire";
   source_status_ = lattice_ui_label_create_v1(
-      context, "Waiting for PipeWire", 21,
+      context, waiting_status.data(),
+      static_cast<uint32_t>(waiting_status.size()),
       LATTICE_UI_COLOR_TEXT_SECONDARY, 0.0F);
   constexpr std::string_view initial_levels =
       "························";

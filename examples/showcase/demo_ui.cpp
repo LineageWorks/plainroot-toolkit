@@ -109,7 +109,10 @@ bool DemoUi::initialize(const std::string& font_path, std::string* error) {
     return false;
   }
   if (!showcase::configure_styling(context_, error)) return false;
-  return build_screen(error);
+  if (build_screen(error)) return true;
+  if (error != nullptr && error->empty())
+    *error = "unable to build the showcase UI screen";
+  return false;
 }
 
 void DemoUi::button_activated(void* data, lattice_ui_widget*) {
