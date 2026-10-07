@@ -109,6 +109,7 @@ int main(int argc, char** argv) {
     lattice_toolkit_application_destroy(application);
     return 1;
   }
+  ui.set_window(window);
 
   uint32_t help_key = 0;
   uint32_t help_modifiers = 0;
@@ -150,10 +151,14 @@ int main(int argc, char** argv) {
   if (!system_info_poller.start(application, &ui))
     std::fprintf(stderr,
                  "lattice-toolkit-showcase: system information polling is unavailable\n");
+  if (!ui.start_media(application))
+    std::fprintf(stderr,
+                 "lattice-toolkit-showcase: audio source discovery is unavailable\n");
 
   const auto result = lattice_toolkit_application_run_v1(
       application, message.data(), message.size());
   system_info_poller.stop();
+  ui.stop_media();
   if (result != LATTICE_TOOLKIT_RESULT_OK)
     std::fprintf(stderr, "lattice-toolkit-showcase: %s\n", message.data());
   lattice_toolkit_window_destroy(window);

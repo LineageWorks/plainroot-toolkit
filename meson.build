@@ -69,6 +69,10 @@ if get_option('build_showcase')
   system_info_dep = dependency('lattice-system-info', version: '>= 0.1.0')
   mdviewer_dep = dependency('lattice-ui-mdviewer', version: '>= 0.1.0')
   threads_dep = dependency('threads')
+  pipewire_dep = dependency('libpipewire-0.3', version: '>= 0.3')
+  cava_dep = dependency('cava', version: '>= 0.10.6')
+  audio_visualizer_dep = dependency('lattice-audio-visualizer',
+                                    version: '>= 0.1.0')
   showcase_readme_path = meson.current_source_dir() / 'README.md'
   showcase_stylesheet_path = meson.current_source_dir() / \
     'examples/showcase/styles/showcase.css'
@@ -80,6 +84,9 @@ if get_option('build_showcase')
     [
       'examples/showcase/main.cpp',
       'examples/showcase/demo_ui.cpp',
+      'examples/showcase/demo_media.cpp',
+      'examples/showcase/demo_media_audio.cpp',
+      'examples/showcase/demo_media_spectrum.cpp',
       'examples/showcase/demo_side_panel.cpp',
       'examples/showcase/demo_text_content.cpp',
       'examples/showcase/demo_markdown.cpp',
@@ -90,7 +97,8 @@ if get_option('build_showcase')
     include_directories: include_directories('include'),
     cpp_args: [showcase_readme_define, showcase_stylesheet_define],
     link_with: toolkit_library,
-    dependencies: [ui_dep, mdviewer_dep, system_info_dep, threads_dep],
+    dependencies: [ui_dep, mdviewer_dep, system_info_dep, threads_dep,
+                   pipewire_dep, cava_dep, audio_visualizer_dep],
     install: false,
   )
 endif

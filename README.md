@@ -84,7 +84,12 @@ keyboard-navigable tabs grouped into Text & forms, Choices, and Range & media
 pages, a Side panel page showing list-driven view switching, and a System info
 page with live read-only CPU and memory metrics from `lattice-system-info`.
 The showcase polls metrics off the UI thread and applies updates on the toolkit
-thread. Transient
+thread. Its Range & media page discovers PipeWire input sources and output
+monitors at startup, lets the user choose one, and displays a 24-bar spectrum
+processed through Cava and `lattice-audio-visualizer`. Building the optional
+showcase requires PipeWire and Cava development files and the
+`lattice-audio-visualizer` build metadata; these are not dependencies of the
+toolkit library. Transient
 modal toplevels remain a later presentation
 option; the initial modal path is drawn and input-filtered inside the existing
 window. Press F1 to invoke the application-level Help action and open the
@@ -100,11 +105,12 @@ meson compile -C ../lattice-render/build
 meson compile -C ../lattice-wayland/builddir
 meson compile -C ../lattice-gfx-vulkan/build
 meson compile -C ../lattice-system-info/builddir
+meson compile -C ../lattice-audio-visualizer/builddir
 meson setup ../lattice-ui/builddir --prefix=/usr \
   -Dpkg_config_path="$(realpath ../lattice-render/build/meson-uninstalled)"
 meson compile -C ../lattice-ui/builddir
 meson setup builddir --prefix=/usr \
-  -Dpkg_config_path="$(realpath ../lattice-ui/builddir/meson-uninstalled),$(realpath ../lattice-wayland/builddir/meson-uninstalled),$(realpath ../lattice-gfx-vulkan/build/meson-uninstalled),$(realpath ../lattice-render/build/meson-uninstalled),$(realpath ../lattice-system-info/builddir/meson-uninstalled)"
+  -Dpkg_config_path="$(realpath ../lattice-ui/builddir/meson-uninstalled),$(realpath ../lattice-wayland/builddir/meson-uninstalled),$(realpath ../lattice-gfx-vulkan/build/meson-uninstalled),$(realpath ../lattice-render/build/meson-uninstalled),$(realpath ../lattice-system-info/builddir/meson-uninstalled),$(realpath ../lattice-audio-visualizer/builddir/meson-uninstalled)"
 meson compile -C builddir
 ```
 

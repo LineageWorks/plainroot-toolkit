@@ -58,6 +58,16 @@ void DemoUi::update_system_info(
       snapshot.memory_total_bytes);
 }
 
+bool DemoUi::start_media(lattice_toolkit_application* application) {
+  return media_view_.start(application);
+}
+
+void DemoUi::set_window(lattice_toolkit_window* window) noexcept {
+  media_view_.set_window(window);
+}
+
+void DemoUi::stop_media() { media_view_.stop(); }
+
 bool DemoUi::show_dialog(std::string* error) {
   return apply_action(Action::open_dialog, error);
 }
@@ -236,7 +246,8 @@ bool DemoUi::build_screen(std::string* error) {
       !showcase::append_markdown_view(context_, markdown_page, error) ||
       !showcase::append_system_info_view(context_, system_info_page,
                                          &cpu_info_label_,
-                                         &memory_info_label_, error))
+                                         &memory_info_label_, error) ||
+      !media_view_.append(context_, range_right, error))
     return false;
   if (!showcase::append_styling_view(context_, styling_page, error))
     return false;
