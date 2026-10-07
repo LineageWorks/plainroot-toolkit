@@ -149,7 +149,7 @@ int main(int argc, char** argv) {
   if (!system_info_poller.start(application, &ui))
     std::fprintf(stderr,
                  "lattice-toolkit-showcase: system information polling is unavailable\n");
-  if (!ui.start_media(application))
+  if (!ui.start_media(application, window))
     std::fprintf(stderr,
                  "lattice-toolkit-showcase: audio source discovery is unavailable\n");
 

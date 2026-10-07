@@ -22,7 +22,8 @@ class MediaView final {
 
   bool append(lattice_ui_context* context, lattice_ui_widget* parent,
               std::string* error);
-  bool start(lattice_toolkit_application* application);
+  bool start(lattice_toolkit_application* application,
+             lattice_toolkit_window* window);
   void stop();
   void update_bars(
       const std::array<double, AudioSourceMonitor::kBarCount>& bars);
@@ -40,6 +41,7 @@ class MediaView final {
   lattice_ui_widget* visualizer_widget_ = nullptr;
   visualizer_test::LuaBarsView lua_view_;
   lattice_toolkit_application* application_ = nullptr;
+  lattice_toolkit_window* window_ = nullptr;
   std::unique_ptr<AudioSourceMonitor> monitor_;
 };
 

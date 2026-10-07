@@ -58,8 +58,9 @@ void DemoUi::update_system_info(
       snapshot.memory_total_bytes);
 }
 
-bool DemoUi::start_media(lattice_toolkit_application* application) {
-  return media_view_.start(application);
+bool DemoUi::start_media(lattice_toolkit_application* application,
+                         lattice_toolkit_window* window) {
+  return media_view_.start(application, window);
 }
 
 void DemoUi::stop_media() { media_view_.stop(); }

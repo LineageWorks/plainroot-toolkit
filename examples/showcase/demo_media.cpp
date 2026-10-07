@@ -79,8 +79,10 @@ bool MediaView::append(lattice_ui_context* context, lattice_ui_widget* parent,
       add_child(parent, description, error);
 }
 
-bool MediaView::start(lattice_toolkit_application* application) {
+bool MediaView::start(lattice_toolkit_application* application,
+                      lattice_toolkit_window* window) {
   application_ = application;
+  window_ = window;
   monitor_ = std::make_unique<AudioSourceMonitor>();
   std::string error;
   if (!monitor_->start(application, bars_changed, this, &error)) {
@@ -119,6 +121,7 @@ void MediaView::stop() {
     monitor_.reset();
   }
   application_ = nullptr;
+  window_ = nullptr;
 }
 
 void MediaView::source_changed(void* user_data, lattice_ui_widget* dropdown) {
@@ -162,6 +165,8 @@ void MediaView::bars_changed(
 void MediaView::update_bars(
     const std::array<double, AudioSourceMonitor::kBarCount>& bars) {
   lua_view_.set_bars(bars);
+  if (window_ != nullptr)
+    (void)lattice_toolkit_window_request_redraw(window_);
 }
 
 bool MediaView::populate_sources(const std::vector<std::string>& labels) {
