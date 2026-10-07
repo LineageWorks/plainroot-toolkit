@@ -62,10 +62,6 @@ bool DemoUi::start_media(lattice_toolkit_application* application) {
   return media_view_.start(application);
 }
 
-void DemoUi::set_window(lattice_toolkit_window* window) noexcept {
-  media_view_.set_window(window);
-}
-
 void DemoUi::stop_media() { media_view_.stop(); }
 
 bool DemoUi::show_dialog(std::string* error) {

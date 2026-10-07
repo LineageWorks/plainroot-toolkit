@@ -24,7 +24,6 @@ public:
   bool close_dialog(std::string* error);
   void update_system_info(const lattice_system_info_snapshot_v1& snapshot);
   bool start_media(lattice_toolkit_application* application);
-  void set_window(lattice_toolkit_window* window) noexcept;
   void stop_media();
   lattice_ui_context* context() const noexcept { return context_; }
   lattice_ui_result_v1 set_image_resource(lattice_render_image_id image_id);

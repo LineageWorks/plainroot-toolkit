@@ -21,7 +21,6 @@ class MediaView final {
 
   bool append(lattice_ui_context* context, lattice_ui_widget* parent,
               std::string* error);
-  void set_window(lattice_toolkit_window* window) noexcept;
   bool start(lattice_toolkit_application* application);
   void stop();
   void update_bars(
@@ -39,7 +38,6 @@ class MediaView final {
   lattice_ui_widget* source_status_ = nullptr;
   lattice_ui_widget* levels_label_ = nullptr;
   lattice_toolkit_application* application_ = nullptr;
-  lattice_toolkit_window* window_ = nullptr;
   std::unique_ptr<AudioSourceMonitor> monitor_;
 };
 

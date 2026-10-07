@@ -128,10 +128,6 @@ bool MediaView::start(lattice_toolkit_application* application) {
   return true;
 }
 
-void MediaView::set_window(lattice_toolkit_window* window) noexcept {
-  window_ = window;
-}
-
 void MediaView::stop() {
   if (monitor_ != nullptr) {
     monitor_->stop();
@@ -184,8 +180,6 @@ void MediaView::update_bars(
   const std::string text = spectrum_line(bars);
   (void)lattice_ui_widget_set_text_v1(
       levels_label_, text.c_str(), static_cast<uint32_t>(text.size()));
-  if (window_ != nullptr)
-    (void)lattice_toolkit_window_request_redraw(window_);
 }
 
 bool MediaView::populate_sources(const std::vector<std::string>& labels) {

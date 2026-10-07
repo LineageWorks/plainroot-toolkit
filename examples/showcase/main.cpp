@@ -109,8 +109,6 @@ int main(int argc, char** argv) {
     lattice_toolkit_application_destroy(application);
     return 1;
   }
-  ui.set_window(window);
-
   uint32_t help_key = 0;
   uint32_t help_modifiers = 0;
   if (lattice_toolkit_shortcut_parse_v1("F1", &help_key, &help_modifiers) !=
