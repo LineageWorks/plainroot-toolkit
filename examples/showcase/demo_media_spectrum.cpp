@@ -15,7 +15,7 @@ AudioSpectrumProcessor::~AudioSpectrumProcessor() {
 }
 
 bool AudioSpectrumProcessor::initialize(std::string* error) {
-  analyzer_ = cava_init(static_cast<int>(kAnalyzerBins), 48000,
+  analyzer_ = cava_init(static_cast<int>(kAnalyzerBarsPerChannel), 48000,
                         static_cast<int>(kAnalyzerChannels), 1, 0.35, 50,
                         10000);
   if (analyzer_ == nullptr) {

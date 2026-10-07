@@ -26,14 +26,17 @@ class AudioSpectrumProcessor final {
   std::array<double, AudioSourceMonitor::kBarCount> snapshot() const;
 
  private:
-  static constexpr std::size_t kAnalyzerBins = 2048;
+  // cava_init() takes output bars per channel, not FFT input bins. Keep its
+  // output close to the number of bars the showcase displays.
+  static constexpr std::size_t kAnalyzerBarsPerChannel =
+      AudioSourceMonitor::kBarCount;
   static constexpr std::size_t kAnalyzerChannels = 2;
   static constexpr std::size_t kMaxFramesPerCall = 4096;
 
   cava_plan* analyzer_ = nullptr;
   lattice_audio_visualizer* visualizer_ = nullptr;
   std::array<double, kMaxFramesPerCall * kAnalyzerChannels> analyzer_input_{};
-  std::array<double, kAnalyzerBins * kAnalyzerChannels> spectrum_{};
+  std::array<double, kAnalyzerBarsPerChannel * kAnalyzerChannels> spectrum_{};
   std::array<double, AudioSourceMonitor::kBarCount> visual_bars_{};
   std::array<std::atomic<double>, AudioSourceMonitor::kBarCount> bars_{};
 };
