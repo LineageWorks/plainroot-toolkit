@@ -400,4 +400,8 @@ bool AudioSourceMonitor::select_source(std::size_t index) {
   return impl_ != nullptr && impl_->queue_source_change(index);
 }
 
+void AudioSourceMonitor::set_bar_count(uint32_t bar_count) noexcept {
+  if (impl_ != nullptr) impl_->spectrum_processor.set_bar_count(bar_count);
+}
+
 }  // namespace showcase

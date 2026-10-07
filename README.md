@@ -85,7 +85,7 @@ pages, a Side panel page showing list-driven view switching, and a System info
 page with live read-only CPU and memory metrics from `lattice-system-info`.
 The showcase polls metrics off the UI thread and applies updates on the toolkit
 thread. Its Range & media page discovers PipeWire input sources and output
-monitors at startup, lets the user choose one, and displays a 24-bar spectrum
+monitors at startup, lets the user choose one, and displays a 12-bar spectrum
 processed through Cava and `lattice-audio-visualizer`. Building the optional
 showcase requires PipeWire and Cava development files and the
 `lattice-audio-visualizer` build metadata; these are not dependencies of the

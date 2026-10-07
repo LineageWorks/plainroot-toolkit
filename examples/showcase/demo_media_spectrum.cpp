@@ -41,12 +41,31 @@ void AudioSpectrumProcessor::reset() noexcept {
   for (auto& bar : bars_) bar.store(0.0, std::memory_order_release);
 }
 
+void AudioSpectrumProcessor::set_bar_count(uint32_t bar_count) noexcept {
+  if (bar_count == 0) bar_count = 1;
+  bar_count = std::min<uint32_t>(
+      bar_count, static_cast<uint32_t>(AudioSourceMonitor::kBarCount));
+  requested_bar_count_.store(bar_count, std::memory_order_release);
+}
+
 void AudioSpectrumProcessor::process(const float* interleaved,
                                      std::size_t frame_count,
                                      int input_channels) {
   if (analyzer_ == nullptr || visualizer_ == nullptr || interleaved == nullptr ||
       frame_count == 0 || input_channels <= 0)
     return;
+  const uint32_t requested_bar_count =
+      requested_bar_count_.load(std::memory_order_acquire);
+  if (requested_bar_count != active_bar_count_) {
+    lattice_audio_visualizer_options_v1 options{};
+    if (lattice_audio_visualizer_options_default_v1(&options) ==
+            LATTICE_AUDIO_VISUALIZER_RESULT_OK) {
+      options.bar_count = requested_bar_count;
+      if (lattice_audio_visualizer_set_options_v1(visualizer_, &options) ==
+          LATTICE_AUDIO_VISUALIZER_RESULT_OK)
+        active_bar_count_ = requested_bar_count;
+    }
+  }
   for (std::size_t offset = 0; offset < frame_count;
        offset += kMaxFramesPerCall) {
     const std::size_t count =
@@ -77,8 +96,10 @@ void AudioSpectrumProcessor::process(const float* interleaved,
             visualizer_, &audio_frame, visual_bars_.data(),
             static_cast<uint32_t>(visual_bars_.size()), &required_bars) ==
         LATTICE_AUDIO_VISUALIZER_RESULT_OK) {
-      for (std::size_t index = 0; index < visual_bars_.size(); ++index)
-        bars_[index].store(visual_bars_[index], std::memory_order_release);
+      for (std::size_t index = 0; index < visual_bars_.size(); ++index) {
+        const double value = index < required_bars ? visual_bars_[index] : 0.0;
+        bars_[index].store(value, std::memory_order_release);
+      }
     }
   }
 }

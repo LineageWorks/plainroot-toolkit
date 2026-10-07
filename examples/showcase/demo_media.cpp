@@ -84,6 +84,7 @@ bool MediaView::start(lattice_toolkit_application* application,
   application_ = application;
   window_ = window;
   monitor_ = std::make_unique<AudioSourceMonitor>();
+  monitor_->set_bar_count(lua_view_.requested_bar_count());
   std::string error;
   if (!monitor_->start(application, bars_changed, this, &error)) {
     if (error.empty()) error = "PipeWire source discovery failed";
