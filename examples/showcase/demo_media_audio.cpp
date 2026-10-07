@@ -4,6 +4,7 @@
 #include <pipewire/context.h>
 #include <pipewire/core.h>
 #include <pipewire/keys.h>
+#include <pipewire/loop.h>
 #include <pipewire/pipewire.h>
 #include <pipewire/stream.h>
 #include <pipewire/thread-loop.h>
@@ -13,6 +14,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cerrno>
 #include <chrono>
 #include <cmath>
 #include <condition_variable>
@@ -47,6 +49,72 @@ struct AudioSourceMonitor::Impl {
   uint32_t completed_sequence = SPA_ID_INVALID;
   bool loop_started = false;
   bool discovery_complete = false;
+
+  bool connect_source_locked(std::size_t index) {
+    if (index >= sources.size() || loop == nullptr || core == nullptr)
+      return false;
+    spectrum_processor.reset();
+    if (stream != nullptr) {
+      spa_hook_remove(&stream_listener);
+      pw_stream_destroy(stream);
+      stream = nullptr;
+    }
+    const auto& source = sources[index];
+    pw_properties* properties = pw_properties_new(
+        PW_KEY_MEDIA_TYPE, "Audio",
+        PW_KEY_MEDIA_CATEGORY, "Capture",
+        PW_KEY_MEDIA_ROLE, "DSP",
+        PW_KEY_NODE_NAME, "lattice-toolkit-showcase-audio",
+        PW_KEY_TARGET_OBJECT, source.node_name.c_str(),
+        nullptr);
+    if (properties != nullptr && source.sink_monitor) {
+      pw_properties_set(properties, PW_KEY_STREAM_CAPTURE_SINK, "true");
+      pw_properties_set(properties, PW_KEY_STREAM_MONITOR, "true");
+    }
+    stream = properties == nullptr
+        ? nullptr
+        : pw_stream_new(core, "Lattice Toolkit Showcase audio", properties);
+    if (stream == nullptr) return false;
+    static const pw_stream_events events = [] {
+      pw_stream_events value{};
+      value.version = PW_VERSION_STREAM_EVENTS;
+      value.state_changed = stream_state_changed;
+      value.param_changed = stream_param_changed;
+      value.process = stream_process;
+      return value;
+    }();
+    spa_zero(stream_listener);
+    pw_stream_add_listener(stream, &stream_listener, &events, this);
+    spa_audio_info_raw format{};
+    format.format = SPA_AUDIO_FORMAT_F32;
+    format.rate = 48000;
+    format.channels = 2;
+    format.position[0] = SPA_AUDIO_CHANNEL_FL;
+    format.position[1] = SPA_AUDIO_CHANNEL_FR;
+    uint8_t pod_buffer[1024];
+    spa_pod_builder builder = SPA_POD_BUILDER_INIT(pod_buffer,
+                                                   sizeof(pod_buffer));
+    const spa_pod* params[] = {
+      spa_format_audio_raw_build(&builder, SPA_PARAM_EnumFormat, &format),
+    };
+    const int result = pw_stream_connect(
+        stream, PW_DIRECTION_INPUT, PW_ID_ANY,
+        static_cast<pw_stream_flags>(PW_STREAM_FLAG_AUTOCONNECT |
+                                     PW_STREAM_FLAG_MAP_BUFFERS),
+        params, 1);
+    return result >= 0;
+  }
+
+  static int connect_source_in_loop(struct spa_loop*, bool, uint32_t,
+                                    const void* data, size_t size,
+                                    void* user_data) {
+    if (data == nullptr || size != sizeof(std::size_t) || user_data == nullptr)
+      return -EINVAL;
+    std::size_t index = 0;
+    std::memcpy(&index, data, sizeof(index));
+    auto* self = static_cast<Impl*>(user_data);
+    return self->connect_source_locked(index) ? 0 : -EINVAL;
+  }
 
   static void core_done(void* data, uint32_t id, int seq) {
     auto* self = static_cast<Impl*>(data);
@@ -214,60 +282,17 @@ struct AudioSourceMonitor::Impl {
     if (index >= sources.size() || loop == nullptr || core == nullptr)
       return false;
     pw_thread_loop_lock(loop);
-    spectrum_processor.reset();
-    if (stream != nullptr) {
-      spa_hook_remove(&stream_listener);
-      pw_stream_destroy(stream);
-      stream = nullptr;
-    }
-    const auto& source = sources[index];
-    pw_properties* properties = pw_properties_new(
-        PW_KEY_MEDIA_TYPE, "Audio",
-        PW_KEY_MEDIA_CATEGORY, "Capture",
-        PW_KEY_MEDIA_ROLE, "DSP",
-        PW_KEY_NODE_NAME, "lattice-toolkit-showcase-audio",
-        PW_KEY_TARGET_OBJECT, source.node_name.c_str(),
-        nullptr);
-    if (properties != nullptr && source.sink_monitor) {
-      pw_properties_set(properties, PW_KEY_STREAM_CAPTURE_SINK, "true");
-      pw_properties_set(properties, PW_KEY_STREAM_MONITOR, "true");
-    }
-    stream = properties == nullptr
-        ? nullptr
-        : pw_stream_new(core, "Lattice Toolkit Showcase audio", properties);
-    if (stream == nullptr) {
-      pw_thread_loop_unlock(loop);
-      return false;
-    }
-    static const pw_stream_events events = [] {
-      pw_stream_events value{};
-      value.version = PW_VERSION_STREAM_EVENTS;
-      value.state_changed = stream_state_changed;
-      value.param_changed = stream_param_changed;
-      value.process = stream_process;
-      return value;
-    }();
-    spa_zero(stream_listener);
-    pw_stream_add_listener(stream, &stream_listener, &events, this);
-    spa_audio_info_raw format{};
-    format.format = SPA_AUDIO_FORMAT_F32;
-    format.rate = 48000;
-    format.channels = 2;
-    format.position[0] = SPA_AUDIO_CHANNEL_FL;
-    format.position[1] = SPA_AUDIO_CHANNEL_FR;
-    uint8_t pod_buffer[1024];
-    spa_pod_builder builder = SPA_POD_BUILDER_INIT(pod_buffer,
-                                                   sizeof(pod_buffer));
-    const spa_pod* params[] = {
-      spa_format_audio_raw_build(&builder, SPA_PARAM_EnumFormat, &format),
-    };
-    const int result = pw_stream_connect(
-        stream, PW_DIRECTION_INPUT, PW_ID_ANY,
-        static_cast<pw_stream_flags>(PW_STREAM_FLAG_AUTOCONNECT |
-                                     PW_STREAM_FLAG_MAP_BUFFERS),
-        params, 1);
+    const bool connected = connect_source_locked(index);
     pw_thread_loop_unlock(loop);
-    return result >= 0;
+    return connected;
+  }
+
+  bool queue_source_change(std::size_t index) {
+    if (index >= sources.size() || loop == nullptr || core == nullptr)
+      return false;
+    return pw_loop_invoke(pw_thread_loop_get_loop(loop),
+                          connect_source_in_loop, 0, &index, sizeof(index),
+                          false, this) >= 0;
   }
 
   bool start(BarsChangedFn changed, void* user_data, std::string* error) {
@@ -362,7 +387,7 @@ const std::vector<AudioSource>& AudioSourceMonitor::sources() const noexcept {
 }
 
 bool AudioSourceMonitor::select_source(std::size_t index) {
-  return impl_ != nullptr && impl_->connect_source(index);
+  return impl_ != nullptr && impl_->queue_source_change(index);
 }
 
 }  // namespace showcase
