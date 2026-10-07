@@ -4,7 +4,6 @@
 #include <pipewire/context.h>
 #include <pipewire/core.h>
 #include <pipewire/keys.h>
-#include <pipewire/loop.h>
 #include <pipewire/pipewire.h>
 #include <pipewire/stream.h>
 #include <pipewire/thread-loop.h>
@@ -14,7 +13,6 @@
 
 #include <algorithm>
 #include <atomic>
-#include <cerrno>
 #include <chrono>
 #include <cmath>
 #include <condition_variable>
@@ -22,6 +20,7 @@
 #include <cstring>
 #include <mutex>
 #include <new>
+#include <optional>
 #include <stop_token>
 #include <thread>
 #include <utility>
@@ -45,6 +44,10 @@ struct AudioSourceMonitor::Impl {
   AudioSpectrumProcessor spectrum_processor;
   std::atomic<int> channels{2};
   std::jthread meter_thread;
+  std::jthread source_thread;
+  std::mutex source_request_mutex;
+  std::condition_variable_any source_request_wake;
+  std::optional<std::size_t> pending_source;
   uint32_t sync_sequence = SPA_ID_INVALID;
   uint32_t completed_sequence = SPA_ID_INVALID;
   bool loop_started = false;
@@ -103,17 +106,6 @@ struct AudioSourceMonitor::Impl {
                                      PW_STREAM_FLAG_MAP_BUFFERS),
         params, 1);
     return result >= 0;
-  }
-
-  static int connect_source_in_loop(struct spa_loop*, bool, uint32_t,
-                                    const void* data, size_t size,
-                                    void* user_data) {
-    if (data == nullptr || size != sizeof(std::size_t) || user_data == nullptr)
-      return -EINVAL;
-    std::size_t index = 0;
-    std::memcpy(&index, data, sizeof(index));
-    auto* self = static_cast<Impl*>(user_data);
-    return self->connect_source_locked(index) ? 0 : -EINVAL;
   }
 
   static void core_done(void* data, uint32_t id, int seq) {
@@ -290,9 +282,12 @@ struct AudioSourceMonitor::Impl {
   bool queue_source_change(std::size_t index) {
     if (index >= sources.size() || loop == nullptr || core == nullptr)
       return false;
-    return pw_loop_invoke(pw_thread_loop_get_loop(loop),
-                          connect_source_in_loop, 0, &index, sizeof(index),
-                          false, this) >= 0;
+    {
+      std::lock_guard lock(source_request_mutex);
+      pending_source = index;
+    }
+    source_request_wake.notify_one();
+    return true;
   }
 
   bool start(BarsChangedFn changed, void* user_data, std::string* error) {
@@ -305,6 +300,19 @@ struct AudioSourceMonitor::Impl {
       if (error != nullptr) *error = "unable to connect to the first audio source";
     }
     if (sources.empty()) return true;
+    source_thread = std::jthread([this](std::stop_token token) {
+      std::unique_lock lock(source_request_mutex);
+      while (!token.stop_requested()) {
+        source_request_wake.wait(lock, token,
+                                 [this] { return pending_source.has_value(); });
+        if (token.stop_requested()) break;
+        const std::size_t index = *pending_source;
+        pending_source.reset();
+        lock.unlock();
+        (void)connect_source(index);
+        lock.lock();
+      }
+    });
     meter_thread = std::jthread([this](std::stop_token token) {
       std::mutex wait_mutex;
       std::condition_variable_any wake;
@@ -333,6 +341,11 @@ struct AudioSourceMonitor::Impl {
   }
 
   void stop() {
+    if (source_thread.joinable()) {
+      source_thread.request_stop();
+      source_request_wake.notify_all();
+      source_thread.join();
+    }
     if (meter_thread.joinable()) {
       meter_thread.request_stop();
       meter_thread.join();
