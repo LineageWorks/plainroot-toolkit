@@ -118,11 +118,8 @@ bool MediaView::start(lattice_toolkit_application* application) {
   }
   if (!populate_sources(labels)) return false;
   (void)lattice_ui_dropdown_set_value_v1(source_dropdown_, 0);
-  const bool connected = monitor_->select_source(0);
   const auto& selected = monitor_->sources().front().label;
-  const std::string listening = connected
-      ? "Listening to " + selected
-      : "Unable to connect to " + selected;
+  const std::string listening = "Selected " + selected;
   (void)lattice_ui_widget_set_text_v1(
       source_status_, listening.c_str(), static_cast<uint32_t>(listening.size()));
   return true;

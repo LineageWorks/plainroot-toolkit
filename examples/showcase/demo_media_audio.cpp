@@ -296,9 +296,6 @@ struct AudioSourceMonitor::Impl {
     pw_init(nullptr, nullptr);
     if (!spectrum_processor.initialize(error)) return false;
     if (!discover(error)) return false;
-    if (!sources.empty() && !connect_source(0)) {
-      if (error != nullptr) *error = "unable to connect to the first audio source";
-    }
     if (sources.empty()) return true;
     source_thread = std::jthread([this](std::stop_token token) {
       std::unique_lock lock(source_request_mutex);
