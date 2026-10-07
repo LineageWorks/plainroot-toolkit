@@ -51,6 +51,8 @@ MediaView::~MediaView() { stop(); }
 bool MediaView::append(lattice_ui_context* context, lattice_ui_widget* parent,
                        std::string* error) {
   context_ = context;
+  if (!lua_view_.initialize(AUDIO_VISUALIZER_BARS_LUA_PATH, error))
+    return false;
   const char* heading = "Audio visualizer";
   auto* title = lattice_ui_label_create_v1(
       context, heading, static_cast<uint32_t>(std::string_view(heading).size()),
@@ -76,6 +78,13 @@ bool MediaView::append(lattice_ui_context* context, lattice_ui_widget* parent,
       context, initial_levels.data(),
       static_cast<uint32_t>(initial_levels.size()),
       LATTICE_UI_COLOR_ACCENT, 0.0F);
+  visualizer_widget_ = lattice_ui_scroll_area_create_v1(
+      context, 0.0F, 144.0F, 1.0F);
+  if (visualizer_widget_ != nullptr &&
+      lattice_ui_widget_set_render_callback_v1(
+          visualizer_widget_, visualizer_test::LuaBarsView::render_callback,
+          &lua_view_) != LATTICE_UI_RESULT_OK)
+    visualizer_widget_ = nullptr;
   const char* help =
       "Select an input or output monitor to view its live frequency spectrum.";
   auto* description = lattice_ui_label_create_v1(
@@ -83,10 +92,12 @@ bool MediaView::append(lattice_ui_context* context, lattice_ui_widget* parent,
       LATTICE_UI_COLOR_TEXT_SECONDARY, 0.0F);
   return title != nullptr && source_label != nullptr &&
       source_dropdown_ != nullptr && source_status_ != nullptr &&
-      levels_label_ != nullptr && description != nullptr &&
+      levels_label_ != nullptr && visualizer_widget_ != nullptr &&
+      description != nullptr &&
       add_child(parent, title, error) && add_child(parent, source_label, error) &&
       add_child(parent, source_dropdown_, error) &&
       add_child(parent, source_status_, error) &&
+      add_child(parent, visualizer_widget_, error) &&
       add_child(parent, levels_label_, error) &&
       add_child(parent, description, error);
 }
@@ -173,6 +184,7 @@ void MediaView::bars_changed(
 
 void MediaView::update_bars(
     const std::array<double, AudioSourceMonitor::kBarCount>& bars) {
+  lua_view_.set_bars(bars);
   if (levels_label_ == nullptr) return;
   const std::string text = spectrum_line(bars);
   (void)lattice_ui_widget_set_text_v1(

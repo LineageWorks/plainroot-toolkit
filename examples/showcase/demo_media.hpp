@@ -1,6 +1,7 @@
 #pragma once
 
 #include "demo_media_audio.hpp"
+#include "lua_bars_view.hpp"
 
 #include <lattice/ui/widgets.h>
 #include <lattice/toolkit/toolkit.h>
@@ -37,6 +38,8 @@ class MediaView final {
   lattice_ui_widget* source_dropdown_ = nullptr;
   lattice_ui_widget* source_status_ = nullptr;
   lattice_ui_widget* levels_label_ = nullptr;
+  lattice_ui_widget* visualizer_widget_ = nullptr;
+  visualizer_test::LuaBarsView lua_view_;
   lattice_toolkit_application* application_ = nullptr;
   std::unique_ptr<AudioSourceMonitor> monitor_;
 };

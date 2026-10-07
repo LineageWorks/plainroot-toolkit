@@ -73,6 +73,11 @@ if get_option('build_showcase')
   cava_dep = dependency('cava', version: '>= 0.10.6')
   audio_visualizer_dep = dependency('lattice-audio-visualizer',
                                     version: '>= 0.1.0')
+  canvas_lua_dep = dependency('lattice-canvas-lua', version: '>= 0.1.0')
+  visualizer_lua_view = meson.current_source_dir() / \
+    '../lattice-audio-visualizer/examples/audio-visualizer-test/lua_bars_view.cpp'
+  visualizer_bars_script = meson.current_source_dir() / \
+    '../lattice-audio-visualizer/views/bars.lua'
   showcase_readme_path = meson.current_source_dir() / 'README.md'
   showcase_stylesheet_path = meson.current_source_dir() / \
     'examples/showcase/styles/showcase.css'
@@ -87,6 +92,7 @@ if get_option('build_showcase')
       'examples/showcase/demo_media.cpp',
       'examples/showcase/demo_media_audio.cpp',
       'examples/showcase/demo_media_spectrum.cpp',
+      visualizer_lua_view,
       'examples/showcase/demo_side_panel.cpp',
       'examples/showcase/demo_text_content.cpp',
       'examples/showcase/demo_markdown.cpp',
@@ -94,10 +100,12 @@ if get_option('build_showcase')
       'examples/showcase/demo_styling.cpp',
       'examples/showcase/system_info_poller.cpp',
     ],
-    include_directories: include_directories('include'),
-    cpp_args: [showcase_readme_define, showcase_stylesheet_define],
+    include_directories: [include_directories('include',
+      '../lattice-audio-visualizer/examples/audio-visualizer-test')],
+    cpp_args: [showcase_readme_define, showcase_stylesheet_define,
+      '-DAUDIO_VISUALIZER_BARS_LUA_PATH="' + visualizer_bars_script + '"'],
     link_with: toolkit_library,
-    dependencies: [ui_dep, mdviewer_dep, system_info_dep, threads_dep,
+    dependencies: [ui_dep, mdviewer_dep, system_info_dep, canvas_lua_dep, threads_dep,
                    pipewire_dep, cava_dep, audio_visualizer_dep],
     install: false,
   )
