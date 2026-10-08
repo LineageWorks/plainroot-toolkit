@@ -86,10 +86,10 @@ page with live read-only CPU and memory metrics from `lattice-system-info`.
 The showcase polls metrics off the UI thread and applies updates on the toolkit
 thread. Its Range & media page discovers PipeWire input sources and output
 monitors at startup, lets the user choose one, and displays a 12-bar spectrum
-processed through Cava and `lattice-audio-visualizer`. Building the optional
-showcase requires PipeWire and Cava development files and the
-`lattice-audio-visualizer` build metadata; these are not dependencies of the
-toolkit library. Transient
+processed through `lattice-audio` and `lattice-audio-visualizer`. Building the
+optional showcase requires PipeWire development files and the
+`lattice-audio` and `lattice-audio-visualizer` build metadata; these are not
+dependencies of the toolkit library. Transient
 modal toplevels remain a later presentation
 option; the initial modal path is drawn and input-filtered inside the existing
 window. Press F1 to invoke the application-level Help action and open the

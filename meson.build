@@ -71,7 +71,7 @@ if get_option('build_showcase')
   mdviewer_dep = dependency('lattice-ui-mdviewer', version: '>= 0.1.0')
   threads_dep = dependency('threads')
   pipewire_dep = dependency('libpipewire-0.3', version: '>= 0.3')
-  cava_dep = dependency('cava', version: '>= 0.10.6')
+  audio_dep = dependency('lattice-audio', version: '>= 0.1.0')
   audio_visualizer_dep = dependency('lattice-audio-visualizer',
                                     version: '>= 0.1.0')
   canvas_lua_dep = dependency('lattice-canvas-lua', version: '>= 0.1.0')
@@ -108,7 +108,7 @@ if get_option('build_showcase')
     link_with: toolkit_library,
     dependencies: [ui_dep, mdviewer_dep, system_info_dep, core_dep,
                    canvas_lua_dep, threads_dep,
-                   pipewire_dep, cava_dep, audio_visualizer_dep],
+                   pipewire_dep, audio_dep, audio_visualizer_dep],
     install: false,
   )
 endif
