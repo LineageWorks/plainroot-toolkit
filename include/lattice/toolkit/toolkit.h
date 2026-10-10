@@ -163,6 +163,9 @@ typedef struct lattice_toolkit_layer_window_options_v1 {
   lattice_ui_context *ui_context;
   /* Normalized RGBA values in [0, 1]. Dimensions use logical units. */
   float clear_color[4];
+  /* Optional logical-unit margins ordered top, right, bottom, left. Older
+   * v1 callers may omit this appended field. */
+  int32_t margins[4];
 } lattice_toolkit_layer_window_options_v1;
 
 typedef struct lattice_toolkit_window_state_v1 {

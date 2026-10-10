@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include <memory>
 #include <new>
 
@@ -13,8 +14,13 @@ lattice_toolkit_window_create_layer_v1(
     lattice_toolkit_window_close_fn close_requested, void *user_data,
     lattice_toolkit_window **out_window, char *error_buffer,
     size_t error_buffer_size) {
+  constexpr auto minimum_options_size =
+      offsetof(lattice_toolkit_layer_window_options_v1, margins);
+  const bool has_margin =
+      options != nullptr &&
+      options->struct_size >= minimum_options_size + sizeof(options->margins);
   if (!lattice::toolkit::on_owner_thread(application) || options == nullptr ||
-      options->struct_size < sizeof(*options) || out_window == nullptr)
+      options->struct_size < minimum_options_size || out_window == nullptr)
     return LATTICE_TOOLKIT_RESULT_INVALID_ARGUMENT;
   *out_window = nullptr;
   for (float component : options->clear_color)
@@ -47,6 +53,9 @@ lattice_toolkit_window_create_layer_v1(
     wayland_options.height = options->height;
     wayland_options.exclusive_zone = options->exclusive_zone;
     wayland_options.keyboard_interactivity = options->keyboard_interactivity;
+    if (has_margin)
+      std::copy(options->margins, options->margins + 4,
+                wayland_options.margins);
     std::array<char, 512> message{};
     if (!lattice_wayland_layer_surface_create_v1(
             application->display, &wayland_options, &window->wayland_window,

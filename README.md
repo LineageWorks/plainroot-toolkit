@@ -35,6 +35,8 @@ part of the API.
 Toplevel and layer-window creation returns before the compositor configures the
 surface; the event loop initializes rendering after the first configure.
 Layer windows can omit a UI context when they only need a rendered background.
+They accept logical-unit margins in top/right/bottom/left order; callers using
+the original v1 options size receive zero margins.
 Applications can create additional windows while the event loop is active.
 Window destruction is
 available outside callbacks and after the event loop returns.

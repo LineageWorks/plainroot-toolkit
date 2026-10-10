@@ -1,7 +1,7 @@
 project(
   'lattice-toolkit',
   ['c', 'cpp'],
-  version: '0.3.0',
+  version: '0.4.0',
   license: 'LGPL-3.0-or-later',
   license_files: ['LICENSE', 'COPYING'],
   meson_version: '>= 1.3.0',
@@ -13,7 +13,7 @@ project(
 )
 
 ui_dep = dependency('lattice-ui', version: '>= 0.5.0')
-wayland_dep = dependency('lattice-wayland', version: '>= 0.2.0')
+wayland_dep = dependency('lattice-wayland', version: '>= 0.3.0')
 gfx_vulkan_dep = dependency('lattice-gfx-vulkan', version: '>= 0.2.0')
 vulkan_dep = dependency('vulkan', version: '>= 1.2')
 xkbcommon_dep = dependency('xkbcommon')
@@ -59,7 +59,7 @@ pkg.generate(
   subdirs: '.',
   requires: ['lattice-ui >= 0.5.0'],
   requires_private: [
-    'lattice-wayland >= 0.2.0',
+    'lattice-wayland >= 0.3.0',
     'lattice-gfx-vulkan >= 0.2.0',
     'vulkan >= 1.2',
     'xkbcommon',
