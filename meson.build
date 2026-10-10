@@ -12,7 +12,7 @@ project(
   ],
 )
 
-ui_dep = dependency('lattice-ui', version: '>= 0.5.0')
+ui_dep = dependency('lattice-ui', version: '>= 0.6.0')
 wayland_dep = dependency('lattice-wayland', version: '>= 0.3.0')
 gfx_vulkan_dep = dependency('lattice-gfx-vulkan', version: '>= 0.2.0')
 vulkan_dep = dependency('vulkan', version: '>= 1.2')
@@ -57,7 +57,7 @@ pkg.generate(
   description: 'Application lifecycle, windows, input, and rendering for LatticeDesktop',
   version: meson.project_version(),
   subdirs: '.',
-  requires: ['lattice-ui >= 0.5.0'],
+  requires: ['lattice-ui >= 0.6.0'],
   requires_private: [
     'lattice-wayland >= 0.3.0',
     'lattice-gfx-vulkan >= 0.2.0',
@@ -75,7 +75,7 @@ if get_option('build_showcase')
   audio_dep = dependency('lattice-audio', version: '>= 0.1.0')
   audio_visualizer_dep = dependency('lattice-audio-visualizer',
                                     version: '>= 0.1.0')
-  canvas_lua_dep = dependency('lattice-canvas-lua', version: '>= 0.1.0')
+  canvas_lua_dep = dependency('lattice-canvas-lua', version: '>= 0.2.0')
   visualizer_lua_view = meson.current_source_dir() / \
     '../lattice-audio-visualizer/examples/audio-visualizer-test/lua_bars_view.cpp'
   visualizer_bars_script = meson.current_source_dir() / \

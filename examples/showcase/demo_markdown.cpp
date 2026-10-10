@@ -64,11 +64,11 @@ bool append_markdown_view(lattice_ui_context* context,
   constexpr std::string_view description_text =
       "Browse the toolkit README as Markdown source or as a rendered document.";
   auto* heading = lattice_ui_label_create_v1(
-      context, "Markdown viewer", 15, LATTICE_UI_COLOR_TEXT_PRIMARY, 0.0F);
+      context, "Markdown viewer", 15, LATTICE_UI_COLOR_ON_SURFACE_V3, 0.0F);
   auto* description = lattice_ui_label_create_v1(
       context, description_text.data(),
       static_cast<uint32_t>(description_text.size()),
-      LATTICE_UI_COLOR_TEXT_SECONDARY, 0.0F);
+      LATTICE_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
   auto* tabs = lattice_ui_tabs_create_v1(context, 0.0F);
   auto* source_tab = lattice_ui_tab_create_v1(context, "Source", 6);
   auto* preview_tab = lattice_ui_tab_create_v1(context, "Preview", 7);

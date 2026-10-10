@@ -83,13 +83,13 @@ bool append_styling_view(lattice_ui_context* context,
   auto* card_content = lattice_ui_box_create_v1(
       context, LATTICE_UI_AXIS_VERTICAL, 0.0F, 0.0F);
   auto* title = label(context, "Declarative style rules",
-                      LATTICE_UI_COLOR_TEXT_PRIMARY);
+                      LATTICE_UI_COLOR_ON_SURFACE_V3);
   auto* detail = label(
       context,
       "This card uses semantic theme colors, configurable padding, border, "
       "radius, and state rules from a CSS file. Tab to the action, then hover "
       "or press it.",
-      LATTICE_UI_COLOR_TEXT_SECONDARY);
+      LATTICE_UI_COLOR_ON_SURFACE_VARIANT_V3);
   auto* actions = lattice_ui_box_create_v1(
       context, LATTICE_UI_AXIS_HORIZONTAL, 12.0F, 0.0F);
   auto* action = lattice_ui_button_create_v1(

@@ -35,26 +35,26 @@ bool append_text_content_view(lattice_ui_context* context,
   auto* column = lattice_ui_box_create_v1(
       context, LATTICE_UI_AXIS_VERTICAL, 12.0F, 0.0F);
   auto* title = label(context, "Rich text and links",
-                      LATTICE_UI_COLOR_TEXT_PRIMARY);
+                      LATTICE_UI_COLOR_ON_SURFACE_V3);
   auto* description = label(
       context,
       "Select text with the pointer or Shift+Arrow keys. Tab moves through "
       "links; Enter activates the focused link.",
-      LATTICE_UI_COLOR_TEXT_SECONDARY);
+      LATTICE_UI_COLOR_ON_SURFACE_VARIANT_V3);
   auto* paragraph = lattice_ui_rich_text_create_v1(context, 0.0F, 0.0F);
   auto* note = lattice_ui_callout_create_v1(
-      context, LATTICE_UI_COLOR_ACCENT, 0.0F);
+      context, LATTICE_UI_COLOR_PRIMARY_V3, 0.0F);
   auto* note_text = label(
       context, "Callouts can contain ordinary UI widgets.",
-      LATTICE_UI_COLOR_TEXT_PRIMARY);
+      LATTICE_UI_COLOR_ON_SURFACE_V3);
   auto* divider = lattice_ui_divider_create_v1(
       context, LATTICE_UI_AXIS_HORIZONTAL,
-      LATTICE_UI_COLOR_SURFACE_VARIANT, 0.0F);
+      LATTICE_UI_COLOR_SURFACE_CONTAINER_V3, 0.0F);
   auto* disclosure = lattice_ui_disclosure_create_v1(
       context, "Expandable details", 18, 1, 0.0F, nullptr, nullptr);
   auto* disclosure_text = label(
       context, "Disclosure content participates in normal layout.",
-      LATTICE_UI_COLOR_TEXT_SECONDARY);
+      LATTICE_UI_COLOR_ON_SURFACE_VARIANT_V3);
   const char* code = "int main() {\n  return 0;\n}";
   auto* code_block = lattice_ui_code_block_create_v1(
       context, code, static_cast<uint32_t>(std::string_view(code).size()),
@@ -91,18 +91,18 @@ bool append_text_content_view(lattice_ui_context* context,
         uri == nullptr ? nullptr : link_activated, nullptr);
   };
 
-  if (append("Rich text joins ", LATTICE_UI_COLOR_TEXT_PRIMARY) !=
+  if (append("Rich text joins ", LATTICE_UI_COLOR_ON_SURFACE_V3) !=
           LATTICE_UI_RESULT_OK ||
-      append("styled spans", LATTICE_UI_COLOR_ACCENT,
+      append("styled spans", LATTICE_UI_COLOR_PRIMARY_V3,
              LATTICE_UI_RICH_TEXT_UNDERLINE) != LATTICE_UI_RESULT_OK ||
       append(" into one wrapping paragraph. Inline code looks like ",
-             LATTICE_UI_COLOR_TEXT_PRIMARY) != LATTICE_UI_RESULT_OK ||
+             LATTICE_UI_COLOR_ON_SURFACE_V3) != LATTICE_UI_RESULT_OK ||
       append("lattice_ui_rich_text_append_v1",
-             LATTICE_UI_COLOR_TEXT_PRIMARY, LATTICE_UI_RICH_TEXT_CODE) !=
+             LATTICE_UI_COLOR_ON_SURFACE_V3, LATTICE_UI_RICH_TEXT_CODE) !=
           LATTICE_UI_RESULT_OK ||
       append(". Select part of this text to inspect selection behavior. ",
-             LATTICE_UI_COLOR_TEXT_PRIMARY) != LATTICE_UI_RESULT_OK ||
-      append("Activate the project link", LATTICE_UI_COLOR_ACCENT, 0,
+             LATTICE_UI_COLOR_ON_SURFACE_V3) != LATTICE_UI_RESULT_OK ||
+      append("Activate the project link", LATTICE_UI_COLOR_PRIMARY_V3, 0,
              "https://example.org/lattice") != LATTICE_UI_RESULT_OK) {
     if (error != nullptr) *error = "unable to add rich text showcase spans";
     return false;

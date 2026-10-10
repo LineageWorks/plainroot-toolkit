@@ -86,21 +86,31 @@ bool DemoUi::initialize(const std::string& font_path, std::string* error) {
     return false;
   }
 
-  lattice_ui_theme_v1 theme{};
+  lattice_ui_theme_v3 theme{};
   theme.struct_size = sizeof(theme);
-  if (lattice_ui_theme_default_v1(theme_preset_, &theme) !=
+  if (lattice_ui_theme_default_v3(theme_preset_, &theme) !=
       LATTICE_UI_RESULT_OK) {
     set_error(error, "unable to create the default UI theme");
     return false;
   }
-  lattice_ui_context_options_v1 options{};
-  options.struct_size = sizeof(options);
-  options.theme = &theme;
-  options.font_data = font_data_.data();
-  options.font_data_size = font_data_.size();
-  options.text_direction = LATTICE_UI_TEXT_LTR;
-  options.language = "en-US";
-  context_ = lattice_ui_context_create_v1(&options);
+  lattice_ui_context_options_v1 options_v1{};
+  options_v1.struct_size = sizeof(options_v1);
+  options_v1.font_data = font_data_.data();
+  options_v1.font_data_size = font_data_.size();
+  options_v1.text_direction = LATTICE_UI_TEXT_LTR;
+  options_v1.language = "en-US";
+  lattice_ui_context_options_v2 options_v2{};
+  options_v2.struct_size = sizeof(options_v2);
+  options_v2.base = options_v1;
+  lattice_ui_context_options_v3 options_v3{};
+  options_v3.struct_size = sizeof(options_v3);
+  options_v3.base = options_v2;
+  options_v3.theme = &theme.base;
+  lattice_ui_context_options_v4 options_v4{};
+  options_v4.struct_size = sizeof(options_v4);
+  options_v4.base = options_v3;
+  options_v4.theme = &theme;
+  context_ = lattice_ui_context_create_v4(&options_v4);
   if (context_ == nullptr) {
     set_error(error, "unable to create the UI context");
     return false;
@@ -158,11 +168,11 @@ bool DemoUi::build_screen(std::string* error) {
   auto* title = lattice_ui_label_create_v1(
       context_, heading,
       static_cast<uint32_t>(std::string_view(heading).size()),
-      LATTICE_UI_COLOR_TEXT_PRIMARY, 0.0F);
+      LATTICE_UI_COLOR_ON_SURFACE_V3, 0.0F);
   auto* detail = lattice_ui_label_create_v1(
       context_, description,
       static_cast<uint32_t>(std::string_view(description).size()),
-      LATTICE_UI_COLOR_TEXT_SECONDARY, 0.0F);
+      LATTICE_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
   if (!add_child(content, title, error) || !add_child(content, detail, error))
     return false;
 
@@ -171,7 +181,7 @@ bool DemoUi::build_screen(std::string* error) {
   auto* navigation_panel = lattice_ui_box_create_v1(
       context_, LATTICE_UI_AXIS_VERTICAL, 8.0F, 0.0F);
   auto* navigation_heading = lattice_ui_label_create_v1(
-      context_, "Sections", 8, LATTICE_UI_COLOR_TEXT_PRIMARY, 0.0F);
+      context_, "Sections", 8, LATTICE_UI_COLOR_ON_SURFACE_V3, 0.0F);
   auto* views = lattice_ui_view_switcher_create_v1(context_, 1.0F);
   auto* navigation = lattice_ui_list_box_create_v1(
       context_, 4.0F, 0.0F, navigation_changed, views);
@@ -338,7 +348,7 @@ bool DemoUi::build_screen(std::string* error) {
   auto* list_label = lattice_ui_label_create_v1(
       context_, list_heading,
       static_cast<uint32_t>(std::string_view(list_heading).size()),
-      LATTICE_UI_COLOR_TEXT_PRIMARY, 0.0F);
+      LATTICE_UI_COLOR_ON_SURFACE_V3, 0.0F);
   auto* list_box = lattice_ui_list_box_create_v1(
       context_, 4.0F, 0.0F, nullptr, nullptr);
   auto* list_item_a = lattice_ui_list_box_option_create_v1(
@@ -358,7 +368,7 @@ bool DemoUi::build_screen(std::string* error) {
   auto* dropdown_label = lattice_ui_label_create_v1(
       context_, dropdown_heading,
       static_cast<uint32_t>(std::string_view(dropdown_heading).size()),
-      LATTICE_UI_COLOR_TEXT_PRIMARY, 0.0F);
+      LATTICE_UI_COLOR_ON_SURFACE_V3, 0.0F);
   auto* dropdown = lattice_ui_dropdown_create_v1(
       context_, "Choose a preset", 15, 0.0F, nullptr, nullptr);
   const char* presets[] = {"Wallpaper colors", "Dark", "Light"};
@@ -409,7 +419,7 @@ bool DemoUi::build_screen(std::string* error) {
   auto* radio_label = lattice_ui_label_create_v1(
       context_, radio_heading,
       static_cast<uint32_t>(std::string_view(radio_heading).size()),
-      LATTICE_UI_COLOR_TEXT_PRIMARY, 0.0F);
+      LATTICE_UI_COLOR_ON_SURFACE_V3, 0.0F);
   auto* radio_group = lattice_ui_radio_group_create_v1(
       context_, 6.0F, 0.0F, nullptr, nullptr);
   if (!add_child(choices_right, radio_label, error) ||
@@ -433,7 +443,7 @@ bool DemoUi::build_screen(std::string* error) {
   auto* preview_heading = lattice_ui_label_create_v1(
       context_, preview_label,
       static_cast<uint32_t>(std::string_view(preview_label).size()),
-      LATTICE_UI_COLOR_TEXT_PRIMARY, 0.0F);
+      LATTICE_UI_COLOR_ON_SURFACE_V3, 0.0F);
   const char* preview_accessible_name = "Color gradient preview";
   image_widget_ = lattice_ui_image_create_v1(
       context_, image_id_, 96, 64, 180.0F, 120.0F,
@@ -470,11 +480,11 @@ bool DemoUi::build_dialog(std::string* error) {
   auto* title = lattice_ui_label_create_v1(
       context_, heading,
       static_cast<uint32_t>(std::string_view(heading).size()),
-      LATTICE_UI_COLOR_TEXT_PRIMARY, 0.0F);
+      LATTICE_UI_COLOR_ON_SURFACE_V3, 0.0F);
   auto* detail = lattice_ui_label_create_v1(
       context_, description,
       static_cast<uint32_t>(std::string_view(description).size()),
-      LATTICE_UI_COLOR_TEXT_SECONDARY, 0.0F);
+      LATTICE_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
   if (!add_child(modal_root_, title, error) ||
       !add_child(modal_root_, detail, error) ||
       !create_button(modal_root_, "Close dialog", Action::close_dialog, error))
@@ -512,11 +522,11 @@ bool DemoUi::apply_action(Action action, std::string* error) {
                       : theme_preset_ == LATTICE_UI_THEME_LIGHT
                           ? LATTICE_UI_THEME_HIGH_CONTRAST
                           : LATTICE_UI_THEME_DARK;
-      lattice_ui_theme_v1 theme{};
+      lattice_ui_theme_v3 theme{};
       theme.struct_size = sizeof(theme);
-      if (lattice_ui_theme_default_v1(theme_preset_, &theme) !=
+      if (lattice_ui_theme_default_v3(theme_preset_, &theme) !=
               LATTICE_UI_RESULT_OK ||
-          lattice_ui_context_set_theme_v1(context_, &theme) !=
+          lattice_ui_context_set_theme_v3(context_, &theme) !=
               LATTICE_UI_RESULT_OK) {
         set_error(error, "unable to apply the selected theme");
         return false;

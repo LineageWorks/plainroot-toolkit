@@ -32,17 +32,17 @@ bool append_system_info_view(lattice_ui_context* context,
   const char* memory_text = "Memory: reading system information…";
   *cpu_label = lattice_ui_label_create_v1(
       context, cpu_text, static_cast<uint32_t>(std::string_view(cpu_text).size()),
-      LATTICE_UI_COLOR_TEXT_PRIMARY, 0.0F);
+      LATTICE_UI_COLOR_ON_SURFACE_V3, 0.0F);
   *memory_label = lattice_ui_label_create_v1(
       context, memory_text,
       static_cast<uint32_t>(std::string_view(memory_text).size()),
-      LATTICE_UI_COLOR_TEXT_PRIMARY, 0.0F);
+      LATTICE_UI_COLOR_ON_SURFACE_V3, 0.0F);
   const char* explanation =
       "Live, read-only host metrics sampled from Linux procfs.";
   auto* note = lattice_ui_label_create_v1(
       context, explanation,
       static_cast<uint32_t>(std::string_view(explanation).size()),
-      LATTICE_UI_COLOR_TEXT_SECONDARY, 0.0F);
+      LATTICE_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
   return add_child(parent, *cpu_label, error) &&
          add_child(parent, *memory_label, error) &&
          add_child(parent, note, error);

@@ -40,12 +40,12 @@ bool MediaView::append(lattice_ui_context* context, lattice_ui_widget* parent,
   const char* heading = "Audio visualizer";
   auto* title = lattice_ui_label_create_v1(
       context, heading, static_cast<uint32_t>(std::string_view(heading).size()),
-      LATTICE_UI_COLOR_TEXT_PRIMARY, 0.0F);
+      LATTICE_UI_COLOR_ON_SURFACE_V3, 0.0F);
   const char* source_title = "Audio source";
   auto* source_label = lattice_ui_label_create_v1(
       context, source_title,
       static_cast<uint32_t>(std::string_view(source_title).size()),
-      LATTICE_UI_COLOR_TEXT_PRIMARY, 0.0F);
+      LATTICE_UI_COLOR_ON_SURFACE_V3, 0.0F);
   source_dropdown_ = lattice_ui_dropdown_create_v1(
       context, "Discovering PipeWire sources…",
       static_cast<uint32_t>(std::string_view(
@@ -55,7 +55,7 @@ bool MediaView::append(lattice_ui_context* context, lattice_ui_widget* parent,
   source_status_ = lattice_ui_label_create_v1(
       context, waiting_status.data(),
       static_cast<uint32_t>(waiting_status.size()),
-      LATTICE_UI_COLOR_TEXT_SECONDARY, 0.0F);
+      LATTICE_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
   visualizer_widget_ = lattice_ui_scroll_area_create_v1(
       context, 0.0F, 144.0F, 1.0F);
   if (visualizer_widget_ != nullptr &&
@@ -67,7 +67,7 @@ bool MediaView::append(lattice_ui_context* context, lattice_ui_widget* parent,
       "Select an input or output monitor to view its live frequency spectrum.";
   auto* description = lattice_ui_label_create_v1(
       context, help, static_cast<uint32_t>(std::string_view(help).size()),
-      LATTICE_UI_COLOR_TEXT_SECONDARY, 0.0F);
+      LATTICE_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
   return title != nullptr && source_label != nullptr &&
       source_dropdown_ != nullptr && source_status_ != nullptr &&
       visualizer_widget_ != nullptr &&

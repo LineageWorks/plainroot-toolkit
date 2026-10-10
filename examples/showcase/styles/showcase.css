@@ -1,6 +1,6 @@
 .style-card {
-  background-color: var(--lattice-color-surface-variant);
-  border-color: var(--lattice-color-focus);
+  background-color: var(--lattice-color-surface-container);
+  border-color: var(--lattice-color-outline);
   border-width: 1px;
   border-radius: 14px;
   padding: 16px 20px;
@@ -15,38 +15,38 @@
 }
 
 .style-disabled:disabled {
-  color: var(--lattice-color-text-secondary);
-  background-color: var(--lattice-color-surface-variant);
+  color: var(--lattice-color-on-surface-variant);
+  background-color: var(--lattice-color-surface-container);
 }
 
 button.style-action {
   color: var(--lattice-color-on-primary);
   background-color: var(--lattice-color-primary);
-  border-color: var(--lattice-color-focus);
+  border-color: var(--lattice-color-outline);
   border-width: 1px;
   border-radius: 12px;
 }
 
 button.style-action:hover {
-  color: var(--lattice-color-text-primary);
+  color: var(--lattice-color-on-surface);
   background-color: var(--lattice-color-surface);
 }
 
 button.style-action:focus {
-  color: var(--lattice-color-text-primary);
+  color: var(--lattice-color-on-surface);
   background-color: var(--lattice-color-surface);
   border-width: 3px;
 }
 
 button.style-action:active {
-  color: var(--lattice-color-text-primary);
-  background-color: var(--lattice-color-surface-variant);
+  color: var(--lattice-color-on-surface);
+  background-color: var(--lattice-color-surface-container);
 }
 
 /* Markdown preview classes provided by lattice-ui-mdviewer. */
 .lattice-md-heading-1 {
   color: var(--lattice-color-primary);
-  background-color: var(--lattice-color-surface-variant);
+  background-color: var(--lattice-color-surface-container);
   border-radius: 8px;
   margin: 0 0 var(--lattice-space-2) 0;
 }
@@ -65,19 +65,19 @@ button.style-action:active {
 }
 
 .lattice-md-list-marker {
-  color: var(--lattice-color-text-secondary);
+  color: var(--lattice-color-on-surface-variant);
 }
 
 .lattice-md-code-block {
-  background-color: var(--lattice-color-surface-variant);
-  border-color: var(--lattice-color-focus);
+  background-color: var(--lattice-color-surface-container);
+  border-color: var(--lattice-color-outline);
   border-width: 1px;
   border-radius: 8px;
   margin: var(--lattice-space-2) 0;
 }
 
 .lattice-md-quote {
-  background-color: var(--lattice-color-surface-variant);
+  background-color: var(--lattice-color-surface-container);
   border-color: var(--lattice-color-primary);
   border-width: 3px;
   border-radius: 8px;
@@ -86,8 +86,8 @@ button.style-action:active {
 }
 
 .lattice-md-admonition {
-  background-color: var(--lattice-color-surface-variant);
-  border-color: var(--lattice-color-focus);
+  background-color: var(--lattice-color-surface-container);
+  border-color: var(--lattice-color-outline);
   border-width: 2px;
   border-radius: 8px;
   padding: var(--lattice-space-3);
@@ -95,6 +95,6 @@ button.style-action:active {
 
 .lattice-md-table-header {
   color: var(--lattice-color-primary);
-  background-color: var(--lattice-color-surface-variant);
+  background-color: var(--lattice-color-surface-container);
   border-radius: 4px;
 }

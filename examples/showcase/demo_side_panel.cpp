@@ -36,16 +36,16 @@ void change_view(void* user_data, lattice_ui_widget* navigation) {
 bool append_side_panel_view(lattice_ui_context* context,
                             lattice_ui_widget* parent, std::string* error) {
   auto* title = label(context, "Side panel navigation",
-                      LATTICE_UI_COLOR_TEXT_PRIMARY);
+                      LATTICE_UI_COLOR_ON_SURFACE_V3);
   auto* description = label(
       context, "Select a section to change the content view.",
-      LATTICE_UI_COLOR_TEXT_SECONDARY);
+      LATTICE_UI_COLOR_ON_SURFACE_VARIANT_V3);
   auto* row = lattice_ui_box_create_v1(
       context, LATTICE_UI_AXIS_HORIZONTAL, 20.0F, 1.0F);
   auto* navigation_panel = lattice_ui_box_create_v1(
       context, LATTICE_UI_AXIS_VERTICAL, 8.0F, 0.0F);
   auto* navigation_heading = label(
-      context, "Sections", LATTICE_UI_COLOR_TEXT_PRIMARY);
+      context, "Sections", LATTICE_UI_COLOR_ON_SURFACE_V3);
   auto* views = lattice_ui_view_switcher_create_v1(context, 1.0F);
   auto* navigation = lattice_ui_list_box_create_v1(
       context, 4.0F, 0.0F, change_view, views);
@@ -57,21 +57,21 @@ bool append_side_panel_view(lattice_ui_context* context,
   auto* performance = lattice_ui_box_create_v1(
       context, LATTICE_UI_AXIS_VERTICAL, 10.0F, 0.0F);
   auto* general_heading = label(
-      context, "General preferences", LATTICE_UI_COLOR_TEXT_PRIMARY);
+      context, "General preferences", LATTICE_UI_COLOR_ON_SURFACE_V3);
   auto* general_note = label(
       context, "Common settings live in this view.",
-      LATTICE_UI_COLOR_TEXT_SECONDARY);
+      LATTICE_UI_COLOR_ON_SURFACE_VARIANT_V3);
   auto* general_toggle = lattice_ui_checkbox_create_v1(
       context, "Start with the desktop", 22, 1, 0.0F, nullptr, nullptr);
   auto* advanced_heading = label(
-      context, "Advanced options", LATTICE_UI_COLOR_TEXT_PRIMARY);
+      context, "Advanced options", LATTICE_UI_COLOR_ON_SURFACE_V3);
   auto* advanced_note = label(
       context, "Choose a section on the left to switch views.",
-      LATTICE_UI_COLOR_TEXT_SECONDARY);
+      LATTICE_UI_COLOR_ON_SURFACE_VARIANT_V3);
   auto* advanced_toggle = lattice_ui_switch_create_v1(
       context, "Enable diagnostics", 18, 0, 0.0F, nullptr, nullptr);
   auto* performance_heading = label(
-      context, "Performance", LATTICE_UI_COLOR_TEXT_PRIMARY);
+      context, "Performance", LATTICE_UI_COLOR_ON_SURFACE_V3);
   auto* performance_slider = lattice_ui_slider_create_v1(
       context, "Update rate", 11, 1.0, 60.0, 1.0, 30.0, 0.0F,
       nullptr, nullptr);
