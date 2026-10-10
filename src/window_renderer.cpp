@@ -176,9 +176,10 @@ initialize_window_renderer(lattice_toolkit_window *window, char *error_buffer,
 lattice_toolkit_result_v1 refresh_window_ui(lattice_toolkit_window *window,
                                             char *error_buffer,
                                             size_t error_buffer_size) {
-  if (window == nullptr || window->ui_context == nullptr ||
-      window->commands == nullptr || !window->configured)
+  if (window == nullptr || window->commands == nullptr || !window->configured)
     return LATTICE_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  if (window->ui_context == nullptr)
+    return LATTICE_TOOLKIT_RESULT_OK;
   lattice_ui_rect_v1 bounds{};
   bounds.struct_size = sizeof(bounds);
   bounds.width = static_cast<float>(window->width);

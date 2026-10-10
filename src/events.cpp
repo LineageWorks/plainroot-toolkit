@@ -33,6 +33,10 @@ lattice_toolkit_result_v1 send_ui_key(lattice_toolkit_window *window,
                                       uint32_t key, uint32_t modifiers,
                                       uint8_t *handled, char *error_buffer,
                                       size_t error_buffer_size) {
+  if (window->ui_context == nullptr) {
+    if (handled != nullptr) *handled = 0;
+    return LATTICE_TOOLKIT_RESULT_OK;
+  }
   lattice_ui_event_v1 event{};
   event.struct_size = sizeof(event);
   event.type = LATTICE_UI_EVENT_KEY_DOWN;
@@ -53,6 +57,8 @@ lattice_toolkit_result_v1 send_ui_event(lattice_toolkit_window *window,
                                         uint32_t modifiers, float x, float y,
                                         char *error_buffer,
                                         size_t error_buffer_size) {
+  if (window->ui_context == nullptr)
+    return LATTICE_TOOLKIT_RESULT_OK;
   lattice_ui_event_v1 event{};
   event.struct_size = sizeof(event);
   event.type = type;
@@ -74,6 +80,8 @@ lattice_toolkit_result_v1 send_ui_scroll(lattice_toolkit_window *window,
                                          float delta_x, float delta_y,
                                          char *error_buffer,
                                          size_t error_buffer_size) {
+  if (window->ui_context == nullptr)
+    return LATTICE_TOOLKIT_RESULT_OK;
   if (lattice_ui_context_handle_scroll_v1(
           window->ui_context, window->pointer_x, window->pointer_y,
           delta_x, delta_y) != LATTICE_UI_RESULT_OK) {
@@ -184,7 +192,7 @@ process_event(lattice_toolkit_application *application,
     const bool printable = shortcut_key >= 0x20 && shortcut_key <= 0x10ffff;
     const uint32_t ui_key = ui_key_from_wayland(event);
 
-    if (printable && !has_shortcut_modifier) {
+    if (window->ui_context != nullptr && printable && !has_shortcut_modifier) {
       std::array<char, 8> utf8{};
       const int length = xkb_keysym_to_utf8(event.keysym, utf8.data(), utf8.size());
       if (length > 1) {

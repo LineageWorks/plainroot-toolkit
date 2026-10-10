@@ -1,0 +1,76 @@
+#include "internal.hpp"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <memory>
+#include <new>
+
+extern "C" lattice_toolkit_result_v1
+lattice_toolkit_window_create_layer_v1(
+    lattice_toolkit_application *application,
+    const lattice_toolkit_layer_window_options_v1 *options,
+    lattice_toolkit_window_close_fn close_requested, void *user_data,
+    lattice_toolkit_window **out_window, char *error_buffer,
+    size_t error_buffer_size) {
+  if (!lattice::toolkit::on_owner_thread(application) || options == nullptr ||
+      options->struct_size < sizeof(*options) || out_window == nullptr)
+    return LATTICE_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  *out_window = nullptr;
+  for (float component : options->clear_color)
+    if (!std::isfinite(component) || component < 0.0F || component > 1.0F)
+      return LATTICE_TOOLKIT_RESULT_INVALID_ARGUMENT;
+
+  std::unique_ptr<lattice_toolkit_window> window;
+  try {
+    const char *surface_name = options->namespace_name;
+    if (surface_name == nullptr || surface_name[0] == '\0')
+      surface_name = "org.lattice.Panel";
+
+    window = std::make_unique<lattice_toolkit_window>();
+    window->application = application;
+    window->title = surface_name;
+    window->app_id = surface_name;
+    window->ui_context = options->ui_context;
+    window->close_requested = close_requested;
+    window->user_data = user_data;
+    std::copy(options->clear_color, options->clear_color + 4,
+              window->clear_color);
+
+    lattice_wayland_layer_surface_options_v1 wayland_options{};
+    wayland_options.struct_size = sizeof(wayland_options);
+    wayland_options.output_id = options->output_id;
+    wayland_options.namespace_name = surface_name;
+    wayland_options.layer = options->layer;
+    wayland_options.anchors = options->anchors;
+    wayland_options.width = options->width;
+    wayland_options.height = options->height;
+    wayland_options.exclusive_zone = options->exclusive_zone;
+    wayland_options.keyboard_interactivity = options->keyboard_interactivity;
+    std::array<char, 512> message{};
+    if (!lattice_wayland_layer_surface_create_v1(
+            application->display, &wayland_options, &window->wayland_window,
+            message.data(), message.size())) {
+      lattice::toolkit::set_error(error_buffer, error_buffer_size,
+                                  message.data());
+      return LATTICE_TOOLKIT_RESULT_BACKEND_ERROR;
+    }
+    window->id = lattice_wayland_window_id(window->wayland_window);
+    auto *raw = window.get();
+    application->windows.push_back(std::move(window));
+    *out_window = raw;
+    return LATTICE_TOOLKIT_RESULT_OK;
+  } catch (const std::bad_alloc &) {
+    if (window != nullptr)
+      lattice::toolkit::close_window_backend(window.get());
+    lattice::toolkit::set_error(error_buffer, error_buffer_size,
+                                "out of memory creating a layer window");
+    return LATTICE_TOOLKIT_RESULT_OUT_OF_MEMORY;
+  } catch (...) {
+    if (window != nullptr)
+      lattice::toolkit::close_window_backend(window.get());
+    lattice::toolkit::set_error(error_buffer, error_buffer_size,
+                                "unexpected error creating a layer window");
+    return LATTICE_TOOLKIT_RESULT_INTERNAL_ERROR;
+  }
+}

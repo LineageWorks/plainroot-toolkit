@@ -127,6 +127,44 @@ typedef struct lattice_toolkit_window_options_v1 {
   float clear_color[4];
 } lattice_toolkit_window_options_v1;
 
+enum lattice_toolkit_layer_v1 {
+  LATTICE_TOOLKIT_LAYER_BACKGROUND = 0,
+  LATTICE_TOOLKIT_LAYER_BOTTOM = 1,
+  LATTICE_TOOLKIT_LAYER_TOP = 2,
+  LATTICE_TOOLKIT_LAYER_OVERLAY = 3,
+};
+
+enum lattice_toolkit_layer_anchor_v1 {
+  LATTICE_TOOLKIT_LAYER_ANCHOR_TOP = 1u << 0,
+  LATTICE_TOOLKIT_LAYER_ANCHOR_BOTTOM = 1u << 1,
+  LATTICE_TOOLKIT_LAYER_ANCHOR_LEFT = 1u << 2,
+  LATTICE_TOOLKIT_LAYER_ANCHOR_RIGHT = 1u << 3,
+};
+
+enum lattice_toolkit_layer_keyboard_interactivity_v1 {
+  LATTICE_TOOLKIT_LAYER_KEYBOARD_NONE = 0,
+  LATTICE_TOOLKIT_LAYER_KEYBOARD_EXCLUSIVE = 1,
+  LATTICE_TOOLKIT_LAYER_KEYBOARD_ON_DEMAND = 2,
+};
+
+/* A layer window is tied to one output. Width or height zero asks the
+ * compositor to size that dimension using opposing anchors. ui_context is
+ * optional for surfaces that only need a rendered background. */
+typedef struct lattice_toolkit_layer_window_options_v1 {
+  uint32_t struct_size;
+  uint64_t output_id;
+  const char *namespace_name;
+  uint32_t layer;
+  uint32_t anchors;
+  uint32_t width;
+  uint32_t height;
+  int32_t exclusive_zone;
+  uint32_t keyboard_interactivity;
+  lattice_ui_context *ui_context;
+  /* Normalized RGBA values in [0, 1]. Dimensions use logical units. */
+  float clear_color[4];
+} lattice_toolkit_layer_window_options_v1;
+
 typedef struct lattice_toolkit_window_state_v1 {
   uint32_t struct_size;
   uint32_t flags;
@@ -226,6 +264,15 @@ lattice_toolkit_application_post_v1(
 LATTICE_TOOLKIT_API lattice_toolkit_result_v1 lattice_toolkit_window_create_v1(
     lattice_toolkit_application *application,
     const lattice_toolkit_window_options_v1 *options,
+    lattice_toolkit_window_close_fn close_requested, void *user_data,
+    lattice_toolkit_window **window, char *error_buffer,
+    size_t error_buffer_size);
+/* Creates a compositor layer surface with toolkit frame scheduling and
+ * rendering. Use one layer window per output for per-monitor surfaces. */
+LATTICE_TOOLKIT_API lattice_toolkit_result_v1
+lattice_toolkit_window_create_layer_v1(
+    lattice_toolkit_application *application,
+    const lattice_toolkit_layer_window_options_v1 *options,
     lattice_toolkit_window_close_fn close_requested, void *user_data,
     lattice_toolkit_window **window, char *error_buffer,
     size_t error_buffer_size);

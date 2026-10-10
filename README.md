@@ -9,7 +9,8 @@ The initial API provides:
 - application creation, a single-threaded event loop, quit, and shutdown;
 - thread-safe task posting for worker results, delivered on the application
   thread during event dispatch;
-- ordinary Wayland toplevel creation and close-request handling;
+- ordinary Wayland toplevels and optional layer windows with toolkit-managed
+  rendering and frame scheduling;
 - backend-neutral output snapshots with logical geometry, scale, name, and
   description;
 - UI event translation and logical-size layout for a borrowed
@@ -31,9 +32,11 @@ all threads that may post tasks to it.
 Output enumeration is a connection-time snapshot. Output IDs are stable for
 that connection; hotplug notifications and refreshed snapshots are not yet
 part of the API.
-Window creation returns before the compositor configures it; the event loop
-initializes rendering after the first configure. Applications can create
-additional windows while the event loop is active. Window destruction is
+Toplevel and layer-window creation returns before the compositor configures the
+surface; the event loop initializes rendering after the first configure.
+Layer windows can omit a UI context when they only need a rendered background.
+Applications can create additional windows while the event loop is active.
+Window destruction is
 available outside callbacks and after the event loop returns.
 
 Register shortcuts with stable action IDs and callbacks. Printable keys use
