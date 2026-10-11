@@ -180,10 +180,7 @@ plainroot_toolkit_result_v1 refresh_window_ui(plainroot_toolkit_window *window,
     return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
   if (window->ui_context == nullptr)
     return PLAINROOT_TOOLKIT_RESULT_OK;
-  plainroot_ui_rect_v1 bounds{};
-  bounds.struct_size = sizeof(bounds);
-  bounds.width = static_cast<float>(window->width);
-  bounds.height = static_cast<float>(window->height);
+  const plainroot_ui_rect_v1 bounds = window_content_bounds(window);
   if (plainroot_ui_context_layout_v1(window->ui_context, &bounds) !=
       PLAINROOT_UI_RESULT_OK) {
     set_error(error_buffer, error_buffer_size,

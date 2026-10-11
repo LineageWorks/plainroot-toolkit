@@ -119,6 +119,7 @@ process_event(plainroot_toolkit_application *application,
     const uint32_t previous_width = window->width;
     const uint32_t previous_height = window->height;
     const float previous_scale = window->scale;
+    const bool previously_configured = window->configured;
     window->configured = (state.flags & PLAINROOT_WAYLAND_WINDOW_CONFIGURED) != 0;
     window->generation = state.generation;
     window->width = state.width;
@@ -127,6 +128,9 @@ process_event(plainroot_toolkit_application *application,
         std::isfinite(state.scale) && state.scale > 0.0F ? state.scale : 1.0F;
     window->keyboard_focused =
         (state.flags & PLAINROOT_WAYLAND_WINDOW_KEYBOARD_FOCUSED) != 0;
+    const bool size_changed = !previously_configured ||
+                              previous_width != window->width ||
+                              previous_height != window->height;
     if (window->renderer != nullptr && window->configured) {
       std::array<char, 512> message{};
       const bool target_changed = previous_generation != window->generation ||
@@ -139,6 +143,7 @@ process_event(plainroot_toolkit_application *application,
         set_error(error_buffer, error_buffer_size, message.data());
         return PLAINROOT_TOOLKIT_RESULT_GRAPHICS_ERROR;
       }
+      if (size_changed) notify_window_resize(window);
       return refresh_window_ui(window, error_buffer, error_buffer_size);
     }
     if (window->configured) {
@@ -149,6 +154,7 @@ process_event(plainroot_toolkit_application *application,
       window->ready_callback_called = true;
       if (window->ready_callback != nullptr)
         window->ready_callback(window->ready_user_data, window);
+      notify_window_resize(window);
       return refresh_window_ui(window, error_buffer, error_buffer_size);
     }
     window->dirty = true;

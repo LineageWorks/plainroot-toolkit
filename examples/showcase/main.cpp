@@ -88,6 +88,9 @@ int main(int argc, char** argv) {
   window_options.initial_height = 720;
   window_options.minimum_width = 480;
   window_options.minimum_height = 320;
+  window_options.maximum_width = 1600;
+  window_options.maximum_height = 1200;
+  window_options.content_max_width = 1200.0F;
   window_options.ui_context = ui.context();
   window_options.clear_color[0] = 0.055F;
   window_options.clear_color[1] = 0.065F;

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include <new>
 
 namespace {
@@ -28,13 +29,27 @@ extern "C" plainroot_toolkit_result_v1 plainroot_toolkit_window_create_v1(
     plainroot_toolkit_window_close_fn close_requested, void *user_data,
     plainroot_toolkit_window **out_window, char *error_buffer,
     size_t error_buffer_size) {
+  constexpr auto legacy_options_size =
+      offsetof(plainroot_toolkit_window_options_v1, maximum_width);
   if (!plainroot::toolkit::on_owner_thread(application) || options == nullptr ||
-      options->struct_size < sizeof(*options) || out_window == nullptr ||
+      options->struct_size < legacy_options_size || out_window == nullptr ||
       options->title == nullptr || options->app_id == nullptr ||
       options->ui_context == nullptr || options->initial_width == 0 ||
       options->initial_height == 0)
     return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
   *out_window = nullptr;
+  const bool has_extended_options = options->struct_size >= sizeof(*options);
+  const uint32_t maximum_width =
+      has_extended_options ? options->maximum_width : 0;
+  const uint32_t maximum_height =
+      has_extended_options ? options->maximum_height : 0;
+  const float content_max_width =
+      has_extended_options ? options->content_max_width : 0.0F;
+  if ((maximum_width != 0 && maximum_width < options->minimum_width) ||
+      (maximum_height != 0 && maximum_height < options->minimum_height) ||
+      !std::isfinite(content_max_width) || content_max_width < 0.0F ||
+      content_max_width > 1.0e7F)
+    return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
   for (float component : options->clear_color)
     if (!std::isfinite(component) || component < 0.0F || component > 1.0F)
       return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
@@ -46,6 +61,7 @@ extern "C" plainroot_toolkit_result_v1 plainroot_toolkit_window_create_v1(
     window->app_id = options->app_id;
     window->minimum_width = options->minimum_width;
     window->minimum_height = options->minimum_height;
+    window->content_max_width = content_max_width;
     window->ui_context = options->ui_context;
     window->close_requested = close_requested;
     window->user_data = user_data;
@@ -60,6 +76,8 @@ extern "C" plainroot_toolkit_result_v1 plainroot_toolkit_window_create_v1(
     wayland_options.initial_height = options->initial_height;
     wayland_options.minimum_width = options->minimum_width;
     wayland_options.minimum_height = options->minimum_height;
+    wayland_options.maximum_width = maximum_width;
+    wayland_options.maximum_height = maximum_height;
     std::array<char, 512> message{};
     if (!plainroot_wayland_window_create(application->display, &wayland_options,
                                        &window->wayland_window, message.data(),
@@ -114,6 +132,30 @@ plainroot_toolkit_window_get_state(const plainroot_toolkit_window *window,
   state->width = window->width;
   state->height = window->height;
   state->scale = window->scale;
+  return PLAINROOT_TOOLKIT_RESULT_OK;
+}
+
+extern "C" plainroot_toolkit_result_v1
+plainroot_toolkit_window_get_content_bounds_v1(
+    const plainroot_toolkit_window *window, plainroot_ui_rect_v1 *bounds) {
+  if (window == nullptr || window->application == nullptr || bounds == nullptr ||
+      !plainroot::toolkit::on_owner_thread(window->application) ||
+      bounds->struct_size < sizeof(*bounds))
+    return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  *bounds = plainroot::toolkit::window_content_bounds(window);
+  return PLAINROOT_TOOLKIT_RESULT_OK;
+}
+
+extern "C" plainroot_toolkit_result_v1
+plainroot_toolkit_window_set_resize_callback_v1(
+    plainroot_toolkit_window *window,
+    plainroot_toolkit_window_resize_fn callback, void *user_data) {
+  if (window == nullptr || window->application == nullptr ||
+      !plainroot::toolkit::on_owner_thread(window->application) ||
+      window->configured)
+    return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  window->resize_callback = callback;
+  window->resize_user_data = user_data;
   return PLAINROOT_TOOLKIT_RESULT_OK;
 }
 

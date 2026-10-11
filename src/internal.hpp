@@ -30,8 +30,10 @@ struct plainroot_toolkit_window {
   plainroot_ui_context *ui_context = nullptr;
   plainroot_toolkit_window_close_fn close_requested = nullptr;
   plainroot_toolkit_window_ready_fn ready_callback = nullptr;
+  plainroot_toolkit_window_resize_fn resize_callback = nullptr;
   void *user_data = nullptr;
   void *ready_user_data = nullptr;
+  void *resize_user_data = nullptr;
   std::string title;
   std::string app_id;
   std::vector<plainroot_toolkit_shortcut_entry> shortcuts;
@@ -43,6 +45,7 @@ struct plainroot_toolkit_window {
   uint32_t height = 0;
   uint32_t minimum_width = 0;
   uint32_t minimum_height = 0;
+  float content_max_width = 0.0F;
   float scale = 1.0F;
   float clear_color[4]{};
   float pointer_x = 0.0F;
@@ -102,6 +105,9 @@ plainroot_toolkit_result_v1 draw_window(plainroot_toolkit_window *window,
                                       char *error_buffer,
                                       size_t error_buffer_size);
 void close_window_backend(plainroot_toolkit_window *window);
+plainroot_ui_rect_v1 window_content_bounds(
+    const plainroot_toolkit_window *window);
+void notify_window_resize(plainroot_toolkit_window *window);
 void finalize_deferred_closes(plainroot_toolkit_application *application);
 plainroot_toolkit_result_v1
 run_posted_tasks(plainroot_toolkit_application *application, char *error_buffer,

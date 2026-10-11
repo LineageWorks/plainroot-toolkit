@@ -125,6 +125,13 @@ typedef struct plainroot_toolkit_window_options_v1 {
   plainroot_ui_context *ui_context; /* Borrowed; must outlive the window. */
   /* Normalized RGBA values in [0, 1]. Dimensions above use logical units. */
   float clear_color[4];
+  /* Optional logical-unit limits for ordinary toplevels; zero is unbounded.
+   * Older v1 callers may omit these appended fields. */
+  uint32_t maximum_width;
+  uint32_t maximum_height;
+  /* Optional centered content-width cap in logical units; zero fills the
+   * configured window width. */
+  float content_max_width;
 } plainroot_toolkit_window_options_v1;
 
 enum plainroot_toolkit_layer_v1 {
@@ -178,6 +185,14 @@ typedef struct plainroot_toolkit_window_state_v1 {
   uint32_t height;
   float scale;
 } plainroot_toolkit_window_state_v1;
+
+/* Resize callbacks receive borrowed snapshots that are valid only for the
+ * duration of the callback. Content bounds use logical coordinates relative
+ * to the window surface. */
+typedef void (*plainroot_toolkit_window_resize_fn)(
+    void *user_data, plainroot_toolkit_window *window,
+    const plainroot_toolkit_window_state_v1 *state,
+    const plainroot_ui_rect_v1 *content_bounds);
 
 typedef struct plainroot_toolkit_output_v1 {
   uint32_t struct_size;
@@ -289,6 +304,18 @@ plainroot_toolkit_window_request_close(plainroot_toolkit_window *window);
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1 plainroot_toolkit_window_get_state(
     const plainroot_toolkit_window *window,
     plainroot_toolkit_window_state_v1 *state);
+/* Content bounds are centered horizontally when content_max_width is set and
+ * narrower than the configured window. Height always fills the window. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_window_get_content_bounds_v1(
+    const plainroot_toolkit_window *window, plainroot_ui_rect_v1 *bounds);
+/* Register before that window's first configure. Called after first configure
+ * and whenever logical width or height changes, before the toolkit relays the
+ * new bounds into UI layout. Callbacks run on the application thread. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_window_set_resize_callback_v1(
+    plainroot_toolkit_window *window,
+    plainroot_toolkit_window_resize_fn callback, void *user_data);
 /* Register before application_run. The callback runs on the toolkit thread,
  * after the renderer is ready and before the first frame. */
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1

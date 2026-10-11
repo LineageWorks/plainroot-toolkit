@@ -15,6 +15,8 @@ The initial API provides:
   description;
 - UI event translation and logical-size layout for a borrowed
   `plainroot-ui` context;
+- compositor-reported resize notifications and logical content bounds, with
+  optional minimum/maximum window sizes and a centered maximum content width;
 - Vulkan-backed rendering with output scale, surface generations, and
   compositor-paced frame scheduling;
 - per-window runtime RGBA images, available from a renderer-ready callback;
@@ -34,6 +36,14 @@ that connection; hotplug notifications and refreshed snapshots are not yet
 part of the API.
 Toplevel and layer-window creation returns before the compositor configures the
 surface; the event loop initializes rendering after the first configure.
+Ordinary toplevels can request logical minimum and maximum sizes; zero limits
+are unbounded and the compositor applies the requests. `content_max_width`
+centers the UI tree inside a narrower logical content rectangle while the
+window remains full size. The optional resize callback runs after the first
+configure and on later logical width or height changes, before UI layout; its
+state and content-bound snapshots are borrowed for the callback duration.
+Register it before the window's first configure, including immediately after
+creating a window while the event loop is running.
 Layer windows can omit a UI context when they only need a rendered background.
 They accept logical-unit margins in top/right/bottom/left order; callers using
 the original v1 options size receive zero margins.
