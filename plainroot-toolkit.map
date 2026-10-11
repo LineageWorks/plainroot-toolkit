@@ -1,0 +1,5 @@
+PLAINROOT_TOOLKIT_0.1 {
+  global:
+    plainroot_toolkit_*;
+  local: *;
+};

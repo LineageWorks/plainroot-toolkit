@@ -1,13 +1,13 @@
 .style-card {
-  background-color: var(--lattice-color-surface-container);
-  border-color: var(--lattice-color-outline);
+  background-color: var(--plainroot-color-surface-container);
+  border-color: var(--plainroot-color-outline);
   border-width: 1px;
   border-radius: 14px;
   padding: 16px 20px;
 }
 
 .style-card:hover {
-  background-color: var(--lattice-color-surface);
+  background-color: var(--plainroot-color-surface);
 }
 
 .style-stack {
@@ -15,86 +15,86 @@
 }
 
 .style-disabled:disabled {
-  color: var(--lattice-color-on-surface-variant);
-  background-color: var(--lattice-color-surface-container);
+  color: var(--plainroot-color-on-surface-variant);
+  background-color: var(--plainroot-color-surface-container);
 }
 
 button.style-action {
-  color: var(--lattice-color-on-primary);
-  background-color: var(--lattice-color-primary);
-  border-color: var(--lattice-color-outline);
+  color: var(--plainroot-color-on-primary);
+  background-color: var(--plainroot-color-primary);
+  border-color: var(--plainroot-color-outline);
   border-width: 1px;
   border-radius: 12px;
 }
 
 button.style-action:hover {
-  color: var(--lattice-color-on-surface);
-  background-color: var(--lattice-color-surface);
+  color: var(--plainroot-color-on-surface);
+  background-color: var(--plainroot-color-surface);
 }
 
 button.style-action:focus {
-  color: var(--lattice-color-on-surface);
-  background-color: var(--lattice-color-surface);
+  color: var(--plainroot-color-on-surface);
+  background-color: var(--plainroot-color-surface);
   border-width: 3px;
 }
 
 button.style-action:active {
-  color: var(--lattice-color-on-surface);
-  background-color: var(--lattice-color-surface-container);
+  color: var(--plainroot-color-on-surface);
+  background-color: var(--plainroot-color-surface-container);
 }
 
-/* Markdown preview classes provided by lattice-ui-mdviewer. */
-.lattice-md-heading-1 {
-  color: var(--lattice-color-primary);
-  background-color: var(--lattice-color-surface-container);
+/* Markdown preview classes provided by plainroot-ui-mdviewer. */
+.plainroot-md-heading-1 {
+  color: var(--plainroot-color-primary);
+  background-color: var(--plainroot-color-surface-container);
   border-radius: 8px;
-  margin: 0 0 var(--lattice-space-2) 0;
+  margin: 0 0 var(--plainroot-space-2) 0;
 }
 
-.lattice-md-heading-2 {
-  color: var(--lattice-color-primary);
-  margin: var(--lattice-space-3) 0 var(--lattice-space-1) 0;
+.plainroot-md-heading-2 {
+  color: var(--plainroot-color-primary);
+  margin: var(--plainroot-space-3) 0 var(--plainroot-space-1) 0;
 }
 
-.lattice-md-paragraph {
-  margin: 0 0 var(--lattice-space-1) 0;
+.plainroot-md-paragraph {
+  margin: 0 0 var(--plainroot-space-1) 0;
 }
 
-.lattice-md-list {
-  gap: var(--lattice-space-1);
+.plainroot-md-list {
+  gap: var(--plainroot-space-1);
 }
 
-.lattice-md-list-marker {
-  color: var(--lattice-color-on-surface-variant);
+.plainroot-md-list-marker {
+  color: var(--plainroot-color-on-surface-variant);
 }
 
-.lattice-md-code-block {
-  background-color: var(--lattice-color-surface-container);
-  border-color: var(--lattice-color-outline);
+.plainroot-md-code-block {
+  background-color: var(--plainroot-color-surface-container);
+  border-color: var(--plainroot-color-outline);
   border-width: 1px;
   border-radius: 8px;
-  margin: var(--lattice-space-2) 0;
+  margin: var(--plainroot-space-2) 0;
 }
 
-.lattice-md-quote {
-  background-color: var(--lattice-color-surface-container);
-  border-color: var(--lattice-color-primary);
+.plainroot-md-quote {
+  background-color: var(--plainroot-color-surface-container);
+  border-color: var(--plainroot-color-primary);
   border-width: 3px;
   border-radius: 8px;
-  padding: var(--lattice-space-3);
-  margin: var(--lattice-space-2) 0;
+  padding: var(--plainroot-space-3);
+  margin: var(--plainroot-space-2) 0;
 }
 
-.lattice-md-admonition {
-  background-color: var(--lattice-color-surface-container);
-  border-color: var(--lattice-color-outline);
+.plainroot-md-admonition {
+  background-color: var(--plainroot-color-surface-container);
+  border-color: var(--plainroot-color-outline);
   border-width: 2px;
   border-radius: 8px;
-  padding: var(--lattice-space-3);
+  padding: var(--plainroot-space-3);
 }
 
-.lattice-md-table-header {
-  color: var(--lattice-color-primary);
-  background-color: var(--lattice-color-surface-container);
+.plainroot-md-table-header {
+  color: var(--plainroot-color-primary);
+  background-color: var(--plainroot-color-surface-container);
   border-radius: 4px;
 }

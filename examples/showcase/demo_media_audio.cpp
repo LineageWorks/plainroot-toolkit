@@ -1,7 +1,7 @@
 #include "demo_media_audio.hpp"
 #include "demo_media_spectrum.hpp"
 
-#include <lattice/audio/audio.h>
+#include <plainroot/audio/audio.h>
 
 #include <pipewire/context.h>
 #include <pipewire/core.h>
@@ -33,7 +33,7 @@ struct AudioSourceMonitor::Impl {
   pw_context* context = nullptr;
   pw_core* core = nullptr;
   pw_registry* registry = nullptr;
-  lattice_audio_capture* capture = nullptr;
+  plainroot_audio_capture* capture = nullptr;
   spa_hook core_listener{};
   spa_hook registry_listener{};
   std::vector<AudioSource> sources;
@@ -57,33 +57,33 @@ struct AudioSourceMonitor::Impl {
     source_generation.fetch_add(1, std::memory_order_release);
     spectrum_processor.reset();
     if (capture != nullptr) {
-      lattice_audio_capture_stop_v1(capture);
-      lattice_audio_capture_destroy_v1(capture);
+      plainroot_audio_capture_stop_v1(capture);
+      plainroot_audio_capture_destroy_v1(capture);
       capture = nullptr;
     }
     const auto& source = sources[index];
-    lattice_audio_options_v1 options{};
-    if (lattice_audio_options_default_v1(&options) !=
-        LATTICE_AUDIO_RESULT_OK)
+    plainroot_audio_options_v1 options{};
+    if (plainroot_audio_options_default_v1(&options) !=
+        PLAINROOT_AUDIO_RESULT_OK)
       return false;
     options.source_kind = source.sink_monitor
-        ? LATTICE_AUDIO_SOURCE_OUTPUT_MONITOR_NODE
-        : LATTICE_AUDIO_SOURCE_INPUT_NODE;
+        ? PLAINROOT_AUDIO_SOURCE_OUTPUT_MONITOR_NODE
+        : PLAINROOT_AUDIO_SOURCE_INPUT_NODE;
     options.source_node_name = source.node_name.c_str();
     options.spectrum_bins = AudioSourceMonitor::kBarCount;
     std::array<char, 512> error{};
-    if (lattice_audio_capture_create_v1(&options, &capture, error.data(),
+    if (plainroot_audio_capture_create_v1(&options, &capture, error.data(),
                                         error.size()) !=
-        LATTICE_AUDIO_RESULT_OK) {
-      std::fprintf(stderr, "lattice-toolkit-showcase: capture create failed: %s\n",
+        PLAINROOT_AUDIO_RESULT_OK) {
+      std::fprintf(stderr, "plainroot-toolkit-showcase: capture create failed: %s\n",
                    error.data());
       return false;
     }
-    if (lattice_audio_capture_start_v1(capture, error.data(), error.size()) !=
-        LATTICE_AUDIO_RESULT_OK) {
-      std::fprintf(stderr, "lattice-toolkit-showcase: capture start failed: %s\n",
+    if (plainroot_audio_capture_start_v1(capture, error.data(), error.size()) !=
+        PLAINROOT_AUDIO_RESULT_OK) {
+      std::fprintf(stderr, "plainroot-toolkit-showcase: capture start failed: %s\n",
                    error.data());
-      lattice_audio_capture_destroy_v1(capture);
+      plainroot_audio_capture_destroy_v1(capture);
       capture = nullptr;
       return false;
     }
@@ -143,7 +143,7 @@ struct AudioSourceMonitor::Impl {
     }();
     spa_zero(core_listener);
     spa_zero(registry_listener);
-    loop = pw_thread_loop_new("lattice-toolkit-media", nullptr);
+    loop = pw_thread_loop_new("plainroot-toolkit-media", nullptr);
     if (loop == nullptr) {
       if (error != nullptr) *error = "unable to create PipeWire thread loop";
       return false;
@@ -237,8 +237,8 @@ struct AudioSourceMonitor::Impl {
       auto previous_publish = std::chrono::steady_clock::now();
       std::uint64_t audio_sequence = 0;
       std::uint64_t observed_generation = 0;
-      std::array<float, LATTICE_AUDIO_WAVEFORM_FRAMES> waveform{};
-      std::array<double, LATTICE_AUDIO_MAX_SPECTRUM_BINS * 2u> spectrum{};
+      std::array<float, PLAINROOT_AUDIO_WAVEFORM_FRAMES> waveform{};
+      std::array<double, PLAINROOT_AUDIO_MAX_SPECTRUM_BINS * 2u> spectrum{};
       while (!token.stop_requested()) {
         const auto generation = source_generation.load(std::memory_order_acquire);
         if (generation != observed_generation) {
@@ -248,11 +248,11 @@ struct AudioSourceMonitor::Impl {
         {
           std::lock_guard capture_lock(capture_mutex);
           if (capture != nullptr) {
-            lattice_audio_snapshot_v1 snapshot{};
+            plainroot_audio_snapshot_v1 snapshot{};
             snapshot.struct_size = sizeof(snapshot);
-            if (lattice_audio_capture_read_v1(
+            if (plainroot_audio_capture_read_v1(
                     capture, nullptr, 0, waveform.data(), waveform.size(), spectrum.data(),
-                    spectrum.size(), &snapshot) == LATTICE_AUDIO_RESULT_OK &&
+                    spectrum.size(), &snapshot) == PLAINROOT_AUDIO_RESULT_OK &&
                 snapshot.sequence != 0 && snapshot.sequence != audio_sequence) {
               spectrum_processor.process_snapshot(
                   spectrum.data(), snapshot.spectrum_bins,
@@ -294,8 +294,8 @@ struct AudioSourceMonitor::Impl {
     {
       std::lock_guard capture_lock(capture_mutex);
       if (capture != nullptr) {
-        lattice_audio_capture_stop_v1(capture);
-        lattice_audio_capture_destroy_v1(capture);
+        plainroot_audio_capture_stop_v1(capture);
+        plainroot_audio_capture_destroy_v1(capture);
         capture = nullptr;
       }
     }
@@ -331,7 +331,7 @@ struct AudioSourceMonitor::Impl {
 AudioSourceMonitor::AudioSourceMonitor() : impl_(std::make_unique<Impl>()) {}
 AudioSourceMonitor::~AudioSourceMonitor() { stop(); }
 
-bool AudioSourceMonitor::start(lattice_toolkit_application* application,
+bool AudioSourceMonitor::start(plainroot_toolkit_application* application,
                                BarsChangedFn callback, void* user_data,
                                std::string* error) {
   return impl_ != nullptr && application != nullptr &&

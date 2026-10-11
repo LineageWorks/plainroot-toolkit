@@ -1,7 +1,7 @@
 #include "demo_ui.hpp"
 #include "system_info_poller.hpp"
 
-#include <lattice/toolkit/toolkit.h>
+#include <plainroot/toolkit/toolkit.h>
 
 #include <array>
 #include <cstdio>
@@ -10,23 +10,23 @@
 
 namespace {
 
-void show_help(void* user_data, lattice_toolkit_application*,
-               lattice_toolkit_window*, const char*) {
+void show_help(void* user_data, plainroot_toolkit_application*,
+               plainroot_toolkit_window*, const char*) {
   auto* ui = static_cast<showcase::DemoUi*>(user_data);
   std::string error;
   if (!ui->show_dialog(&error))
-    std::fprintf(stderr, "lattice-toolkit-showcase: %s\n", error.c_str());
+    std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n", error.c_str());
 }
 
-void close_help(void* user_data, lattice_toolkit_application*,
-                lattice_toolkit_window*, const char*) {
+void close_help(void* user_data, plainroot_toolkit_application*,
+                plainroot_toolkit_window*, const char*) {
   auto* ui = static_cast<showcase::DemoUi*>(user_data);
   std::string error;
   if (!ui->close_dialog(&error))
-    std::fprintf(stderr, "lattice-toolkit-showcase: %s\n", error.c_str());
+    std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n", error.c_str());
 }
 
-void window_ready(void* user_data, lattice_toolkit_window* window) {
+void window_ready(void* user_data, plainroot_toolkit_window* window) {
   constexpr uint32_t width = 96;
   constexpr uint32_t height = 64;
   std::array<uint8_t, width * height * 4> pixels{};
@@ -39,20 +39,20 @@ void window_ready(void* user_data, lattice_toolkit_window* window) {
       pixels[offset + 3] = 255;
     }
   }
-  lattice_toolkit_image_data_v1 image{};
+  plainroot_toolkit_image_data_v1 image{};
   image.struct_size = sizeof(image);
   image.width = width;
   image.height = height;
   image.rgba = pixels.data();
   image.byte_count = pixels.size();
   std::array<char, 512> error{};
-  lattice_render_image_id image_id = 0;
-  const auto result = lattice_toolkit_window_create_image_v1(
+  plainroot_render_image_id image_id = 0;
+  const auto result = plainroot_toolkit_window_create_image_v1(
       window, &image, &image_id, error.data(), error.size());
-  if (result != LATTICE_TOOLKIT_RESULT_OK ||
+  if (result != PLAINROOT_TOOLKIT_RESULT_OK ||
       static_cast<showcase::DemoUi*>(user_data)->set_image_resource(image_id) !=
-          LATTICE_UI_RESULT_OK) {
-    std::fprintf(stderr, "lattice-toolkit-showcase: %s\n",
+          PLAINROOT_UI_RESULT_OK) {
+    std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n",
                  error[0] == '\0' ? "unable to set the preview image"
                                    : error.data());
   }
@@ -66,24 +66,24 @@ int main(int argc, char** argv) {
   std::string error;
   showcase::DemoUi ui;
   if (!ui.initialize(font_path, &error)) {
-    std::fprintf(stderr, "lattice-toolkit-showcase: %s\n", error.c_str());
+    std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n", error.c_str());
     return 1;
   }
 
   std::array<char, 512> message{};
-  lattice_toolkit_application_options_v1 application_options{};
+  plainroot_toolkit_application_options_v1 application_options{};
   application_options.struct_size = sizeof(application_options);
-  auto* application = lattice_toolkit_application_create_v1(
+  auto* application = plainroot_toolkit_application_create_v1(
       &application_options, message.data(), message.size());
   if (application == nullptr) {
-    std::fprintf(stderr, "lattice-toolkit-showcase: %s\n", message.data());
+    std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n", message.data());
     return 1;
   }
 
-  lattice_toolkit_window_options_v1 window_options{};
+  plainroot_toolkit_window_options_v1 window_options{};
   window_options.struct_size = sizeof(window_options);
-  window_options.title = "Lattice Toolkit Showcase";
-  window_options.app_id = "org.lattice.ToolkitShowcase";
+  window_options.title = "PlainrootDE Toolkit Showcase";
+  window_options.app_id = "org.plainroot.ToolkitShowcase";
   window_options.initial_width = 1024;
   window_options.initial_height = 720;
   window_options.minimum_width = 480;
@@ -93,32 +93,32 @@ int main(int argc, char** argv) {
   window_options.clear_color[1] = 0.065F;
   window_options.clear_color[2] = 0.085F;
   window_options.clear_color[3] = 1.0F;
-  lattice_toolkit_window* window = nullptr;
-  if (lattice_toolkit_window_create_v1(
+  plainroot_toolkit_window* window = nullptr;
+  if (plainroot_toolkit_window_create_v1(
           application, &window_options, nullptr, nullptr, &window,
-          message.data(), message.size()) != LATTICE_TOOLKIT_RESULT_OK) {
-    std::fprintf(stderr, "lattice-toolkit-showcase: %s\n", message.data());
-    lattice_toolkit_application_destroy(application);
+          message.data(), message.size()) != PLAINROOT_TOOLKIT_RESULT_OK) {
+    std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n", message.data());
+    plainroot_toolkit_application_destroy(application);
     return 1;
   }
-  if (lattice_toolkit_window_set_ready_callback_v1(
-          window, window_ready, &ui) != LATTICE_TOOLKIT_RESULT_OK) {
+  if (plainroot_toolkit_window_set_ready_callback_v1(
+          window, window_ready, &ui) != PLAINROOT_TOOLKIT_RESULT_OK) {
     std::fprintf(stderr,
-                 "lattice-toolkit-showcase: unable to register window ready callback\n");
-    lattice_toolkit_window_destroy(window);
-    lattice_toolkit_application_destroy(application);
+                 "plainroot-toolkit-showcase: unable to register window ready callback\n");
+    plainroot_toolkit_window_destroy(window);
+    plainroot_toolkit_application_destroy(application);
     return 1;
   }
   uint32_t help_key = 0;
   uint32_t help_modifiers = 0;
-  if (lattice_toolkit_shortcut_parse_v1("F1", &help_key, &help_modifiers) !=
-      LATTICE_TOOLKIT_RESULT_OK) {
-    std::fprintf(stderr, "lattice-toolkit-showcase: invalid Help shortcut\n");
-    lattice_toolkit_window_destroy(window);
-    lattice_toolkit_application_destroy(application);
+  if (plainroot_toolkit_shortcut_parse_v1("F1", &help_key, &help_modifiers) !=
+      PLAINROOT_TOOLKIT_RESULT_OK) {
+    std::fprintf(stderr, "plainroot-toolkit-showcase: invalid Help shortcut\n");
+    plainroot_toolkit_window_destroy(window);
+    plainroot_toolkit_application_destroy(application);
     return 1;
   }
-  lattice_toolkit_shortcut_v1 help{};
+  plainroot_toolkit_shortcut_v1 help{};
   help.struct_size = sizeof(help);
   help.action_id = "help";
   help.description = "Show help and About information";
@@ -126,40 +126,40 @@ int main(int argc, char** argv) {
   help.modifiers = help_modifiers;
   help.callback = show_help;
   help.user_data = &ui;
-  if (lattice_toolkit_application_set_shortcuts_v1(application, &help, 1) !=
-      LATTICE_TOOLKIT_RESULT_OK) {
-    std::fprintf(stderr, "lattice-toolkit-showcase: unable to register Help shortcut\n");
-    lattice_toolkit_window_destroy(window);
-    lattice_toolkit_application_destroy(application);
+  if (plainroot_toolkit_application_set_shortcuts_v1(application, &help, 1) !=
+      PLAINROOT_TOOLKIT_RESULT_OK) {
+    std::fprintf(stderr, "plainroot-toolkit-showcase: unable to register Help shortcut\n");
+    plainroot_toolkit_window_destroy(window);
+    plainroot_toolkit_application_destroy(application);
     return 1;
   }
-  lattice_toolkit_shortcut_v1 close_help_binding = help;
+  plainroot_toolkit_shortcut_v1 close_help_binding = help;
   close_help_binding.action_id = "dismiss-help";
   close_help_binding.description = "Close the help dialog";
   close_help_binding.callback = close_help;
-  if (lattice_toolkit_window_set_modal_shortcuts_v1(
-          window, &close_help_binding, 1) != LATTICE_TOOLKIT_RESULT_OK) {
-    std::fprintf(stderr, "lattice-toolkit-showcase: unable to register modal Help shortcut\n");
-    lattice_toolkit_window_destroy(window);
-    lattice_toolkit_application_destroy(application);
+  if (plainroot_toolkit_window_set_modal_shortcuts_v1(
+          window, &close_help_binding, 1) != PLAINROOT_TOOLKIT_RESULT_OK) {
+    std::fprintf(stderr, "plainroot-toolkit-showcase: unable to register modal Help shortcut\n");
+    plainroot_toolkit_window_destroy(window);
+    plainroot_toolkit_application_destroy(application);
     return 1;
   }
 
   showcase::SystemInfoPoller system_info_poller;
   if (!system_info_poller.start(application, &ui))
     std::fprintf(stderr,
-                 "lattice-toolkit-showcase: system information polling is unavailable\n");
+                 "plainroot-toolkit-showcase: system information polling is unavailable\n");
   if (!ui.start_media(application, window))
     std::fprintf(stderr,
-                 "lattice-toolkit-showcase: audio source discovery is unavailable\n");
+                 "plainroot-toolkit-showcase: audio source discovery is unavailable\n");
 
-  const auto result = lattice_toolkit_application_run_v1(
+  const auto result = plainroot_toolkit_application_run_v1(
       application, message.data(), message.size());
   system_info_poller.stop();
   ui.stop_media();
-  if (result != LATTICE_TOOLKIT_RESULT_OK)
-    std::fprintf(stderr, "lattice-toolkit-showcase: %s\n", message.data());
-  lattice_toolkit_window_destroy(window);
-  lattice_toolkit_application_destroy(application);
-  return result == LATTICE_TOOLKIT_RESULT_OK ? 0 : 1;
+  if (result != PLAINROOT_TOOLKIT_RESULT_OK)
+    std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n", message.data());
+  plainroot_toolkit_window_destroy(window);
+  plainroot_toolkit_application_destroy(application);
+  return result == PLAINROOT_TOOLKIT_RESULT_OK ? 0 : 1;
 }

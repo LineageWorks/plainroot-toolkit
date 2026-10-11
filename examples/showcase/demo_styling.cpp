@@ -1,6 +1,6 @@
 #include "demo_styling.hpp"
 
-#include <lattice/ui/style.h>
+#include <plainroot/ui/style.h>
 
 #include <cstdlib>
 #include <fstream>
@@ -18,7 +18,7 @@ constexpr size_t kMaxStylesheetBytes = 1024 * 1024;
 
 bool read_stylesheet(std::string* stylesheet, std::string* error) {
   const char* override_path =
-      std::getenv("LATTICE_TOOLKIT_SHOWCASE_STYLESHEET");
+      std::getenv("PLAINROOT_TOOLKIT_SHOWCASE_STYLESHEET");
   const char* path = override_path != nullptr && override_path[0] != '\0'
       ? override_path : SHOWCASE_STYLESHEET_PATH;
   std::ifstream file(path, std::ios::binary);
@@ -46,68 +46,68 @@ bool read_stylesheet(std::string* stylesheet, std::string* error) {
   return true;
 }
 
-bool add_child(lattice_ui_widget* parent, lattice_ui_widget* child,
+bool add_child(plainroot_ui_widget* parent, plainroot_ui_widget* child,
                std::string* error) {
   if (parent != nullptr && child != nullptr &&
-      lattice_ui_widget_add_child_v1(parent, child) == LATTICE_UI_RESULT_OK)
+      plainroot_ui_widget_add_child_v1(parent, child) == PLAINROOT_UI_RESULT_OK)
     return true;
   if (error != nullptr) *error = "unable to build the styling showcase";
   return false;
 }
 
-lattice_ui_widget* label(lattice_ui_context* context, const char* text,
+plainroot_ui_widget* label(plainroot_ui_context* context, const char* text,
                          uint32_t color_role) {
-  return lattice_ui_label_create_v1(
+  return plainroot_ui_label_create_v1(
       context, text, static_cast<uint32_t>(std::string_view(text).size()),
       color_role, 0.0F);
 }
 
 }  // namespace
 
-bool configure_styling(lattice_ui_context* context, std::string* error) {
+bool configure_styling(plainroot_ui_context* context, std::string* error) {
   std::string stylesheet;
   if (!read_stylesheet(&stylesheet, error)) return false;
-  if (lattice_ui_context_set_stylesheet_v1(
+  if (plainroot_ui_context_set_stylesheet_v1(
           context, stylesheet.data(), stylesheet.size()) ==
-      LATTICE_UI_RESULT_OK)
+      PLAINROOT_UI_RESULT_OK)
     return true;
   if (error != nullptr) *error = "unable to parse showcase stylesheet";
   return false;
 }
 
-bool append_styling_view(lattice_ui_context* context,
-                         lattice_ui_widget* parent, std::string* error) {
-  auto* content = lattice_ui_box_create_v1(
-      context, LATTICE_UI_AXIS_VERTICAL, 0.0F, 0.0F);
-  auto* card = lattice_ui_padding_create_v1(context, 0, 0, 0, 0, 0.0F);
-  auto* card_content = lattice_ui_box_create_v1(
-      context, LATTICE_UI_AXIS_VERTICAL, 0.0F, 0.0F);
+bool append_styling_view(plainroot_ui_context* context,
+                         plainroot_ui_widget* parent, std::string* error) {
+  auto* content = plainroot_ui_box_create_v1(
+      context, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 0.0F);
+  auto* card = plainroot_ui_padding_create_v1(context, 0, 0, 0, 0, 0.0F);
+  auto* card_content = plainroot_ui_box_create_v1(
+      context, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 0.0F);
   auto* title = label(context, "Declarative style rules",
-                      LATTICE_UI_COLOR_ON_SURFACE_V3);
+                      PLAINROOT_UI_COLOR_ON_SURFACE_V3);
   auto* detail = label(
       context,
       "This card uses semantic theme colors, configurable padding, border, "
       "radius, and state rules from a CSS file. Tab to the action, then hover "
       "or press it.",
-      LATTICE_UI_COLOR_ON_SURFACE_VARIANT_V3);
-  auto* actions = lattice_ui_box_create_v1(
-      context, LATTICE_UI_AXIS_HORIZONTAL, 12.0F, 0.0F);
-  auto* action = lattice_ui_button_create_v1(
+      PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
+  auto* actions = plainroot_ui_box_create_v1(
+      context, PLAINROOT_UI_AXIS_HORIZONTAL, 12.0F, 0.0F);
+  auto* action = plainroot_ui_button_create_v1(
       context, "Styled action", 13, 0.0F, nullptr, nullptr);
-  auto* disabled = lattice_ui_button_create_v1(
+  auto* disabled = plainroot_ui_button_create_v1(
       context, "Disabled control", 16, 0.0F, nullptr, nullptr);
   if (content == nullptr || card == nullptr || card_content == nullptr ||
       title == nullptr || detail == nullptr || actions == nullptr ||
       action == nullptr || disabled == nullptr ||
-      lattice_ui_widget_set_style_classes_v1(card, "style-card", 10) !=
-          LATTICE_UI_RESULT_OK ||
-      lattice_ui_widget_set_style_classes_v1(content, "style-stack", 11) !=
-          LATTICE_UI_RESULT_OK ||
-      lattice_ui_widget_set_style_classes_v1(disabled, "style-disabled", 14) !=
-          LATTICE_UI_RESULT_OK ||
-      lattice_ui_widget_set_style_classes_v1(action, "style-action", 12) !=
-          LATTICE_UI_RESULT_OK ||
-      lattice_ui_widget_set_enabled_v1(disabled, 0) != LATTICE_UI_RESULT_OK ||
+      plainroot_ui_widget_set_style_classes_v1(card, "style-card", 10) !=
+          PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_set_style_classes_v1(content, "style-stack", 11) !=
+          PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_set_style_classes_v1(disabled, "style-disabled", 14) !=
+          PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_set_style_classes_v1(action, "style-action", 12) !=
+          PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_set_enabled_v1(disabled, 0) != PLAINROOT_UI_RESULT_OK ||
       !add_child(parent, content, error) || !add_child(content, card, error) ||
       !add_child(card, card_content, error) ||
       !add_child(card_content, title, error) ||

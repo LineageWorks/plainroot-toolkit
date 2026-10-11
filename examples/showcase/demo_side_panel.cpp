@@ -5,74 +5,74 @@
 namespace showcase {
 namespace {
 
-bool add_child(lattice_ui_widget* parent, lattice_ui_widget* child,
+bool add_child(plainroot_ui_widget* parent, plainroot_ui_widget* child,
                std::string* error) {
   if (parent != nullptr && child != nullptr &&
-      lattice_ui_widget_add_child_v1(parent, child) == LATTICE_UI_RESULT_OK)
+      plainroot_ui_widget_add_child_v1(parent, child) == PLAINROOT_UI_RESULT_OK)
     return true;
   if (error != nullptr) *error = "unable to build the side panel showcase";
   return false;
 }
 
-lattice_ui_widget* label(lattice_ui_context* context, const char* text,
+plainroot_ui_widget* label(plainroot_ui_context* context, const char* text,
                          uint32_t color) {
-  return lattice_ui_label_create_v1(
+  return plainroot_ui_label_create_v1(
       context, text, static_cast<uint32_t>(std::string_view(text).size()),
       color, 0.0F);
 }
 
-void change_view(void* user_data, lattice_ui_widget* navigation) {
-  auto* views = static_cast<lattice_ui_widget*>(user_data);
+void change_view(void* user_data, plainroot_ui_widget* navigation) {
+  auto* views = static_cast<plainroot_ui_widget*>(user_data);
   int32_t selected = 0;
   uint32_t has_selection = 0;
-  if (lattice_ui_list_box_get_value_v1(navigation, &selected, &has_selection) ==
-          LATTICE_UI_RESULT_OK && has_selection != 0 && selected >= 0)
-    (void)lattice_ui_view_switcher_set_active_v1(
+  if (plainroot_ui_list_box_get_value_v1(navigation, &selected, &has_selection) ==
+          PLAINROOT_UI_RESULT_OK && has_selection != 0 && selected >= 0)
+    (void)plainroot_ui_view_switcher_set_active_v1(
         views, static_cast<uint32_t>(selected));
 }
 
 }  // namespace
 
-bool append_side_panel_view(lattice_ui_context* context,
-                            lattice_ui_widget* parent, std::string* error) {
+bool append_side_panel_view(plainroot_ui_context* context,
+                            plainroot_ui_widget* parent, std::string* error) {
   auto* title = label(context, "Side panel navigation",
-                      LATTICE_UI_COLOR_ON_SURFACE_V3);
+                      PLAINROOT_UI_COLOR_ON_SURFACE_V3);
   auto* description = label(
       context, "Select a section to change the content view.",
-      LATTICE_UI_COLOR_ON_SURFACE_VARIANT_V3);
-  auto* row = lattice_ui_box_create_v1(
-      context, LATTICE_UI_AXIS_HORIZONTAL, 20.0F, 1.0F);
-  auto* navigation_panel = lattice_ui_box_create_v1(
-      context, LATTICE_UI_AXIS_VERTICAL, 8.0F, 0.0F);
+      PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
+  auto* row = plainroot_ui_box_create_v1(
+      context, PLAINROOT_UI_AXIS_HORIZONTAL, 20.0F, 1.0F);
+  auto* navigation_panel = plainroot_ui_box_create_v1(
+      context, PLAINROOT_UI_AXIS_VERTICAL, 8.0F, 0.0F);
   auto* navigation_heading = label(
-      context, "Sections", LATTICE_UI_COLOR_ON_SURFACE_V3);
-  auto* views = lattice_ui_view_switcher_create_v1(context, 1.0F);
-  auto* navigation = lattice_ui_list_box_create_v1(
+      context, "Sections", PLAINROOT_UI_COLOR_ON_SURFACE_V3);
+  auto* views = plainroot_ui_view_switcher_create_v1(context, 1.0F);
+  auto* navigation = plainroot_ui_list_box_create_v1(
       context, 4.0F, 0.0F, change_view, views);
 
-  auto* general = lattice_ui_box_create_v1(
-      context, LATTICE_UI_AXIS_VERTICAL, 10.0F, 0.0F);
-  auto* advanced = lattice_ui_box_create_v1(
-      context, LATTICE_UI_AXIS_VERTICAL, 10.0F, 0.0F);
-  auto* performance = lattice_ui_box_create_v1(
-      context, LATTICE_UI_AXIS_VERTICAL, 10.0F, 0.0F);
+  auto* general = plainroot_ui_box_create_v1(
+      context, PLAINROOT_UI_AXIS_VERTICAL, 10.0F, 0.0F);
+  auto* advanced = plainroot_ui_box_create_v1(
+      context, PLAINROOT_UI_AXIS_VERTICAL, 10.0F, 0.0F);
+  auto* performance = plainroot_ui_box_create_v1(
+      context, PLAINROOT_UI_AXIS_VERTICAL, 10.0F, 0.0F);
   auto* general_heading = label(
-      context, "General preferences", LATTICE_UI_COLOR_ON_SURFACE_V3);
+      context, "General preferences", PLAINROOT_UI_COLOR_ON_SURFACE_V3);
   auto* general_note = label(
       context, "Common settings live in this view.",
-      LATTICE_UI_COLOR_ON_SURFACE_VARIANT_V3);
-  auto* general_toggle = lattice_ui_checkbox_create_v1(
+      PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
+  auto* general_toggle = plainroot_ui_checkbox_create_v1(
       context, "Start with the desktop", 22, 1, 0.0F, nullptr, nullptr);
   auto* advanced_heading = label(
-      context, "Advanced options", LATTICE_UI_COLOR_ON_SURFACE_V3);
+      context, "Advanced options", PLAINROOT_UI_COLOR_ON_SURFACE_V3);
   auto* advanced_note = label(
       context, "Choose a section on the left to switch views.",
-      LATTICE_UI_COLOR_ON_SURFACE_VARIANT_V3);
-  auto* advanced_toggle = lattice_ui_switch_create_v1(
+      PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
+  auto* advanced_toggle = plainroot_ui_switch_create_v1(
       context, "Enable diagnostics", 18, 0, 0.0F, nullptr, nullptr);
   auto* performance_heading = label(
-      context, "Performance", LATTICE_UI_COLOR_ON_SURFACE_V3);
-  auto* performance_slider = lattice_ui_slider_create_v1(
+      context, "Performance", PLAINROOT_UI_COLOR_ON_SURFACE_V3);
+  auto* performance_slider = plainroot_ui_slider_create_v1(
       context, "Update rate", 11, 1.0, 60.0, 1.0, 30.0, 0.0F,
       nullptr, nullptr);
 
@@ -108,7 +108,7 @@ bool append_side_panel_view(lattice_ui_context* context,
   }
 
   auto add_navigation_option = [&](const char* name, int32_t value) {
-    auto* option = lattice_ui_list_box_option_create_v1(
+    auto* option = plainroot_ui_list_box_option_create_v1(
         context, name, static_cast<uint32_t>(std::string_view(name).size()),
         value, 0.0F);
     return add_child(navigation, option, error);
@@ -116,8 +116,8 @@ bool append_side_panel_view(lattice_ui_context* context,
   if (!add_navigation_option("General", 0) ||
       !add_navigation_option("Advanced", 1) ||
       !add_navigation_option("Performance", 2) ||
-      lattice_ui_list_box_set_value_v1(navigation, 0) !=
-          LATTICE_UI_RESULT_OK) {
+      plainroot_ui_list_box_set_value_v1(navigation, 0) !=
+          PLAINROOT_UI_RESULT_OK) {
     if (error != nullptr && error->empty())
       *error = "unable to populate the side panel navigation";
     return false;

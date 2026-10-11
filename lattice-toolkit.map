@@ -1,5 +1,0 @@
-LATTICE_TOOLKIT_0.1 {
-  global:
-    lattice_toolkit_*;
-  local: *;
-};

@@ -1,6 +1,6 @@
 #include "demo_media_spectrum.hpp"
 
-#include <lattice/audio_visualizer/visualizer.h>
+#include <plainroot/audio_visualizer/visualizer.h>
 
 #include <algorithm>
 #include <cmath>
@@ -9,18 +9,18 @@ namespace showcase {
 
 AudioSpectrumProcessor::~AudioSpectrumProcessor() {
   if (visualizer_ != nullptr)
-    lattice_audio_visualizer_destroy(visualizer_);
+    plainroot_audio_visualizer_destroy(visualizer_);
 }
 
 bool AudioSpectrumProcessor::initialize(std::string* error) {
-  lattice_audio_visualizer_options_v1 options{};
-  if (lattice_audio_visualizer_options_default_v1(&options) !=
-      LATTICE_AUDIO_VISUALIZER_RESULT_OK) {
+  plainroot_audio_visualizer_options_v1 options{};
+  if (plainroot_audio_visualizer_options_default_v1(&options) !=
+      PLAINROOT_AUDIO_VISUALIZER_RESULT_OK) {
     if (error != nullptr) *error = "unable to initialize visualizer options";
     return false;
   }
   options.bar_count = static_cast<uint32_t>(AudioSourceMonitor::kBarCount);
-  visualizer_ = lattice_audio_visualizer_create_v1(&options);
+  visualizer_ = plainroot_audio_visualizer_create_v1(&options);
   if (visualizer_ == nullptr) {
     if (error != nullptr) *error = "unable to create audio visualizer";
     return false;
@@ -50,12 +50,12 @@ void AudioSpectrumProcessor::process_snapshot(const double* spectrum,
   const uint32_t requested_bar_count =
       requested_bar_count_.load(std::memory_order_acquire);
   if (requested_bar_count != active_bar_count_) {
-    lattice_audio_visualizer_options_v1 options{};
-    if (lattice_audio_visualizer_options_default_v1(&options) ==
-            LATTICE_AUDIO_VISUALIZER_RESULT_OK) {
+    plainroot_audio_visualizer_options_v1 options{};
+    if (plainroot_audio_visualizer_options_default_v1(&options) ==
+            PLAINROOT_AUDIO_VISUALIZER_RESULT_OK) {
       options.bar_count = requested_bar_count;
-      if (lattice_audio_visualizer_set_options_v1(visualizer_, &options) ==
-          LATTICE_AUDIO_VISUALIZER_RESULT_OK)
+      if (plainroot_audio_visualizer_set_options_v1(visualizer_, &options) ==
+          PLAINROOT_AUDIO_VISUALIZER_RESULT_OK)
         active_bar_count_ = requested_bar_count;
     }
   }
@@ -65,18 +65,18 @@ void AudioSpectrumProcessor::process_snapshot(const double* spectrum,
                                      -1.0, 1.0);
     energy += sample * sample;
   }
-  lattice_audio_visualizer_frame_v1 audio_frame{
-      sizeof(lattice_audio_visualizer_frame_v1), spectrum,
+  plainroot_audio_visualizer_frame_v1 audio_frame{
+      sizeof(plainroot_audio_visualizer_frame_v1), spectrum,
       static_cast<uint32_t>(spectrum_bins *
                             static_cast<std::size_t>(spectrum_channels)),
       static_cast<uint32_t>(spectrum_channels),
       std::clamp(std::sqrt(energy / static_cast<double>(waveform_frames)),
                  0.0, 1.0)};
   uint32_t required_bars = 0;
-  if (lattice_audio_visualizer_process_v1(
+  if (plainroot_audio_visualizer_process_v1(
           visualizer_, &audio_frame, visual_bars_.data(),
           static_cast<uint32_t>(visual_bars_.size()), &required_bars) ==
-      LATTICE_AUDIO_VISUALIZER_RESULT_OK) {
+      PLAINROOT_AUDIO_VISUALIZER_RESULT_OK) {
     for (std::size_t index = 0; index < visual_bars_.size(); ++index) {
       const double value = index < required_bars ? visual_bars_[index] : 0.0;
       bars_[index].store(value, std::memory_order_release);

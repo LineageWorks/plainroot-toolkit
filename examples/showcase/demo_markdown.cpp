@@ -1,7 +1,7 @@
 #include "demo_markdown.hpp"
 
-#include <lattice/ui/content.h>
-#include <lattice/ui/mdviewer.h>
+#include <plainroot/ui/content.h>
+#include <plainroot/ui/mdviewer.h>
 
 #include <cstdio>
 #include <fstream>
@@ -11,7 +11,7 @@
 #include <string_view>
 
 #ifndef SHOWCASE_TOOLKIT_README_PATH
-#define SHOWCASE_TOOLKIT_README_PATH "lattice-toolkit/README.md"
+#define SHOWCASE_TOOLKIT_README_PATH "plainroot-toolkit/README.md"
 #endif
 
 namespace showcase {
@@ -21,34 +21,34 @@ void set_error(std::string* error, std::string_view message) {
   if (error != nullptr) *error = message;
 }
 
-bool add_child(lattice_ui_widget* parent, lattice_ui_widget* child,
+bool add_child(plainroot_ui_widget* parent, plainroot_ui_widget* child,
                std::string* error) {
   if (parent != nullptr && child != nullptr &&
-      lattice_ui_widget_add_child_v1(parent, child) == LATTICE_UI_RESULT_OK)
+      plainroot_ui_widget_add_child_v1(parent, child) == PLAINROOT_UI_RESULT_OK)
     return true;
   set_error(error, "unable to build the Markdown showcase view");
   return false;
 }
 
 void link_activated(void*, const char* uri, uint32_t length) {
-  std::fprintf(stderr, "lattice-toolkit-showcase: Markdown link: %.*s\n",
+  std::fprintf(stderr, "plainroot-toolkit-showcase: Markdown link: %.*s\n",
                static_cast<int>(length), uri);
 }
 
 bool read_toolkit_readme(std::string* source, std::string* error) {
   std::ifstream file(SHOWCASE_TOOLKIT_README_PATH, std::ios::binary);
   if (!file) {
-    set_error(error, "unable to open lattice-toolkit/README.md");
+    set_error(error, "unable to open plainroot-toolkit/README.md");
     return false;
   }
   source->assign(std::istreambuf_iterator<char>(file),
                  std::istreambuf_iterator<char>());
   if (file.bad() || source->empty()) {
-    set_error(error, "unable to read lattice-toolkit/README.md");
+    set_error(error, "unable to read plainroot-toolkit/README.md");
     return false;
   }
   if (source->size() > std::numeric_limits<uint32_t>::max()) {
-    set_error(error, "lattice-toolkit/README.md is too large to display");
+    set_error(error, "plainroot-toolkit/README.md is too large to display");
     return false;
   }
   return true;
@@ -56,46 +56,46 @@ bool read_toolkit_readme(std::string* source, std::string* error) {
 
 } // namespace
 
-bool append_markdown_view(lattice_ui_context* context,
-                          lattice_ui_widget* parent, std::string* error) {
+bool append_markdown_view(plainroot_ui_context* context,
+                          plainroot_ui_widget* parent, std::string* error) {
   std::string source;
   if (!read_toolkit_readme(&source, error)) return false;
 
   constexpr std::string_view description_text =
       "Browse the toolkit README as Markdown source or as a rendered document.";
-  auto* heading = lattice_ui_label_create_v1(
-      context, "Markdown viewer", 15, LATTICE_UI_COLOR_ON_SURFACE_V3, 0.0F);
-  auto* description = lattice_ui_label_create_v1(
+  auto* heading = plainroot_ui_label_create_v1(
+      context, "Markdown viewer", 15, PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
+  auto* description = plainroot_ui_label_create_v1(
       context, description_text.data(),
       static_cast<uint32_t>(description_text.size()),
-      LATTICE_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
-  auto* tabs = lattice_ui_tabs_create_v1(context, 0.0F);
-  auto* source_tab = lattice_ui_tab_create_v1(context, "Source", 6);
-  auto* preview_tab = lattice_ui_tab_create_v1(context, "Preview", 7);
-  auto* source_page = lattice_ui_box_create_v1(
-      context, LATTICE_UI_AXIS_VERTICAL, 8.0F, 0.0F);
-  auto* preview_page = lattice_ui_box_create_v1(
-      context, LATTICE_UI_AXIS_VERTICAL, 8.0F, 0.0F);
-  auto* code = lattice_ui_code_block_create_v1(
+      PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
+  auto* tabs = plainroot_ui_tabs_create_v1(context, 0.0F);
+  auto* source_tab = plainroot_ui_tab_create_v1(context, "Source", 6);
+  auto* preview_tab = plainroot_ui_tab_create_v1(context, "Preview", 7);
+  auto* source_page = plainroot_ui_box_create_v1(
+      context, PLAINROOT_UI_AXIS_VERTICAL, 8.0F, 0.0F);
+  auto* preview_page = plainroot_ui_box_create_v1(
+      context, PLAINROOT_UI_AXIS_VERTICAL, 8.0F, 0.0F);
+  auto* code = plainroot_ui_code_block_create_v1(
       context, source.data(), static_cast<uint32_t>(source.size()),
       0.0F, 14, 0.0F);
 
-  lattice_ui_widget* preview = nullptr;
-  lattice_ui_mdviewer_options_v1 options{};
+  plainroot_ui_widget* preview = nullptr;
+  plainroot_ui_mdviewer_options_v1 options{};
   options.struct_size = sizeof(options);
-  options.extensions = LATTICE_UI_MDVIEWER_TABLES |
-                       LATTICE_UI_MDVIEWER_STRIKETHROUGH |
-                       LATTICE_UI_MDVIEWER_TASK_LISTS |
-                       LATTICE_UI_MDVIEWER_ADMONITIONS;
+  options.extensions = PLAINROOT_UI_MDVIEWER_TABLES |
+                       PLAINROOT_UI_MDVIEWER_STRIKETHROUGH |
+                       PLAINROOT_UI_MDVIEWER_TASK_LISTS |
+                       PLAINROOT_UI_MDVIEWER_ADMONITIONS;
   options.block_spacing = 10.0F;
   options.code_viewport_width = 540.0F;
   options.code_visible_lines = 5;
   options.link_activated = link_activated;
 
-  if (lattice_ui_mdviewer_create_v1(
+  if (plainroot_ui_mdviewer_create_v1(
           context, source.data(), static_cast<uint32_t>(source.size()),
-          &options, &preview) != LATTICE_UI_RESULT_OK) {
-    set_error(error, "unable to render lattice-toolkit/README.md");
+          &options, &preview) != PLAINROOT_UI_RESULT_OK) {
+    set_error(error, "unable to render plainroot-toolkit/README.md");
     return false;
   }
 

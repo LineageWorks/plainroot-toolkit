@@ -1,7 +1,7 @@
-# lattice-toolkit
+# plainroot-toolkit
 
-`lattice-toolkit` is the application-facing lifecycle layer for LatticeDesktop.
-It connects `lattice-wayland`, `lattice-ui`, and `lattice-gfx-vulkan` behind a
+`plainroot-toolkit` is the application-facing lifecycle layer for PlainrootDE.
+It connects `plainroot-wayland`, `plainroot-ui`, and `plainroot-gfx-vulkan` behind a
 versioned C API. Public headers expose no Wayland or Vulkan types.
 
 The initial API provides:
@@ -14,7 +14,7 @@ The initial API provides:
 - backend-neutral output snapshots with logical geometry, scale, name, and
   description;
 - UI event translation and logical-size layout for a borrowed
-  `lattice-ui` context;
+  `plainroot-ui` context;
 - Vulkan-backed rendering with output scale, surface generations, and
   compositor-paced frame scheduling;
 - per-window runtime RGBA images, available from a renderer-ready callback;
@@ -26,7 +26,7 @@ The application owns its windows. A window borrows its UI context, which must
 remain alive until that window is destroyed. Calls and callbacks run on the
 thread that created the application. Destroy windows after `application_run`
 returns; window destruction is rejected while the event loop is active.
-Worker threads can return results with `lattice_toolkit_application_post_v1`;
+Worker threads can return results with `plainroot_toolkit_application_post_v1`;
 posted callbacks run on the application thread. The application must outlive
 all threads that may post tasks to it.
 Output enumeration is a connection-time snapshot. Output IDs are stable for
@@ -48,52 +48,52 @@ first, then active modal bindings, window bindings, and application bindings
 are checked in order. A more specific scope shadows the same chord in broader
 scopes. Bindings in one scope cannot share a chord. Replacing a scope's full
 binding list is atomic and is suitable for applying an app-owned configuration
-reload; `lattice-toolkit` never reads or writes that configuration. Editable
+reload; `plainroot-toolkit` never reads or writes that configuration. Editable
 controls reserve Ctrl+V so an application About shortcut cannot intercept it;
 clipboard transfer for text controls is still a separate feature.
 
 ```c
 uint32_t key = 0;
 uint32_t modifiers = 0;
-lattice_toolkit_shortcut_parse_v1("Ctrl+H", &key, &modifiers);
+plainroot_toolkit_shortcut_parse_v1("Ctrl+H", &key, &modifiers);
 
-lattice_toolkit_shortcut_v1 help = {0};
+plainroot_toolkit_shortcut_v1 help = {0};
 help.struct_size = sizeof(help);
 help.action_id = "help";
 help.description = "Show help";
 help.key = key;
 help.modifiers = modifiers;
 help.callback = show_help;
-lattice_toolkit_application_set_shortcuts_v1(application, &help, 1);
+plainroot_toolkit_application_set_shortcuts_v1(application, &help, 1);
 ```
 
 Applications can replace the descriptor array at runtime after loading their
-own defaults and overrides with `lattice-config`.
+own defaults and overrides with `plainroot-config`.
 
-`lattice_toolkit_shortcut_format_v1` reports the required byte count excluding
+`plainroot_toolkit_shortcut_format_v1` reports the required byte count excluding
 the terminating NUL; provide a buffer of at least `written + 1` bytes.
 
-Register `lattice_toolkit_window_set_ready_callback_v1` before starting the
+Register `plainroot_toolkit_window_set_ready_callback_v1` before starting the
 event loop to create runtime images after the renderer initializes. Image
 creation and updates copy straight-alpha RGBA8 pixels. Image IDs belong to that
-window's renderer and can be passed to `lattice_ui_image_create_v1`; decoding
-files into pixels can use the separate `lattice-image` library. Decode before
+window's renderer and can be passed to `plainroot_ui_image_create_v1`; decoding
+files into pixels can use the separate `plainroot-image` library. Decode before
 the event loop, then upload the returned RGBA data in the renderer-ready
 callback. UI image widgets support contain, cover, and stretch fitting and
 accept an accessible name.
 
 The optional showcase in `examples/showcase` exercises toolkit application
 bootstrap, windowing, input routing, rendering, and composition with
-`lattice-ui` widgets, including switchable views and pointer- and
+`plainroot-ui` widgets, including switchable views and pointer- and
 keyboard-navigable tabs grouped into Text & forms, Choices, and Range & media
 pages, a Side panel page showing list-driven view switching, and a System info
-page with live read-only CPU and memory metrics from `lattice-system-info`.
+page with live read-only CPU and memory metrics from `plainroot-system-info`.
 The showcase polls metrics off the UI thread and applies updates on the toolkit
 thread. Its Range & media page discovers PipeWire input sources and output
 monitors at startup, lets the user choose one, and displays a 12-bar spectrum
-processed through `lattice-audio` and `lattice-audio-visualizer`. Building the
+processed through `plainroot-audio` and `plainroot-audio-visualizer`. Building the
 optional showcase requires PipeWire development files and the
-`lattice-audio` and `lattice-audio-visualizer` build metadata; these are not
+`plainroot-audio` and `plainroot-audio-visualizer` build metadata; these are not
 dependencies of the toolkit library. Transient
 modal toplevels remain a later presentation
 option; the initial modal path is drawn and input-filtered inside the existing
@@ -106,16 +106,16 @@ Build the dependencies, then configure this project against their uninstalled
 Meson metadata so source changes do not require installation:
 
 ```sh
-meson compile -C ../lattice-render/build
-meson compile -C ../lattice-wayland/builddir
-meson compile -C ../lattice-gfx-vulkan/build
-meson compile -C ../lattice-system-info/builddir
-meson compile -C ../lattice-audio-visualizer/builddir
-meson setup ../lattice-ui/builddir --prefix=/usr \
-  -Dpkg_config_path="$(realpath ../lattice-render/build/meson-uninstalled)"
-meson compile -C ../lattice-ui/builddir
+meson compile -C ../plainroot-render/build
+meson compile -C ../plainroot-wayland/builddir
+meson compile -C ../plainroot-gfx-vulkan/build
+meson compile -C ../plainroot-system-info/builddir
+meson compile -C ../plainroot-audio-visualizer/builddir
+meson setup ../plainroot-ui/builddir --prefix=/usr \
+  -Dpkg_config_path="$(realpath ../plainroot-render/build/meson-uninstalled)"
+meson compile -C ../plainroot-ui/builddir
 meson setup builddir --prefix=/usr \
-  -Dpkg_config_path="$(realpath ../lattice-ui/builddir/meson-uninstalled),$(realpath ../lattice-wayland/builddir/meson-uninstalled),$(realpath ../lattice-gfx-vulkan/build/meson-uninstalled),$(realpath ../lattice-render/build/meson-uninstalled),$(realpath ../lattice-system-info/builddir/meson-uninstalled),$(realpath ../lattice-audio-visualizer/builddir/meson-uninstalled)"
+  -Dpkg_config_path="$(realpath ../plainroot-ui/builddir/meson-uninstalled),$(realpath ../plainroot-wayland/builddir/meson-uninstalled),$(realpath ../plainroot-gfx-vulkan/build/meson-uninstalled),$(realpath ../plainroot-render/build/meson-uninstalled),$(realpath ../plainroot-system-info/builddir/meson-uninstalled),$(realpath ../plainroot-audio-visualizer/builddir/meson-uninstalled)"
 meson compile -C builddir
 ```
 
@@ -124,17 +124,17 @@ To build and run the Wayland/Vulkan showcase after configuring the libraries:
 ```sh
 meson configure builddir -Dbuild_showcase=true
 meson compile -C builddir
-./builddir/lattice-toolkit-showcase
+./builddir/plainroot-toolkit-showcase
 ```
 
 The showcase is not installed. An alternate font file may be passed as its
 first argument. Its styling page reads
 `examples/showcase/styles/showcase.css` at startup, so edits take effect on the
-next launch without rebuilding. Set `LATTICE_TOOLKIT_SHOWCASE_STYLESHEET` to
+next launch without rebuilding. Set `PLAINROOT_TOOLKIT_SHOWCASE_STYLESHEET` to
 load a stylesheet from another path.
 
-Consumers can use the Meson/pkg-config `lattice-toolkit` dependency and include
-`<lattice/toolkit/toolkit.h>`.
+Consumers can use the Meson/pkg-config `plainroot-toolkit` dependency and include
+`<plainroot/toolkit/toolkit.h>`.
 
 ## License
 

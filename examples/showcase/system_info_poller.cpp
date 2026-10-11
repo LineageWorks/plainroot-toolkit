@@ -12,7 +12,7 @@ namespace {
 
 struct UpdateTask {
   DemoUi* ui;
-  lattice_system_info_snapshot_v1 snapshot;
+  plainroot_system_info_snapshot_v1 snapshot;
 };
 
 void apply_update(void* data) {
@@ -26,7 +26,7 @@ void destroy_update(void* data) { delete static_cast<UpdateTask*>(data); }
 
 SystemInfoPoller::~SystemInfoPoller() { stop(); }
 
-bool SystemInfoPoller::start(lattice_toolkit_application* application,
+bool SystemInfoPoller::start(plainroot_toolkit_application* application,
                              DemoUi* ui) {
   if (application == nullptr || ui == nullptr || !sampler_.valid() ||
       thread_.joinable())
@@ -59,18 +59,18 @@ void SystemInfoPoller::run(std::stop_token stop_token) {
     if (snapshot.has_value()) {
       auto* update = new (std::nothrow) UpdateTask{ui_, *snapshot};
       if (update == nullptr) break;
-      const auto result = lattice_toolkit_application_post_v1(
+      const auto result = plainroot_toolkit_application_post_v1(
           application_, apply_update, update, destroy_update);
-      if (result != LATTICE_TOOLKIT_RESULT_OK) {
+      if (result != PLAINROOT_TOOLKIT_RESULT_OK) {
         delete update;
         if (!stop_token.stop_requested())
           std::fprintf(stderr,
-                       "lattice-toolkit-showcase: unable to post system information update (%u)\n",
+                       "plainroot-toolkit-showcase: unable to post system information update (%u)\n",
                        static_cast<unsigned>(result));
         break;
       }
     } else if (!error.empty()) {
-      std::fprintf(stderr, "lattice-toolkit-showcase: %s\n", error.c_str());
+      std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n", error.c_str());
     }
 
     std::unique_lock lock(mutex_);

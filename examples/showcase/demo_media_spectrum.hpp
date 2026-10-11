@@ -7,7 +7,7 @@
 #include <cstddef>
 #include <string>
 
-struct lattice_audio_visualizer;
+struct plainroot_audio_visualizer;
 
 namespace showcase {
 
@@ -27,7 +27,7 @@ class AudioSpectrumProcessor final {
   std::array<double, AudioSourceMonitor::kBarCount> snapshot() const;
 
  private:
-  lattice_audio_visualizer* visualizer_ = nullptr;
+  plainroot_audio_visualizer* visualizer_ = nullptr;
   std::array<double, AudioSourceMonitor::kBarCount> visual_bars_{};
   std::array<std::atomic<double>, AudioSourceMonitor::kBarCount> bars_{};
   std::atomic<uint32_t> requested_bar_count_{

@@ -1,6 +1,6 @@
 #pragma once
 
-#include <lattice/toolkit/toolkit.h>
+#include <plainroot/toolkit/toolkit.h>
 
 #include <array>
 #include <cstddef>
@@ -28,7 +28,7 @@ class AudioSourceMonitor final {
   AudioSourceMonitor(const AudioSourceMonitor&) = delete;
   AudioSourceMonitor& operator=(const AudioSourceMonitor&) = delete;
 
-  bool start(lattice_toolkit_application* application,
+  bool start(plainroot_toolkit_application* application,
              BarsChangedFn callback, void* user_data,
              std::string* error);
   void stop();

@@ -6,61 +6,61 @@
 namespace showcase {
 namespace {
 
-bool add_child(lattice_ui_widget* parent, lattice_ui_widget* child,
+bool add_child(plainroot_ui_widget* parent, plainroot_ui_widget* child,
                std::string* error) {
   if (parent != nullptr && child != nullptr &&
-      lattice_ui_widget_add_child_v1(parent, child) == LATTICE_UI_RESULT_OK)
+      plainroot_ui_widget_add_child_v1(parent, child) == PLAINROOT_UI_RESULT_OK)
     return true;
   if (error != nullptr) *error = "unable to build the text content showcase";
   return false;
 }
 
-lattice_ui_widget* label(lattice_ui_context* context, const char* text,
+plainroot_ui_widget* label(plainroot_ui_context* context, const char* text,
                          uint32_t role) {
-  return lattice_ui_label_create_v1(
+  return plainroot_ui_label_create_v1(
       context, text, static_cast<uint32_t>(std::string_view(text).size()),
       role, 0.0F);
 }
 
 void link_activated(void*, const char* uri, uint32_t length) {
-  std::fprintf(stderr, "lattice-toolkit-showcase: link activated: %.*s\n",
+  std::fprintf(stderr, "plainroot-toolkit-showcase: link activated: %.*s\n",
                static_cast<int>(length), uri);
 }
 
 }  // namespace
 
-bool append_text_content_view(lattice_ui_context* context,
-                              lattice_ui_widget* parent,
+bool append_text_content_view(plainroot_ui_context* context,
+                              plainroot_ui_widget* parent,
                               std::string* error) {
-  auto* column = lattice_ui_box_create_v1(
-      context, LATTICE_UI_AXIS_VERTICAL, 12.0F, 0.0F);
+  auto* column = plainroot_ui_box_create_v1(
+      context, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
   auto* title = label(context, "Rich text and links",
-                      LATTICE_UI_COLOR_ON_SURFACE_V3);
+                      PLAINROOT_UI_COLOR_ON_SURFACE_V3);
   auto* description = label(
       context,
       "Select text with the pointer or Shift+Arrow keys. Tab moves through "
       "links; Enter activates the focused link.",
-      LATTICE_UI_COLOR_ON_SURFACE_VARIANT_V3);
-  auto* paragraph = lattice_ui_rich_text_create_v1(context, 0.0F, 0.0F);
-  auto* note = lattice_ui_callout_create_v1(
-      context, LATTICE_UI_COLOR_PRIMARY_V3, 0.0F);
+      PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
+  auto* paragraph = plainroot_ui_rich_text_create_v1(context, 0.0F, 0.0F);
+  auto* note = plainroot_ui_callout_create_v1(
+      context, PLAINROOT_UI_COLOR_PRIMARY_V3, 0.0F);
   auto* note_text = label(
       context, "Callouts can contain ordinary UI widgets.",
-      LATTICE_UI_COLOR_ON_SURFACE_V3);
-  auto* divider = lattice_ui_divider_create_v1(
-      context, LATTICE_UI_AXIS_HORIZONTAL,
-      LATTICE_UI_COLOR_SURFACE_CONTAINER_V3, 0.0F);
-  auto* disclosure = lattice_ui_disclosure_create_v1(
+      PLAINROOT_UI_COLOR_ON_SURFACE_V3);
+  auto* divider = plainroot_ui_divider_create_v1(
+      context, PLAINROOT_UI_AXIS_HORIZONTAL,
+      PLAINROOT_UI_COLOR_SURFACE_CONTAINER_V3, 0.0F);
+  auto* disclosure = plainroot_ui_disclosure_create_v1(
       context, "Expandable details", 18, 1, 0.0F, nullptr, nullptr);
   auto* disclosure_text = label(
       context, "Disclosure content participates in normal layout.",
-      LATTICE_UI_COLOR_ON_SURFACE_VARIANT_V3);
+      PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
   const char* code = "int main() {\n  return 0;\n}";
-  auto* code_block = lattice_ui_code_block_create_v1(
+  auto* code_block = plainroot_ui_code_block_create_v1(
       context, code, static_cast<uint32_t>(std::string_view(code).size()),
       540.0F, 3, 0.0F);
-  auto* standalone_link = lattice_ui_link_create_v1(
-      context, "Standalone link", 15, "https://example.org/lattice", 27,
+  auto* standalone_link = plainroot_ui_link_create_v1(
+      context, "Standalone link", 15, "https://example.org/plainroot", 27,
       0.0F, link_activated, nullptr);
   if (column == nullptr || title == nullptr || description == nullptr ||
       paragraph == nullptr || note == nullptr || note_text == nullptr ||
@@ -86,24 +86,24 @@ bool append_text_content_view(lattice_ui_context* context,
         static_cast<uint32_t>(std::string_view(text).size());
     const auto uri_length = uri == nullptr
         ? 0u : static_cast<uint32_t>(std::string_view(uri).size());
-    return lattice_ui_rich_text_append_v1(
+    return plainroot_ui_rich_text_append_v1(
         paragraph, text, text_length, color, decorations, uri, uri_length,
         uri == nullptr ? nullptr : link_activated, nullptr);
   };
 
-  if (append("Rich text joins ", LATTICE_UI_COLOR_ON_SURFACE_V3) !=
-          LATTICE_UI_RESULT_OK ||
-      append("styled spans", LATTICE_UI_COLOR_PRIMARY_V3,
-             LATTICE_UI_RICH_TEXT_UNDERLINE) != LATTICE_UI_RESULT_OK ||
+  if (append("Rich text joins ", PLAINROOT_UI_COLOR_ON_SURFACE_V3) !=
+          PLAINROOT_UI_RESULT_OK ||
+      append("styled spans", PLAINROOT_UI_COLOR_PRIMARY_V3,
+             PLAINROOT_UI_RICH_TEXT_UNDERLINE) != PLAINROOT_UI_RESULT_OK ||
       append(" into one wrapping paragraph. Inline code looks like ",
-             LATTICE_UI_COLOR_ON_SURFACE_V3) != LATTICE_UI_RESULT_OK ||
-      append("lattice_ui_rich_text_append_v1",
-             LATTICE_UI_COLOR_ON_SURFACE_V3, LATTICE_UI_RICH_TEXT_CODE) !=
-          LATTICE_UI_RESULT_OK ||
+             PLAINROOT_UI_COLOR_ON_SURFACE_V3) != PLAINROOT_UI_RESULT_OK ||
+      append("plainroot_ui_rich_text_append_v1",
+             PLAINROOT_UI_COLOR_ON_SURFACE_V3, PLAINROOT_UI_RICH_TEXT_CODE) !=
+          PLAINROOT_UI_RESULT_OK ||
       append(". Select part of this text to inspect selection behavior. ",
-             LATTICE_UI_COLOR_ON_SURFACE_V3) != LATTICE_UI_RESULT_OK ||
-      append("Activate the project link", LATTICE_UI_COLOR_PRIMARY_V3, 0,
-             "https://example.org/lattice") != LATTICE_UI_RESULT_OK) {
+             PLAINROOT_UI_COLOR_ON_SURFACE_V3) != PLAINROOT_UI_RESULT_OK ||
+      append("Activate the project link", PLAINROOT_UI_COLOR_PRIMARY_V3, 0,
+             "https://example.org/plainroot") != PLAINROOT_UI_RESULT_OK) {
     if (error != nullptr) *error = "unable to add rich text showcase spans";
     return false;
   }

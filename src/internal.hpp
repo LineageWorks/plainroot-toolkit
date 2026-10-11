@@ -1,8 +1,8 @@
 #pragma once
 
-#include <lattice/gfx/vulkan.h>
-#include <lattice/toolkit/toolkit.h>
-#include <lattice/wayland/wayland.h>
+#include <plainroot/gfx/vulkan.h>
+#include <plainroot/toolkit/toolkit.h>
+#include <plainroot/wayland/wayland.h>
 
 #include <memory>
 #include <deque>
@@ -12,30 +12,30 @@
 #include <unordered_set>
 #include <vector>
 
-struct lattice_toolkit_shortcut_entry {
+struct plainroot_toolkit_shortcut_entry {
   std::string action_id;
   std::string description;
   uint32_t key = 0;
   uint32_t modifiers = 0;
   uint32_t flags = 0;
-  lattice_toolkit_shortcut_fn callback = nullptr;
+  plainroot_toolkit_shortcut_fn callback = nullptr;
   void *user_data = nullptr;
 };
 
-struct lattice_toolkit_window {
-  lattice_toolkit_application *application = nullptr;
-  lattice_wayland_window *wayland_window = nullptr;
-  lattice_gfx_vulkan_renderer *renderer = nullptr;
-  lattice_render_command_list_v2 *commands = nullptr;
-  lattice_ui_context *ui_context = nullptr;
-  lattice_toolkit_window_close_fn close_requested = nullptr;
-  lattice_toolkit_window_ready_fn ready_callback = nullptr;
+struct plainroot_toolkit_window {
+  plainroot_toolkit_application *application = nullptr;
+  plainroot_wayland_window *wayland_window = nullptr;
+  plainroot_gfx_vulkan_renderer *renderer = nullptr;
+  plainroot_render_command_list_v2 *commands = nullptr;
+  plainroot_ui_context *ui_context = nullptr;
+  plainroot_toolkit_window_close_fn close_requested = nullptr;
+  plainroot_toolkit_window_ready_fn ready_callback = nullptr;
   void *user_data = nullptr;
   void *ready_user_data = nullptr;
   std::string title;
   std::string app_id;
-  std::vector<lattice_toolkit_shortcut_entry> shortcuts;
-  std::vector<lattice_toolkit_shortcut_entry> modal_shortcuts;
+  std::vector<plainroot_toolkit_shortcut_entry> shortcuts;
+  std::vector<plainroot_toolkit_shortcut_entry> modal_shortcuts;
   std::unordered_set<uint32_t> held_key_codes;
   uint64_t id = 0;
   uint64_t generation = 0;
@@ -57,61 +57,61 @@ struct lattice_toolkit_window {
   bool frame_pending = false;
   bool dirty = true;
 
-  ~lattice_toolkit_window();
+  ~plainroot_toolkit_window();
 };
 
-struct lattice_toolkit_posted_task {
-  lattice_toolkit_application_task_fn callback = nullptr;
-  lattice_toolkit_application_task_destroy_fn destroy = nullptr;
+struct plainroot_toolkit_posted_task {
+  plainroot_toolkit_application_task_fn callback = nullptr;
+  plainroot_toolkit_application_task_destroy_fn destroy = nullptr;
   void *user_data = nullptr;
 };
 
-struct lattice_toolkit_application {
-  lattice_wayland_display *display = nullptr;
-  std::vector<std::unique_ptr<lattice_toolkit_window>> windows;
-  std::vector<lattice_toolkit_shortcut_entry> shortcuts;
+struct plainroot_toolkit_application {
+  plainroot_wayland_display *display = nullptr;
+  std::vector<std::unique_ptr<plainroot_toolkit_window>> windows;
+  std::vector<plainroot_toolkit_shortcut_entry> shortcuts;
   bool running = false;
   bool dispatching = false;
   bool quit_requested = false;
   std::thread::id owner_thread;
   std::mutex posted_tasks_mutex;
-  std::deque<lattice_toolkit_posted_task> posted_tasks;
+  std::deque<plainroot_toolkit_posted_task> posted_tasks;
 
-  ~lattice_toolkit_application();
+  ~plainroot_toolkit_application();
 };
 
-namespace lattice::toolkit {
+namespace plainroot::toolkit {
 
 void set_error(char *buffer, size_t size, const char *message);
-bool on_owner_thread(const lattice_toolkit_application *application);
-lattice_toolkit_result_v1
-dispatch_events(lattice_toolkit_application *application,
+bool on_owner_thread(const plainroot_toolkit_application *application);
+plainroot_toolkit_result_v1
+dispatch_events(plainroot_toolkit_application *application,
                 int timeout_milliseconds, char *error_buffer,
                 size_t error_buffer_size);
-lattice_toolkit_result_v1
-process_event(lattice_toolkit_application *application,
-              const lattice_wayland_event_v1 &event, char *error_buffer,
+plainroot_toolkit_result_v1
+process_event(plainroot_toolkit_application *application,
+              const plainroot_wayland_event_v1 &event, char *error_buffer,
               size_t error_buffer_size);
-lattice_toolkit_result_v1
-initialize_window_renderer(lattice_toolkit_window *window, char *error_buffer,
+plainroot_toolkit_result_v1
+initialize_window_renderer(plainroot_toolkit_window *window, char *error_buffer,
                            size_t error_buffer_size);
-lattice_toolkit_result_v1 refresh_window_ui(lattice_toolkit_window *window,
+plainroot_toolkit_result_v1 refresh_window_ui(plainroot_toolkit_window *window,
                                             char *error_buffer,
                                             size_t error_buffer_size);
-lattice_toolkit_result_v1 draw_window(lattice_toolkit_window *window,
+plainroot_toolkit_result_v1 draw_window(plainroot_toolkit_window *window,
                                       char *error_buffer,
                                       size_t error_buffer_size);
-void close_window_backend(lattice_toolkit_window *window);
-void finalize_deferred_closes(lattice_toolkit_application *application);
-lattice_toolkit_result_v1
-run_posted_tasks(lattice_toolkit_application *application, char *error_buffer,
+void close_window_backend(plainroot_toolkit_window *window);
+void finalize_deferred_closes(plainroot_toolkit_application *application);
+plainroot_toolkit_result_v1
+run_posted_tasks(plainroot_toolkit_application *application, char *error_buffer,
                  size_t error_buffer_size) noexcept;
 bool valid_shortcut_key(uint32_t key);
-uint32_t ui_key_from_wayland(const lattice_wayland_event_v1 &event);
-uint32_t shortcut_key_from_wayland(const lattice_wayland_event_v1 &event);
+uint32_t ui_key_from_wayland(const plainroot_wayland_event_v1 &event);
+uint32_t shortcut_key_from_wayland(const plainroot_wayland_event_v1 &event);
 uint32_t shortcut_modifiers_from_wayland(uint32_t modifiers);
-bool invoke_shortcut(lattice_toolkit_application *application,
-                     lattice_toolkit_window *window, uint32_t key,
+bool invoke_shortcut(plainroot_toolkit_application *application,
+                     plainroot_toolkit_window *window, uint32_t key,
                      uint32_t modifiers, bool repeated);
 
-} // namespace lattice::toolkit
+} // namespace plainroot::toolkit

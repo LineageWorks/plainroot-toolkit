@@ -1,5 +1,5 @@
 project(
-  'lattice-toolkit',
+  'plainroot-toolkit',
   ['c', 'cpp'],
   version: '0.4.0',
   license: 'LGPL-3.0-or-later',
@@ -12,14 +12,14 @@ project(
   ],
 )
 
-ui_dep = dependency('lattice-ui', version: '>= 0.6.0')
-wayland_dep = dependency('lattice-wayland', version: '>= 0.3.0')
-gfx_vulkan_dep = dependency('lattice-gfx-vulkan', version: '>= 0.2.0')
+ui_dep = dependency('plainroot-ui', version: '>= 0.6.0')
+wayland_dep = dependency('plainroot-wayland', version: '>= 0.3.0')
+gfx_vulkan_dep = dependency('plainroot-gfx-vulkan', version: '>= 0.2.0')
 vulkan_dep = dependency('vulkan', version: '>= 1.2')
 xkbcommon_dep = dependency('xkbcommon')
 
 toolkit_library = library(
-  'lattice-toolkit',
+  'plainroot-toolkit',
   [
     'src/application.cpp',
     'src/application_outputs.cpp',
@@ -35,51 +35,51 @@ toolkit_library = library(
   dependencies: [ui_dep, wayland_dep, gfx_vulkan_dep, vulkan_dep,
                  xkbcommon_dep],
   include_directories: include_directories('include'),
-  cpp_args: ['-DLATTICE_TOOLKIT_BUILD', '-fvisibility-inlines-hidden'],
+  cpp_args: ['-DPLAINROOT_TOOLKIT_BUILD', '-fvisibility-inlines-hidden'],
   version: meson.project_version(),
   soversion: '0',
   gnu_symbol_visibility: 'hidden',
   link_args: ['-Wl,--version-script=' +
-    (meson.current_source_dir() / 'lattice-toolkit.map')],
-  link_depends: files('lattice-toolkit.map'),
+    (meson.current_source_dir() / 'plainroot-toolkit.map')],
+  link_depends: files('plainroot-toolkit.map'),
   install: true,
 )
 
 install_headers(
-  'include/lattice/toolkit/toolkit.h',
-  subdir: 'lattice/toolkit',
+  'include/plainroot/toolkit/toolkit.h',
+  subdir: 'plainroot/toolkit',
 )
 
 pkg = import('pkgconfig')
 pkg.generate(
   toolkit_library,
-  name: 'lattice-toolkit',
-  description: 'Application lifecycle, windows, input, and rendering for LatticeDesktop',
+  name: 'plainroot-toolkit',
+  description: 'Application lifecycle, windows, input, and rendering for PlainrootDE',
   version: meson.project_version(),
   subdirs: '.',
-  requires: ['lattice-ui >= 0.6.0'],
+  requires: ['plainroot-ui >= 0.6.0'],
   requires_private: [
-    'lattice-wayland >= 0.3.0',
-    'lattice-gfx-vulkan >= 0.2.0',
+    'plainroot-wayland >= 0.3.0',
+    'plainroot-gfx-vulkan >= 0.2.0',
     'vulkan >= 1.2',
     'xkbcommon',
   ],
 )
 
 if get_option('build_showcase')
-  system_info_dep = dependency('lattice-system-info', version: '>= 0.1.0')
-  core_dep = dependency('lattice-core', version: '>= 0.1.0')
-  mdviewer_dep = dependency('lattice-ui-mdviewer', version: '>= 0.1.0')
+  system_info_dep = dependency('plainroot-system-info', version: '>= 0.1.0')
+  core_dep = dependency('plainroot-core', version: '>= 0.1.0')
+  mdviewer_dep = dependency('plainroot-ui-mdviewer', version: '>= 0.1.0')
   threads_dep = dependency('threads')
   pipewire_dep = dependency('libpipewire-0.3', version: '>= 0.3')
-  audio_dep = dependency('lattice-audio', version: '>= 0.1.0')
-  audio_visualizer_dep = dependency('lattice-audio-visualizer',
+  audio_dep = dependency('plainroot-audio', version: '>= 0.1.0')
+  audio_visualizer_dep = dependency('plainroot-audio-visualizer',
                                     version: '>= 0.1.0')
-  canvas_lua_dep = dependency('lattice-canvas-lua', version: '>= 0.2.0')
+  canvas_lua_dep = dependency('plainroot-canvas-lua', version: '>= 0.2.0')
   visualizer_lua_view = meson.current_source_dir() / \
-    '../lattice-audio-visualizer/examples/audio-visualizer-test/lua_bars_view.cpp'
+    '../plainroot-audio-visualizer/examples/audio-visualizer-test/lua_bars_view.cpp'
   visualizer_bars_script = meson.current_source_dir() / \
-    '../lattice-audio-visualizer/views/bars.lua'
+    '../plainroot-audio-visualizer/views/bars.lua'
   showcase_readme_path = meson.current_source_dir() / 'README.md'
   showcase_stylesheet_path = meson.current_source_dir() / \
     'examples/showcase/styles/showcase.css'
@@ -87,7 +87,7 @@ if get_option('build_showcase')
   showcase_stylesheet_define = '-DSHOWCASE_STYLESHEET_PATH="' + \
     showcase_stylesheet_path + '"'
   executable(
-    'lattice-toolkit-showcase',
+    'plainroot-toolkit-showcase',
     [
       'examples/showcase/main.cpp',
       'examples/showcase/demo_ui.cpp',
@@ -103,7 +103,7 @@ if get_option('build_showcase')
       'examples/showcase/system_info_poller.cpp',
     ],
     include_directories: [include_directories('include',
-      '../lattice-audio-visualizer/examples/audio-visualizer-test')],
+      '../plainroot-audio-visualizer/examples/audio-visualizer-test')],
     cpp_args: [showcase_readme_define, showcase_stylesheet_define,
       '-DAUDIO_VISUALIZER_BARS_LUA_PATH="' + visualizer_bars_script + '"'],
     link_with: toolkit_library,
@@ -115,7 +115,7 @@ if get_option('build_showcase')
 endif
 
 shortcut_tests = executable(
-  'lattice-toolkit-shortcut-tests',
+  'plainroot-toolkit-shortcut-tests',
   ['tests/shortcuts_test.cpp', 'src/shortcuts.cpp', 'src/shortcut_keys.cpp'],
   dependencies: [ui_dep, wayland_dep, gfx_vulkan_dep, vulkan_dep,
                  xkbcommon_dep],

@@ -3,18 +3,18 @@
 #include <new>
 #include <utility>
 
-namespace lattice::toolkit {
+namespace plainroot::toolkit {
 
-lattice_toolkit_result_v1 run_posted_tasks(
-    lattice_toolkit_application *application, char *error_buffer,
+plainroot_toolkit_result_v1 run_posted_tasks(
+    plainroot_toolkit_application *application, char *error_buffer,
     size_t error_buffer_size) noexcept {
-  std::deque<lattice_toolkit_posted_task> tasks;
+  std::deque<plainroot_toolkit_posted_task> tasks;
   {
     std::lock_guard lock(application->posted_tasks_mutex);
     tasks.swap(application->posted_tasks);
   }
 
-  if (tasks.empty()) return LATTICE_TOOLKIT_RESULT_OK;
+  if (tasks.empty()) return PLAINROOT_TOOLKIT_RESULT_OK;
 
   for (const auto &task : tasks) {
     try {
@@ -36,26 +36,26 @@ lattice_toolkit_result_v1 run_posted_tasks(
       continue;
     const auto result = refresh_window_ui(window.get(), error_buffer,
                                           error_buffer_size);
-    if (result != LATTICE_TOOLKIT_RESULT_OK) return result;
+    if (result != PLAINROOT_TOOLKIT_RESULT_OK) return result;
   }
-  return LATTICE_TOOLKIT_RESULT_OK;
+  return PLAINROOT_TOOLKIT_RESULT_OK;
 }
 
-}  // namespace lattice::toolkit
+}  // namespace plainroot::toolkit
 
-extern "C" lattice_toolkit_result_v1 lattice_toolkit_application_post_v1(
-    lattice_toolkit_application *application,
-    lattice_toolkit_application_task_fn callback, void *user_data,
-    lattice_toolkit_application_task_destroy_fn destroy) {
+extern "C" plainroot_toolkit_result_v1 plainroot_toolkit_application_post_v1(
+    plainroot_toolkit_application *application,
+    plainroot_toolkit_application_task_fn callback, void *user_data,
+    plainroot_toolkit_application_task_destroy_fn destroy) {
   if (application == nullptr || callback == nullptr)
-    return LATTICE_TOOLKIT_RESULT_INVALID_ARGUMENT;
+    return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
   try {
     std::lock_guard lock(application->posted_tasks_mutex);
     application->posted_tasks.push_back({callback, destroy, user_data});
-    return LATTICE_TOOLKIT_RESULT_OK;
+    return PLAINROOT_TOOLKIT_RESULT_OK;
   } catch (const std::bad_alloc &) {
-    return LATTICE_TOOLKIT_RESULT_OUT_OF_MEMORY;
+    return PLAINROOT_TOOLKIT_RESULT_OUT_OF_MEMORY;
   } catch (...) {
-    return LATTICE_TOOLKIT_RESULT_INTERNAL_ERROR;
+    return PLAINROOT_TOOLKIT_RESULT_INTERNAL_ERROR;
   }
 }

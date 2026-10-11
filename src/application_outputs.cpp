@@ -2,28 +2,28 @@
 
 #include <cstdio>
 
-extern "C" size_t lattice_toolkit_application_output_count_v1(
-    const lattice_toolkit_application *application) {
-  if (!lattice::toolkit::on_owner_thread(application) ||
+extern "C" size_t plainroot_toolkit_application_output_count_v1(
+    const plainroot_toolkit_application *application) {
+  if (!plainroot::toolkit::on_owner_thread(application) ||
       application->display == nullptr)
     return 0;
-  return lattice_wayland_display_output_count(application->display);
+  return plainroot_wayland_display_output_count(application->display);
 }
 
-extern "C" lattice_toolkit_result_v1
-lattice_toolkit_application_get_output_v1(
-    const lattice_toolkit_application *application, size_t index,
-    lattice_toolkit_output_v1 *output) {
-  if (!lattice::toolkit::on_owner_thread(application) ||
+extern "C" plainroot_toolkit_result_v1
+plainroot_toolkit_application_get_output_v1(
+    const plainroot_toolkit_application *application, size_t index,
+    plainroot_toolkit_output_v1 *output) {
+  if (!plainroot::toolkit::on_owner_thread(application) ||
       application->display == nullptr || output == nullptr ||
       output->struct_size < sizeof(*output))
-    return LATTICE_TOOLKIT_RESULT_INVALID_ARGUMENT;
+    return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
 
-  lattice_wayland_output_v1 source{};
+  plainroot_wayland_output_v1 source{};
   source.struct_size = sizeof(source);
-  if (!lattice_wayland_display_get_output(application->display, index,
+  if (!plainroot_wayland_display_get_output(application->display, index,
                                           &source))
-    return LATTICE_TOOLKIT_RESULT_INVALID_ARGUMENT;
+    return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
 
   const uint32_t caller_size = output->struct_size;
   *output = {};
@@ -37,5 +37,5 @@ lattice_toolkit_application_get_output_v1(
   std::snprintf(output->name, sizeof(output->name), "%s", source.name);
   std::snprintf(output->description, sizeof(output->description), "%s",
                 source.description);
-  return LATTICE_TOOLKIT_RESULT_OK;
+  return PLAINROOT_TOOLKIT_RESULT_OK;
 }

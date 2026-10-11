@@ -17,49 +17,49 @@ void set_error(std::string* error, std::string_view message) {
   if (error != nullptr) *error = message;
 }
 
-bool add_child(lattice_ui_widget* parent, lattice_ui_widget* child,
+bool add_child(plainroot_ui_widget* parent, plainroot_ui_widget* child,
                std::string* error) {
   if (child != nullptr &&
-      lattice_ui_widget_add_child_v1(parent, child) == LATTICE_UI_RESULT_OK)
+      plainroot_ui_widget_add_child_v1(parent, child) == PLAINROOT_UI_RESULT_OK)
     return true;
   set_error(error, "unable to add a widget to the showcase window");
   return false;
 }
 
-void navigation_changed(void* user_data, lattice_ui_widget* navigation) {
-  auto* views = static_cast<lattice_ui_widget*>(user_data);
+void navigation_changed(void* user_data, plainroot_ui_widget* navigation) {
+  auto* views = static_cast<plainroot_ui_widget*>(user_data);
   int32_t selected = 0;
   uint32_t has_selection = 0;
-  if (lattice_ui_list_box_get_value_v1(navigation, &selected, &has_selection) ==
-          LATTICE_UI_RESULT_OK && has_selection != 0 && selected >= 0)
-    (void)lattice_ui_view_switcher_set_active_v1(
+  if (plainroot_ui_list_box_get_value_v1(navigation, &selected, &has_selection) ==
+          PLAINROOT_UI_RESULT_OK && has_selection != 0 && selected >= 0)
+    (void)plainroot_ui_view_switcher_set_active_v1(
         views, static_cast<uint32_t>(selected));
 }
 
 } // namespace
 
 DemoUi::~DemoUi() {
-  if (context_ != nullptr) lattice_ui_context_destroy(context_);
+  if (context_ != nullptr) plainroot_ui_context_destroy(context_);
 }
 
-lattice_ui_result_v1 DemoUi::set_image_resource(
-    lattice_render_image_id image_id) {
+plainroot_ui_result_v1 DemoUi::set_image_resource(
+    plainroot_render_image_id image_id) {
   image_id_ = image_id;
   return image_widget_ == nullptr
-      ? LATTICE_UI_RESULT_OK
-      : lattice_ui_image_set_resource_v1(image_widget_, image_id_, 96, 64);
+      ? PLAINROOT_UI_RESULT_OK
+      : plainroot_ui_image_set_resource_v1(image_widget_, image_id_, 96, 64);
 }
 
 void DemoUi::update_system_info(
-    const lattice_system_info_snapshot_v1& snapshot) {
+    const plainroot_system_info_snapshot_v1& snapshot) {
   showcase::update_system_info_labels(
       cpu_info_label_, memory_info_label_, snapshot.valid_fields,
       snapshot.cpu_usage_percent, snapshot.memory_used_bytes,
       snapshot.memory_total_bytes);
 }
 
-bool DemoUi::start_media(lattice_toolkit_application* application,
-                         lattice_toolkit_window* window) {
+bool DemoUi::start_media(plainroot_toolkit_application* application,
+                         plainroot_toolkit_window* window) {
   return media_view_.start(application, window);
 }
 
@@ -86,31 +86,31 @@ bool DemoUi::initialize(const std::string& font_path, std::string* error) {
     return false;
   }
 
-  lattice_ui_theme_v3 theme{};
+  plainroot_ui_theme_v3 theme{};
   theme.struct_size = sizeof(theme);
-  if (lattice_ui_theme_default_v3(theme_preset_, &theme) !=
-      LATTICE_UI_RESULT_OK) {
+  if (plainroot_ui_theme_default_v3(theme_preset_, &theme) !=
+      PLAINROOT_UI_RESULT_OK) {
     set_error(error, "unable to create the default UI theme");
     return false;
   }
-  lattice_ui_context_options_v1 options_v1{};
+  plainroot_ui_context_options_v1 options_v1{};
   options_v1.struct_size = sizeof(options_v1);
   options_v1.font_data = font_data_.data();
   options_v1.font_data_size = font_data_.size();
-  options_v1.text_direction = LATTICE_UI_TEXT_LTR;
+  options_v1.text_direction = PLAINROOT_UI_TEXT_LTR;
   options_v1.language = "en-US";
-  lattice_ui_context_options_v2 options_v2{};
+  plainroot_ui_context_options_v2 options_v2{};
   options_v2.struct_size = sizeof(options_v2);
   options_v2.base = options_v1;
-  lattice_ui_context_options_v3 options_v3{};
+  plainroot_ui_context_options_v3 options_v3{};
   options_v3.struct_size = sizeof(options_v3);
   options_v3.base = options_v2;
   options_v3.theme = &theme.base;
-  lattice_ui_context_options_v4 options_v4{};
+  plainroot_ui_context_options_v4 options_v4{};
   options_v4.struct_size = sizeof(options_v4);
   options_v4.base = options_v3;
   options_v4.theme = &theme;
-  context_ = lattice_ui_context_create_v4(&options_v4);
+  context_ = plainroot_ui_context_create_v4(&options_v4);
   if (context_ == nullptr) {
     set_error(error, "unable to create the UI context");
     return false;
@@ -122,19 +122,19 @@ bool DemoUi::initialize(const std::string& font_path, std::string* error) {
   return false;
 }
 
-void DemoUi::button_activated(void* data, lattice_ui_widget*) {
+void DemoUi::button_activated(void* data, plainroot_ui_widget*) {
   auto* binding = static_cast<ButtonBinding*>(data);
   std::string error;
   if (!binding->owner->apply_action(binding->action, &error))
-    std::fprintf(stderr, "lattice-toolkit-showcase: %s\n", error.c_str());
+    std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n", error.c_str());
 }
 
-bool DemoUi::create_button(lattice_ui_widget* parent, const char* text,
+bool DemoUi::create_button(plainroot_ui_widget* parent, const char* text,
                            Action action, std::string* error) {
   auto binding = std::make_unique<ButtonBinding>(ButtonBinding{this, action});
   const auto* label = text == nullptr ? "" : text;
   const auto length = static_cast<uint32_t>(std::string_view(label).size());
-  auto* button = lattice_ui_button_create_v1(context_, label, length, 0.0F,
+  auto* button = plainroot_ui_button_create_v1(context_, label, length, 0.0F,
                                              button_activated, binding.get());
   if (button == nullptr || !add_child(parent, button, error)) return false;
   button_bindings_.push_back(std::move(binding));
@@ -142,7 +142,7 @@ bool DemoUi::create_button(lattice_ui_widget* parent, const char* text,
 }
 
 bool DemoUi::build_screen(std::string* error) {
-  if (lattice_ui_context_clear(context_) != LATTICE_UI_RESULT_OK) {
+  if (plainroot_ui_context_clear(context_) != PLAINROOT_UI_RESULT_OK) {
     set_error(error, "unable to clear the previous UI screen");
     return false;
   }
@@ -150,11 +150,11 @@ bool DemoUi::build_screen(std::string* error) {
   image_widget_ = nullptr;
   cpu_info_label_ = nullptr;
   memory_info_label_ = nullptr;
-  auto* root = lattice_ui_scroll_area_create_v1(context_, 0.0F, 0.0F, 1.0F);
+  auto* root = plainroot_ui_scroll_area_create_v1(context_, 0.0F, 0.0F, 1.0F);
   auto* page_padding =
-      lattice_ui_padding_create_v1(context_, 24.0F, 16.0F, 24.0F, 16.0F, 1.0F);
+      plainroot_ui_padding_create_v1(context_, 24.0F, 16.0F, 24.0F, 16.0F, 1.0F);
   auto* content =
-      lattice_ui_box_create_v1(context_, LATTICE_UI_AXIS_VERTICAL, 14.0F, 1.0F);
+      plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 14.0F, 1.0F);
   if (root == nullptr || page_padding == nullptr || content == nullptr ||
       !add_child(root, page_padding, error) ||
       !add_child(page_padding, content, error)) {
@@ -162,63 +162,63 @@ bool DemoUi::build_screen(std::string* error) {
     return false;
   }
 
-  const char* heading = "Lattice Toolkit Showcase";
+  const char* heading = "PlainrootDE Toolkit Showcase";
   const char* description = "Choose a section from the sidebar to browse "
                             "widgets and toolkit features.";
-  auto* title = lattice_ui_label_create_v1(
+  auto* title = plainroot_ui_label_create_v1(
       context_, heading,
       static_cast<uint32_t>(std::string_view(heading).size()),
-      LATTICE_UI_COLOR_ON_SURFACE_V3, 0.0F);
-  auto* detail = lattice_ui_label_create_v1(
+      PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
+  auto* detail = plainroot_ui_label_create_v1(
       context_, description,
       static_cast<uint32_t>(std::string_view(description).size()),
-      LATTICE_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
+      PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
   if (!add_child(content, title, error) || !add_child(content, detail, error))
     return false;
 
-  auto* workspace = lattice_ui_box_create_v1(
-      context_, LATTICE_UI_AXIS_HORIZONTAL, 20.0F, 1.0F);
-  auto* navigation_panel = lattice_ui_box_create_v1(
-      context_, LATTICE_UI_AXIS_VERTICAL, 8.0F, 0.0F);
-  auto* navigation_heading = lattice_ui_label_create_v1(
-      context_, "Sections", 8, LATTICE_UI_COLOR_ON_SURFACE_V3, 0.0F);
-  auto* views = lattice_ui_view_switcher_create_v1(context_, 1.0F);
-  auto* navigation = lattice_ui_list_box_create_v1(
+  auto* workspace = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_HORIZONTAL, 20.0F, 1.0F);
+  auto* navigation_panel = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 8.0F, 0.0F);
+  auto* navigation_heading = plainroot_ui_label_create_v1(
+      context_, "Sections", 8, PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
+  auto* views = plainroot_ui_view_switcher_create_v1(context_, 1.0F);
+  auto* navigation = plainroot_ui_list_box_create_v1(
       context_, 4.0F, 0.0F, navigation_changed, views);
-  auto* forms_page = lattice_ui_box_create_v1(
-      context_, LATTICE_UI_AXIS_VERTICAL, 12.0F, 0.0F);
-  auto* choices_page = lattice_ui_box_create_v1(
-      context_, LATTICE_UI_AXIS_VERTICAL, 12.0F, 0.0F);
-  auto* range_page = lattice_ui_box_create_v1(
-      context_, LATTICE_UI_AXIS_VERTICAL, 12.0F, 0.0F);
-  auto* side_panel_page = lattice_ui_box_create_v1(
-      context_, LATTICE_UI_AXIS_VERTICAL, 12.0F, 0.0F);
-  auto* text_content_page = lattice_ui_box_create_v1(
-      context_, LATTICE_UI_AXIS_VERTICAL, 12.0F, 0.0F);
-  auto* markdown_page = lattice_ui_box_create_v1(
-      context_, LATTICE_UI_AXIS_VERTICAL, 12.0F, 0.0F);
-  auto* system_info_page = lattice_ui_box_create_v1(
-      context_, LATTICE_UI_AXIS_VERTICAL, 12.0F, 0.0F);
-  auto* styling_page = lattice_ui_box_create_v1(
-      context_, LATTICE_UI_AXIS_VERTICAL, 12.0F, 0.0F);
-  auto* forms_columns = lattice_ui_box_create_v1(
-      context_, LATTICE_UI_AXIS_HORIZONTAL, 24.0F, 0.0F);
-  auto* forms_left = lattice_ui_box_create_v1(
-      context_, LATTICE_UI_AXIS_VERTICAL, 12.0F, 1.0F);
-  auto* forms_right = lattice_ui_box_create_v1(
-      context_, LATTICE_UI_AXIS_VERTICAL, 10.0F, 1.0F);
-  auto* choices_columns = lattice_ui_box_create_v1(
-      context_, LATTICE_UI_AXIS_HORIZONTAL, 24.0F, 0.0F);
-  auto* choices_left = lattice_ui_box_create_v1(
-      context_, LATTICE_UI_AXIS_VERTICAL, 12.0F, 1.0F);
-  auto* choices_right = lattice_ui_box_create_v1(
-      context_, LATTICE_UI_AXIS_VERTICAL, 10.0F, 1.0F);
-  auto* range_columns = lattice_ui_box_create_v1(
-      context_, LATTICE_UI_AXIS_HORIZONTAL, 24.0F, 0.0F);
-  auto* range_left = lattice_ui_box_create_v1(
-      context_, LATTICE_UI_AXIS_VERTICAL, 12.0F, 1.0F);
-  auto* range_right = lattice_ui_box_create_v1(
-      context_, LATTICE_UI_AXIS_VERTICAL, 10.0F, 1.0F);
+  auto* forms_page = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
+  auto* choices_page = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
+  auto* range_page = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
+  auto* side_panel_page = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
+  auto* text_content_page = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
+  auto* markdown_page = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
+  auto* system_info_page = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
+  auto* styling_page = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
+  auto* forms_columns = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_HORIZONTAL, 24.0F, 0.0F);
+  auto* forms_left = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 1.0F);
+  auto* forms_right = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 10.0F, 1.0F);
+  auto* choices_columns = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_HORIZONTAL, 24.0F, 0.0F);
+  auto* choices_left = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 1.0F);
+  auto* choices_right = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 10.0F, 1.0F);
+  auto* range_columns = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_HORIZONTAL, 24.0F, 0.0F);
+  auto* range_left = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 1.0F);
+  auto* range_right = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 10.0F, 1.0F);
   if (workspace == nullptr || navigation_panel == nullptr ||
       navigation_heading == nullptr || navigation == nullptr || views == nullptr ||
       forms_page == nullptr || choices_page == nullptr || range_page == nullptr ||
@@ -263,7 +263,7 @@ bool DemoUi::build_screen(std::string* error) {
     return false;
 
   const auto add_navigation_option = [&](const char* label, int32_t value) {
-    auto* option = lattice_ui_list_box_option_create_v1(
+    auto* option = plainroot_ui_list_box_option_create_v1(
         context_, label, static_cast<uint32_t>(std::string_view(label).size()),
         value, 0.0F);
     return add_child(navigation, option, error);
@@ -276,18 +276,18 @@ bool DemoUi::build_screen(std::string* error) {
       !add_navigation_option("Markdown", 5) ||
       !add_navigation_option("System info", 6) ||
       !add_navigation_option("Styling", 7) ||
-      lattice_ui_list_box_set_value_v1(navigation, 0) !=
-          LATTICE_UI_RESULT_OK)
+      plainroot_ui_list_box_set_value_v1(navigation, 0) !=
+          PLAINROOT_UI_RESULT_OK)
     return false;
 
   const char* name_label = "Display name";
   const char* name_help = "Enter a name for this device.";
   const char* name_hint = "e.g. Workstation";
-  auto* name_field = lattice_ui_form_field_create_v1(
+  auto* name_field = plainroot_ui_form_field_create_v1(
       context_, name_label, static_cast<uint32_t>(std::string_view(name_label).size()),
       name_help, static_cast<uint32_t>(std::string_view(name_help).size()),
       6.0F, 0.0F);
-  auto* text_input = lattice_ui_text_field_create_v1(
+  auto* text_input = plainroot_ui_text_field_create_v1(
       context_, "", 0, name_hint,
       static_cast<uint32_t>(std::string_view(name_hint).size()), 128, 0.0F,
       nullptr, nullptr);
@@ -303,11 +303,11 @@ bool DemoUi::build_screen(std::string* error) {
   const char* notes_text =
       "First line\nSecond line\nThird line\nFourth line\nFifth line\n"
       "Sixth line\nSeventh line\nEighth line";
-  auto* notes_field = lattice_ui_form_field_create_v1(
+  auto* notes_field = plainroot_ui_form_field_create_v1(
       context_, notes_label,
       static_cast<uint32_t>(std::string_view(notes_label).size()), notes_help,
       static_cast<uint32_t>(std::string_view(notes_help).size()), 6.0F, 0.0F);
-  auto* notes_area = lattice_ui_text_area_create_v1(
+  auto* notes_area = plainroot_ui_text_area_create_v1(
       context_, notes_text,
       static_cast<uint32_t>(std::string_view(notes_text).size()), notes_hint,
       static_cast<uint32_t>(std::string_view(notes_hint).size()), 2048, 4,
@@ -317,59 +317,59 @@ bool DemoUi::build_screen(std::string* error) {
     return false;
 
   const char* checkbox_label = "Start with the desktop";
-  auto* checkbox = lattice_ui_checkbox_create_v1(
+  auto* checkbox = plainroot_ui_checkbox_create_v1(
       context_, checkbox_label,
       static_cast<uint32_t>(std::string_view(checkbox_label).size()), 1, 0.0F,
       nullptr, nullptr);
   if (!add_child(forms_right, checkbox, error)) return false;
 
   const char* switch_label = "Enable notifications";
-  auto* toggle = lattice_ui_switch_create_v1(
+  auto* toggle = plainroot_ui_switch_create_v1(
       context_, switch_label,
       static_cast<uint32_t>(std::string_view(switch_label).size()), 1, 0.0F,
       nullptr, nullptr);
   if (!add_child(forms_right, toggle, error)) return false;
 
   const char* volume_label = "Volume";
-  auto* volume = lattice_ui_slider_create_v1(
+  auto* volume = plainroot_ui_slider_create_v1(
       context_, volume_label,
       static_cast<uint32_t>(std::string_view(volume_label).size()), 0.0, 100.0,
       1.0, 65.0, 0.0F, nullptr, nullptr);
   if (!add_child(range_left, volume, error)) return false;
 
   const char* scale_label = "Scale";
-  auto* scale = lattice_ui_number_stepper_create_v1(
+  auto* scale = plainroot_ui_number_stepper_create_v1(
       context_, scale_label,
       static_cast<uint32_t>(std::string_view(scale_label).size()), 0.5, 3.0,
       0.1, 1.0, 0.0F, nullptr, nullptr);
   if (!add_child(range_left, scale, error)) return false;
 
   const char* list_heading = "Startup behavior";
-  auto* list_label = lattice_ui_label_create_v1(
+  auto* list_label = plainroot_ui_label_create_v1(
       context_, list_heading,
       static_cast<uint32_t>(std::string_view(list_heading).size()),
-      LATTICE_UI_COLOR_ON_SURFACE_V3, 0.0F);
-  auto* list_box = lattice_ui_list_box_create_v1(
+      PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
+  auto* list_box = plainroot_ui_list_box_create_v1(
       context_, 4.0F, 0.0F, nullptr, nullptr);
-  auto* list_item_a = lattice_ui_list_box_option_create_v1(
+  auto* list_item_a = plainroot_ui_list_box_option_create_v1(
       context_, "Restore last session", 20, 1, 0.0F);
-  auto* list_item_b = lattice_ui_list_box_option_create_v1(
+  auto* list_item_b = plainroot_ui_list_box_option_create_v1(
       context_, "Open a clean session", 20, 2, 0.0F);
   if (!add_child(choices_left, list_label, error) ||
       !add_child(choices_left, list_box, error) ||
       !add_child(list_box, list_item_a, error) ||
       !add_child(list_box, list_item_b, error) ||
-      lattice_ui_list_box_set_value_v1(list_box, 1) != LATTICE_UI_RESULT_OK) {
+      plainroot_ui_list_box_set_value_v1(list_box, 1) != PLAINROOT_UI_RESULT_OK) {
     set_error(error, "unable to create the list box example");
     return false;
   }
 
   const char* dropdown_heading = "Appearance preset";
-  auto* dropdown_label = lattice_ui_label_create_v1(
+  auto* dropdown_label = plainroot_ui_label_create_v1(
       context_, dropdown_heading,
       static_cast<uint32_t>(std::string_view(dropdown_heading).size()),
-      LATTICE_UI_COLOR_ON_SURFACE_V3, 0.0F);
-  auto* dropdown = lattice_ui_dropdown_create_v1(
+      PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
+  auto* dropdown = plainroot_ui_dropdown_create_v1(
       context_, "Choose a preset", 15, 0.0F, nullptr, nullptr);
   const char* presets[] = {"Wallpaper colors", "Dark", "Light"};
   if (!add_child(choices_left, dropdown_label, error) ||
@@ -377,25 +377,25 @@ bool DemoUi::build_screen(std::string* error) {
     return false;
   for (int32_t index = 0; index < 3; ++index) {
     const auto* preset = presets[index];
-    auto* option = lattice_ui_list_box_option_create_v1(
+    auto* option = plainroot_ui_list_box_option_create_v1(
         context_, preset,
         static_cast<uint32_t>(std::string_view(preset).size()), index, 0.0F);
     if (!add_child(dropdown, option, error)) return false;
   }
-  if (lattice_ui_dropdown_set_value_v1(dropdown, 0) != LATTICE_UI_RESULT_OK) {
+  if (plainroot_ui_dropdown_set_value_v1(dropdown, 0) != PLAINROOT_UI_RESULT_OK) {
     set_error(error, "unable to select the initial dropdown option");
     return false;
   }
 
   const char* password_label = "Password";
   const char* password_help = "The value is masked while editing.";
-  auto* password_field = lattice_ui_form_field_create_v1(
+  auto* password_field = plainroot_ui_form_field_create_v1(
       context_, password_label,
       static_cast<uint32_t>(std::string_view(password_label).size()),
       password_help,
       static_cast<uint32_t>(std::string_view(password_help).size()),
       6.0F, 0.0F);
-  auto* password_input = lattice_ui_password_field_create_v1(
+  auto* password_input = plainroot_ui_password_field_create_v1(
       context_, "", 0, "Enter a password", 16, 128, 0.0F, nullptr, nullptr);
   if (!add_child(forms_left, password_field, error) ||
       !add_child(password_field, password_input, error))
@@ -403,9 +403,9 @@ bool DemoUi::build_screen(std::string* error) {
 
   const char* search_label = "Search";
   const char* search_help = "Search fields use the same UTF-8 editing contract.";
-  auto* search_field = lattice_ui_search_field_create_v1(
+  auto* search_field = plainroot_ui_search_field_create_v1(
       context_, "", 0, "Search settings", 15, 256, 0.0F, nullptr, nullptr);
-  auto* search_form_field = lattice_ui_form_field_create_v1(
+  auto* search_form_field = plainroot_ui_form_field_create_v1(
       context_, search_label,
       static_cast<uint32_t>(std::string_view(search_label).size()),
       search_help,
@@ -416,11 +416,11 @@ bool DemoUi::build_screen(std::string* error) {
     return false;
 
   const char* radio_heading = "Color preference";
-  auto* radio_label = lattice_ui_label_create_v1(
+  auto* radio_label = plainroot_ui_label_create_v1(
       context_, radio_heading,
       static_cast<uint32_t>(std::string_view(radio_heading).size()),
-      LATTICE_UI_COLOR_ON_SURFACE_V3, 0.0F);
-  auto* radio_group = lattice_ui_radio_group_create_v1(
+      PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
+  auto* radio_group = plainroot_ui_radio_group_create_v1(
       context_, 6.0F, 0.0F, nullptr, nullptr);
   if (!add_child(choices_right, radio_label, error) ||
       !add_child(choices_right, radio_group, error))
@@ -428,26 +428,26 @@ bool DemoUi::build_screen(std::string* error) {
   const char* choices[] = {"System", "Light", "Dark"};
   for (int32_t index = 0; index < 3; ++index) {
     const auto* choice = choices[index];
-    auto* option = lattice_ui_radio_button_create_v1(
+    auto* option = plainroot_ui_radio_button_create_v1(
         context_, choice, static_cast<uint32_t>(std::string_view(choice).size()),
         index, 0.0F);
     if (!add_child(radio_group, option, error)) return false;
   }
-  if (lattice_ui_radio_group_set_value_v1(radio_group, 0) !=
-      LATTICE_UI_RESULT_OK) {
+  if (plainroot_ui_radio_group_set_value_v1(radio_group, 0) !=
+      PLAINROOT_UI_RESULT_OK) {
     set_error(error, "unable to select the initial color preference");
     return false;
   }
 
   const char* preview_label = "Image widget";
-  auto* preview_heading = lattice_ui_label_create_v1(
+  auto* preview_heading = plainroot_ui_label_create_v1(
       context_, preview_label,
       static_cast<uint32_t>(std::string_view(preview_label).size()),
-      LATTICE_UI_COLOR_ON_SURFACE_V3, 0.0F);
+      PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
   const char* preview_accessible_name = "Color gradient preview";
-  image_widget_ = lattice_ui_image_create_v1(
+  image_widget_ = plainroot_ui_image_create_v1(
       context_, image_id_, 96, 64, 180.0F, 120.0F,
-      LATTICE_UI_IMAGE_FIT_CONTAIN, preview_accessible_name,
+      PLAINROOT_UI_IMAGE_FIT_CONTAIN, preview_accessible_name,
       static_cast<uint32_t>(std::string_view(preview_accessible_name).size()),
       0.0F);
   if (!add_child(range_right, preview_heading, error) ||
@@ -459,7 +459,7 @@ bool DemoUi::build_screen(std::string* error) {
                       error)) {
     return false;
   }
-  if (lattice_ui_context_set_root_v1(context_, root) != LATTICE_UI_RESULT_OK) {
+  if (plainroot_ui_context_set_root_v1(context_, root) != PLAINROOT_UI_RESULT_OK) {
     set_error(error, "unable to set the showcase window content");
     return false;
   }
@@ -469,7 +469,7 @@ bool DemoUi::build_screen(std::string* error) {
 bool DemoUi::build_dialog(std::string* error) {
   if (modal_root_ != nullptr) return true;
   modal_root_ =
-      lattice_ui_box_create_v1(context_, LATTICE_UI_AXIS_VERTICAL, 14.0F, 0.0F);
+      plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 14.0F, 0.0F);
   if (modal_root_ == nullptr) {
     set_error(error, "unable to create the showcase modal dialog");
     return false;
@@ -477,14 +477,14 @@ bool DemoUi::build_dialog(std::string* error) {
   const char* heading = "About this demo";
   const char* description =
       "This in-window modal keeps focus here until you close it.";
-  auto* title = lattice_ui_label_create_v1(
+  auto* title = plainroot_ui_label_create_v1(
       context_, heading,
       static_cast<uint32_t>(std::string_view(heading).size()),
-      LATTICE_UI_COLOR_ON_SURFACE_V3, 0.0F);
-  auto* detail = lattice_ui_label_create_v1(
+      PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
+  auto* detail = plainroot_ui_label_create_v1(
       context_, description,
       static_cast<uint32_t>(std::string_view(description).size()),
-      LATTICE_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
+      PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
   if (!add_child(modal_root_, title, error) ||
       !add_child(modal_root_, detail, error) ||
       !create_button(modal_root_, "Close dialog", Action::close_dialog, error))
@@ -497,37 +497,37 @@ bool DemoUi::apply_action(Action action, std::string* error) {
     case Action::open_dialog:
       if (!build_dialog(error)) return false;
       {
-        lattice_ui_modal_options_v1 options{};
+        plainroot_ui_modal_options_v1 options{};
         options.struct_size = sizeof(options);
         options.dismiss_on_escape = 1;
         options.dismiss_on_backdrop = 0;
-        if (lattice_ui_context_show_modal_v1(context_, modal_root_, &options,
+        if (plainroot_ui_context_show_modal_v1(context_, modal_root_, &options,
                                              nullptr,
-                                             nullptr) != LATTICE_UI_RESULT_OK) {
+                                             nullptr) != PLAINROOT_UI_RESULT_OK) {
           set_error(error, "unable to show the showcase modal dialog");
           return false;
         }
       }
       return true;
     case Action::close_dialog:
-      if (lattice_ui_context_dismiss_modal_v1(context_) !=
-          LATTICE_UI_RESULT_OK) {
+      if (plainroot_ui_context_dismiss_modal_v1(context_) !=
+          PLAINROOT_UI_RESULT_OK) {
         set_error(error, "unable to close the showcase modal dialog");
         return false;
       }
       return true;
     case Action::change_theme: {
-      theme_preset_ = theme_preset_ == LATTICE_UI_THEME_DARK
-                          ? LATTICE_UI_THEME_LIGHT
-                      : theme_preset_ == LATTICE_UI_THEME_LIGHT
-                          ? LATTICE_UI_THEME_HIGH_CONTRAST
-                          : LATTICE_UI_THEME_DARK;
-      lattice_ui_theme_v3 theme{};
+      theme_preset_ = theme_preset_ == PLAINROOT_UI_THEME_DARK
+                          ? PLAINROOT_UI_THEME_LIGHT
+                      : theme_preset_ == PLAINROOT_UI_THEME_LIGHT
+                          ? PLAINROOT_UI_THEME_HIGH_CONTRAST
+                          : PLAINROOT_UI_THEME_DARK;
+      plainroot_ui_theme_v3 theme{};
       theme.struct_size = sizeof(theme);
-      if (lattice_ui_theme_default_v3(theme_preset_, &theme) !=
-              LATTICE_UI_RESULT_OK ||
-          lattice_ui_context_set_theme_v3(context_, &theme) !=
-              LATTICE_UI_RESULT_OK) {
+      if (plainroot_ui_theme_default_v3(theme_preset_, &theme) !=
+              PLAINROOT_UI_RESULT_OK ||
+          plainroot_ui_context_set_theme_v3(context_, &theme) !=
+              PLAINROOT_UI_RESULT_OK) {
         set_error(error, "unable to apply the selected theme");
         return false;
       }
