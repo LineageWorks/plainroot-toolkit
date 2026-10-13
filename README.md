@@ -59,8 +59,9 @@ are checked in order. A more specific scope shadows the same chord in broader
 scopes. Bindings in one scope cannot share a chord. Replacing a scope's full
 binding list is atomic and is suitable for applying an app-owned configuration
 reload; `plainroot-toolkit` never reads or writes that configuration. Editable
-controls reserve Ctrl+V so an application About shortcut cannot intercept it;
-clipboard transfer for text controls is still a separate feature.
+controls reserve Ctrl+C, Ctrl+X, and Ctrl+V so application shortcuts cannot
+intercept text editing. The toolkit transfers UTF-8 text through the Wayland
+data-device clipboard.
 
 ```c
 uint32_t key = 0;

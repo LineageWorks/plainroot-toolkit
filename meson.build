@@ -1,7 +1,7 @@
 project(
   'plainroot-toolkit',
   ['c', 'cpp'],
-  version: '0.5.0',
+  version: '0.6.0',
   license: 'LGPL-3.0-or-later',
   license_files: ['LICENSE', 'COPYING'],
   meson_version: '>= 1.3.0',
@@ -12,8 +12,8 @@ project(
   ],
 )
 
-ui_dep = dependency('plainroot-ui', version: '>= 0.6.0')
-wayland_dep = dependency('plainroot-wayland', version: '>= 0.4.0')
+ui_dep = dependency('plainroot-ui', version: '>= 0.8.0')
+wayland_dep = dependency('plainroot-wayland', version: '>= 0.5.0')
 gfx_vulkan_dep = dependency('plainroot-gfx-vulkan', version: '>= 0.2.0')
 vulkan_dep = dependency('vulkan', version: '>= 1.2')
 xkbcommon_dep = dependency('xkbcommon')
@@ -58,9 +58,9 @@ pkg.generate(
   description: 'Application lifecycle, windows, input, and rendering for PlainrootDE',
   version: meson.project_version(),
   subdirs: '.',
-  requires: ['plainroot-ui >= 0.6.0'],
+  requires: ['plainroot-ui >= 0.8.0'],
   requires_private: [
-    'plainroot-wayland >= 0.4.0',
+    'plainroot-wayland >= 0.5.0',
     'plainroot-gfx-vulkan >= 0.2.0',
     'vulkan >= 1.2',
     'xkbcommon',

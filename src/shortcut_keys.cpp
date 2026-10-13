@@ -231,6 +231,8 @@ uint32_t ui_key_from_wayland(const plainroot_wayland_event_v1 &event) {
       (event.modifiers & (PLAINROOT_WAYLAND_MODIFIER_ALT |
                           PLAINROOT_WAYLAND_MODIFIER_SUPER)) == 0) {
     if (printable == 'a') return PLAINROOT_UI_KEY_SELECT_ALL;
+    if (printable == 'c') return PLAINROOT_UI_KEY_COPY;
+    if (printable == 'x') return PLAINROOT_UI_KEY_CUT;
     if (printable == 'v') return PLAINROOT_UI_KEY_PASTE;
   }
   if (valid_scalar(printable)) return PLAINROOT_UI_KEY_CHARACTER_BASE_V1 + printable;

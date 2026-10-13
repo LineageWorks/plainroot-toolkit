@@ -194,9 +194,75 @@ process_event(plainroot_toolkit_application *application,
     const uint32_t shortcut_key = shortcut_key_from_wayland(event);
     const uint32_t shortcut_modifiers =
         shortcut_modifiers_from_wayland(event.modifiers);
-    const bool has_shortcut_modifier = shortcut_modifiers != 0;
+    const bool has_shortcut_modifier =
+        (event.modifiers & (PLAINROOT_WAYLAND_MODIFIER_CONTROL |
+                            PLAINROOT_WAYLAND_MODIFIER_ALT |
+                            PLAINROOT_WAYLAND_MODIFIER_SUPER)) != 0;
     const bool printable = shortcut_key >= 0x20 && shortcut_key <= 0x10ffff;
     const uint32_t ui_key = ui_key_from_wayland(event);
+
+    const bool clipboard_key =
+        ui_key == PLAINROOT_UI_KEY_COPY || ui_key == PLAINROOT_UI_KEY_CUT ||
+        ui_key == PLAINROOT_UI_KEY_PASTE;
+    if (clipboard_key && window->ui_context != nullptr) {
+      uint8_t ui_handled = 0;
+      const auto result = send_ui_key(window, ui_key, event.modifiers,
+                                      &ui_handled, error_buffer,
+                                      error_buffer_size);
+      if (result != PLAINROOT_TOOLKIT_RESULT_OK) return result;
+      if (ui_handled != 0) {
+        if (ui_key == PLAINROOT_UI_KEY_COPY ||
+            ui_key == PLAINROOT_UI_KEY_CUT) {
+          const char *selected_text = nullptr;
+          uint32_t selected_length = 0;
+          if (plainroot_ui_context_get_selection_v1(
+                  window->ui_context, &selected_text, &selected_length) !=
+              PLAINROOT_UI_RESULT_OK) {
+            set_error(error_buffer, error_buffer_size,
+                      "unable to read the focused text selection");
+            return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
+          }
+          if (selected_length != 0) {
+            std::array<char, 512> clipboard_error{};
+            if (!plainroot_wayland_display_set_clipboard_text_v1(
+                    application->display, selected_text, selected_length,
+                    clipboard_error.data(), clipboard_error.size())) {
+              set_error(error_buffer, error_buffer_size,
+                        clipboard_error.data());
+              return PLAINROOT_TOOLKIT_RESULT_BACKEND_ERROR;
+            }
+            if (ui_key == PLAINROOT_UI_KEY_CUT &&
+                plainroot_ui_context_insert_text_v1(window->ui_context, "", 0) !=
+                    PLAINROOT_UI_RESULT_OK) {
+              set_error(error_buffer, error_buffer_size,
+                        "unable to remove the focused text selection");
+              return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
+            }
+          }
+        } else {
+          const char *clipboard_text = nullptr;
+          size_t clipboard_length = 0;
+          std::array<char, 512> clipboard_error{};
+          if (!plainroot_wayland_display_get_clipboard_text_v1(
+                  application->display, 1000, &clipboard_text,
+                  &clipboard_length, clipboard_error.data(),
+                  clipboard_error.size())) {
+            set_error(error_buffer, error_buffer_size, clipboard_error.data());
+            return PLAINROOT_TOOLKIT_RESULT_BACKEND_ERROR;
+          }
+          if (clipboard_length > UINT32_MAX ||
+              plainroot_ui_context_insert_text_v1(
+                  window->ui_context, clipboard_text,
+                  static_cast<uint32_t>(clipboard_length)) !=
+                  PLAINROOT_UI_RESULT_OK) {
+            set_error(error_buffer, error_buffer_size,
+                      "unable to insert clipboard text");
+            return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
+          }
+        }
+        return refresh_window_ui(window, error_buffer, error_buffer_size);
+      }
+    }
 
     if (window->ui_context != nullptr && printable && !has_shortcut_modifier) {
       std::array<char, 8> utf8{};
