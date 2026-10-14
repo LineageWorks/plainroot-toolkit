@@ -31,6 +31,7 @@ uint32_t map_ui_modifiers(uint32_t modifiers) {
 
 plainroot_toolkit_result_v1 send_ui_key(plainroot_toolkit_window *window,
                                       uint32_t key, uint32_t modifiers,
+                                      uint32_t event_type,
                                       uint8_t *handled, char *error_buffer,
                                       size_t error_buffer_size) {
   if (window->ui_context == nullptr) {
@@ -39,7 +40,7 @@ plainroot_toolkit_result_v1 send_ui_key(plainroot_toolkit_window *window,
   }
   plainroot_ui_event_v1 event{};
   event.struct_size = sizeof(event);
-  event.type = PLAINROOT_UI_EVENT_KEY_DOWN;
+  event.type = event_type;
   event.key = key;
   event.modifiers = map_ui_modifiers(modifiers);
   if (plainroot_ui_context_handle_event_v2(window->ui_context, &event, handled) !=
@@ -186,8 +187,16 @@ process_event(plainroot_toolkit_application *application,
     return send_ui_event(window, PLAINROOT_UI_EVENT_FOCUS_LOST, 0, 0, 0.0F, 0.0F,
                          error_buffer, error_buffer_size);
   case PLAINROOT_WAYLAND_EVENT_KEY: {
+    const uint32_t ui_key = ui_key_from_wayland(event);
     if ((event.flags & PLAINROOT_WAYLAND_EVENT_FLAG_PRESSED) == 0) {
       window->held_key_codes.erase(event.code);
+      if (ui_key == PLAINROOT_UI_KEY_ENTER ||
+          ui_key == PLAINROOT_UI_KEY_SPACE) {
+        uint8_t ui_handled = 0;
+        return send_ui_key(window, ui_key, event.modifiers,
+                           PLAINROOT_UI_EVENT_KEY_UP, &ui_handled,
+                           error_buffer, error_buffer_size);
+      }
       return PLAINROOT_TOOLKIT_RESULT_OK;
     }
     const bool repeated = !window->held_key_codes.insert(event.code).second;
@@ -199,14 +208,13 @@ process_event(plainroot_toolkit_application *application,
                             PLAINROOT_WAYLAND_MODIFIER_ALT |
                             PLAINROOT_WAYLAND_MODIFIER_SUPER)) != 0;
     const bool printable = shortcut_key >= 0x20 && shortcut_key <= 0x10ffff;
-    const uint32_t ui_key = ui_key_from_wayland(event);
-
     const bool clipboard_key =
         ui_key == PLAINROOT_UI_KEY_COPY || ui_key == PLAINROOT_UI_KEY_CUT ||
         ui_key == PLAINROOT_UI_KEY_PASTE;
     if (clipboard_key && window->ui_context != nullptr) {
       uint8_t ui_handled = 0;
       const auto result = send_ui_key(window, ui_key, event.modifiers,
+                                      PLAINROOT_UI_EVENT_KEY_DOWN,
                                       &ui_handled, error_buffer,
                                       error_buffer_size);
       if (result != PLAINROOT_TOOLKIT_RESULT_OK) return result;
@@ -284,6 +292,7 @@ process_event(plainroot_toolkit_application *application,
     if (ui_key != 0) {
       uint8_t ui_handled = 0;
       const auto result = send_ui_key(window, ui_key, event.modifiers,
+                                      PLAINROOT_UI_EVENT_KEY_DOWN,
                                       &ui_handled, error_buffer,
                                       error_buffer_size);
       if (result != PLAINROOT_TOOLKIT_RESULT_OK) return result;
@@ -302,11 +311,12 @@ process_event(plainroot_toolkit_application *application,
   case PLAINROOT_WAYLAND_EVENT_POINTER_ENTER:
     window->pointer_x = event.x;
     window->pointer_y = event.y;
-    return PLAINROOT_TOOLKIT_RESULT_OK;
+    return send_ui_event(window, PLAINROOT_UI_EVENT_POINTER_MOVE, 0, 0,
+                         event.x, event.y, error_buffer,
+                         error_buffer_size);
   case PLAINROOT_WAYLAND_EVENT_POINTER_MOTION:
     window->pointer_x = event.x;
     window->pointer_y = event.y;
-    if (!window->pointer_button_down) return PLAINROOT_TOOLKIT_RESULT_OK;
     return send_ui_event(window, PLAINROOT_UI_EVENT_POINTER_MOVE, 0, 0,
                          event.x, event.y, error_buffer,
                          error_buffer_size);
