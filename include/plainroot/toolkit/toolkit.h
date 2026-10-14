@@ -32,6 +32,8 @@ typedef struct plainroot_toolkit_font_resolver_options_v1 {
   uint32_t struct_size;
   const char *family_utf8; /* Optional; defaults to the system sans family. */
   const char *language; /* Optional BCP 47 tag used for script fallback order. */
+  const char *font_file_utf8; /* Optional explicit face, preferred before
+                                 system fonts. */
 } plainroot_toolkit_font_resolver_options_v1;
 
 typedef struct plainroot_toolkit_font_face_info_v1 {

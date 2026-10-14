@@ -97,6 +97,18 @@ plainroot_toolkit_font_set* plainroot_toolkit_font_set_create_v1(
     auto resolved = std::make_unique<plainroot_toolkit_font_set>();
     std::vector<std::pair<std::string, int>> seen;
     std::uintmax_t total_bytes = 0;
+    if (options->font_file_utf8 != nullptr &&
+        *options->font_file_utf8 != '\0') {
+      std::vector<std::uint8_t> bytes;
+      if (!load_font_file(options->font_file_utf8, &bytes)) return nullptr;
+      plainroot_toolkit_font_set::Face face;
+      face.bytes = std::move(bytes);
+      face.family = "Custom";
+      face.style = "";
+      total_bytes = face.bytes.size();
+      seen.emplace_back(options->font_file_utf8, 0);
+      resolved->faces.push_back(std::move(face));
+    }
     for (int index = 0; index < sorted->nfont &&
                         resolved->faces.size() < kMaximumFaces; ++index) {
       FcPattern* candidate = sorted->fonts[index];

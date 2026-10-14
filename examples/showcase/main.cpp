@@ -61,7 +61,7 @@ void window_ready(void* user_data, plainroot_toolkit_window* window) {
 
 }  // namespace
 
-int main() {
+int main(int argc, char** argv) {
   plainroot_i18n_options_v1 i18n_options{};
   i18n_options.struct_size = sizeof(i18n_options);
   std::array<char, 512> i18n_error{};
@@ -73,8 +73,13 @@ int main() {
     return 1;
   }
   std::string error;
+  if (argc > 2) {
+    std::fprintf(stderr, "Usage: plainroot-toolkit-showcase [FONT_PATH]\n");
+    return 2;
+  }
+  const std::string font_path = argc == 2 ? argv[1] : "";
   showcase::DemoUi ui;
-  if (!ui.initialize(plainroot_i18n_language_tag_v1(), &error)) {
+  if (!ui.initialize(font_path, plainroot_i18n_language_tag_v1(), &error)) {
     std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n", error.c_str());
     return 1;
   }

@@ -73,7 +73,8 @@ bool DemoUi::close_dialog(std::string* error) {
   return apply_action(Action::close_dialog, error);
 }
 
-bool DemoUi::initialize(const char* language_tag, std::string* error) {
+bool DemoUi::initialize(const std::string& font_path,
+                        const char* language_tag, std::string* error) {
 
   plainroot_ui_theme_v3 theme{};
   theme.struct_size = sizeof(theme);
@@ -106,6 +107,7 @@ bool DemoUi::initialize(const char* language_tag, std::string* error) {
   plainroot_toolkit_font_resolver_options_v1 font_options{};
   font_options.struct_size = sizeof(font_options);
   font_options.language = language_tag;
+  font_options.font_file_utf8 = font_path.empty() ? nullptr : font_path.c_str();
   auto* fonts = plainroot_toolkit_font_set_create_v1(&font_options);
   if (fonts == nullptr || plainroot_toolkit_font_set_face_count(fonts) == 0) {
     plainroot_toolkit_font_set_destroy(fonts);
