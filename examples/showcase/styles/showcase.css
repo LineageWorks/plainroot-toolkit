@@ -3,7 +3,7 @@
   border-color: var(--plainroot-color-outline);
   border-width: 1px;
   border-radius: 14px;
-  padding: 16px 20px;
+  padding: var(--plainroot-space-4);
 }
 
 .style-card:hover {
@@ -11,7 +11,7 @@
 }
 
 .style-stack {
-  gap: 18px;
+  gap: var(--plainroot-space-4);
 }
 
 .style-disabled:disabled {
