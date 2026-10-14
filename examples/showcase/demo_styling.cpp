@@ -92,13 +92,37 @@ bool append_styling_view(plainroot_ui_context* context,
       PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
   auto* actions = plainroot_ui_box_create_v1(
       context, PLAINROOT_UI_AXIS_HORIZONTAL, 12.0F, 0.0F);
+  auto* variants = plainroot_ui_box_create_v1(
+      context, PLAINROOT_UI_AXIS_HORIZONTAL, 8.0F, 0.0F);
+  auto* filled = plainroot_ui_button_create_v1(
+      context, "Filled", 6, 0.0F, nullptr, nullptr);
+  auto* tonal = plainroot_ui_button_create_v1(
+      context, "Tonal", 5, 0.0F, nullptr, nullptr);
+  auto* elevated = plainroot_ui_button_create_v1(
+      context, "Elevated", 8, 0.0F, nullptr, nullptr);
+  auto* outlined = plainroot_ui_button_create_v1(
+      context, "Outlined", 8, 0.0F, nullptr, nullptr);
+  auto* text = plainroot_ui_button_create_v1(
+      context, "Text", 4, 0.0F, nullptr, nullptr);
   auto* action = plainroot_ui_button_create_v1(
       context, "Styled action", 13, 0.0F, nullptr, nullptr);
   auto* disabled = plainroot_ui_button_create_v1(
       context, "Disabled control", 16, 0.0F, nullptr, nullptr);
   if (content == nullptr || card == nullptr || card_content == nullptr ||
       title == nullptr || detail == nullptr || actions == nullptr ||
+      variants == nullptr || filled == nullptr || tonal == nullptr ||
+      elevated == nullptr || outlined == nullptr || text == nullptr ||
       action == nullptr || disabled == nullptr ||
+      plainroot_ui_button_set_style_v1(filled,
+          PLAINROOT_UI_BUTTON_STYLE_FILLED) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_button_set_style_v1(tonal,
+          PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_button_set_style_v1(elevated,
+          PLAINROOT_UI_BUTTON_STYLE_ELEVATED) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_button_set_style_v1(outlined,
+          PLAINROOT_UI_BUTTON_STYLE_OUTLINED) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_button_set_style_v1(text,
+          PLAINROOT_UI_BUTTON_STYLE_TEXT) != PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_style_classes_v1(card, "style-card", 10) !=
           PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_style_classes_v1(content, "style-stack", 11) !=
@@ -112,6 +136,12 @@ bool append_styling_view(plainroot_ui_context* context,
       !add_child(card, card_content, error) ||
       !add_child(card_content, title, error) ||
       !add_child(card_content, detail, error) ||
+      !add_child(card_content, variants, error) ||
+      !add_child(variants, filled, error) ||
+      !add_child(variants, tonal, error) ||
+      !add_child(variants, elevated, error) ||
+      !add_child(variants, outlined, error) ||
+      !add_child(variants, text, error) ||
       !add_child(card_content, actions, error) ||
       !add_child(actions, action, error) || !add_child(actions, disabled, error))
     return false;
