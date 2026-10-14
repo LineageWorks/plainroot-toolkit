@@ -58,9 +58,11 @@ pkg.generate(
   description: 'Application lifecycle, windows, input, and rendering for PlainrootDE',
   version: meson.project_version(),
   subdirs: '.',
-  requires: ['plainroot-ui >= 0.8.0'],
+  # Propagate Wayland at link time as toolkit's versioned Wayland references
+  # must resolve for consumers using --no-undefined, including uninstalled
+  # workspace builds.
+  requires: ['plainroot-ui >= 0.8.0', 'plainroot-wayland >= 0.5.0'],
   requires_private: [
-    'plainroot-wayland >= 0.5.0',
     'plainroot-gfx-vulkan >= 0.2.0',
     'vulkan >= 1.2',
     'xkbcommon',
