@@ -91,7 +91,8 @@ bool append_styling_view(plainroot_ui_context* context,
       context,
       "This card uses semantic theme colors, configurable padding, border, "
       "radius, and state rules from a CSS file. Tab to the action, then hover "
-      "or press it.",
+      "or press it. Icon buttons have accessible names; the favorite button "
+      "toggles its selected state.",
       PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
   auto* actions = plainroot_ui_box_create_v1(
       context, PLAINROOT_UI_AXIS_HORIZONTAL, 12.0F, 0.0F);
@@ -115,6 +116,16 @@ bool append_styling_view(plainroot_ui_context* context,
                              PLAINROOT_UI_COLOR_ON_SURFACE_V3);
   auto* icon_row = plainroot_ui_box_create_v1(
       context, PLAINROOT_UI_AXIS_HORIZONTAL, 20.0F, 0.0F);
+  auto* icon_buttons_heading = label(context, "Icon buttons",
+                                     PLAINROOT_UI_COLOR_ON_SURFACE_V3);
+  auto* icon_buttons_row = plainroot_ui_box_create_v1(
+      context, PLAINROOT_UI_AXIS_HORIZONTAL, 8.0F, 0.0F);
+  auto* more_button = plainroot_ui_icon_button_create_v1(
+      context, PLAINROOT_UI_ICON_MORE, "More options", 12, 0.0F, nullptr,
+      nullptr);
+  auto* favorite_button = plainroot_ui_toggle_icon_button_create_v1(
+      context, PLAINROOT_UI_ICON_FAVORITE, "Favorite", 8, 0, 0.0F, nullptr,
+      nullptr);
   constexpr std::array icons{
       std::pair{PLAINROOT_UI_ICON_HOME, "Home"},
       std::pair{PLAINROOT_UI_ICON_SEARCH, "Search"},
@@ -137,7 +148,9 @@ bool append_styling_view(plainroot_ui_context* context,
       variants == nullptr || filled == nullptr || tonal == nullptr ||
       elevated == nullptr || outlined == nullptr || text == nullptr ||
       action == nullptr || disabled == nullptr || icon_heading == nullptr ||
-      icon_row == nullptr ||
+      icon_row == nullptr || icon_buttons_heading == nullptr ||
+      icon_buttons_row == nullptr || more_button == nullptr ||
+      favorite_button == nullptr ||
       std::any_of(icon_widgets.begin(), icon_widgets.end(),
                   [](const auto* widget) { return widget == nullptr; }) ||
       plainroot_ui_button_set_style_v1(filled,
@@ -169,6 +182,10 @@ bool append_styling_view(plainroot_ui_context* context,
                    [icon_row, error](auto* widget) {
                      return add_child(icon_row, widget, error);
                    }) ||
+      !add_child(card_content, icon_buttons_heading, error) ||
+      !add_child(card_content, icon_buttons_row, error) ||
+      !add_child(icon_buttons_row, more_button, error) ||
+      !add_child(icon_buttons_row, favorite_button, error) ||
       !add_child(card_content, variants, error) ||
       !add_child(variants, filled, error) ||
       !add_child(variants, tonal, error) ||
