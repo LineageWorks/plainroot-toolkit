@@ -2,10 +2,13 @@
 
 #include <plainroot/ui/style.h>
 
+#include <algorithm>
 #include <cstdlib>
+#include <array>
 #include <fstream>
 #include <string>
 #include <string_view>
+#include <utility>
 
 #ifndef SHOWCASE_STYLESHEET_PATH
 #define SHOWCASE_STYLESHEET_PATH "examples/showcase/styles/showcase.css"
@@ -108,11 +111,35 @@ bool append_styling_view(plainroot_ui_context* context,
       context, "Styled action", 13, 0.0F, nullptr, nullptr);
   auto* disabled = plainroot_ui_button_create_v1(
       context, "Disabled control", 16, 0.0F, nullptr, nullptr);
+  auto* icon_heading = label(context, "Material Symbols Outlined",
+                             PLAINROOT_UI_COLOR_ON_SURFACE_V3);
+  auto* icon_row = plainroot_ui_box_create_v1(
+      context, PLAINROOT_UI_AXIS_HORIZONTAL, 20.0F, 0.0F);
+  constexpr std::array icons{
+      std::pair{PLAINROOT_UI_ICON_HOME, "Home"},
+      std::pair{PLAINROOT_UI_ICON_SEARCH, "Search"},
+      std::pair{PLAINROOT_UI_ICON_SETTINGS, "Settings"},
+      std::pair{PLAINROOT_UI_ICON_ADD, "Add"},
+      std::pair{PLAINROOT_UI_ICON_CHECK, "Confirm"},
+      std::pair{PLAINROOT_UI_ICON_CLOSE, "Close"},
+      std::pair{PLAINROOT_UI_ICON_MORE, "More options"},
+      std::pair{PLAINROOT_UI_ICON_ARROW_FORWARD, "Next"},
+  };
+  std::array<plainroot_ui_widget*, icons.size()> icon_widgets{};
+  for (size_t index = 0; index < icons.size(); ++index) {
+    const auto [icon, name] = icons[index];
+    icon_widgets[index] = plainroot_ui_icon_create_v1(
+        context, icon, 24.0F, PLAINROOT_UI_COLOR_PRIMARY_V3,
+        name, static_cast<uint32_t>(std::string_view(name).size()), 0.0F);
+  }
   if (content == nullptr || card == nullptr || card_content == nullptr ||
       title == nullptr || detail == nullptr || actions == nullptr ||
       variants == nullptr || filled == nullptr || tonal == nullptr ||
       elevated == nullptr || outlined == nullptr || text == nullptr ||
-      action == nullptr || disabled == nullptr ||
+      action == nullptr || disabled == nullptr || icon_heading == nullptr ||
+      icon_row == nullptr ||
+      std::any_of(icon_widgets.begin(), icon_widgets.end(),
+                  [](const auto* widget) { return widget == nullptr; }) ||
       plainroot_ui_button_set_style_v1(filled,
           PLAINROOT_UI_BUTTON_STYLE_FILLED) != PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_button_set_style_v1(tonal,
@@ -136,6 +163,12 @@ bool append_styling_view(plainroot_ui_context* context,
       !add_child(card, card_content, error) ||
       !add_child(card_content, title, error) ||
       !add_child(card_content, detail, error) ||
+      !add_child(card_content, icon_heading, error) ||
+      !add_child(card_content, icon_row, error) ||
+      !std::all_of(icon_widgets.begin(), icon_widgets.end(),
+                   [icon_row, error](auto* widget) {
+                     return add_child(icon_row, widget, error);
+                   }) ||
       !add_child(card_content, variants, error) ||
       !add_child(variants, filled, error) ||
       !add_child(variants, tonal, error) ||
