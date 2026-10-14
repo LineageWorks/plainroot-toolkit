@@ -5,6 +5,8 @@
 #include "demo_styling.hpp"
 #include "demo_text_content.hpp"
 
+#include <plainroot/i18n/i18n.h>
+
 #include <cstdio>
 #include <fstream>
 #include <iterator>
@@ -73,7 +75,8 @@ bool DemoUi::close_dialog(std::string* error) {
   return apply_action(Action::close_dialog, error);
 }
 
-bool DemoUi::initialize(const std::string& font_path, std::string* error) {
+bool DemoUi::initialize(const std::string& font_path, const char* language_tag,
+                        std::string* error) {
   std::ifstream font(font_path, std::ios::binary);
   if (!font) {
     if (error != nullptr) *error = "unable to open the UI font: " + font_path;
@@ -97,8 +100,12 @@ bool DemoUi::initialize(const std::string& font_path, std::string* error) {
   options_v1.struct_size = sizeof(options_v1);
   options_v1.font_data = font_data_.data();
   options_v1.font_data_size = font_data_.size();
-  options_v1.text_direction = PLAINROOT_UI_TEXT_LTR;
-  options_v1.language = "en-US";
+  options_v1.text_direction =
+      plainroot_i18n_get_layout_direction_for_tag_v1(language_tag) ==
+              PLAINROOT_I18N_LAYOUT_DIRECTION_RTL
+          ? PLAINROOT_UI_TEXT_RTL
+          : PLAINROOT_UI_TEXT_LTR;
+  options_v1.language = language_tag;
   plainroot_ui_context_options_v2 options_v2{};
   options_v2.struct_size = sizeof(options_v2);
   options_v2.base = options_v1;

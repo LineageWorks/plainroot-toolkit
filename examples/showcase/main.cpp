@@ -1,6 +1,7 @@
 #include "demo_ui.hpp"
 #include "system_info_poller.hpp"
 
+#include <plainroot/i18n/i18n.h>
 #include <plainroot/toolkit/toolkit.h>
 
 #include <array>
@@ -61,11 +62,21 @@ void window_ready(void* user_data, plainroot_toolkit_window* window) {
 }  // namespace
 
 int main(int argc, char** argv) {
+  plainroot_i18n_options_v1 i18n_options{};
+  i18n_options.struct_size = sizeof(i18n_options);
+  std::array<char, 512> i18n_error{};
+  if (plainroot_i18n_initialize_v1(
+          &i18n_options, i18n_error.data(), i18n_error.size()) !=
+      PLAINROOT_I18N_RESULT_OK) {
+    std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n",
+                 i18n_error.data());
+    return 1;
+  }
   const std::string font_path =
       argc > 1 ? argv[1] : "/usr/share/fonts/TTF/DejaVuSans.ttf";
   std::string error;
   showcase::DemoUi ui;
-  if (!ui.initialize(font_path, &error)) {
+  if (!ui.initialize(font_path, plainroot_i18n_language_tag_v1(), &error)) {
     std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n", error.c_str());
     return 1;
   }
