@@ -24,6 +24,13 @@ The initial API provides:
 - application, window, and modal-scope keyboard actions with runtime
   replacement/removal, conflict detection, and readable chord parsing.
 
+The toolkit resolves an ordered system font set through Fontconfig using an
+optional family and active language tag. `plainroot_toolkit_font_set_*` exposes
+copied font faces without exposing Fontconfig types. Pass that set to
+`plainroot_toolkit_ui_context_create_with_fonts_v1`; the UI context copies the
+faces, and `plainroot-render` chooses fallback faces by script and glyph
+coverage. The font set can then be destroyed.
+
 The application owns its windows. A window borrows its UI context, which must
 remain alive until that window is destroyed. Calls and callbacks run on the
 thread that created the application. Destroy windows after `application_run`

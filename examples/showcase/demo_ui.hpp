@@ -4,6 +4,7 @@
 
 #include <plainroot/ui/widgets.h>
 #include <plainroot/system_info/system_info.h>
+#include <plainroot/toolkit/toolkit.h>
 
 #include <cstdint>
 #include <memory>
@@ -19,8 +20,7 @@ public:
   DemoUi(const DemoUi&) = delete;
   DemoUi& operator=(const DemoUi&) = delete;
 
-  bool initialize(const std::string& font_path, const char* language_tag,
-                  std::string* error);
+  bool initialize(const char* language_tag, std::string* error);
   bool show_dialog(std::string* error);
   bool close_dialog(std::string* error);
   void update_system_info(const plainroot_system_info_snapshot_v1& snapshot);
@@ -44,7 +44,6 @@ private:
                      std::string* error);
   bool apply_action(Action action, std::string* error);
 
-  std::vector<uint8_t> font_data_;
   std::vector<std::unique_ptr<ButtonBinding>> button_bindings_;
   plainroot_ui_context* context_ = nullptr;
   plainroot_ui_widget* image_widget_ = nullptr;

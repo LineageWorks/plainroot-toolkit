@@ -1,7 +1,7 @@
 project(
   'plainroot-toolkit',
   ['c', 'cpp'],
-  version: '0.6.0',
+  version: '0.7.0',
   license: 'LGPL-3.0-or-later',
   license_files: ['LICENSE', 'COPYING'],
   meson_version: '>= 1.3.0',
@@ -12,11 +12,12 @@ project(
   ],
 )
 
-ui_dep = dependency('plainroot-ui', version: '>= 0.8.0')
+ui_dep = dependency('plainroot-ui', version: '>= 0.10.0')
 wayland_dep = dependency('plainroot-wayland', version: '>= 0.5.0')
 gfx_vulkan_dep = dependency('plainroot-gfx-vulkan', version: '>= 0.2.0')
 vulkan_dep = dependency('vulkan', version: '>= 1.2')
 xkbcommon_dep = dependency('xkbcommon')
+fontconfig_dep = dependency('fontconfig', version: '>= 2.13.0')
 
 toolkit_library = library(
   'plainroot-toolkit',
@@ -24,6 +25,7 @@ toolkit_library = library(
     'src/application.cpp',
     'src/application_outputs.cpp',
     'src/application_tasks.cpp',
+    'src/font_resolver.cpp',
     'src/events.cpp',
     'src/shortcuts.cpp',
     'src/shortcut_keys.cpp',
@@ -34,7 +36,7 @@ toolkit_library = library(
     'src/window_renderer.cpp',
   ],
   dependencies: [ui_dep, wayland_dep, gfx_vulkan_dep, vulkan_dep,
-                 xkbcommon_dep],
+                 xkbcommon_dep, fontconfig_dep],
   include_directories: include_directories('include'),
   cpp_args: ['-DPLAINROOT_TOOLKIT_BUILD', '-fvisibility-inlines-hidden'],
   version: meson.project_version(),
@@ -61,11 +63,12 @@ pkg.generate(
   # Propagate Wayland at link time as toolkit's versioned Wayland references
   # must resolve for consumers using --no-undefined, including uninstalled
   # workspace builds.
-  requires: ['plainroot-ui >= 0.8.0', 'plainroot-wayland >= 0.5.0'],
+  requires: ['plainroot-ui >= 0.10.0', 'plainroot-wayland >= 0.5.0'],
   requires_private: [
     'plainroot-gfx-vulkan >= 0.2.0',
     'vulkan >= 1.2',
     'xkbcommon',
+    'fontconfig >= 2.13.0',
   ],
 )
 
@@ -122,7 +125,7 @@ shortcut_tests = executable(
   'plainroot-toolkit-shortcut-tests',
   ['tests/shortcuts_test.cpp', 'src/shortcuts.cpp', 'src/shortcut_keys.cpp'],
   dependencies: [ui_dep, wayland_dep, gfx_vulkan_dep, vulkan_dep,
-                 xkbcommon_dep],
+                 xkbcommon_dep, fontconfig_dep],
   include_directories: [include_directories('include'),
                         include_directories('src')],
 )

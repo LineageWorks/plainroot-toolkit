@@ -26,6 +26,22 @@ extern "C" {
 
 typedef struct plainroot_toolkit_application plainroot_toolkit_application;
 typedef struct plainroot_toolkit_window plainroot_toolkit_window;
+typedef struct plainroot_toolkit_font_set plainroot_toolkit_font_set;
+
+typedef struct plainroot_toolkit_font_resolver_options_v1 {
+  uint32_t struct_size;
+  const char *family_utf8; /* Optional; defaults to the system sans family. */
+  const char *language; /* Optional BCP 47 tag used for script fallback order. */
+} plainroot_toolkit_font_resolver_options_v1;
+
+typedef struct plainroot_toolkit_font_face_info_v1 {
+  uint32_t struct_size;
+  const void *font_data; /* Borrowed until the font set is destroyed. */
+  size_t font_data_size;
+  uint32_t face_index;
+  const char *family_utf8; /* Borrowed until the font set is destroyed. */
+  const char *style_utf8; /* Borrowed until the font set is destroyed. */
+} plainroot_toolkit_font_face_info_v1;
 
 typedef void (*plainroot_toolkit_shortcut_fn)(
     void *user_data, plainroot_toolkit_application *application,
@@ -53,6 +69,26 @@ typedef enum plainroot_toolkit_result_v1 {
   PLAINROOT_TOOLKIT_RESULT_SHORTCUT_CONFLICT = 7,
   PLAINROOT_TOOLKIT_RESULT_BUFFER_TOO_SMALL = 8,
 } plainroot_toolkit_result_v1;
+
+/* Resolve and copy an ordered list of installed system fonts. Fontconfig is
+ * private to the toolkit; returned face data can be passed directly to
+ * plainroot_ui_context_options_v6. The set owns all returned bytes/strings. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_font_set *
+plainroot_toolkit_font_set_create_v1(
+    const plainroot_toolkit_font_resolver_options_v1 *options);
+PLAINROOT_TOOLKIT_API void plainroot_toolkit_font_set_destroy(
+    plainroot_toolkit_font_set *font_set);
+PLAINROOT_TOOLKIT_API size_t plainroot_toolkit_font_set_face_count(
+    const plainroot_toolkit_font_set *font_set);
+PLAINROOT_TOOLKIT_API int plainroot_toolkit_font_set_face_v1(
+    const plainroot_toolkit_font_set *font_set, size_t index,
+    plainroot_toolkit_font_face_info_v1 *face);
+/* Create a UI context using the font set and the supplied V5 theme/options.
+ * Font bytes are copied into the context, so the set may then be destroyed. */
+PLAINROOT_TOOLKIT_API plainroot_ui_context *
+plainroot_toolkit_ui_context_create_with_fonts_v1(
+    const plainroot_toolkit_font_set *font_set,
+    const plainroot_ui_context_options_v5 *options);
 
 enum plainroot_toolkit_shortcut_modifiers_v1 {
   PLAINROOT_TOOLKIT_SHORTCUT_SHIFT = 1u << 0,

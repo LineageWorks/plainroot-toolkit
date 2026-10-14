@@ -8,8 +8,6 @@
 #include <plainroot/i18n/i18n.h>
 
 #include <cstdio>
-#include <fstream>
-#include <iterator>
 #include <string_view>
 
 namespace showcase {
@@ -75,19 +73,7 @@ bool DemoUi::close_dialog(std::string* error) {
   return apply_action(Action::close_dialog, error);
 }
 
-bool DemoUi::initialize(const std::string& font_path, const char* language_tag,
-                        std::string* error) {
-  std::ifstream font(font_path, std::ios::binary);
-  if (!font) {
-    if (error != nullptr) *error = "unable to open the UI font: " + font_path;
-    return false;
-  }
-  font_data_.assign(std::istreambuf_iterator<char>(font),
-                    std::istreambuf_iterator<char>());
-  if (font_data_.empty()) {
-    set_error(error, "the UI font file is empty");
-    return false;
-  }
+bool DemoUi::initialize(const char* language_tag, std::string* error) {
 
   plainroot_ui_theme_v3 theme{};
   theme.struct_size = sizeof(theme);
@@ -98,8 +84,8 @@ bool DemoUi::initialize(const std::string& font_path, const char* language_tag,
   }
   plainroot_ui_context_options_v1 options_v1{};
   options_v1.struct_size = sizeof(options_v1);
-  options_v1.font_data = font_data_.data();
-  options_v1.font_data_size = font_data_.size();
+  options_v1.font_data = nullptr;
+  options_v1.font_data_size = 0;
   options_v1.text_direction =
       plainroot_i18n_get_layout_direction_for_tag_v1(language_tag) ==
               PLAINROOT_I18N_LAYOUT_DIRECTION_RTL
@@ -117,7 +103,21 @@ bool DemoUi::initialize(const std::string& font_path, const char* language_tag,
   options_v4.struct_size = sizeof(options_v4);
   options_v4.base = options_v3;
   options_v4.theme = &theme;
-  context_ = plainroot_ui_context_create_v4(&options_v4);
+  plainroot_toolkit_font_resolver_options_v1 font_options{};
+  font_options.struct_size = sizeof(font_options);
+  font_options.language = language_tag;
+  auto* fonts = plainroot_toolkit_font_set_create_v1(&font_options);
+  if (fonts == nullptr || plainroot_toolkit_font_set_face_count(fonts) == 0) {
+    plainroot_toolkit_font_set_destroy(fonts);
+    set_error(error, "unable to resolve system fonts for the active language");
+    return false;
+  }
+  plainroot_ui_context_options_v5 options_v5{};
+  options_v5.struct_size = sizeof(options_v5);
+  options_v5.base = options_v4;
+  context_ = plainroot_toolkit_ui_context_create_with_fonts_v1(fonts,
+                                                                &options_v5);
+  plainroot_toolkit_font_set_destroy(fonts);
   if (context_ == nullptr) {
     set_error(error, "unable to create the UI context");
     return false;
