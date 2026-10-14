@@ -2,8 +2,10 @@
 
 #include <plainroot/gfx/vulkan.h>
 #include <plainroot/toolkit/toolkit.h>
+#include <plainroot/ui/motion.h>
 #include <plainroot/wayland/wayland.h>
 
+#include <chrono>
 #include <memory>
 #include <deque>
 #include <mutex>
@@ -59,6 +61,8 @@ struct plainroot_toolkit_window {
   bool closed = false;
   bool frame_pending = false;
   bool dirty = true;
+  bool animation_tick_initialized = false;
+  std::chrono::steady_clock::time_point last_animation_tick{};
 
   ~plainroot_toolkit_window();
 };

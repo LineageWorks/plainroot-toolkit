@@ -1,6 +1,8 @@
 #include "internal.hpp"
 
+#include <algorithm>
 #include <array>
+#include <chrono>
 #include <cstdio>
 #include <new>
 #include <utility>
@@ -105,10 +107,37 @@ plainroot_toolkit_application_run_v1(plainroot_toolkit_application *application,
 
   while (!application->quit_requested) {
     bool any_open = false;
+    const auto now = std::chrono::steady_clock::now();
     for (const auto &window : application->windows) {
       if (window->closed)
         continue;
       any_open = true;
+      if (window->ui_context != nullptr) {
+        float delta_seconds = 0.0F;
+        if (window->animation_tick_initialized) {
+          delta_seconds = std::chrono::duration<float>(
+              now - window->last_animation_tick).count();
+        }
+        window->last_animation_tick = now;
+        window->animation_tick_initialized = true;
+        uint32_t needs_redraw = 0;
+        uint32_t has_active_animations = 0;
+        const auto motion_result = plainroot_ui_context_advance_animations_v1(
+            window->ui_context, std::clamp(delta_seconds, 0.0F, 1.0F),
+            &needs_redraw, &has_active_animations);
+        if (motion_result != PLAINROOT_UI_RESULT_OK) {
+          plainroot::toolkit::set_error(
+              error_buffer, error_buffer_size,
+              "unable to advance UI motion animations");
+          return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
+        }
+        if (needs_redraw != 0U) {
+          const auto refresh_result = plainroot::toolkit::refresh_window_ui(
+              window.get(), error_buffer, error_buffer_size);
+          if (refresh_result != PLAINROOT_TOOLKIT_RESULT_OK)
+            return refresh_result;
+        }
+      }
       if (window->dirty && !window->frame_pending && window->configured) {
         const auto result = plainroot::toolkit::draw_window(
             window.get(), error_buffer, error_buffer_size);
