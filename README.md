@@ -31,7 +31,9 @@ first in the set while retaining system faces for fallback.
 Fontconfig types. Pass that set to
 `plainroot_toolkit_ui_context_create_with_fonts_v1`; the UI context copies the
 faces, and `plainroot-render` chooses fallback faces by script and glyph
-coverage. The font set can then be destroyed.
+coverage. Only TrueType and OpenType files (`.ttf`, `.ttc`, `.otf`, `.otc`)
+supported by HarfBuzz are passed through; other Fontconfig results are skipped.
+The font set can then be destroyed.
 
 The application owns its windows. A window borrows its UI context, which must
 remain alive until that window is destroyed. Calls and callbacks run on the

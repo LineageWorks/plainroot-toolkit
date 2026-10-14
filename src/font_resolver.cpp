@@ -3,11 +3,13 @@
 #include <fontconfig/fontconfig.h>
 
 #include <algorithm>
+#include <cctype>
 #include <cstdint>
 #include <fstream>
 #include <limits>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -27,12 +29,26 @@ constexpr std::size_t kMaximumFaces = 16;
 constexpr std::uintmax_t kMaximumFaceBytes = 32U * 1024U * 1024U;
 constexpr std::uintmax_t kMaximumTotalBytes = 96U * 1024U * 1024U;
 
+bool supported_font_file(const char* path) {
+  if (path == nullptr) return false;
+  const std::string_view value(path);
+  const auto dot = value.find_last_of('.');
+  if (dot == std::string_view::npos) return false;
+  std::string extension(value.substr(dot));
+  std::transform(extension.begin(), extension.end(), extension.begin(),
+                 [](unsigned char character) {
+                   return static_cast<char>(std::tolower(character));
+                 });
+  return extension == ".ttf" || extension == ".ttc" ||
+         extension == ".otf" || extension == ".otc";
+}
+
 using Pattern = std::unique_ptr<FcPattern, decltype(&FcPatternDestroy)>;
 using FontSet = std::unique_ptr<FcFontSet, decltype(&FcFontSetDestroy)>;
 
 bool load_font_file(const char* path,
                     std::vector<std::uint8_t>* bytes) {
-  if (path == nullptr || bytes == nullptr) return false;
+  if (!supported_font_file(path) || bytes == nullptr) return false;
   std::ifstream input(path, std::ios::binary | std::ios::ate);
   if (!input) return false;
   const auto end = input.tellg();
