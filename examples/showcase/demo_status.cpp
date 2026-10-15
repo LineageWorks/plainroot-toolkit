@@ -46,20 +46,27 @@ bool append_status_view(
     plainroot_ui_button_activated_fn show_persistent,
     plainroot_ui_button_activated_fn dismiss,
     plainroot_ui_button_activated_fn snackbar_action,
+    plainroot_ui_button_activated_fn start_indeterminate_progress,
+    plainroot_ui_button_activated_fn stop_indeterminate_progress,
     plainroot_ui_button_activated_fn toggle_progress,
     plainroot_ui_button_activated_fn restart_progress, void *user_data,
     plainroot_ui_widget **action_snackbar,
     plainroot_ui_widget **persistent_snackbar,
     plainroot_ui_widget **status_label,
+    plainroot_ui_widget **indeterminate_linear_indicator,
+    plainroot_ui_widget **indeterminate_circular_indicator,
     plainroot_ui_widget **progress_indicator,
     plainroot_ui_widget **progress_label,
     plainroot_ui_widget **progress_toggle_button, std::string *error) {
   if (context == nullptr || parent == nullptr || show_action == nullptr ||
       show_persistent == nullptr || dismiss == nullptr ||
-      snackbar_action == nullptr || toggle_progress == nullptr ||
+      snackbar_action == nullptr || start_indeterminate_progress == nullptr ||
+      stop_indeterminate_progress == nullptr || toggle_progress == nullptr ||
       restart_progress == nullptr ||
       action_snackbar == nullptr || persistent_snackbar == nullptr ||
-      status_label == nullptr || progress_indicator == nullptr ||
+      status_label == nullptr || indeterminate_linear_indicator == nullptr ||
+      indeterminate_circular_indicator == nullptr ||
+      progress_indicator == nullptr ||
       progress_label == nullptr || progress_toggle_button == nullptr)
     return false;
 
@@ -81,6 +88,14 @@ bool append_status_view(
       context, PLAINROOT_UI_AXIS_HORIZONTAL, 24.0F, 0.0F);
   auto *indeterminate_circular = plainroot_ui_progress_indicator_create_v1(
       context, PLAINROOT_UI_PROGRESS_CIRCULAR, 0U, 0.0F, 0.0F);
+  auto *indeterminate_actions = plainroot_ui_box_create_v1(
+      context, PLAINROOT_UI_AXIS_HORIZONTAL, 12.0F, 0.0F);
+  auto *start_indeterminate_button = button(context, _("Start"),
+                                            start_indeterminate_progress,
+                                            user_data);
+  auto *stop_indeterminate_button = button(context, _("Stop"),
+                                           stop_indeterminate_progress,
+                                           user_data);
   auto *determinate_heading = label(context, _("Determinate progress"),
                                     PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
   auto *determinate_linear = plainroot_ui_progress_indicator_create_v1(
@@ -131,7 +146,9 @@ bool append_status_view(
       toggle_progress_button == nullptr || restart_progress_button == nullptr ||
       determinate_circular == nullptr || indeterminate_heading == nullptr ||
       indeterminate_linear == nullptr || indeterminate_row == nullptr ||
-      indeterminate_circular == nullptr || snackbar_heading == nullptr ||
+      indeterminate_circular == nullptr || indeterminate_actions == nullptr ||
+      start_indeterminate_button == nullptr ||
+      stop_indeterminate_button == nullptr || snackbar_heading == nullptr ||
       snackbar_detail == nullptr || actions == nullptr ||
       show_action_button == nullptr || show_persistent_button == nullptr ||
       dismiss_button == nullptr || *action_snackbar == nullptr ||
@@ -147,6 +164,9 @@ bool append_status_view(
       !add_child(content, indeterminate_row, error) ||
       !add_child(indeterminate_row, indeterminate_linear, error) ||
       !add_child(indeterminate_row, indeterminate_circular, error) ||
+      !add_child(content, indeterminate_actions, error) ||
+      !add_child(indeterminate_actions, start_indeterminate_button, error) ||
+      !add_child(indeterminate_actions, stop_indeterminate_button, error) ||
       !add_child(content, determinate_heading, error) ||
       !add_child(content, determinate_row, error) ||
       !add_child(determinate_row, determinate_linear, error) ||
@@ -163,6 +183,8 @@ bool append_status_view(
       !add_child(actions, dismiss_button, error) ||
       !add_child(content, *status_label, error))
     return false;
+  *indeterminate_linear_indicator = indeterminate_linear;
+  *indeterminate_circular_indicator = indeterminate_circular;
   *progress_indicator = determinate_linear;
   *progress_label = progress_value_label;
   *progress_toggle_button = toggle_progress_button;

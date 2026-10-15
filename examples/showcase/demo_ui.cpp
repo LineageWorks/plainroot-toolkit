@@ -77,6 +77,16 @@ bool DemoUi::start_media(plainroot_toolkit_application *application,
 
 void DemoUi::stop_media() { media_view_.stop(); }
 
+void DemoUi::set_indeterminate_progress_running(bool running) {
+  const uint32_t indeterminate = running ? 1U : 0U;
+  if (indeterminate_linear_indicator_ != nullptr)
+    (void)plainroot_ui_progress_indicator_set_indeterminate_v1(
+        indeterminate_linear_indicator_, indeterminate);
+  if (indeterminate_circular_indicator_ != nullptr)
+    (void)plainroot_ui_progress_indicator_set_indeterminate_v1(
+        indeterminate_circular_indicator_, indeterminate);
+}
+
 bool DemoUi::start_progress_simulator(
     plainroot_toolkit_application* application) {
   if (application == nullptr || progress_thread_.joinable())
@@ -333,6 +343,20 @@ void DemoUi::snackbar_action_activated(void* data, plainroot_ui_widget*) {
     self->set_snackbar_status(_("Last save undone."));
 }
 
+void DemoUi::start_indeterminate_progress_activated(
+    void* data, plainroot_ui_widget*) {
+  auto* self = static_cast<DemoUi*>(data);
+  if (self != nullptr)
+    self->set_indeterminate_progress_running(true);
+}
+
+void DemoUi::stop_indeterminate_progress_activated(
+    void* data, plainroot_ui_widget*) {
+  auto* self = static_cast<DemoUi*>(data);
+  if (self != nullptr)
+    self->set_indeterminate_progress_running(false);
+}
+
 void DemoUi::toggle_progress_activated(void* data, plainroot_ui_widget*) {
   auto* self = static_cast<DemoUi*>(data);
   if (self != nullptr)
@@ -376,6 +400,8 @@ bool DemoUi::build_screen(std::string *error) {
   action_snackbar_ = nullptr;
   persistent_snackbar_ = nullptr;
   snackbar_status_label_ = nullptr;
+  indeterminate_linear_indicator_ = nullptr;
+  indeterminate_circular_indicator_ = nullptr;
   set_progress_worker_running(false);
   download_running_ = false;
   progress_indicator_ = nullptr;
@@ -510,9 +536,12 @@ bool DemoUi::build_screen(std::string *error) {
   if (!showcase::append_status_view(
           context_, status_page, show_action_snackbar_activated,
           show_persistent_snackbar_activated, dismiss_snackbar_activated,
-          snackbar_action_activated, toggle_progress_activated,
+          snackbar_action_activated, start_indeterminate_progress_activated,
+          stop_indeterminate_progress_activated, toggle_progress_activated,
           restart_progress_activated, this,
           &action_snackbar_, &persistent_snackbar_, &snackbar_status_label_,
+          &indeterminate_linear_indicator_,
+          &indeterminate_circular_indicator_,
           &progress_indicator_, &progress_label_, &progress_toggle_button_,
           error))
     return false;

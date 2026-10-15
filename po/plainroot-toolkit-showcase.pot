@@ -939,6 +939,14 @@ msgstr ""
 msgid "Indeterminate progress"
 msgstr ""
 
+#: examples/showcase/demo_status.cpp:93
+msgid "Start"
+msgstr ""
+
+#: examples/showcase/demo_status.cpp:96
+msgid "Stop"
+msgstr ""
+
 #: examples/showcase/demo_status.cpp:84
 msgid "Snackbars"
 msgstr ""

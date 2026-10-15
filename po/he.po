@@ -939,6 +939,14 @@ msgstr "סימולטור ההתקדמות אינו זמין."
 msgid "Indeterminate progress"
 msgstr "התקדמות לא ידועה"
 
+#: examples/showcase/demo_status.cpp:93
+msgid "Start"
+msgstr "הפעלה"
+
+#: examples/showcase/demo_status.cpp:96
+msgid "Stop"
+msgstr "עצירה"
+
 #: examples/showcase/demo_status.cpp:84
 msgid "Snackbars"
 msgstr "הודעות זמניות"

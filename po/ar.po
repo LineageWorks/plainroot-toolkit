@@ -943,6 +943,14 @@ msgstr "محاكي التقدم غير متاح."
 msgid "Indeterminate progress"
 msgstr "تقدم غير محدد"
 
+#: examples/showcase/demo_status.cpp:93
+msgid "Start"
+msgstr "بدء"
+
+#: examples/showcase/demo_status.cpp:96
+msgid "Stop"
+msgstr "إيقاف"
+
 #: examples/showcase/demo_status.cpp:84
 msgid "Snackbars"
 msgstr "الرسائل الموجزة"

@@ -940,6 +940,14 @@ msgstr "Der Fortschrittssimulator ist nicht verfügbar."
 msgid "Indeterminate progress"
 msgstr "Unbestimmter Fortschritt"
 
+#: examples/showcase/demo_status.cpp:93
+msgid "Start"
+msgstr "Starten"
+
+#: examples/showcase/demo_status.cpp:96
+msgid "Stop"
+msgstr "Stoppen"
+
 #: examples/showcase/demo_status.cpp:84
 msgid "Snackbars"
 msgstr "Snackbars"

@@ -941,6 +941,14 @@ msgstr "Симулятор прогресса недоступен."
 msgid "Indeterminate progress"
 msgstr "Неопределённый прогресс"
 
+#: examples/showcase/demo_status.cpp:93
+msgid "Start"
+msgstr "Запустить"
+
+#: examples/showcase/demo_status.cpp:96
+msgid "Stop"
+msgstr "Остановить"
+
 #: examples/showcase/demo_status.cpp:84
 msgid "Snackbars"
 msgstr "Всплывающие уведомления"
