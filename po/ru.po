@@ -747,6 +747,34 @@ msgstr "Закрыть"
 msgid "Next"
 msgstr "Далее"
 
+#: examples/showcase/demo_icons_buttons.cpp:31
+msgid "Primary action activated."
+msgstr "Основное действие выполнено."
+
+#: examples/showcase/demo_icons_buttons.cpp:84
+msgid "Floating action buttons"
+msgstr "Плавающие кнопки действий"
+
+#: examples/showcase/demo_icons_buttons.cpp:87
+msgid "FABs highlight a screen's primary action. Use Tab, then Enter or Space."
+msgstr "FAB выделяет основное действие на экране. Перейдите клавишей Tab и активируйте нажатием Enter или пробела."
+
+#: examples/showcase/demo_icons_buttons.cpp:91
+msgid "Try a floating action button."
+msgstr "Попробуйте плавающую кнопку действия."
+
+#: examples/showcase/demo_icons_buttons.cpp:102
+#: examples/showcase/demo_icons_buttons.cpp:103
+msgid "Add item"
+msgstr "Добавить элемент"
+
+#: examples/showcase/demo_icons_buttons.cpp:106
+#: examples/showcase/demo_icons_buttons.cpp:107
+#: examples/showcase/demo_icons_buttons.cpp:110
+#: examples/showcase/demo_icons_buttons.cpp:111
+msgid "Create note"
+msgstr "Создать заметку"
+
 #: examples/showcase/system_info_poller.cpp:70
 msgid "unable to post system information update"
 msgstr "unable to post system information update"

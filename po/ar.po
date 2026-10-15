@@ -749,6 +749,34 @@ msgstr "إغلاق"
 msgid "Next"
 msgstr "التالي"
 
+#: examples/showcase/demo_icons_buttons.cpp:31
+msgid "Primary action activated."
+msgstr "تم تفعيل الإجراء الأساسي."
+
+#: examples/showcase/demo_icons_buttons.cpp:84
+msgid "Floating action buttons"
+msgstr "أزرار الإجراءات العائمة"
+
+#: examples/showcase/demo_icons_buttons.cpp:87
+msgid "FABs highlight a screen's primary action. Use Tab, then Enter or Space."
+msgstr "تُبرز أزرار FAB الإجراء الأساسي في الشاشة. انتقل باستخدام Tab ثم فعّل باستخدام Enter أو المسافة."
+
+#: examples/showcase/demo_icons_buttons.cpp:91
+msgid "Try a floating action button."
+msgstr "جرّب زر إجراء عائمًا."
+
+#: examples/showcase/demo_icons_buttons.cpp:102
+#: examples/showcase/demo_icons_buttons.cpp:103
+msgid "Add item"
+msgstr "إضافة عنصر"
+
+#: examples/showcase/demo_icons_buttons.cpp:106
+#: examples/showcase/demo_icons_buttons.cpp:107
+#: examples/showcase/demo_icons_buttons.cpp:110
+#: examples/showcase/demo_icons_buttons.cpp:111
+msgid "Create note"
+msgstr "إنشاء ملاحظة"
+
 #: examples/showcase/system_info_poller.cpp:70
 msgid "unable to post system information update"
 msgstr "unable to post system information update"

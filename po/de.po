@@ -745,6 +745,34 @@ msgstr "Schließen"
 msgid "Next"
 msgstr "Weiter"
 
+#: examples/showcase/demo_icons_buttons.cpp:31
+msgid "Primary action activated."
+msgstr "Primäre Aktion aktiviert."
+
+#: examples/showcase/demo_icons_buttons.cpp:84
+msgid "Floating action buttons"
+msgstr "Schwebende Aktionsschaltflächen"
+
+#: examples/showcase/demo_icons_buttons.cpp:87
+msgid "FABs highlight a screen's primary action. Use Tab, then Enter or Space."
+msgstr "FABs heben die primäre Aktion eines Bildschirms hervor. Navigieren Sie mit Tab und aktivieren Sie mit Eingabe oder Leertaste."
+
+#: examples/showcase/demo_icons_buttons.cpp:91
+msgid "Try a floating action button."
+msgstr "Probieren Sie eine schwebende Aktionsschaltfläche aus."
+
+#: examples/showcase/demo_icons_buttons.cpp:102
+#: examples/showcase/demo_icons_buttons.cpp:103
+msgid "Add item"
+msgstr "Element hinzufügen"
+
+#: examples/showcase/demo_icons_buttons.cpp:106
+#: examples/showcase/demo_icons_buttons.cpp:107
+#: examples/showcase/demo_icons_buttons.cpp:110
+#: examples/showcase/demo_icons_buttons.cpp:111
+msgid "Create note"
+msgstr "Notiz erstellen"
+
 #: examples/showcase/system_info_poller.cpp:70
 msgid "unable to post system information update"
 msgstr "unable to post system information update"

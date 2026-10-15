@@ -26,6 +26,14 @@ plainroot_ui_widget *label(plainroot_ui_context *context, const char *text,
       color_role, 0.0F);
 }
 
+void activate_fab(void *user_data, plainroot_ui_widget *) {
+  auto *status = static_cast<plainroot_ui_widget *>(user_data);
+  const std::string_view message = _("Primary action activated.");
+  if (status != nullptr)
+    plainroot_ui_widget_set_text_v1(
+        status, message.data(), static_cast<uint32_t>(message.size()));
+}
+
 } // namespace
 
 bool append_icons_buttons_view(plainroot_ui_context *context,
@@ -72,6 +80,16 @@ bool append_icons_buttons_view(plainroot_ui_context *context,
       label(context, _("Icon buttons"), PLAINROOT_UI_COLOR_ON_SURFACE_V3);
   auto *icon_buttons_row = plainroot_ui_box_create_v1(
       context, PLAINROOT_UI_AXIS_HORIZONTAL, 8.0F, 0.0F);
+  auto *fab_heading =
+      label(context, _("Floating action buttons"), PLAINROOT_UI_COLOR_ON_SURFACE_V3);
+  auto *fab_detail = label(
+      context,
+      _("FABs highlight a screen's primary action. Use Tab, then Enter or Space."),
+      PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
+  auto *fab_row = plainroot_ui_box_create_v1(
+      context, PLAINROOT_UI_AXIS_HORIZONTAL, 12.0F, 0.0F);
+  auto *fab_status = label(context, _("Try a floating action button."),
+                           PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
   auto *more_button = plainroot_ui_icon_button_create_v1(
       context, PLAINROOT_UI_ICON_MORE, _("More options"),
       static_cast<uint32_t>(std::string_view(_("More options")).size()), 0.0F,
@@ -80,6 +98,18 @@ bool append_icons_buttons_view(plainroot_ui_context *context,
       context, PLAINROOT_UI_ICON_FAVORITE, _("Favorite"),
       static_cast<uint32_t>(std::string_view(_("Favorite")).size()), 0, 0.0F,
       nullptr, nullptr);
+  auto *standard_fab = plainroot_ui_fab_create_v1(
+      context, PLAINROOT_UI_ICON_ADD, _("Add item"),
+      static_cast<uint32_t>(std::string_view(_("Add item")).size()),
+      PLAINROOT_UI_FAB_SIZE_STANDARD, 0.0F, activate_fab, fab_status);
+  auto *large_fab = plainroot_ui_fab_create_v1(
+      context, PLAINROOT_UI_ICON_EDIT, _("Create note"),
+      static_cast<uint32_t>(std::string_view(_("Create note")).size()),
+      PLAINROOT_UI_FAB_SIZE_LARGE, 0.0F, activate_fab, fab_status);
+  auto *extended_fab = plainroot_ui_extended_fab_create_v1(
+      context, PLAINROOT_UI_ICON_ADD, _("Create note"),
+      static_cast<uint32_t>(std::string_view(_("Create note")).size()),
+      0.0F, activate_fab, fab_status);
   const std::array icons{
       std::pair{PLAINROOT_UI_ICON_HOME, _("Home")},
       std::pair{PLAINROOT_UI_ICON_SEARCH, _("Search")},
@@ -102,7 +132,10 @@ bool append_icons_buttons_view(plainroot_ui_context *context,
       tonal == nullptr || elevated == nullptr || outlined == nullptr ||
       text == nullptr || icon_heading == nullptr || icon_row == nullptr ||
       icon_buttons_heading == nullptr || icon_buttons_row == nullptr ||
-      more_button == nullptr || favorite_button == nullptr ||
+      fab_heading == nullptr || fab_detail == nullptr || fab_row == nullptr ||
+      fab_status == nullptr || more_button == nullptr ||
+      favorite_button == nullptr || standard_fab == nullptr ||
+      large_fab == nullptr || extended_fab == nullptr ||
       std::any_of(icon_widgets.begin(), icon_widgets.end(),
                   [](const auto *widget) { return widget == nullptr; }) ||
       plainroot_ui_button_set_style_v1(
@@ -136,7 +169,14 @@ bool append_icons_buttons_view(plainroot_ui_context *context,
       !add_child(content, icon_buttons_heading, error) ||
       !add_child(content, icon_buttons_row, error) ||
       !add_child(icon_buttons_row, more_button, error) ||
-      !add_child(icon_buttons_row, favorite_button, error))
+      !add_child(icon_buttons_row, favorite_button, error) ||
+      !add_child(content, fab_heading, error) ||
+      !add_child(content, fab_detail, error) ||
+      !add_child(content, fab_row, error) ||
+      !add_child(fab_row, standard_fab, error) ||
+      !add_child(fab_row, large_fab, error) ||
+      !add_child(fab_row, extended_fab, error) ||
+      !add_child(content, fab_status, error))
     return false;
   return true;
 }
