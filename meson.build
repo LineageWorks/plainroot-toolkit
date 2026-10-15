@@ -98,6 +98,7 @@ if get_option('build_showcase')
     [
       'examples/showcase/main.cpp',
       'examples/showcase/demo_ui.cpp',
+      'examples/showcase/demo_cards.cpp',
       'examples/showcase/demo_media.cpp',
       'examples/showcase/demo_media_audio.cpp',
       'examples/showcase/demo_media_spectrum.cpp',
