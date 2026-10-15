@@ -7,6 +7,7 @@
 #include "demo_styling.hpp"
 #include "demo_status.hpp"
 #include "demo_system_info.hpp"
+#include "demo_sheets.hpp"
 #include "i18n.hpp"
 
 #include <plainroot/i18n/i18n.h>
@@ -482,6 +483,77 @@ void DemoUi::set_dialog_status(const char* message) {
       static_cast<uint32_t>(std::string_view(message).size()));
 }
 
+void DemoUi::set_sheet_status(const char* message) {
+  if (sheets_status_label_ == nullptr || message == nullptr)
+    return;
+  (void)plainroot_ui_widget_set_text_v1(
+      sheets_status_label_, message,
+      static_cast<uint32_t>(std::string_view(message).size()));
+}
+
+void DemoUi::show_bottom_sheet_activated(void* data,
+                                         plainroot_ui_widget*) {
+  auto* self = static_cast<DemoUi*>(data);
+  if (self != nullptr)
+    self->show_example_sheet(self->bottom_sheet_root_,
+                             PLAINROOT_UI_SHEET_BOTTOM,
+                             _("unable to open the bottom sheet"));
+}
+
+void DemoUi::show_end_sheet_activated(void* data, plainroot_ui_widget*) {
+  auto* self = static_cast<DemoUi*>(data);
+  if (self != nullptr)
+    self->show_example_sheet(self->end_sheet_root_, PLAINROOT_UI_SHEET_END,
+                             _("unable to open the side sheet"));
+}
+
+void DemoUi::copy_link_activated(void* data, plainroot_ui_widget*) {
+  auto* self = static_cast<DemoUi*>(data);
+  if (self != nullptr)
+    self->dismiss_example_sheet(_("Link copied in this demo."));
+}
+
+void DemoUi::close_sheet_activated(void* data, plainroot_ui_widget*) {
+  auto* self = static_cast<DemoUi*>(data);
+  if (self != nullptr)
+    self->dismiss_example_sheet(_("Details closed."));
+}
+
+void DemoUi::example_sheet_dismissed(void* data, uint32_t reason) {
+  auto* self = static_cast<DemoUi*>(data);
+  if (self == nullptr)
+    return;
+  if (reason != PLAINROOT_UI_MODAL_DISMISS_PROGRAMMATIC)
+    self->set_sheet_status(_("Sheet dismissed."));
+}
+
+void DemoUi::show_example_sheet(plainroot_ui_widget* root, uint32_t edge,
+                                const char* failure_message) {
+  if (root == nullptr) {
+    set_sheet_status(failure_message);
+    return;
+  }
+  plainroot_ui_modal_options_v1 options{};
+  options.struct_size = sizeof(options);
+  options.dismiss_on_escape = 1;
+  options.dismiss_on_backdrop = 1;
+  options.width = edge == PLAINROOT_UI_SHEET_END ? 420.0F : 560.0F;
+  if (plainroot_ui_context_show_sheet_v1(
+          context_, root, edge, &options, example_sheet_dismissed, this) !=
+      PLAINROOT_UI_RESULT_OK) {
+    set_sheet_status(failure_message);
+  }
+}
+
+void DemoUi::dismiss_example_sheet(const char* status_message) {
+  if (plainroot_ui_context_dismiss_modal_v1(context_) !=
+      PLAINROOT_UI_RESULT_OK) {
+    set_sheet_status(_("unable to close the sheet"));
+    return;
+  }
+  set_sheet_status(status_message);
+}
+
 void DemoUi::show_example_dialog(plainroot_ui_widget* root,
                                  ExampleDialog kind,
                                  const char* failure_message) {
@@ -620,6 +692,8 @@ bool DemoUi::build_screen(std::string *error) {
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
   auto *dialogs_page = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
+  auto *sheets_page = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
   auto *forms_columns = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_HORIZONTAL, 24.0F, 0.0F);
   auto *forms_left = plainroot_ui_box_create_v1(
@@ -646,6 +720,7 @@ bool DemoUi::build_screen(std::string *error) {
       icons_buttons_page == nullptr || cards_page == nullptr ||
       menus_page == nullptr ||
       status_page == nullptr || dialogs_page == nullptr ||
+      sheets_page == nullptr ||
       forms_columns == nullptr || forms_left == nullptr ||
       forms_right == nullptr || choices_columns == nullptr ||
       choices_left == nullptr || choices_right == nullptr ||
@@ -666,6 +741,7 @@ bool DemoUi::build_screen(std::string *error) {
       !add_child(views, menus_page, error) ||
       !add_child(views, status_page, error) ||
       !add_child(views, dialogs_page, error) ||
+      !add_child(views, sheets_page, error) ||
       !add_child(forms_page, forms_columns, error) ||
       !add_child(forms_columns, forms_left, error) ||
       !add_child(forms_columns, forms_right, error) ||
@@ -715,6 +791,12 @@ bool DemoUi::build_screen(std::string *error) {
           &alert_dialog_root_, &confirmation_dialog_root_,
           &dialogs_status_label_, error))
     return false;
+  if (!showcase::append_sheets_view(
+          context_, sheets_page, rtl_, show_bottom_sheet_activated,
+          show_end_sheet_activated, copy_link_activated,
+          close_sheet_activated, this, &bottom_sheet_root_, &end_sheet_root_,
+          &sheets_status_label_, error))
+    return false;
 
   const auto add_navigation_option = [&](const char *label, int32_t value) {
     auto *option = plainroot_ui_list_box_option_create_v1(
@@ -733,6 +815,7 @@ bool DemoUi::build_screen(std::string *error) {
       !add_navigation_option(_("Menus & tooltips"), 8) ||
       !add_navigation_option(_("Progress & feedback"), 9) ||
       !add_navigation_option(_("Dialogs"), 10) ||
+      !add_navigation_option(_("Sheets"), 11) ||
       plainroot_ui_list_box_set_value_v1(navigation, 0) !=
           PLAINROOT_UI_RESULT_OK)
     return false;

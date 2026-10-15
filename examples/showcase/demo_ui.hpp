@@ -80,6 +80,13 @@ private:
   static void confirm_confirmation_activated(void* data,
                                              plainroot_ui_widget* button);
   static void example_dialog_dismissed(void* data, uint32_t reason);
+  static void show_bottom_sheet_activated(void* data,
+                                          plainroot_ui_widget* button);
+  static void show_end_sheet_activated(void* data,
+                                       plainroot_ui_widget* button);
+  static void copy_link_activated(void* data, plainroot_ui_widget* button);
+  static void close_sheet_activated(void* data, plainroot_ui_widget* button);
+  static void example_sheet_dismissed(void* data, uint32_t reason);
   void progress_simulation_loop(std::stop_token stop_token);
   void toggle_download_progress();
   void restart_download_progress();
@@ -89,8 +96,12 @@ private:
   void set_progress_worker_running(bool running);
   void show_example_dialog(plainroot_ui_widget* root, ExampleDialog kind,
                            const char* failure_message);
+  void show_example_sheet(plainroot_ui_widget* root, uint32_t edge,
+                          const char* failure_message);
   void dismiss_example_dialog(const char* status_message);
+  void dismiss_example_sheet(const char* status_message);
   void set_dialog_status(const char* message);
+  void set_sheet_status(const char* message);
   bool build_screen(std::string* error);
   bool build_dialog(std::string* error);
   bool create_button(plainroot_ui_widget* parent, const char* text, Action action,
@@ -112,6 +123,9 @@ private:
   plainroot_ui_widget* confirmation_dialog_root_ = nullptr;
   plainroot_ui_widget* dialogs_status_label_ = nullptr;
   ExampleDialog active_example_dialog_ = ExampleDialog::none;
+  plainroot_ui_widget* bottom_sheet_root_ = nullptr;
+  plainroot_ui_widget* end_sheet_root_ = nullptr;
+  plainroot_ui_widget* sheets_status_label_ = nullptr;
   plainroot_ui_widget* action_snackbar_ = nullptr;
   plainroot_ui_widget* persistent_snackbar_ = nullptr;
   plainroot_ui_widget* snackbar_status_label_ = nullptr;

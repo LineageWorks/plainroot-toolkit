@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-toolkit-showcase 0.8.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-15 22:21+0300\n"
+"POT-Creation-Date: 2026-10-15 22:58+0300\n"
 "PO-Revision-Date: 2026-10-15 16:50+0300\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -26,7 +26,7 @@ msgstr "unable to set the preview image"
 msgid "Usage: plainroot-toolkit-showcase [FONT_PATH]"
 msgstr "Usage: plainroot-toolkit-showcase [FONT_PATH]"
 
-#: examples/showcase/main.cpp:106 examples/showcase/demo_ui.cpp:575
+#: examples/showcase/main.cpp:106 examples/showcase/demo_ui.cpp:647
 msgid "PlainrootDE Toolkit Showcase"
 msgstr "استعراض أدوات PlainrootDE"
 
@@ -66,176 +66,204 @@ msgstr "audio source discovery is unavailable"
 msgid "progress simulator is unavailable"
 msgstr "محاكي التقدم غير متاح."
 
-#: examples/showcase/demo_ui.cpp:34
+#: examples/showcase/demo_ui.cpp:35
 msgid "unable to add a widget to the showcase window"
 msgstr "unable to add a widget to the showcase window"
 
-#: examples/showcase/demo_ui.cpp:108 examples/showcase/demo_status.cpp:129
+#: examples/showcase/demo_ui.cpp:109 examples/showcase/demo_status.cpp:129
 msgid "Pause"
 msgstr "إيقاف مؤقت"
 
-#: examples/showcase/demo_ui.cpp:108
+#: examples/showcase/demo_ui.cpp:109
 msgid "Start"
 msgstr "بدء"
 
-#: examples/showcase/demo_ui.cpp:184
+#: examples/showcase/demo_ui.cpp:185
 msgid "unable to create the default UI theme"
 msgstr "unable to create the default UI theme"
 
-#: examples/showcase/demo_ui.cpp:215
+#: examples/showcase/demo_ui.cpp:216
 msgid "unable to resolve system fonts for the active language"
 msgstr "unable to resolve system fonts for the active language"
 
-#: examples/showcase/demo_ui.cpp:225
+#: examples/showcase/demo_ui.cpp:226
 msgid "unable to create the UI context"
 msgstr "unable to create the UI context"
 
-#: examples/showcase/demo_ui.cpp:233
+#: examples/showcase/demo_ui.cpp:234
 msgid "unable to build the showcase UI screen"
 msgstr "unable to build the showcase UI screen"
 
-#: examples/showcase/demo_ui.cpp:293 examples/showcase/demo_ui.cpp:329
+#: examples/showcase/demo_ui.cpp:294 examples/showcase/demo_ui.cpp:330
 #: examples/showcase/demo_status.cpp:145
 msgid "Start progress"
 msgstr "بدء التقدم"
 
-#: examples/showcase/demo_ui.cpp:303 examples/showcase/demo_ui.cpp:315
+#: examples/showcase/demo_ui.cpp:304 examples/showcase/demo_ui.cpp:316
 msgid "Pause progress"
 msgstr "إيقاف التقدم مؤقتًا"
 
-#: examples/showcase/demo_ui.cpp:342
+#: examples/showcase/demo_ui.cpp:343
 msgid "Unable to show the snackbar."
 msgstr "تعذّر إظهار الرسالة الموجزة."
 
-#: examples/showcase/demo_ui.cpp:352
+#: examples/showcase/demo_ui.cpp:353
 msgid "Unable to dismiss the snackbar."
 msgstr "تعذّر إغلاق الرسالة الموجزة."
 
-#: examples/showcase/demo_ui.cpp:355
+#: examples/showcase/demo_ui.cpp:356
 msgid "Snackbar dismissed."
 msgstr "أُغلقت الرسالة الموجزة."
 
-#: examples/showcase/demo_ui.cpp:362 examples/showcase/demo_status.cpp:166
+#: examples/showcase/demo_ui.cpp:363 examples/showcase/demo_status.cpp:166
 #: examples/showcase/demo_status.cpp:167
 msgid "File saved"
 msgstr "حُفظ الملف"
 
-#: examples/showcase/demo_ui.cpp:370 examples/showcase/demo_status.cpp:171
+#: examples/showcase/demo_ui.cpp:371 examples/showcase/demo_status.cpp:171
 #: examples/showcase/demo_status.cpp:173
 msgid "Synchronization complete"
 msgstr "اكتملت المزامنة"
 
-#: examples/showcase/demo_ui.cpp:382
+#: examples/showcase/demo_ui.cpp:383
 msgid "Last save undone."
 msgstr "تم التراجع عن آخر حفظ."
 
-#: examples/showcase/demo_ui.cpp:432
+#: examples/showcase/demo_ui.cpp:433
 msgid "unable to show the alert dialog"
 msgstr "تعذر عرض مربع حوار التنبيه."
 
-#: examples/showcase/demo_ui.cpp:440
+#: examples/showcase/demo_ui.cpp:441
 msgid "unable to show the confirmation dialog"
 msgstr "تعذر عرض مربع حوار التأكيد."
 
-#: examples/showcase/demo_ui.cpp:446
+#: examples/showcase/demo_ui.cpp:447
 msgid "Alert acknowledged."
 msgstr "تم الإقرار بالتنبيه."
 
-#: examples/showcase/demo_ui.cpp:453 examples/showcase/demo_ui.cpp:474
+#: examples/showcase/demo_ui.cpp:454 examples/showcase/demo_ui.cpp:475
 msgid "Draft kept."
 msgstr "تم الاحتفاظ بالمسودة."
 
-#: examples/showcase/demo_ui.cpp:460
+#: examples/showcase/demo_ui.cpp:461
 msgid "Draft discarded in this demo."
 msgstr "تم تجاهل المسودة في هذا العرض التوضيحي."
 
-#: examples/showcase/demo_ui.cpp:472
+#: examples/showcase/demo_ui.cpp:473
 msgid "Alert dismissed."
 msgstr "تم إغلاق التنبيه."
 
-#: examples/showcase/demo_ui.cpp:509
+#: examples/showcase/demo_ui.cpp:500
+msgid "unable to open the bottom sheet"
+msgstr "تعذر فتح اللوحة السفلية."
+
+#: examples/showcase/demo_ui.cpp:507
+msgid "unable to open the side sheet"
+msgstr "تعذر فتح اللوحة الجانبية."
+
+#: examples/showcase/demo_ui.cpp:513
+msgid "Link copied in this demo."
+msgstr "تم نسخ الرابط في هذا العرض التوضيحي."
+
+#: examples/showcase/demo_ui.cpp:519
+msgid "Details closed."
+msgstr "أُغلقت التفاصيل."
+
+#: examples/showcase/demo_ui.cpp:527
+msgid "Sheet dismissed."
+msgstr "تم إغلاق اللوحة."
+
+#: examples/showcase/demo_ui.cpp:551
+msgid "unable to close the sheet"
+msgstr "تعذر إغلاق اللوحة."
+
+#: examples/showcase/demo_ui.cpp:581
 msgid "unable to close the dialog"
 msgstr "تعذر إغلاق مربع الحوار."
 
-#: examples/showcase/demo_ui.cpp:530
+#: examples/showcase/demo_ui.cpp:602
 msgid "unable to clear the previous UI screen"
 msgstr "unable to clear the previous UI screen"
 
-#: examples/showcase/demo_ui.cpp:570
+#: examples/showcase/demo_ui.cpp:642
 msgid "unable to create the showcase window layout"
 msgstr "unable to create the showcase window layout"
 
-#: examples/showcase/demo_ui.cpp:576
+#: examples/showcase/demo_ui.cpp:648
 msgid ""
 "Choose a section from the sidebar to browse widgets and toolkit features."
 msgstr ""
 "اختر قسمًا من الشريط الجانبي لاستعراض عناصر الواجهة وميزات مجموعة الأدوات."
 
-#: examples/showcase/demo_ui.cpp:594 examples/showcase/demo_ui.cpp:595
+#: examples/showcase/demo_ui.cpp:666 examples/showcase/demo_ui.cpp:667
 msgid "Sections"
 msgstr "الأقسام"
 
-#: examples/showcase/demo_ui.cpp:725
+#: examples/showcase/demo_ui.cpp:807
 msgid "Text & forms"
 msgstr "النص والنماذج"
 
-#: examples/showcase/demo_ui.cpp:726
+#: examples/showcase/demo_ui.cpp:808
 msgid "Choices"
 msgstr "الاختيارات"
 
-#: examples/showcase/demo_ui.cpp:727
+#: examples/showcase/demo_ui.cpp:809
 msgid "Range & media"
 msgstr "النطاق والوسائط"
 
-#: examples/showcase/demo_ui.cpp:728
+#: examples/showcase/demo_ui.cpp:810
 msgid "Markdown"
 msgstr "Markdown"
 
-#: examples/showcase/demo_ui.cpp:729
+#: examples/showcase/demo_ui.cpp:811
 msgid "System info"
 msgstr "معلومات النظام"
 
-#: examples/showcase/demo_ui.cpp:730
+#: examples/showcase/demo_ui.cpp:812
 msgid "Styling"
 msgstr "التنسيق"
 
-#: examples/showcase/demo_ui.cpp:731
+#: examples/showcase/demo_ui.cpp:813
 msgid "Icons & buttons"
 msgstr "الأيقونات والأزرار"
 
-#: examples/showcase/demo_ui.cpp:732
+#: examples/showcase/demo_ui.cpp:814
 msgid "Cards and chips"
 msgstr "البطاقات والشرائح"
 
-#: examples/showcase/demo_ui.cpp:733
+#: examples/showcase/demo_ui.cpp:815
 msgid "Menus & tooltips"
 msgstr "القوائم والتلميحات"
 
-#: examples/showcase/demo_ui.cpp:734
+#: examples/showcase/demo_ui.cpp:816
 msgid "Progress & feedback"
 msgstr "التقدم والملاحظات"
 
-#: examples/showcase/demo_ui.cpp:735 examples/showcase/demo_dialogs.cpp:167
+#: examples/showcase/demo_ui.cpp:817 examples/showcase/demo_dialogs.cpp:167
 msgid "Dialogs"
 msgstr "مربعات الحوار"
 
-#: examples/showcase/demo_ui.cpp:740
+#: examples/showcase/demo_ui.cpp:818 examples/showcase/demo_sheets.cpp:118
+msgid "Sheets"
+msgstr "الألواح"
+
+#: examples/showcase/demo_ui.cpp:823
 msgid "Display name"
 msgstr "الاسم المعروض"
 
-#: examples/showcase/demo_ui.cpp:741
+#: examples/showcase/demo_ui.cpp:824
 msgid "Enter a name for this device."
 msgstr "أدخل اسمًا لهذا الجهاز."
 
-#: examples/showcase/demo_ui.cpp:742
+#: examples/showcase/demo_ui.cpp:825
 msgid "e.g. Workstation"
 msgstr "مثال: محطة عمل"
 
-#: examples/showcase/demo_ui.cpp:755
+#: examples/showcase/demo_ui.cpp:838
 msgid "Notes"
 msgstr "ملاحظات"
 
-#: examples/showcase/demo_ui.cpp:757
+#: examples/showcase/demo_ui.cpp:840
 msgid ""
 "Scroll to browse all lines. Double-click a word or triple-click a line, then "
 "drag to extend the selection."
@@ -243,11 +271,11 @@ msgstr ""
 "مرر لاستعراض الأسطر. انقر مرتين على كلمة أو ثلاث مرات على سطر، ثم اسحب "
 "لتوسيع التحديد."
 
-#: examples/showcase/demo_ui.cpp:759
+#: examples/showcase/demo_ui.cpp:842
 msgid "Write a few lines..."
 msgstr "اكتب بضعة أسطر..."
 
-#: examples/showcase/demo_ui.cpp:761
+#: examples/showcase/demo_ui.cpp:844
 msgid ""
 "First line\n"
 "Second line\n"
@@ -267,140 +295,140 @@ msgstr ""
 "السطر السابع\n"
 "السطر الثامن"
 
-#: examples/showcase/demo_ui.cpp:776
+#: examples/showcase/demo_ui.cpp:859
 msgid "Start with the desktop"
 msgstr "البدء مع سطح المكتب"
 
-#: examples/showcase/demo_ui.cpp:784
+#: examples/showcase/demo_ui.cpp:867
 msgid "Enable notifications"
 msgstr "تفعيل الإشعارات"
 
-#: examples/showcase/demo_ui.cpp:792
+#: examples/showcase/demo_ui.cpp:875
 msgid "Volume"
 msgstr "مستوى الصوت"
 
-#: examples/showcase/demo_ui.cpp:800
+#: examples/showcase/demo_ui.cpp:883
 msgid "Scale"
 msgstr "المقياس"
 
-#: examples/showcase/demo_ui.cpp:808
+#: examples/showcase/demo_ui.cpp:891
 msgid "Startup behavior"
 msgstr "سلوك بدء التشغيل"
 
-#: examples/showcase/demo_ui.cpp:816 examples/showcase/demo_ui.cpp:817
+#: examples/showcase/demo_ui.cpp:899 examples/showcase/demo_ui.cpp:900
 msgid "Restore last session"
 msgstr "استعادة الجلسة السابقة"
 
-#: examples/showcase/demo_ui.cpp:820 examples/showcase/demo_ui.cpp:821
+#: examples/showcase/demo_ui.cpp:903 examples/showcase/demo_ui.cpp:904
 msgid "Open a clean session"
 msgstr "فتح جلسة جديدة"
 
-#: examples/showcase/demo_ui.cpp:829
+#: examples/showcase/demo_ui.cpp:912
 msgid "unable to create the list box example"
 msgstr "unable to create the list box example"
 
-#: examples/showcase/demo_ui.cpp:833
+#: examples/showcase/demo_ui.cpp:916
 msgid "Appearance preset"
 msgstr "إعداد المظهر"
 
-#: examples/showcase/demo_ui.cpp:839 examples/showcase/demo_ui.cpp:840
+#: examples/showcase/demo_ui.cpp:922 examples/showcase/demo_ui.cpp:923
 msgid "Choose a preset"
 msgstr "اختر إعدادًا"
 
-#: examples/showcase/demo_ui.cpp:842
+#: examples/showcase/demo_ui.cpp:925
 msgid "Wallpaper colors"
 msgstr "ألوان الخلفية"
 
-#: examples/showcase/demo_ui.cpp:842 examples/showcase/demo_ui.cpp:901
+#: examples/showcase/demo_ui.cpp:925 examples/showcase/demo_ui.cpp:984
 msgid "Dark"
 msgstr "داكن"
 
-#: examples/showcase/demo_ui.cpp:842 examples/showcase/demo_ui.cpp:901
+#: examples/showcase/demo_ui.cpp:925 examples/showcase/demo_ui.cpp:984
 msgid "Light"
 msgstr "فاتح"
 
-#: examples/showcase/demo_ui.cpp:856
+#: examples/showcase/demo_ui.cpp:939
 msgid "unable to select the initial dropdown option"
 msgstr "unable to select the initial dropdown option"
 
-#: examples/showcase/demo_ui.cpp:860
+#: examples/showcase/demo_ui.cpp:943
 msgid "Password"
 msgstr "كلمة المرور"
 
-#: examples/showcase/demo_ui.cpp:861
+#: examples/showcase/demo_ui.cpp:944
 msgid "The value is masked while editing."
 msgstr "تُخفى القيمة أثناء التحرير."
 
-#: examples/showcase/demo_ui.cpp:869 examples/showcase/demo_ui.cpp:870
+#: examples/showcase/demo_ui.cpp:952 examples/showcase/demo_ui.cpp:953
 msgid "Enter a password"
 msgstr "أدخل كلمة مرور"
 
-#: examples/showcase/demo_ui.cpp:876
+#: examples/showcase/demo_ui.cpp:959
 #: examples/showcase/demo_icons_buttons.cpp:115
 msgid "Search"
 msgstr "بحث"
 
-#: examples/showcase/demo_ui.cpp:878
+#: examples/showcase/demo_ui.cpp:961
 msgid "Search fields use the same UTF-8 editing contract."
 msgstr "تستخدم حقول البحث دعم تحرير UTF-8 نفسه."
 
-#: examples/showcase/demo_ui.cpp:880 examples/showcase/demo_ui.cpp:881
+#: examples/showcase/demo_ui.cpp:963 examples/showcase/demo_ui.cpp:964
 msgid "Search settings"
 msgstr "البحث في الإعدادات"
 
-#: examples/showcase/demo_ui.cpp:891
+#: examples/showcase/demo_ui.cpp:974
 msgid "Color preference"
 msgstr "تفضيل الألوان"
 
-#: examples/showcase/demo_ui.cpp:901
+#: examples/showcase/demo_ui.cpp:984
 msgid "System"
 msgstr "النظام"
 
-#: examples/showcase/demo_ui.cpp:912
+#: examples/showcase/demo_ui.cpp:995
 msgid "unable to select the initial color preference"
 msgstr "unable to select the initial color preference"
 
-#: examples/showcase/demo_ui.cpp:916
+#: examples/showcase/demo_ui.cpp:999
 msgid "Image widget"
 msgstr "عنصر الصورة"
 
-#: examples/showcase/demo_ui.cpp:921
+#: examples/showcase/demo_ui.cpp:1004
 msgid "Color gradient preview"
 msgstr "معاينة تدرج الألوان"
 
-#: examples/showcase/demo_ui.cpp:931
+#: examples/showcase/demo_ui.cpp:1014
 msgid "Change theme"
 msgstr "تغيير السمة"
 
-#: examples/showcase/demo_ui.cpp:937
+#: examples/showcase/demo_ui.cpp:1020
 msgid "unable to set the showcase window content"
 msgstr "unable to set the showcase window content"
 
-#: examples/showcase/demo_ui.cpp:949
+#: examples/showcase/demo_ui.cpp:1032
 msgid "unable to create the showcase modal dialog"
 msgstr "unable to create the showcase modal dialog"
 
-#: examples/showcase/demo_ui.cpp:952
+#: examples/showcase/demo_ui.cpp:1035
 msgid "About this demo"
 msgstr "حول هذا العرض"
 
-#: examples/showcase/demo_ui.cpp:954
+#: examples/showcase/demo_ui.cpp:1037
 msgid "This in-window modal keeps focus here until you close it."
 msgstr "تحافظ النافذة المنبثقة على التركيز حتى تغلقها."
 
-#: examples/showcase/demo_ui.cpp:965
+#: examples/showcase/demo_ui.cpp:1048
 msgid "Close dialog"
 msgstr "إغلاق مربع الحوار"
 
-#: examples/showcase/demo_ui.cpp:984
+#: examples/showcase/demo_ui.cpp:1067
 msgid "unable to show the showcase modal dialog"
 msgstr "unable to show the showcase modal dialog"
 
-#: examples/showcase/demo_ui.cpp:992
+#: examples/showcase/demo_ui.cpp:1075
 msgid "unable to close the showcase modal dialog"
 msgstr "unable to close the showcase modal dialog"
 
-#: examples/showcase/demo_ui.cpp:1008
+#: examples/showcase/demo_ui.cpp:1091
 msgid "unable to apply the selected theme"
 msgstr "unable to apply the selected theme"
 
@@ -554,7 +582,8 @@ msgstr "تجاهل"
 msgid ""
 "Use an alert to share important information. Use a confirmation when an "
 "action needs a clear choice."
-msgstr "يعرض التنبيه معلومات مهمة، ويُستخدم التأكيد عندما يتطلب الإجراء اختيارًا واضحًا."
+msgstr ""
+"يعرض التنبيه معلومات مهمة، ويُستخدم التأكيد عندما يتطلب الإجراء اختيارًا واضحًا."
 
 #: examples/showcase/demo_dialogs.cpp:172
 msgid "Choose a dialog example."
@@ -586,6 +615,74 @@ msgstr "يوضح التأكيد نتيجة الإجراء ويتيح المتا�
 #: examples/showcase/demo_dialogs.cpp:190
 msgid "Discard draft"
 msgstr "تجاهل المسودة"
+
+#: examples/showcase/demo_sheets.cpp:12
+msgid "unable to build the sheets showcase"
+msgstr "تعذر إنشاء عرض الألواح."
+
+#: examples/showcase/demo_sheets.cpp:120
+msgid ""
+"Sheets present supplementary content in a focused surface. Use a bottom "
+"sheet for a compact task and an end sheet for details alongside the current "
+"page."
+msgstr "تعرض الألواح محتوى إضافيًا في مساحة مركزة. استخدم لوحة سفلية لمهمة قصيرة، ولوحة جانبية لعرض التفاصيل بجوار الصفحة الحالية."
+
+#: examples/showcase/demo_sheets.cpp:123
+msgid "Choose a sheet example."
+msgstr "اختر مثالًا للوحة."
+
+#: examples/showcase/demo_sheets.cpp:126
+msgid "Share this item"
+msgstr "مشاركة هذا العنصر"
+
+#: examples/showcase/demo_sheets.cpp:127
+msgid ""
+"Choose how you would like to share this item. This is a showcase example; no "
+"data will be sent."
+msgstr "اختر طريقة مشاركة هذا العنصر. هذا مثال توضيحي ولن تُرسل أي بيانات."
+
+#: examples/showcase/demo_sheets.cpp:129
+msgid "Copy link"
+msgstr "نسخ الرابط"
+
+#: examples/showcase/demo_sheets.cpp:131
+msgid "Item details"
+msgstr "تفاصيل العنصر"
+
+#: examples/showcase/demo_sheets.cpp:132
+msgid ""
+"This side sheet keeps supplementary information close to the page while "
+"giving it room to breathe."
+msgstr "تعرض اللوحة الجانبية المعلومات الإضافية بجوار الصفحة وتمنحها مساحة كافية."
+
+#: examples/showcase/demo_sheets.cpp:134
+msgid "Done"
+msgstr "تم"
+
+#: examples/showcase/demo_sheets.cpp:141
+msgid "Bottom sheet"
+msgstr "لوحة سفلية"
+
+#: examples/showcase/demo_sheets.cpp:142
+msgid "A modal sheet rises from the bottom for a focused, short task."
+msgstr "تظهر اللوحة المنبثقة من الأسفل لمهمة قصيرة ومركزة."
+
+#: examples/showcase/demo_sheets.cpp:144
+msgid "Show bottom sheet"
+msgstr "عرض اللوحة السفلية"
+
+#: examples/showcase/demo_sheets.cpp:146
+msgid "Side sheet"
+msgstr "لوحة جانبية"
+
+#: examples/showcase/demo_sheets.cpp:147
+msgid ""
+"A modal sheet enters from the logical end edge for supplementary details."
+msgstr "تظهر اللوحة المنبثقة من جهة النهاية المنطقية لعرض تفاصيل إضافية."
+
+#: examples/showcase/demo_sheets.cpp:149
+msgid "Show side sheet"
+msgstr "عرض اللوحة الجانبية"
 
 #: examples/showcase/demo_menus.cpp:15
 msgid "unable to build the menus and tooltips showcase"
