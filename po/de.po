@@ -919,9 +919,22 @@ msgstr "Fortschrittsanzeigen"
 msgid "Determinate progress"
 msgstr "Bestimmter Fortschritt"
 
-#: examples/showcase/demo_status.cpp:81
-msgid "Advance progress"
-msgstr "Fortschritt erhöhen"
+#: examples/showcase/demo_status.cpp:86
+#: examples/showcase/demo_ui.cpp:245 examples/showcase/demo_ui.cpp:281
+msgid "Start progress"
+msgstr "Fortschritt starten"
+
+#: examples/showcase/demo_status.cpp:88
+msgid "Restart progress"
+msgstr "Fortschritt neu starten"
+
+#: examples/showcase/demo_ui.cpp:255 examples/showcase/demo_ui.cpp:267
+msgid "Pause progress"
+msgstr "Fortschritt pausieren"
+
+#: examples/showcase/main.cpp:183
+msgid "progress simulator is unavailable"
+msgstr "Der Fortschrittssimulator ist nicht verfügbar."
 
 #: examples/showcase/demo_status.cpp:76
 msgid "Indeterminate progress"

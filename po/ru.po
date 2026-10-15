@@ -920,9 +920,22 @@ msgstr "Индикаторы прогресса"
 msgid "Determinate progress"
 msgstr "Определённый прогресс"
 
-#: examples/showcase/demo_status.cpp:81
-msgid "Advance progress"
-msgstr "Увеличить прогресс"
+#: examples/showcase/demo_status.cpp:86
+#: examples/showcase/demo_ui.cpp:245 examples/showcase/demo_ui.cpp:281
+msgid "Start progress"
+msgstr "Запустить прогресс"
+
+#: examples/showcase/demo_status.cpp:88
+msgid "Restart progress"
+msgstr "Перезапустить прогресс"
+
+#: examples/showcase/demo_ui.cpp:255 examples/showcase/demo_ui.cpp:267
+msgid "Pause progress"
+msgstr "Приостановить прогресс"
+
+#: examples/showcase/main.cpp:183
+msgid "progress simulator is unavailable"
+msgstr "Симулятор прогресса недоступен."
 
 #: examples/showcase/demo_status.cpp:76
 msgid "Indeterminate progress"

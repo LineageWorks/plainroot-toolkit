@@ -6,9 +6,12 @@
 #include <plainroot/system_info/system_info.h>
 #include <plainroot/toolkit/toolkit.h>
 
+#include <condition_variable>
 #include <cstdint>
 #include <memory>
+#include <mutex>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace showcase {
@@ -29,6 +32,9 @@ public:
   void show_snackbar(plainroot_ui_widget* snackbar, uint32_t duration_ms,
                      const char* success_message);
   void dismiss_snackbar();
+  bool start_progress_simulator(
+      plainroot_toolkit_application* application);
+  void stop_progress_simulator();
   bool start_media(plainroot_toolkit_application* application,
                    plainroot_toolkit_window* window);
   void stop_media();
@@ -51,9 +57,17 @@ private:
                                          plainroot_ui_widget* button);
   static void snackbar_action_activated(void* data,
                                         plainroot_ui_widget* button);
-  static void advance_progress_activated(void* data,
-                                         plainroot_ui_widget* button);
+  static void toggle_progress_activated(void* data,
+                                       plainroot_ui_widget* button);
+  static void restart_progress_activated(void* data,
+                                        plainroot_ui_widget* button);
+  static void progress_tick(void* data);
+  void progress_simulation_loop(std::stop_token stop_token);
+  void toggle_download_progress();
+  void restart_download_progress();
   void advance_download_progress();
+  void set_download_progress(float value);
+  void set_progress_worker_running(bool running);
   bool build_screen(std::string* error);
   bool build_dialog(std::string* error);
   bool create_button(plainroot_ui_widget* parent, const char* text, Action action,
@@ -74,7 +88,14 @@ private:
   plainroot_ui_widget* snackbar_status_label_ = nullptr;
   plainroot_ui_widget* progress_indicator_ = nullptr;
   plainroot_ui_widget* progress_label_ = nullptr;
+  plainroot_ui_widget* progress_toggle_button_ = nullptr;
   float download_progress_ = 0.35F;
+  bool download_running_ = false;
+  plainroot_toolkit_application* progress_application_ = nullptr;
+  std::mutex progress_mutex_;
+  std::condition_variable_any progress_wake_;
+  bool progress_worker_running_ = false;
+  std::jthread progress_thread_;
   plainroot_ui_theme_preset_v1 theme_preset_ = PLAINROOT_UI_THEME_DARK;
   MediaView media_view_;
 };

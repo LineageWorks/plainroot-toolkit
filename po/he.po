@@ -918,9 +918,22 @@ msgstr "מחווני התקדמות"
 msgid "Determinate progress"
 msgstr "התקדמות מדידה"
 
-#: examples/showcase/demo_status.cpp:81
-msgid "Advance progress"
-msgstr "קידום ההתקדמות"
+#: examples/showcase/demo_status.cpp:86
+#: examples/showcase/demo_ui.cpp:245 examples/showcase/demo_ui.cpp:281
+msgid "Start progress"
+msgstr "התחלת ההתקדמות"
+
+#: examples/showcase/demo_status.cpp:88
+msgid "Restart progress"
+msgstr "הפעלה מחדש של ההתקדמות"
+
+#: examples/showcase/demo_ui.cpp:255 examples/showcase/demo_ui.cpp:267
+msgid "Pause progress"
+msgstr "השהיית ההתקדמות"
+
+#: examples/showcase/main.cpp:183
+msgid "progress simulator is unavailable"
+msgstr "סימולטור ההתקדמות אינו זמין."
 
 #: examples/showcase/demo_status.cpp:76
 msgid "Indeterminate progress"

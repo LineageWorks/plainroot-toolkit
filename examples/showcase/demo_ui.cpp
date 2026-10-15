@@ -11,8 +11,11 @@
 #include <plainroot/i18n/i18n.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cstdio>
+#include <new>
 #include <string_view>
+#include <system_error>
 
 namespace showcase {
 namespace {
@@ -45,6 +48,7 @@ void navigation_changed(void *user_data, plainroot_ui_widget *navigation) {
 } // namespace
 
 DemoUi::~DemoUi() {
+  stop_progress_simulator();
   if (context_ != nullptr)
     plainroot_ui_context_destroy(context_);
 }
@@ -72,6 +76,60 @@ bool DemoUi::start_media(plainroot_toolkit_application *application,
 }
 
 void DemoUi::stop_media() { media_view_.stop(); }
+
+bool DemoUi::start_progress_simulator(
+    plainroot_toolkit_application* application) {
+  if (application == nullptr || progress_thread_.joinable())
+    return false;
+  progress_application_ = application;
+  try {
+    progress_thread_ = std::jthread(
+        [this](std::stop_token stop_token) {
+          progress_simulation_loop(stop_token);
+        });
+  } catch (const std::system_error&) {
+    progress_application_ = nullptr;
+    return false;
+  } catch (const std::bad_alloc&) {
+    progress_application_ = nullptr;
+    return false;
+  }
+  return true;
+}
+
+void DemoUi::stop_progress_simulator() {
+  if (progress_thread_.joinable()) {
+    progress_thread_.request_stop();
+    progress_wake_.notify_all();
+    progress_thread_.join();
+  }
+  set_progress_worker_running(false);
+  progress_application_ = nullptr;
+  download_running_ = false;
+}
+
+void DemoUi::progress_simulation_loop(std::stop_token stop_token) {
+  while (!stop_token.stop_requested()) {
+    std::unique_lock lock(progress_mutex_);
+    progress_wake_.wait(lock, stop_token,
+                        [this] { return progress_worker_running_; });
+    if (stop_token.stop_requested())
+      break;
+    const bool paused = progress_wake_.wait_for(
+        lock, stop_token, std::chrono::milliseconds(200),
+        [this] { return !progress_worker_running_; });
+    if (stop_token.stop_requested())
+      break;
+    if (paused)
+      continue;
+    auto* application = progress_application_;
+    lock.unlock();
+    if (application == nullptr)
+      break;
+    (void)plainroot_toolkit_application_post_v1(
+        application, progress_tick, this, nullptr);
+  }
+}
 
 bool DemoUi::show_dialog(std::string *error) {
   return apply_action(Action::open_dialog, error);
@@ -156,11 +214,18 @@ void DemoUi::set_snackbar_status(const char* message) {
       static_cast<uint32_t>(std::string_view(message).size()));
 }
 
-void DemoUi::advance_download_progress() {
-  if (progress_indicator_ == nullptr || progress_label_ == nullptr ||
-      download_progress_ >= 1.0F)
+void DemoUi::set_progress_worker_running(bool running) {
+  {
+    std::lock_guard lock(progress_mutex_);
+    progress_worker_running_ = running;
+  }
+  progress_wake_.notify_all();
+}
+
+void DemoUi::set_download_progress(float value) {
+  download_progress_ = std::clamp(value, 0.0F, 1.0F);
+  if (progress_indicator_ == nullptr || progress_label_ == nullptr)
     return;
-  download_progress_ = std::min(1.0F, download_progress_ + 0.1F);
   (void)plainroot_ui_progress_indicator_set_value_v1(
       progress_indicator_, download_progress_);
   const auto percent = static_cast<unsigned int>(
@@ -168,6 +233,55 @@ void DemoUi::advance_download_progress() {
   const auto text = std::to_string(percent) + "%";
   (void)plainroot_ui_widget_set_text_v1(
       progress_label_, text.c_str(), static_cast<uint32_t>(text.size()));
+}
+
+void DemoUi::toggle_download_progress() {
+  if (progress_indicator_ == nullptr || progress_toggle_button_ == nullptr)
+    return;
+  if (download_running_) {
+    download_running_ = false;
+    set_progress_worker_running(false);
+    const char* text = _("Start progress");
+    (void)plainroot_ui_widget_set_text_v1(
+        progress_toggle_button_, text,
+        static_cast<uint32_t>(std::string_view(text).size()));
+    return;
+  }
+  if (download_progress_ >= 1.0F)
+    set_download_progress(0.0F);
+  download_running_ = true;
+  set_progress_worker_running(true);
+  const char* text = _("Pause progress");
+  (void)plainroot_ui_widget_set_text_v1(
+      progress_toggle_button_, text,
+      static_cast<uint32_t>(std::string_view(text).size()));
+}
+
+void DemoUi::restart_download_progress() {
+  if (progress_indicator_ == nullptr || progress_toggle_button_ == nullptr)
+    return;
+  set_download_progress(0.0F);
+  download_running_ = true;
+  set_progress_worker_running(true);
+  const char* text = _("Pause progress");
+  (void)plainroot_ui_widget_set_text_v1(
+      progress_toggle_button_, text,
+      static_cast<uint32_t>(std::string_view(text).size()));
+}
+
+void DemoUi::advance_download_progress() {
+  if (!download_running_ || progress_indicator_ == nullptr)
+    return;
+  const float next = download_progress_ + 0.02F;
+  set_download_progress(next >= 0.995F ? 1.0F : next);
+  if (download_progress_ >= 1.0F) {
+    download_running_ = false;
+    set_progress_worker_running(false);
+    const char* text = _("Start progress");
+    (void)plainroot_ui_widget_set_text_v1(
+        progress_toggle_button_, text,
+        static_cast<uint32_t>(std::string_view(text).size()));
+  }
 }
 
 void DemoUi::show_snackbar(plainroot_ui_widget* snackbar,
@@ -219,7 +333,19 @@ void DemoUi::snackbar_action_activated(void* data, plainroot_ui_widget*) {
     self->set_snackbar_status(_("Last save undone."));
 }
 
-void DemoUi::advance_progress_activated(void* data, plainroot_ui_widget*) {
+void DemoUi::toggle_progress_activated(void* data, plainroot_ui_widget*) {
+  auto* self = static_cast<DemoUi*>(data);
+  if (self != nullptr)
+    self->toggle_download_progress();
+}
+
+void DemoUi::restart_progress_activated(void* data, plainroot_ui_widget*) {
+  auto* self = static_cast<DemoUi*>(data);
+  if (self != nullptr)
+    self->restart_download_progress();
+}
+
+void DemoUi::progress_tick(void* data) {
   auto* self = static_cast<DemoUi*>(data);
   if (self != nullptr)
     self->advance_download_progress();
@@ -250,8 +376,11 @@ bool DemoUi::build_screen(std::string *error) {
   action_snackbar_ = nullptr;
   persistent_snackbar_ = nullptr;
   snackbar_status_label_ = nullptr;
+  set_progress_worker_running(false);
+  download_running_ = false;
   progress_indicator_ = nullptr;
   progress_label_ = nullptr;
+  progress_toggle_button_ = nullptr;
   download_progress_ = 0.35F;
   auto *root = plainroot_ui_scroll_area_create_v1(context_, 0.0F, 0.0F, 1.0F);
   auto *page_padding = plainroot_ui_padding_create_v1(context_, 24.0F, 16.0F,
@@ -381,9 +510,11 @@ bool DemoUi::build_screen(std::string *error) {
   if (!showcase::append_status_view(
           context_, status_page, show_action_snackbar_activated,
           show_persistent_snackbar_activated, dismiss_snackbar_activated,
-          snackbar_action_activated, advance_progress_activated, this,
+          snackbar_action_activated, toggle_progress_activated,
+          restart_progress_activated, this,
           &action_snackbar_, &persistent_snackbar_, &snackbar_status_label_,
-          &progress_indicator_, &progress_label_, error))
+          &progress_indicator_, &progress_label_, &progress_toggle_button_,
+          error))
     return false;
 
   const auto add_navigation_option = [&](const char *label, int32_t value) {
