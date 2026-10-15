@@ -914,6 +914,10 @@ msgstr ""
 msgid "Progress indicators"
 msgstr ""
 
+#: examples/showcase/demo_status.cpp:101
+msgid "Wavy progress"
+msgstr ""
+
 #: examples/showcase/demo_status.cpp:68
 msgid "Determinate progress"
 msgstr ""
@@ -989,4 +993,20 @@ msgstr ""
 
 #: examples/showcase/demo_status.cpp:124
 msgid "Background task progress"
+msgstr ""
+
+#: examples/showcase/demo_status.cpp:209
+msgid "Wavy loading progress"
+msgstr ""
+
+#: examples/showcase/demo_status.cpp:211
+msgid "Wavy background task progress"
+msgstr ""
+
+#: examples/showcase/demo_status.cpp:213
+msgid "Wavy download progress"
+msgstr ""
+
+#: examples/showcase/demo_status.cpp:215
+msgid "Wavy installation progress"
 msgstr ""

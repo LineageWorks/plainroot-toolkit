@@ -918,6 +918,10 @@ msgstr ""
 msgid "Progress indicators"
 msgstr "مؤشرات التقدم"
 
+#: examples/showcase/demo_status.cpp:101
+msgid "Wavy progress"
+msgstr "مؤشر تقدم متموج"
+
 #: examples/showcase/demo_status.cpp:68
 msgid "Determinate progress"
 msgstr "تقدم محدد"
@@ -995,3 +999,19 @@ msgstr "تقدم التحميل"
 #: examples/showcase/demo_status.cpp:124
 msgid "Background task progress"
 msgstr "تقدم مهمة في الخلفية"
+
+#: examples/showcase/demo_status.cpp:209
+msgid "Wavy loading progress"
+msgstr "مؤشر تحميل متموج"
+
+#: examples/showcase/demo_status.cpp:211
+msgid "Wavy background task progress"
+msgstr "مؤشر متموج لمهمة في الخلفية"
+
+#: examples/showcase/demo_status.cpp:213
+msgid "Wavy download progress"
+msgstr "مؤشر تنزيل متموج"
+
+#: examples/showcase/demo_status.cpp:215
+msgid "Wavy installation progress"
+msgstr "مؤشر تثبيت متموج"

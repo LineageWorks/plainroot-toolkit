@@ -914,6 +914,10 @@ msgstr ""
 msgid "Progress indicators"
 msgstr "מחווני התקדמות"
 
+#: examples/showcase/demo_status.cpp:101
+msgid "Wavy progress"
+msgstr "מחוון התקדמות גלי"
+
 #: examples/showcase/demo_status.cpp:68
 msgid "Determinate progress"
 msgstr "התקדמות מדידה"
@@ -990,3 +994,19 @@ msgstr "התקדמות טעינה"
 #: examples/showcase/demo_status.cpp:124
 msgid "Background task progress"
 msgstr "התקדמות משימה ברקע"
+
+#: examples/showcase/demo_status.cpp:209
+msgid "Wavy loading progress"
+msgstr "מחוון טעינה גלי"
+
+#: examples/showcase/demo_status.cpp:211
+msgid "Wavy background task progress"
+msgstr "מחוון גלי למשימת רקע"
+
+#: examples/showcase/demo_status.cpp:213
+msgid "Wavy download progress"
+msgstr "מחוון הורדה גלי"
+
+#: examples/showcase/demo_status.cpp:215
+msgid "Wavy installation progress"
+msgstr "מחוון התקנה גלי"

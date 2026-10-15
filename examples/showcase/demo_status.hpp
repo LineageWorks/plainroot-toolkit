@@ -21,8 +21,12 @@ bool append_status_view(
     plainroot_ui_widget **status_label,
     plainroot_ui_widget **indeterminate_linear_indicator,
     plainroot_ui_widget **indeterminate_circular_indicator,
+    plainroot_ui_widget **indeterminate_wavy_linear_indicator,
+    plainroot_ui_widget **indeterminate_wavy_circular_indicator,
     plainroot_ui_widget **progress_indicator,
     plainroot_ui_widget **determinate_circular_indicator,
+    plainroot_ui_widget **determinate_wavy_linear_indicator,
+    plainroot_ui_widget **determinate_wavy_circular_indicator,
     plainroot_ui_widget **progress_label,
     plainroot_ui_widget **progress_toggle_button, std::string *error);
 

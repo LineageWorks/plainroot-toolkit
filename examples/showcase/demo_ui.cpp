@@ -97,6 +97,12 @@ void DemoUi::set_indeterminate_progress_running(bool running) {
   if (indeterminate_circular_indicator_ != nullptr)
     (void)plainroot_ui_progress_indicator_set_indeterminate_v1(
         indeterminate_circular_indicator_, indeterminate);
+  if (indeterminate_wavy_linear_indicator_ != nullptr)
+    (void)plainroot_ui_progress_indicator_set_indeterminate_v1(
+        indeterminate_wavy_linear_indicator_, indeterminate);
+  if (indeterminate_wavy_circular_indicator_ != nullptr)
+    (void)plainroot_ui_progress_indicator_set_indeterminate_v1(
+        indeterminate_wavy_circular_indicator_, indeterminate);
 }
 
 bool DemoUi::start_progress_simulator(
@@ -252,6 +258,12 @@ void DemoUi::set_download_progress(float value) {
   if (determinate_circular_indicator_ != nullptr)
     (void)plainroot_ui_progress_indicator_set_value_v1(
         determinate_circular_indicator_, download_progress_);
+  if (determinate_wavy_linear_indicator_ != nullptr)
+    (void)plainroot_ui_progress_indicator_set_value_v1(
+        determinate_wavy_linear_indicator_, download_progress_);
+  if (determinate_wavy_circular_indicator_ != nullptr)
+    (void)plainroot_ui_progress_indicator_set_value_v1(
+        determinate_wavy_circular_indicator_, download_progress_);
   if (progress_label_ == nullptr)
     return;
   const auto percent = static_cast<unsigned int>(
@@ -420,7 +432,11 @@ bool DemoUi::build_screen(std::string *error) {
   snackbar_status_label_ = nullptr;
   indeterminate_linear_indicator_ = nullptr;
   indeterminate_circular_indicator_ = nullptr;
+  indeterminate_wavy_linear_indicator_ = nullptr;
+  indeterminate_wavy_circular_indicator_ = nullptr;
   determinate_circular_indicator_ = nullptr;
+  determinate_wavy_linear_indicator_ = nullptr;
+  determinate_wavy_circular_indicator_ = nullptr;
   set_progress_worker_running(false);
   download_running_ = false;
   progress_indicator_ = nullptr;
@@ -563,7 +579,11 @@ bool DemoUi::build_screen(std::string *error) {
           &action_snackbar_, &persistent_snackbar_, &snackbar_status_label_,
           &indeterminate_linear_indicator_,
           &indeterminate_circular_indicator_,
+          &indeterminate_wavy_linear_indicator_,
+          &indeterminate_wavy_circular_indicator_,
           &progress_indicator_, &determinate_circular_indicator_,
+          &determinate_wavy_linear_indicator_,
+          &determinate_wavy_circular_indicator_,
           &progress_label_, &progress_toggle_button_,
           error))
     return false;

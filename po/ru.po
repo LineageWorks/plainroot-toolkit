@@ -916,6 +916,10 @@ msgstr ""
 msgid "Progress indicators"
 msgstr "Индикаторы прогресса"
 
+#: examples/showcase/demo_status.cpp:101
+msgid "Wavy progress"
+msgstr "Волнистый индикатор прогресса"
+
 #: examples/showcase/demo_status.cpp:68
 msgid "Determinate progress"
 msgstr "Определённый прогресс"
@@ -992,3 +996,19 @@ msgstr "Ход загрузки данных"
 #: examples/showcase/demo_status.cpp:124
 msgid "Background task progress"
 msgstr "Ход фоновой задачи"
+
+#: examples/showcase/demo_status.cpp:209
+msgid "Wavy loading progress"
+msgstr "Волнистый индикатор загрузки"
+
+#: examples/showcase/demo_status.cpp:211
+msgid "Wavy background task progress"
+msgstr "Волнистый индикатор фоновой задачи"
+
+#: examples/showcase/demo_status.cpp:213
+msgid "Wavy download progress"
+msgstr "Волнистый индикатор загрузки файла"
+
+#: examples/showcase/demo_status.cpp:215
+msgid "Wavy installation progress"
+msgstr "Волнистый индикатор установки"
