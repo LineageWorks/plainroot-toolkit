@@ -73,6 +73,14 @@ bool append_status_view(
       PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
   auto *progress_heading = label(context, _("Progress indicators"),
                                  PLAINROOT_UI_COLOR_ON_SURFACE_V3);
+  auto *indeterminate_heading = label(context, _("Indeterminate progress"),
+                                      PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
+  auto *indeterminate_linear = plainroot_ui_progress_indicator_create_v1(
+      context, PLAINROOT_UI_PROGRESS_LINEAR, 0U, 0.0F, 1.0F);
+  auto *indeterminate_row = plainroot_ui_box_create_v1(
+      context, PLAINROOT_UI_AXIS_HORIZONTAL, 24.0F, 0.0F);
+  auto *indeterminate_circular = plainroot_ui_progress_indicator_create_v1(
+      context, PLAINROOT_UI_PROGRESS_CIRCULAR, 0U, 0.0F, 0.0F);
   auto *determinate_heading = label(context, _("Determinate progress"),
                                     PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
   auto *determinate_linear = plainroot_ui_progress_indicator_create_v1(
@@ -89,14 +97,6 @@ bool append_status_view(
                                          restart_progress, user_data);
   auto *determinate_circular = plainroot_ui_progress_indicator_create_v1(
       context, PLAINROOT_UI_PROGRESS_CIRCULAR, 1U, 0.72F, 0.0F);
-  auto *indeterminate_heading = label(context, _("Indeterminate progress"),
-                                      PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
-  auto *indeterminate_linear = plainroot_ui_progress_indicator_create_v1(
-      context, PLAINROOT_UI_PROGRESS_LINEAR, 0U, 0.0F, 1.0F);
-  auto *indeterminate_row = plainroot_ui_box_create_v1(
-      context, PLAINROOT_UI_AXIS_HORIZONTAL, 24.0F, 0.0F);
-  auto *indeterminate_circular = plainroot_ui_progress_indicator_create_v1(
-      context, PLAINROOT_UI_PROGRESS_CIRCULAR, 0U, 0.0F, 0.0F);
   auto *snackbar_heading = label(context, _("Snackbars"),
                                   PLAINROOT_UI_COLOR_ON_SURFACE_V3);
   auto *snackbar_detail = label(
@@ -143,6 +143,10 @@ bool append_status_view(
       !add_child(parent, content, error) || !add_child(content, title, error) ||
       !add_child(content, detail, error) ||
       !add_child(content, progress_heading, error) ||
+      !add_child(content, indeterminate_heading, error) ||
+      !add_child(content, indeterminate_row, error) ||
+      !add_child(indeterminate_row, indeterminate_linear, error) ||
+      !add_child(indeterminate_row, indeterminate_circular, error) ||
       !add_child(content, determinate_heading, error) ||
       !add_child(content, determinate_row, error) ||
       !add_child(determinate_row, determinate_linear, error) ||
@@ -151,10 +155,6 @@ bool append_status_view(
       !add_child(progress_actions, toggle_progress_button, error) ||
       !add_child(progress_actions, restart_progress_button, error) ||
       !add_child(content, determinate_circular, error) ||
-      !add_child(content, indeterminate_heading, error) ||
-      !add_child(content, indeterminate_row, error) ||
-      !add_child(indeterminate_row, indeterminate_linear, error) ||
-      !add_child(indeterminate_row, indeterminate_circular, error) ||
       !add_child(content, snackbar_heading, error) ||
       !add_child(content, snackbar_detail, error) ||
       !add_child(content, actions, error) ||
