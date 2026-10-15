@@ -1,0 +1,19 @@
+#pragma once
+
+#include <plainroot/ui/widgets.h>
+
+#include <string>
+
+namespace showcase {
+
+bool append_status_view(
+    plainroot_ui_context *context, plainroot_ui_widget *parent,
+    plainroot_ui_button_activated_fn show_action,
+    plainroot_ui_button_activated_fn show_persistent,
+    plainroot_ui_button_activated_fn dismiss,
+    plainroot_ui_button_activated_fn snackbar_action, void *user_data,
+    plainroot_ui_widget **action_snackbar,
+    plainroot_ui_widget **persistent_snackbar,
+    plainroot_ui_widget **status_label, std::string *error);
+
+} // namespace showcase

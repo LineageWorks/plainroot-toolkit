@@ -112,6 +112,23 @@ plainroot_toolkit_application_run_v1(plainroot_toolkit_application *application,
       if (window->closed)
         continue;
       any_open = true;
+      if (window->snackbar_deadline_active &&
+          now >= window->snackbar_expires_at) {
+        window->snackbar_deadline_active = false;
+        if (plainroot_ui_context_dismiss_current_snackbar_v1(
+                window->ui_context) != PLAINROOT_UI_RESULT_OK) {
+          plainroot::toolkit::set_error(
+              error_buffer, error_buffer_size,
+              "unable to expire the window snackbar");
+          return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
+        }
+        if (window->configured) {
+          const auto refresh_result = plainroot::toolkit::refresh_window_ui(
+              window.get(), error_buffer, error_buffer_size);
+          if (refresh_result != PLAINROOT_TOOLKIT_RESULT_OK)
+            return refresh_result;
+        }
+      }
       if (window->ui_context != nullptr) {
         float delta_seconds = 0.0F;
         if (window->animation_tick_initialized) {

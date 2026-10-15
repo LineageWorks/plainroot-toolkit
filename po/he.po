@@ -5,9 +5,9 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: plainroot-toolkit-showcase 0.7.0\n"
+"Project-Id-Version: plainroot-toolkit-showcase 0.8.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-15 16:50+0300\n"
+"POT-Creation-Date: 2026-10-15 19:12+0300\n"
 "PO-Revision-Date: 2026-10-15 16:50+0300\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -865,3 +865,103 @@ msgstr "בחירת הכול"
 #: examples/showcase/demo_menus.cpp:168
 msgid "Preferences"
 msgstr "העדפות"
+
+#: examples/showcase/demo_ui.cpp:164
+msgid "Unable to show the snackbar."
+msgstr "לא ניתן להציג את ההודעה הזמנית."
+
+#: examples/showcase/demo_ui.cpp:174
+msgid "Unable to dismiss the snackbar."
+msgstr "לא ניתן לסגור את ההודעה הזמנית."
+
+#: examples/showcase/demo_ui.cpp:177
+msgid "Snackbar dismissed."
+msgstr "ההודעה הזמנית נסגרה."
+
+#: examples/showcase/demo_ui.cpp:184 examples/showcase/demo_status.cpp:99
+#: examples/showcase/demo_status.cpp:100
+msgid "File saved"
+msgstr "הקובץ נשמר"
+
+#: examples/showcase/demo_ui.cpp:192 examples/showcase/demo_status.cpp:104
+#: examples/showcase/demo_status.cpp:106
+msgid "Synchronization complete"
+msgstr "הסנכרון הושלם"
+
+#: examples/showcase/demo_ui.cpp:204
+msgid "Last save undone."
+msgstr "השמירה האחרונה בוטלה."
+
+#: examples/showcase/demo_ui.cpp:379
+msgid "Progress & feedback"
+msgstr "התקדמות ומשוב"
+
+#: examples/showcase/demo_status.cpp:15
+msgid "unable to build the progress and feedback showcase"
+msgstr "לא ניתן לבנות את תצוגת ההתקדמות והמשוב."
+
+#: examples/showcase/demo_status.cpp:60
+msgid "Progress and feedback"
+msgstr "התקדמות ומשוב"
+
+#: examples/showcase/demo_status.cpp:64
+msgid ""
+"Progress indicators show task status without adding another blocking dialog."
+msgstr ""
+"מחווני התקדמות מציגים את מצב המשימה בלי להוסיף דו־שיח חוסם נוסף."
+
+#: examples/showcase/demo_status.cpp:66
+msgid "Progress indicators"
+msgstr "מחווני התקדמות"
+
+#: examples/showcase/demo_status.cpp:68
+msgid "Determinate progress"
+msgstr "התקדמות מדידה"
+
+#: examples/showcase/demo_status.cpp:76
+msgid "Indeterminate progress"
+msgstr "התקדמות לא ידועה"
+
+#: examples/showcase/demo_status.cpp:84
+msgid "Snackbars"
+msgstr "הודעות זמניות"
+
+#: examples/showcase/demo_status.cpp:88
+msgid "Snackbars provide brief updates and allow a single optional action."
+msgstr "הודעות זמניות מציגות עדכון קצר ומאפשרות פעולה אחת לפי בחירה."
+
+#: examples/showcase/demo_status.cpp:92
+msgid "Show snackbar with action"
+msgstr "הצגת הודעה עם פעולה"
+
+#: examples/showcase/demo_status.cpp:95
+msgid "Show persistent snackbar"
+msgstr "הצגת הודעה קבועה"
+
+#: examples/showcase/demo_status.cpp:96
+msgid "Dismiss snackbar"
+msgstr "סגירת הודעה"
+
+#: examples/showcase/demo_status.cpp:101
+msgid "Undo"
+msgstr "ביטול פעולה"
+
+#: examples/showcase/demo_status.cpp:108
+msgid "Choose a snackbar example."
+msgstr "בחרו דוגמה להודעה זמנית."
+
+#: examples/showcase/demo_status.cpp:121
+msgid "Download progress"
+msgstr "התקדמות הורדה"
+
+#: examples/showcase/demo_status.cpp:122
+msgid "Installation progress"
+msgstr "התקדמות התקנה"
+
+#: examples/showcase/demo_status.cpp:123
+msgid "Loading progress"
+msgstr "התקדמות טעינה"
+
+#: examples/showcase/demo_status.cpp:124
+msgid "Background task progress"
+msgstr "התקדמות משימה ברקע"

@@ -6,9 +6,9 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: plainroot-toolkit-showcase 0.7.0\n"
+"Project-Id-Version: plainroot-toolkit-showcase 0.8.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-15 16:50+0300\n"
+"POT-Creation-Date: 2026-10-15 19:12+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -865,4 +865,103 @@ msgstr ""
 
 #: examples/showcase/demo_menus.cpp:168
 msgid "Preferences"
+msgstr ""
+
+#: examples/showcase/demo_ui.cpp:164
+msgid "Unable to show the snackbar."
+msgstr ""
+
+#: examples/showcase/demo_ui.cpp:174
+msgid "Unable to dismiss the snackbar."
+msgstr ""
+
+#: examples/showcase/demo_ui.cpp:177
+msgid "Snackbar dismissed."
+msgstr ""
+
+#: examples/showcase/demo_ui.cpp:184 examples/showcase/demo_status.cpp:99
+#: examples/showcase/demo_status.cpp:100
+msgid "File saved"
+msgstr ""
+
+#: examples/showcase/demo_ui.cpp:192 examples/showcase/demo_status.cpp:104
+#: examples/showcase/demo_status.cpp:106
+msgid "Synchronization complete"
+msgstr ""
+
+#: examples/showcase/demo_ui.cpp:204
+msgid "Last save undone."
+msgstr ""
+
+#: examples/showcase/demo_ui.cpp:379
+msgid "Progress & feedback"
+msgstr ""
+
+#: examples/showcase/demo_status.cpp:15
+msgid "unable to build the progress and feedback showcase"
+msgstr ""
+
+#: examples/showcase/demo_status.cpp:60
+msgid "Progress and feedback"
+msgstr ""
+
+#: examples/showcase/demo_status.cpp:64
+msgid ""
+"Progress indicators show task status without adding another blocking dialog."
+msgstr ""
+
+#: examples/showcase/demo_status.cpp:66
+msgid "Progress indicators"
+msgstr ""
+
+#: examples/showcase/demo_status.cpp:68
+msgid "Determinate progress"
+msgstr ""
+
+#: examples/showcase/demo_status.cpp:76
+msgid "Indeterminate progress"
+msgstr ""
+
+#: examples/showcase/demo_status.cpp:84
+msgid "Snackbars"
+msgstr ""
+
+#: examples/showcase/demo_status.cpp:88
+msgid "Snackbars provide brief updates and allow a single optional action."
+msgstr ""
+
+#: examples/showcase/demo_status.cpp:92
+msgid "Show snackbar with action"
+msgstr ""
+
+#: examples/showcase/demo_status.cpp:95
+msgid "Show persistent snackbar"
+msgstr ""
+
+#: examples/showcase/demo_status.cpp:96
+msgid "Dismiss snackbar"
+msgstr ""
+
+#: examples/showcase/demo_status.cpp:101
+msgid "Undo"
+msgstr ""
+
+#: examples/showcase/demo_status.cpp:108
+msgid "Choose a snackbar example."
+msgstr ""
+
+#: examples/showcase/demo_status.cpp:121
+msgid "Download progress"
+msgstr ""
+
+#: examples/showcase/demo_status.cpp:122
+msgid "Installation progress"
+msgstr ""
+
+#: examples/showcase/demo_status.cpp:123
+msgid "Loading progress"
+msgstr ""
+
+#: examples/showcase/demo_status.cpp:124
+msgid "Background task progress"
 msgstr ""

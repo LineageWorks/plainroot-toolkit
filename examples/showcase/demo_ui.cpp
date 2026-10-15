@@ -4,6 +4,7 @@
 #include "demo_markdown.hpp"
 #include "demo_menus.hpp"
 #include "demo_styling.hpp"
+#include "demo_status.hpp"
 #include "demo_system_info.hpp"
 #include "i18n.hpp"
 
@@ -65,6 +66,7 @@ void DemoUi::update_system_info(
 
 bool DemoUi::start_media(plainroot_toolkit_application *application,
                          plainroot_toolkit_window *window) {
+  window_ = window;
   return media_view_.start(application, window);
 }
 
@@ -145,6 +147,63 @@ void DemoUi::button_activated(void *data, plainroot_ui_widget *) {
     std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n", error.c_str());
 }
 
+void DemoUi::set_snackbar_status(const char* message) {
+  if (snackbar_status_label_ == nullptr || message == nullptr)
+    return;
+  (void)plainroot_ui_widget_set_text_v1(
+      snackbar_status_label_, message,
+      static_cast<uint32_t>(std::string_view(message).size()));
+}
+
+void DemoUi::show_snackbar(plainroot_ui_widget* snackbar,
+                           uint32_t duration_ms,
+                           const char* success_message) {
+  if (window_ == nullptr || snackbar == nullptr ||
+      plainroot_toolkit_window_show_snackbar_v1(
+          window_, snackbar, duration_ms) != PLAINROOT_TOOLKIT_RESULT_OK) {
+    set_snackbar_status(_("Unable to show the snackbar."));
+    return;
+  }
+  set_snackbar_status(success_message);
+}
+
+void DemoUi::dismiss_snackbar() {
+  if (window_ == nullptr ||
+      plainroot_toolkit_window_dismiss_snackbar_v1(window_) !=
+          PLAINROOT_TOOLKIT_RESULT_OK) {
+    set_snackbar_status(_("Unable to dismiss the snackbar."));
+    return;
+  }
+  set_snackbar_status(_("Snackbar dismissed."));
+}
+
+void DemoUi::show_action_snackbar_activated(void* data,
+                                            plainroot_ui_widget*) {
+  auto* self = static_cast<DemoUi*>(data);
+  if (self != nullptr)
+    self->show_snackbar(self->action_snackbar_, 4000U, _("File saved"));
+}
+
+void DemoUi::show_persistent_snackbar_activated(void* data,
+                                               plainroot_ui_widget*) {
+  auto* self = static_cast<DemoUi*>(data);
+  if (self != nullptr)
+    self->show_snackbar(self->persistent_snackbar_, 0U,
+                        _("Synchronization complete"));
+}
+
+void DemoUi::dismiss_snackbar_activated(void* data, plainroot_ui_widget*) {
+  auto* self = static_cast<DemoUi*>(data);
+  if (self != nullptr)
+    self->dismiss_snackbar();
+}
+
+void DemoUi::snackbar_action_activated(void* data, plainroot_ui_widget*) {
+  auto* self = static_cast<DemoUi*>(data);
+  if (self != nullptr)
+    self->set_snackbar_status(_("Last save undone."));
+}
+
 bool DemoUi::create_button(plainroot_ui_widget *parent, const char *text,
                            Action action, std::string *error) {
   auto binding = std::make_unique<ButtonBinding>(ButtonBinding{this, action});
@@ -167,6 +226,9 @@ bool DemoUi::build_screen(std::string *error) {
   image_widget_ = nullptr;
   cpu_info_label_ = nullptr;
   memory_info_label_ = nullptr;
+  action_snackbar_ = nullptr;
+  persistent_snackbar_ = nullptr;
+  snackbar_status_label_ = nullptr;
   auto *root = plainroot_ui_scroll_area_create_v1(context_, 0.0F, 0.0F, 1.0F);
   auto *page_padding = plainroot_ui_padding_create_v1(context_, 24.0F, 16.0F,
                                                       24.0F, 16.0F, 1.0F);
@@ -222,6 +284,8 @@ bool DemoUi::build_screen(std::string *error) {
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
   auto *menus_page = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
+  auto *status_page = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
   auto *forms_columns = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_HORIZONTAL, 24.0F, 0.0F);
   auto *forms_left = plainroot_ui_box_create_v1(
@@ -247,6 +311,7 @@ bool DemoUi::build_screen(std::string *error) {
       system_info_page == nullptr || styling_page == nullptr ||
       icons_buttons_page == nullptr || cards_page == nullptr ||
       menus_page == nullptr ||
+      status_page == nullptr ||
       forms_columns == nullptr || forms_left == nullptr ||
       forms_right == nullptr || choices_columns == nullptr ||
       choices_left == nullptr || choices_right == nullptr ||
@@ -265,6 +330,7 @@ bool DemoUi::build_screen(std::string *error) {
       !add_child(views, icons_buttons_page, error) ||
       !add_child(views, cards_page, error) ||
       !add_child(views, menus_page, error) ||
+      !add_child(views, status_page, error) ||
       !add_child(forms_page, forms_columns, error) ||
       !add_child(forms_columns, forms_left, error) ||
       !add_child(forms_columns, forms_right, error) ||
@@ -288,6 +354,12 @@ bool DemoUi::build_screen(std::string *error) {
     return false;
   if (!showcase::append_menus_view(context_, menus_page, error))
     return false;
+  if (!showcase::append_status_view(
+          context_, status_page, show_action_snackbar_activated,
+          show_persistent_snackbar_activated, dismiss_snackbar_activated,
+          snackbar_action_activated, this, &action_snackbar_,
+          &persistent_snackbar_, &snackbar_status_label_, error))
+    return false;
 
   const auto add_navigation_option = [&](const char *label, int32_t value) {
     auto *option = plainroot_ui_list_box_option_create_v1(
@@ -304,6 +376,7 @@ bool DemoUi::build_screen(std::string *error) {
       !add_navigation_option(_("Icons & buttons"), 6) ||
       !add_navigation_option(_("Cards and chips"), 7) ||
       !add_navigation_option(_("Menus & tooltips"), 8) ||
+      !add_navigation_option(_("Progress & feedback"), 9) ||
       plainroot_ui_list_box_set_value_v1(navigation, 0) !=
           PLAINROOT_UI_RESULT_OK)
     return false;

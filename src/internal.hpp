@@ -62,7 +62,9 @@ struct plainroot_toolkit_window {
   bool frame_pending = false;
   bool dirty = true;
   bool animation_tick_initialized = false;
+  bool snackbar_deadline_active = false;
   std::chrono::steady_clock::time_point last_animation_tick{};
+  std::chrono::steady_clock::time_point snackbar_expires_at{};
 
   ~plainroot_toolkit_window();
 };

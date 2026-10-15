@@ -5,9 +5,9 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: plainroot-toolkit-showcase 0.7.0\n"
+"Project-Id-Version: plainroot-toolkit-showcase 0.8.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-15 16:50+0300\n"
+"POT-Creation-Date: 2026-10-15 19:12+0300\n"
 "PO-Revision-Date: 2026-10-15 16:50+0300\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -867,3 +867,103 @@ msgstr "Выбрать всё"
 #: examples/showcase/demo_menus.cpp:168
 msgid "Preferences"
 msgstr "Настройки"
+
+#: examples/showcase/demo_ui.cpp:164
+msgid "Unable to show the snackbar."
+msgstr "Не удалось показать уведомление."
+
+#: examples/showcase/demo_ui.cpp:174
+msgid "Unable to dismiss the snackbar."
+msgstr "Не удалось закрыть уведомление."
+
+#: examples/showcase/demo_ui.cpp:177
+msgid "Snackbar dismissed."
+msgstr "Уведомление закрыто."
+
+#: examples/showcase/demo_ui.cpp:184 examples/showcase/demo_status.cpp:99
+#: examples/showcase/demo_status.cpp:100
+msgid "File saved"
+msgstr "Файл сохранён"
+
+#: examples/showcase/demo_ui.cpp:192 examples/showcase/demo_status.cpp:104
+#: examples/showcase/demo_status.cpp:106
+msgid "Synchronization complete"
+msgstr "Синхронизация завершена"
+
+#: examples/showcase/demo_ui.cpp:204
+msgid "Last save undone."
+msgstr "Последнее сохранение отменено."
+
+#: examples/showcase/demo_ui.cpp:379
+msgid "Progress & feedback"
+msgstr "Прогресс и уведомления"
+
+#: examples/showcase/demo_status.cpp:15
+msgid "unable to build the progress and feedback showcase"
+msgstr "Не удалось создать раздел прогресса и уведомлений."
+
+#: examples/showcase/demo_status.cpp:60
+msgid "Progress and feedback"
+msgstr "Прогресс и уведомления"
+
+#: examples/showcase/demo_status.cpp:64
+msgid ""
+"Progress indicators show task status without adding another blocking dialog."
+msgstr ""
+"Индикаторы показывают состояние задачи, не открывая блокирующий диалог."
+
+#: examples/showcase/demo_status.cpp:66
+msgid "Progress indicators"
+msgstr "Индикаторы прогресса"
+
+#: examples/showcase/demo_status.cpp:68
+msgid "Determinate progress"
+msgstr "Определённый прогресс"
+
+#: examples/showcase/demo_status.cpp:76
+msgid "Indeterminate progress"
+msgstr "Неопределённый прогресс"
+
+#: examples/showcase/demo_status.cpp:84
+msgid "Snackbars"
+msgstr "Всплывающие уведомления"
+
+#: examples/showcase/demo_status.cpp:88
+msgid "Snackbars provide brief updates and allow a single optional action."
+msgstr "Всплывающие уведомления кратко сообщают о ходе работы и могут содержать одно действие."
+
+#: examples/showcase/demo_status.cpp:92
+msgid "Show snackbar with action"
+msgstr "Показать уведомление с действием"
+
+#: examples/showcase/demo_status.cpp:95
+msgid "Show persistent snackbar"
+msgstr "Показать постоянное уведомление"
+
+#: examples/showcase/demo_status.cpp:96
+msgid "Dismiss snackbar"
+msgstr "Закрыть уведомление"
+
+#: examples/showcase/demo_status.cpp:101
+msgid "Undo"
+msgstr "Отменить"
+
+#: examples/showcase/demo_status.cpp:108
+msgid "Choose a snackbar example."
+msgstr "Выберите пример уведомления."
+
+#: examples/showcase/demo_status.cpp:121
+msgid "Download progress"
+msgstr "Ход загрузки"
+
+#: examples/showcase/demo_status.cpp:122
+msgid "Installation progress"
+msgstr "Ход установки"
+
+#: examples/showcase/demo_status.cpp:123
+msgid "Loading progress"
+msgstr "Ход загрузки данных"
+
+#: examples/showcase/demo_status.cpp:124
+msgid "Background task progress"
+msgstr "Ход фоновой задачи"

@@ -380,6 +380,17 @@ plainroot_toolkit_window_destroy_image_v1(
 /* Call after changing UI state outside a toolkit-dispatched input callback. */
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_window_request_redraw(plainroot_toolkit_window *window);
+/* Shows a snackbar on this window. A positive duration must be 1000..60000 ms;
+ * zero keeps it visible until its action or window_dismiss_snackbar is used.
+ * Showing another snackbar replaces the current one. Calls run on the toolkit
+ * owner thread. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_window_show_snackbar_v1(
+    plainroot_toolkit_window *window, plainroot_ui_widget *snackbar,
+    uint32_t duration_ms);
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_window_dismiss_snackbar_v1(
+    plainroot_toolkit_window *window);
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_window_set_shortcuts_v1(
     plainroot_toolkit_window *window,
