@@ -43,6 +43,7 @@ public:
 
 private:
   enum class Action { open_dialog, close_dialog, change_theme };
+  enum class ExampleDialog { none, alert, confirmation };
   struct ButtonBinding {
     DemoUi* owner;
     Action action;
@@ -68,6 +69,17 @@ private:
   static void restart_progress_activated(void* data,
                                         plainroot_ui_widget* button);
   static void progress_tick(void* data);
+  static void show_alert_activated(void* data,
+                                  plainroot_ui_widget* button);
+  static void show_confirmation_activated(void* data,
+                                          plainroot_ui_widget* button);
+  static void acknowledge_alert_activated(void* data,
+                                         plainroot_ui_widget* button);
+  static void cancel_confirmation_activated(void* data,
+                                            plainroot_ui_widget* button);
+  static void confirm_confirmation_activated(void* data,
+                                             plainroot_ui_widget* button);
+  static void example_dialog_dismissed(void* data, uint32_t reason);
   void progress_simulation_loop(std::stop_token stop_token);
   void toggle_download_progress();
   void restart_download_progress();
@@ -75,6 +87,10 @@ private:
   void set_indeterminate_progress_running(bool running);
   void set_download_progress(float value);
   void set_progress_worker_running(bool running);
+  void show_example_dialog(plainroot_ui_widget* root, ExampleDialog kind,
+                           const char* failure_message);
+  void dismiss_example_dialog(const char* status_message);
+  void set_dialog_status(const char* message);
   bool build_screen(std::string* error);
   bool build_dialog(std::string* error);
   bool create_button(plainroot_ui_widget* parent, const char* text, Action action,
@@ -92,6 +108,10 @@ private:
   plainroot_ui_widget* memory_info_label_ = nullptr;
   plainroot_render_image_id image_id_ = 0;
   plainroot_ui_widget* modal_root_ = nullptr;
+  plainroot_ui_widget* alert_dialog_root_ = nullptr;
+  plainroot_ui_widget* confirmation_dialog_root_ = nullptr;
+  plainroot_ui_widget* dialogs_status_label_ = nullptr;
+  ExampleDialog active_example_dialog_ = ExampleDialog::none;
   plainroot_ui_widget* action_snackbar_ = nullptr;
   plainroot_ui_widget* persistent_snackbar_ = nullptr;
   plainroot_ui_widget* snackbar_status_label_ = nullptr;

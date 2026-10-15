@@ -1,5 +1,6 @@
 #include "demo_ui.hpp"
 #include "demo_cards.hpp"
+#include "demo_dialogs.hpp"
 #include "demo_icons_buttons.hpp"
 #include "demo_markdown.hpp"
 #include "demo_menus.hpp"
@@ -424,6 +425,93 @@ void DemoUi::progress_tick(void* data) {
     self->advance_download_progress();
 }
 
+void DemoUi::show_alert_activated(void* data, plainroot_ui_widget*) {
+  auto* self = static_cast<DemoUi*>(data);
+  if (self != nullptr)
+    self->show_example_dialog(self->alert_dialog_root_, ExampleDialog::alert,
+                              _("unable to show the alert dialog"));
+}
+
+void DemoUi::show_confirmation_activated(void* data, plainroot_ui_widget*) {
+  auto* self = static_cast<DemoUi*>(data);
+  if (self != nullptr)
+    self->show_example_dialog(
+        self->confirmation_dialog_root_, ExampleDialog::confirmation,
+        _("unable to show the confirmation dialog"));
+}
+
+void DemoUi::acknowledge_alert_activated(void* data, plainroot_ui_widget*) {
+  auto* self = static_cast<DemoUi*>(data);
+  if (self != nullptr)
+    self->dismiss_example_dialog(_("Alert acknowledged."));
+}
+
+void DemoUi::cancel_confirmation_activated(void* data,
+                                            plainroot_ui_widget*) {
+  auto* self = static_cast<DemoUi*>(data);
+  if (self != nullptr)
+    self->dismiss_example_dialog(_("Draft kept."));
+}
+
+void DemoUi::confirm_confirmation_activated(void* data,
+                                             plainroot_ui_widget*) {
+  auto* self = static_cast<DemoUi*>(data);
+  if (self != nullptr)
+    self->dismiss_example_dialog(_("Draft discarded in this demo."));
+}
+
+void DemoUi::example_dialog_dismissed(void* data, uint32_t reason) {
+  auto* self = static_cast<DemoUi*>(data);
+  if (self == nullptr)
+    return;
+  const auto dismissed_dialog = self->active_example_dialog_;
+  self->active_example_dialog_ = ExampleDialog::none;
+  if (reason == PLAINROOT_UI_MODAL_DISMISS_PROGRAMMATIC)
+    return;
+  if (dismissed_dialog == ExampleDialog::alert)
+    self->set_dialog_status(_("Alert dismissed."));
+  else if (dismissed_dialog == ExampleDialog::confirmation)
+    self->set_dialog_status(_("Draft kept."));
+}
+
+void DemoUi::set_dialog_status(const char* message) {
+  if (dialogs_status_label_ == nullptr || message == nullptr)
+    return;
+  (void)plainroot_ui_widget_set_text_v1(
+      dialogs_status_label_, message,
+      static_cast<uint32_t>(std::string_view(message).size()));
+}
+
+void DemoUi::show_example_dialog(plainroot_ui_widget* root,
+                                 ExampleDialog kind,
+                                 const char* failure_message) {
+  if (root == nullptr) {
+    set_dialog_status(failure_message);
+    return;
+  }
+  plainroot_ui_modal_options_v1 options{};
+  options.struct_size = sizeof(options);
+  options.dismiss_on_escape = 1;
+  options.dismiss_on_backdrop = 1;
+  options.width = 560.0F;
+  active_example_dialog_ = kind;
+  if (plainroot_ui_context_show_modal_v1(
+          context_, root, &options, example_dialog_dismissed, this) !=
+      PLAINROOT_UI_RESULT_OK) {
+    active_example_dialog_ = ExampleDialog::none;
+    set_dialog_status(failure_message);
+  }
+}
+
+void DemoUi::dismiss_example_dialog(const char* status_message) {
+  if (plainroot_ui_context_dismiss_modal_v1(context_) !=
+      PLAINROOT_UI_RESULT_OK) {
+    set_dialog_status(_("unable to close the dialog"));
+    return;
+  }
+  set_dialog_status(status_message);
+}
+
 bool DemoUi::create_button(plainroot_ui_widget *parent, const char *text,
                            Action action, std::string *error) {
   auto binding = std::make_unique<ButtonBinding>(ButtonBinding{this, action});
@@ -451,6 +539,10 @@ bool DemoUi::build_screen(std::string *error) {
   action_snackbar_ = nullptr;
   persistent_snackbar_ = nullptr;
   snackbar_status_label_ = nullptr;
+  alert_dialog_root_ = nullptr;
+  confirmation_dialog_root_ = nullptr;
+  dialogs_status_label_ = nullptr;
+  active_example_dialog_ = ExampleDialog::none;
   indeterminate_toggle_button_ = nullptr;
   indeterminate_progress_running_ = true;
   indeterminate_linear_indicator_ = nullptr;
@@ -526,6 +618,8 @@ bool DemoUi::build_screen(std::string *error) {
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
   auto *status_page = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
+  auto *dialogs_page = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
   auto *forms_columns = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_HORIZONTAL, 24.0F, 0.0F);
   auto *forms_left = plainroot_ui_box_create_v1(
@@ -551,7 +645,7 @@ bool DemoUi::build_screen(std::string *error) {
       system_info_page == nullptr || styling_page == nullptr ||
       icons_buttons_page == nullptr || cards_page == nullptr ||
       menus_page == nullptr ||
-      status_page == nullptr ||
+      status_page == nullptr || dialogs_page == nullptr ||
       forms_columns == nullptr || forms_left == nullptr ||
       forms_right == nullptr || choices_columns == nullptr ||
       choices_left == nullptr || choices_right == nullptr ||
@@ -571,6 +665,7 @@ bool DemoUi::build_screen(std::string *error) {
       !add_child(views, cards_page, error) ||
       !add_child(views, menus_page, error) ||
       !add_child(views, status_page, error) ||
+      !add_child(views, dialogs_page, error) ||
       !add_child(forms_page, forms_columns, error) ||
       !add_child(forms_columns, forms_left, error) ||
       !add_child(forms_columns, forms_right, error) ||
@@ -613,6 +708,13 @@ bool DemoUi::build_screen(std::string *error) {
           &progress_label_, &wavy_progress_label_, &progress_toggle_button_,
           error))
     return false;
+  if (!showcase::append_dialogs_view(
+          context_, dialogs_page, rtl_, show_alert_activated,
+          show_confirmation_activated, acknowledge_alert_activated,
+          cancel_confirmation_activated, confirm_confirmation_activated, this,
+          &alert_dialog_root_, &confirmation_dialog_root_,
+          &dialogs_status_label_, error))
+    return false;
 
   const auto add_navigation_option = [&](const char *label, int32_t value) {
     auto *option = plainroot_ui_list_box_option_create_v1(
@@ -630,6 +732,7 @@ bool DemoUi::build_screen(std::string *error) {
       !add_navigation_option(_("Cards and chips"), 7) ||
       !add_navigation_option(_("Menus & tooltips"), 8) ||
       !add_navigation_option(_("Progress & feedback"), 9) ||
+      !add_navigation_option(_("Dialogs"), 10) ||
       plainroot_ui_list_box_set_value_v1(navigation, 0) !=
           PLAINROOT_UI_RESULT_OK)
     return false;
@@ -825,9 +928,7 @@ bool DemoUi::build_screen(std::string *error) {
       !add_child(range_right, image_widget_, error))
     return false;
 
-  if (!create_button(range_right, _("Open dialog"), Action::open_dialog,
-                     error) ||
-      !create_button(range_right, _("Change theme"), Action::change_theme,
+  if (!create_button(range_right, _("Change theme"), Action::change_theme,
                      error)) {
     return false;
   }

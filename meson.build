@@ -101,6 +101,7 @@ if get_option('build_showcase')
       'examples/showcase/main.cpp',
       'examples/showcase/demo_ui.cpp',
       'examples/showcase/demo_cards.cpp',
+      'examples/showcase/demo_dialogs.cpp',
       'examples/showcase/demo_menus.cpp',
       'examples/showcase/demo_status.cpp',
       'examples/showcase/demo_media.cpp',

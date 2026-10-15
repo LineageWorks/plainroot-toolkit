@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-toolkit-showcase 0.8.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-15 19:12+0300\n"
+"POT-Creation-Date: 2026-10-15 22:21+0300\n"
 "PO-Revision-Date: 2026-10-15 16:50+0300\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -15,22 +15,23 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
 "n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
 #: examples/showcase/main.cpp:58
 msgid "unable to set the preview image"
 msgstr "unable to set the preview image"
 
-#: examples/showcase/main.cpp:85
+#: examples/showcase/main.cpp:84
 msgid "Usage: plainroot-toolkit-showcase [FONT_PATH]"
 msgstr "Usage: plainroot-toolkit-showcase [FONT_PATH]"
 
-#: examples/showcase/main.cpp:107 examples/showcase/demo_ui.cpp:175
+#: examples/showcase/main.cpp:106 examples/showcase/demo_ui.cpp:575
 msgid "PlainrootDE Toolkit Showcase"
 msgstr "Обзор PlainrootDE Toolkit"
 
-#: examples/showcase/main.cpp:131
+#: examples/showcase/main.cpp:130
 msgid "unable to register window ready callback"
 msgstr "unable to register window ready callback"
 
@@ -42,98 +43,372 @@ msgstr "invalid Help shortcut"
 msgid "Show help and About information"
 msgstr "Показать справку и сведения о приложении"
 
-#: examples/showcase/main.cpp:155
+#: examples/showcase/main.cpp:156
 msgid "unable to register Help shortcut"
 msgstr "unable to register Help shortcut"
 
-#: examples/showcase/main.cpp:162
+#: examples/showcase/main.cpp:163
 msgid "Close the help dialog"
 msgstr "Закрыть справку"
 
-#: examples/showcase/main.cpp:166
+#: examples/showcase/main.cpp:168
 msgid "unable to register modal Help shortcut"
 msgstr "unable to register modal Help shortcut"
 
-#: examples/showcase/main.cpp:175
+#: examples/showcase/main.cpp:177
 msgid "system information polling is unavailable"
 msgstr "system information polling is unavailable"
 
-#: examples/showcase/main.cpp:178
+#: examples/showcase/main.cpp:180
 msgid "audio source discovery is unavailable"
 msgstr "audio source discovery is unavailable"
 
-#: examples/showcase/demo_ui.cpp:26
+#: examples/showcase/main.cpp:183
+msgid "progress simulator is unavailable"
+msgstr "Симулятор прогресса недоступен."
+
+#: examples/showcase/demo_ui.cpp:34
 msgid "unable to add a widget to the showcase window"
 msgstr "unable to add a widget to the showcase window"
 
-#: examples/showcase/demo_ui.cpp:84
+#: examples/showcase/demo_ui.cpp:108 examples/showcase/demo_status.cpp:129
+msgid "Pause"
+msgstr "Пауза"
+
+#: examples/showcase/demo_ui.cpp:108
+msgid "Start"
+msgstr "Запустить"
+
+#: examples/showcase/demo_ui.cpp:184
 msgid "unable to create the default UI theme"
 msgstr "unable to create the default UI theme"
 
-#: examples/showcase/demo_ui.cpp:115
+#: examples/showcase/demo_ui.cpp:215
 msgid "unable to resolve system fonts for the active language"
 msgstr "unable to resolve system fonts for the active language"
 
-#: examples/showcase/demo_ui.cpp:125
+#: examples/showcase/demo_ui.cpp:225
 msgid "unable to create the UI context"
 msgstr "unable to create the UI context"
 
-#: examples/showcase/demo_ui.cpp:131
+#: examples/showcase/demo_ui.cpp:233
 msgid "unable to build the showcase UI screen"
 msgstr "unable to build the showcase UI screen"
 
-#: examples/showcase/demo_ui.cpp:156
+#: examples/showcase/demo_ui.cpp:293 examples/showcase/demo_ui.cpp:329
+#: examples/showcase/demo_status.cpp:145
+msgid "Start progress"
+msgstr "Запустить прогресс"
+
+#: examples/showcase/demo_ui.cpp:303 examples/showcase/demo_ui.cpp:315
+msgid "Pause progress"
+msgstr "Приостановить прогресс"
+
+#: examples/showcase/demo_ui.cpp:342
+msgid "Unable to show the snackbar."
+msgstr "Не удалось показать уведомление."
+
+#: examples/showcase/demo_ui.cpp:352
+msgid "Unable to dismiss the snackbar."
+msgstr "Не удалось закрыть уведомление."
+
+#: examples/showcase/demo_ui.cpp:355
+msgid "Snackbar dismissed."
+msgstr "Уведомление закрыто."
+
+#: examples/showcase/demo_ui.cpp:362 examples/showcase/demo_status.cpp:166
+#: examples/showcase/demo_status.cpp:167
+msgid "File saved"
+msgstr "Файл сохранён"
+
+#: examples/showcase/demo_ui.cpp:370 examples/showcase/demo_status.cpp:171
+#: examples/showcase/demo_status.cpp:173
+msgid "Synchronization complete"
+msgstr "Синхронизация завершена"
+
+#: examples/showcase/demo_ui.cpp:382
+msgid "Last save undone."
+msgstr "Последнее сохранение отменено."
+
+#: examples/showcase/demo_ui.cpp:432
+msgid "unable to show the alert dialog"
+msgstr "Не удалось показать диалог оповещения."
+
+#: examples/showcase/demo_ui.cpp:440
+msgid "unable to show the confirmation dialog"
+msgstr "Не удалось показать диалог подтверждения."
+
+#: examples/showcase/demo_ui.cpp:446
+msgid "Alert acknowledged."
+msgstr "Оповещение подтверждено."
+
+#: examples/showcase/demo_ui.cpp:453 examples/showcase/demo_ui.cpp:474
+msgid "Draft kept."
+msgstr "Черновик сохранён."
+
+#: examples/showcase/demo_ui.cpp:460
+msgid "Draft discarded in this demo."
+msgstr "В этом примере черновик отброшен."
+
+#: examples/showcase/demo_ui.cpp:472
+msgid "Alert dismissed."
+msgstr "Оповещение закрыто."
+
+#: examples/showcase/demo_ui.cpp:509
+msgid "unable to close the dialog"
+msgstr "Не удалось закрыть диалог."
+
+#: examples/showcase/demo_ui.cpp:530
 msgid "unable to clear the previous UI screen"
 msgstr "unable to clear the previous UI screen"
 
-#: examples/showcase/demo_ui.cpp:171
+#: examples/showcase/demo_ui.cpp:570
 msgid "unable to create the showcase window layout"
 msgstr "unable to create the showcase window layout"
 
-#: examples/showcase/demo_ui.cpp:176
+#: examples/showcase/demo_ui.cpp:576
 msgid ""
 "Choose a section from the sidebar to browse widgets and toolkit features."
-msgstr "Выберите раздел на боковой панели, чтобы посмотреть виджеты и возможности инструментария."
+msgstr ""
+"Выберите раздел на боковой панели, чтобы посмотреть виджеты и возможности "
+"инструментария."
 
-#: examples/showcase/demo_ui.cpp:194
+#: examples/showcase/demo_ui.cpp:594 examples/showcase/demo_ui.cpp:595
 msgid "Sections"
 msgstr "Разделы"
 
-#: examples/showcase/demo_ui.cpp:282
+#: examples/showcase/demo_ui.cpp:725
 msgid "Text & forms"
 msgstr "Текст и формы"
 
-#: examples/showcase/demo_ui.cpp:283
+#: examples/showcase/demo_ui.cpp:726
 msgid "Choices"
 msgstr "Выбор"
 
-#: examples/showcase/demo_ui.cpp:284
+#: examples/showcase/demo_ui.cpp:727
 msgid "Range & media"
 msgstr "Диапазон и медиа"
 
-#: examples/showcase/demo_ui.cpp:285
+#: examples/showcase/demo_ui.cpp:728
 msgid "Markdown"
 msgstr "Markdown"
 
-#: examples/showcase/demo_ui.cpp:286
+#: examples/showcase/demo_ui.cpp:729
 msgid "System info"
 msgstr "Сведения о системе"
 
-#: examples/showcase/demo_ui.cpp:287
+#: examples/showcase/demo_ui.cpp:730
 msgid "Styling"
 msgstr "Оформление"
 
-#: examples/showcase/demo_ui.cpp:288
+#: examples/showcase/demo_ui.cpp:731
 msgid "Icons & buttons"
 msgstr "Значки и кнопки"
 
-#: examples/showcase/demo_cards.cpp:68
-msgid "Cards"
-msgstr "Карточки"
-
-#: examples/showcase/demo_ui.cpp:298
+#: examples/showcase/demo_ui.cpp:732
 msgid "Cards and chips"
 msgstr "Карточки и чипы"
+
+#: examples/showcase/demo_ui.cpp:733
+msgid "Menus & tooltips"
+msgstr "Меню и подсказки"
+
+#: examples/showcase/demo_ui.cpp:734
+msgid "Progress & feedback"
+msgstr "Прогресс и уведомления"
+
+#: examples/showcase/demo_ui.cpp:735 examples/showcase/demo_dialogs.cpp:167
+msgid "Dialogs"
+msgstr "Диалоги"
+
+#: examples/showcase/demo_ui.cpp:740
+msgid "Display name"
+msgstr "Отображаемое имя"
+
+#: examples/showcase/demo_ui.cpp:741
+msgid "Enter a name for this device."
+msgstr "Введите имя этого устройства."
+
+#: examples/showcase/demo_ui.cpp:742
+msgid "e.g. Workstation"
+msgstr "например, рабочая станция"
+
+#: examples/showcase/demo_ui.cpp:755
+msgid "Notes"
+msgstr "Заметки"
+
+#: examples/showcase/demo_ui.cpp:757
+msgid ""
+"Scroll to browse all lines. Double-click a word or triple-click a line, then "
+"drag to extend the selection."
+msgstr ""
+"Прокручивайте список строк. Дважды нажмите слово или трижды строку, затем "
+"перетащите, чтобы расширить выделение."
+
+#: examples/showcase/demo_ui.cpp:759
+msgid "Write a few lines..."
+msgstr "Введите несколько строк…"
+
+#: examples/showcase/demo_ui.cpp:761
+msgid ""
+"First line\n"
+"Second line\n"
+"Third line\n"
+"Fourth line\n"
+"Fifth line\n"
+"Sixth line\n"
+"Seventh line\n"
+"Eighth line"
+msgstr ""
+"Первая строка\n"
+"Вторая строка\n"
+"Третья строка\n"
+"Четвёртая строка\n"
+"Пятая строка\n"
+"Шестая строка\n"
+"Седьмая строка\n"
+"Восьмая строка"
+
+#: examples/showcase/demo_ui.cpp:776
+msgid "Start with the desktop"
+msgstr "Запускать вместе с рабочим столом"
+
+#: examples/showcase/demo_ui.cpp:784
+msgid "Enable notifications"
+msgstr "Включить уведомления"
+
+#: examples/showcase/demo_ui.cpp:792
+msgid "Volume"
+msgstr "Громкость"
+
+#: examples/showcase/demo_ui.cpp:800
+msgid "Scale"
+msgstr "Масштаб"
+
+#: examples/showcase/demo_ui.cpp:808
+msgid "Startup behavior"
+msgstr "Поведение при запуске"
+
+#: examples/showcase/demo_ui.cpp:816 examples/showcase/demo_ui.cpp:817
+msgid "Restore last session"
+msgstr "Восстановить последний сеанс"
+
+#: examples/showcase/demo_ui.cpp:820 examples/showcase/demo_ui.cpp:821
+msgid "Open a clean session"
+msgstr "Открыть новый сеанс"
+
+#: examples/showcase/demo_ui.cpp:829
+msgid "unable to create the list box example"
+msgstr "unable to create the list box example"
+
+#: examples/showcase/demo_ui.cpp:833
+msgid "Appearance preset"
+msgstr "Оформление"
+
+#: examples/showcase/demo_ui.cpp:839 examples/showcase/demo_ui.cpp:840
+msgid "Choose a preset"
+msgstr "Выберите вариант"
+
+#: examples/showcase/demo_ui.cpp:842
+msgid "Wallpaper colors"
+msgstr "Цвета обоев"
+
+#: examples/showcase/demo_ui.cpp:842 examples/showcase/demo_ui.cpp:901
+msgid "Dark"
+msgstr "Тёмная"
+
+#: examples/showcase/demo_ui.cpp:842 examples/showcase/demo_ui.cpp:901
+msgid "Light"
+msgstr "Светлая"
+
+#: examples/showcase/demo_ui.cpp:856
+msgid "unable to select the initial dropdown option"
+msgstr "unable to select the initial dropdown option"
+
+#: examples/showcase/demo_ui.cpp:860
+msgid "Password"
+msgstr "Пароль"
+
+#: examples/showcase/demo_ui.cpp:861
+msgid "The value is masked while editing."
+msgstr "Введённое значение скрыто."
+
+#: examples/showcase/demo_ui.cpp:869 examples/showcase/demo_ui.cpp:870
+msgid "Enter a password"
+msgstr "Введите пароль"
+
+#: examples/showcase/demo_ui.cpp:876
+#: examples/showcase/demo_icons_buttons.cpp:115
+msgid "Search"
+msgstr "Поиск"
+
+#: examples/showcase/demo_ui.cpp:878
+msgid "Search fields use the same UTF-8 editing contract."
+msgstr "Поля поиска поддерживают тот же ввод UTF-8."
+
+#: examples/showcase/demo_ui.cpp:880 examples/showcase/demo_ui.cpp:881
+msgid "Search settings"
+msgstr "Поиск по настройкам"
+
+#: examples/showcase/demo_ui.cpp:891
+msgid "Color preference"
+msgstr "Цветовая схема"
+
+#: examples/showcase/demo_ui.cpp:901
+msgid "System"
+msgstr "Системная"
+
+#: examples/showcase/demo_ui.cpp:912
+msgid "unable to select the initial color preference"
+msgstr "unable to select the initial color preference"
+
+#: examples/showcase/demo_ui.cpp:916
+msgid "Image widget"
+msgstr "Виджет изображения"
+
+#: examples/showcase/demo_ui.cpp:921
+msgid "Color gradient preview"
+msgstr "Предпросмотр градиента"
+
+#: examples/showcase/demo_ui.cpp:931
+msgid "Change theme"
+msgstr "Сменить тему"
+
+#: examples/showcase/demo_ui.cpp:937
+msgid "unable to set the showcase window content"
+msgstr "unable to set the showcase window content"
+
+#: examples/showcase/demo_ui.cpp:949
+msgid "unable to create the showcase modal dialog"
+msgstr "unable to create the showcase modal dialog"
+
+#: examples/showcase/demo_ui.cpp:952
+msgid "About this demo"
+msgstr "Об этом примере"
+
+#: examples/showcase/demo_ui.cpp:954
+msgid "This in-window modal keeps focus here until you close it."
+msgstr "Модальное окно удерживает фокус, пока вы его не закроете."
+
+#: examples/showcase/demo_ui.cpp:965
+msgid "Close dialog"
+msgstr "Закрыть диалог"
+
+#: examples/showcase/demo_ui.cpp:984
+msgid "unable to show the showcase modal dialog"
+msgstr "unable to show the showcase modal dialog"
+
+#: examples/showcase/demo_ui.cpp:992
+msgid "unable to close the showcase modal dialog"
+msgstr "unable to close the showcase modal dialog"
+
+#: examples/showcase/demo_ui.cpp:1008
+msgid "unable to apply the selected theme"
+msgstr "unable to apply the selected theme"
+
+#: examples/showcase/demo_cards.cpp:15
+msgid "unable to build the Cards showcase"
+msgstr "unable to build the Cards showcase"
 
 #: examples/showcase/demo_cards.cpp:31
 msgid "Action chip activated"
@@ -147,13 +422,29 @@ msgstr "Фильтр выбран"
 msgid "Filter cleared"
 msgstr "Фильтр снят"
 
+#: examples/showcase/demo_cards.cpp:66
+msgid ""
+"Cards group related content. These non-interactive examples show the three "
+"Material 3 surface treatments."
+msgstr ""
+"Карточки объединяют связанное содержимое. Эти неинтерактивные примеры "
+"показывают три варианта поверхностей Material 3."
+
+#: examples/showcase/demo_cards.cpp:68
+msgid "Cards"
+msgstr "Карточки"
+
 #: examples/showcase/demo_cards.cpp:76
 msgid "Chips"
 msgstr "Чипы"
 
 #: examples/showcase/demo_cards.cpp:78
-msgid "Assist and suggestion chips perform actions. Filter chips toggle criteria on or off."
-msgstr "Чипы-помощники и чипы-подсказки выполняют действия. Фильтры включают или отключают критерии."
+msgid ""
+"Assist and suggestion chips perform actions. Filter chips toggle criteria on "
+"or off."
+msgstr ""
+"Чипы-помощники и чипы-подсказки выполняют действия. Фильтры включают или "
+"отключают критерии."
 
 #: examples/showcase/demo_cards.cpp:85
 msgid "Assist"
@@ -169,7 +460,38 @@ msgstr "Подсказки"
 
 #: examples/showcase/demo_cards.cpp:95
 msgid "Activate a chip to see its action or filter state here."
-msgstr "Активируйте чип, чтобы увидеть здесь его действие или состояние фильтра."
+msgstr ""
+"Активируйте чип, чтобы увидеть здесь его действие или состояние фильтра."
+
+#: examples/showcase/demo_cards.cpp:108
+#: examples/showcase/demo_icons_buttons.cpp:64
+#: examples/showcase/demo_icons_buttons.cpp:65
+msgid "Elevated"
+msgstr "Приподнятая"
+
+#: examples/showcase/demo_cards.cpp:109
+msgid "Uses the low surface container with a subtle shadow."
+msgstr "Использует контейнер поверхности с лёгкой тенью."
+
+#: examples/showcase/demo_cards.cpp:111
+#: examples/showcase/demo_icons_buttons.cpp:56
+#: examples/showcase/demo_icons_buttons.cpp:57
+msgid "Filled"
+msgstr "Заполненная"
+
+#: examples/showcase/demo_cards.cpp:112
+msgid "Uses a higher surface container for emphasis."
+msgstr "Использует более высокий контейнер для акцента."
+
+#: examples/showcase/demo_cards.cpp:113
+#: examples/showcase/demo_icons_buttons.cpp:68
+#: examples/showcase/demo_icons_buttons.cpp:69
+msgid "Outlined"
+msgstr "Контурная"
+
+#: examples/showcase/demo_cards.cpp:114
+msgid "Uses the surface with an outline variant boundary."
+msgstr "Использует поверхность с контуром дополнительного цвета."
 
 #: examples/showcase/demo_cards.cpp:121
 msgid "Add reminder"
@@ -179,6 +501,10 @@ msgstr "Добавить напоминание"
 msgid "Schedule event"
 msgstr "Запланировать событие"
 
+#: examples/showcase/demo_cards.cpp:126
+msgid "Work"
+msgstr "Работа"
+
 #: examples/showcase/demo_cards.cpp:129
 msgid "Personal"
 msgstr "Личное"
@@ -186,10 +512,6 @@ msgstr "Личное"
 #: examples/showcase/demo_cards.cpp:130
 msgid "Travel"
 msgstr "Путешествия"
-
-#: examples/showcase/demo_cards.cpp:126
-msgid "Work"
-msgstr "Работа"
 
 #: examples/showcase/demo_cards.cpp:135
 msgid "Search nearby"
@@ -199,648 +521,148 @@ msgstr "Искать рядом"
 msgid "Try another query"
 msgstr "Попробовать другой запрос"
 
-#: examples/showcase/demo_ui.cpp:294
-msgid "Display name"
-msgstr "Отображаемое имя"
+#: examples/showcase/demo_dialogs.cpp:12
+msgid "unable to build the dialogs showcase"
+msgstr "Не удалось создать демонстрацию диалогов."
 
-#: examples/showcase/demo_ui.cpp:295
-msgid "Enter a name for this device."
-msgstr "Введите имя этого устройства."
+#: examples/showcase/demo_dialogs.cpp:62
+msgid "Connection restored"
+msgstr "Подключение восстановлено"
 
-#: examples/showcase/demo_ui.cpp:296
-msgid "e.g. Workstation"
-msgstr "например, рабочая станция"
+#: examples/showcase/demo_dialogs.cpp:65
+msgid "You're back online. Your changes are syncing."
+msgstr "Вы снова в сети. Изменения синхронизируются."
 
-#: examples/showcase/demo_ui.cpp:309
-msgid "Notes"
-msgstr "Заметки"
+#: examples/showcase/demo_dialogs.cpp:69
+msgid "Got it"
+msgstr "Понятно"
 
-#: examples/showcase/demo_ui.cpp:311
+#: examples/showcase/demo_dialogs.cpp:92
+msgid "Discard this draft?"
+msgstr "Отбросить этот черновик?"
+
+#: examples/showcase/demo_dialogs.cpp:95
+msgid "Your unsaved changes will be permanently discarded."
+msgstr "Несохранённые изменения будут удалены без возможности восстановления."
+
+#: examples/showcase/demo_dialogs.cpp:101
+msgid "Keep editing"
+msgstr "Продолжить редактирование"
+
+#: examples/showcase/demo_dialogs.cpp:104
+msgid "Discard"
+msgstr "Отбросить"
+
+#: examples/showcase/demo_dialogs.cpp:170
 msgid ""
-"Scroll to browse all lines. Double-click a word or triple-click a line, then "
-"drag to extend the selection."
-msgstr "Прокручивайте список строк. Дважды нажмите слово или трижды строку, затем перетащите, чтобы расширить выделение."
+"Use an alert to share important information. Use a confirmation when an "
+"action needs a clear choice."
+msgstr "Оповещение сообщает важную информацию. Подтверждение нужно, когда требуется принять чёткое решение."
 
-#: examples/showcase/demo_ui.cpp:313
-msgid "Write a few lines..."
-msgstr "Введите несколько строк…"
+#: examples/showcase/demo_dialogs.cpp:172
+msgid "Choose a dialog example."
+msgstr "Выберите пример диалога."
 
-#: examples/showcase/demo_ui.cpp:315
+#: examples/showcase/demo_dialogs.cpp:183
+msgid "Alert dialog"
+msgstr "Диалог оповещения"
+
+#: examples/showcase/demo_dialogs.cpp:184
 msgid ""
-"First line\n"
-"Second line\n"
-"Third line\n"
-"Fourth line\n"
-"Fifth line\n"
-"Sixth line\n"
-"Seventh line\n"
-"Eighth line"
-msgstr "Первая строка\nВторая строка\nТретья строка\nЧетвёртая строка\nПятая строка\nШестая строка\nСедьмая строка\nВосьмая строка"
+"An alert explains important information and gives the user one clear way to "
+"acknowledge it."
+msgstr "Оповещение сообщает важную информацию и предлагает понятный способ подтвердить её."
 
-#: examples/showcase/demo_ui.cpp:330
-msgid "Start with the desktop"
-msgstr "Запускать вместе с рабочим столом"
+#: examples/showcase/demo_dialogs.cpp:186
+msgid "Show alert"
+msgstr "Показать оповещение"
 
-#: examples/showcase/demo_ui.cpp:337
-msgid "Enable notifications"
-msgstr "Включить уведомления"
+#: examples/showcase/demo_dialogs.cpp:187
+msgid "Confirmation dialog"
+msgstr "Диалог подтверждения"
 
-#: examples/showcase/demo_ui.cpp:344
-msgid "Volume"
-msgstr "Громкость"
-
-#: examples/showcase/demo_ui.cpp:351
-msgid "Scale"
-msgstr "Масштаб"
-
-#: examples/showcase/demo_ui.cpp:358
-msgid "Startup behavior"
-msgstr "Поведение при запуске"
-
-#: examples/showcase/demo_ui.cpp:366
-msgid "Restore last session"
-msgstr "Восстановить последний сеанс"
-
-#: examples/showcase/demo_ui.cpp:368
-msgid "Open a clean session"
-msgstr "Открыть новый сеанс"
-
-#: examples/showcase/demo_ui.cpp:374
-msgid "unable to create the list box example"
-msgstr "unable to create the list box example"
-
-#: examples/showcase/demo_ui.cpp:378
-msgid "Appearance preset"
-msgstr "Оформление"
-
-#: examples/showcase/demo_ui.cpp:384
-msgid "Choose a preset"
-msgstr "Выберите вариант"
-
-#: examples/showcase/demo_ui.cpp:385
-msgid "Wallpaper colors"
-msgstr "Цвета обоев"
-
-#: examples/showcase/demo_ui.cpp:385 examples/showcase/demo_ui.cpp:439
-msgid "Dark"
-msgstr "Тёмная"
-
-#: examples/showcase/demo_ui.cpp:385 examples/showcase/demo_ui.cpp:439
-msgid "Light"
-msgstr "Светлая"
-
-#: examples/showcase/demo_ui.cpp:397
-msgid "unable to select the initial dropdown option"
-msgstr "unable to select the initial dropdown option"
-
-#: examples/showcase/demo_ui.cpp:401
-msgid "Password"
-msgstr "Пароль"
-
-#: examples/showcase/demo_ui.cpp:402
-msgid "The value is masked while editing."
-msgstr "Введённое значение скрыто."
-
-#: examples/showcase/demo_ui.cpp:410
-msgid "Enter a password"
-msgstr "Введите пароль"
-
-#: examples/showcase/demo_ui.cpp:415
-#: examples/showcase/demo_icons_buttons.cpp:72
-msgid "Search"
-msgstr "Поиск"
-
-#: examples/showcase/demo_ui.cpp:416
-msgid "Search fields use the same UTF-8 editing contract."
-msgstr "Поля поиска поддерживают тот же ввод UTF-8."
-
-#: examples/showcase/demo_ui.cpp:418
-msgid "Search settings"
-msgstr "Поиск по настройкам"
-
-#: examples/showcase/demo_ui.cpp:429
-msgid "Color preference"
-msgstr "Цветовая схема"
-
-#: examples/showcase/demo_ui.cpp:439
-msgid "System"
-msgstr "Системная"
-
-#: examples/showcase/demo_ui.cpp:449
-msgid "unable to select the initial color preference"
-msgstr "unable to select the initial color preference"
-
-#: examples/showcase/demo_ui.cpp:453
-msgid "Image widget"
-msgstr "Виджет изображения"
-
-#: examples/showcase/demo_ui.cpp:458
-msgid "Color gradient preview"
-msgstr "Предпросмотр градиента"
-
-#: examples/showcase/demo_ui.cpp:468
-msgid "Open dialog"
-msgstr "Открыть диалог"
-
-#: examples/showcase/demo_ui.cpp:469
-msgid "Change theme"
-msgstr "Сменить тему"
-
-#: examples/showcase/demo_ui.cpp:474
-msgid "unable to set the showcase window content"
-msgstr "unable to set the showcase window content"
-
-#: examples/showcase/demo_ui.cpp:485
-msgid "unable to create the showcase modal dialog"
-msgstr "unable to create the showcase modal dialog"
-
-#: examples/showcase/demo_ui.cpp:488
-msgid "About this demo"
-msgstr "Об этом примере"
-
-#: examples/showcase/demo_ui.cpp:489
-msgid "This in-window modal keeps focus here until you close it."
-msgstr "Модальное окно удерживает фокус, пока вы его не закроете."
-
-#: examples/showcase/demo_ui.cpp:500
-msgid "Close dialog"
-msgstr "Закрыть диалог"
-
-#: examples/showcase/demo_ui.cpp:517
-msgid "unable to show the showcase modal dialog"
-msgstr "unable to show the showcase modal dialog"
-
-#: examples/showcase/demo_ui.cpp:525
-msgid "unable to close the showcase modal dialog"
-msgstr "unable to close the showcase modal dialog"
-
-#: examples/showcase/demo_ui.cpp:541
-msgid "unable to apply the selected theme"
-msgstr "unable to apply the selected theme"
-
-#: examples/showcase/demo_cards.cpp:15
-msgid "unable to build the Cards showcase"
-msgstr "unable to build the Cards showcase"
-
-#: examples/showcase/demo_cards.cpp:66
+#: examples/showcase/demo_dialogs.cpp:188
 msgid ""
-"Cards group related content. These non-interactive examples show the three "
-"Material 3 surface treatments."
-msgstr "Карточки объединяют связанное содержимое. Эти неинтерактивные примеры показывают три варианта поверхностей Material 3."
-
-#: examples/showcase/demo_cards.cpp:108
-#: examples/showcase/demo_icons_buttons.cpp:51
-msgid "Elevated"
-msgstr "Приподнятая"
-
-#: examples/showcase/demo_cards.cpp:109
-msgid "Uses the low surface container with a subtle shadow."
-msgstr "Использует контейнер поверхности с лёгкой тенью."
-
-#: examples/showcase/demo_cards.cpp:111
-#: examples/showcase/demo_icons_buttons.cpp:47
-msgid "Filled"
-msgstr "Заполненная"
-
-#: examples/showcase/demo_cards.cpp:112
-msgid "Uses a higher surface container for emphasis."
-msgstr "Использует более высокий контейнер для акцента."
-
-#: examples/showcase/demo_cards.cpp:113
-#: examples/showcase/demo_icons_buttons.cpp:53
-msgid "Outlined"
-msgstr "Контурная"
-
-#: examples/showcase/demo_cards.cpp:114
-msgid "Uses the surface with an outline variant boundary."
-msgstr "Использует поверхность с контуром дополнительного цвета."
-
-#: examples/showcase/demo_media.cpp:17
-msgid "unable to create the media showcase view"
-msgstr "unable to create the media showcase view"
-
-#: examples/showcase/demo_media.cpp:43
-msgid "Audio visualizer"
-msgstr "Визуализатор звука"
-
-#: examples/showcase/demo_media.cpp:47
-msgid "Audio source"
-msgstr "Источник звука"
-
-#: examples/showcase/demo_media.cpp:53 examples/showcase/demo_media.cpp:54
-msgid "Discovering PipeWire sources…"
-msgstr "Поиск источников PipeWire…"
-
-#: examples/showcase/demo_media.cpp:56
-msgid "Waiting for PipeWire"
-msgstr "Ожидание PipeWire"
-
-#: examples/showcase/demo_media.cpp:69
-msgid "Select an input or output monitor to view its live frequency spectrum."
-msgstr "Выберите вход или монитор выхода, чтобы увидеть спектр частот в реальном времени."
-
-#: examples/showcase/demo_media.cpp:92
-msgid "PipeWire source discovery failed"
-msgstr "Не удалось найти источники PipeWire"
-
-#: examples/showcase/demo_media.cpp:101
-msgid "No audio sources are available"
-msgstr "Нет доступных источников звука"
-
-#: examples/showcase/demo_media.cpp:104
-msgid "No sources available"
-msgstr "Нет доступных источников"
-
-#: examples/showcase/demo_media.cpp:115
-#, c-format
-msgid "Selected: %s"
-msgstr "Выбран источник: %s"
-
-#: examples/showcase/demo_media.cpp:143
-msgid "Unable to connect to the selected source"
-msgstr "Не удалось подключиться к выбранному источнику"
-
-#: examples/showcase/demo_media.cpp:152
-#, c-format
-msgid "Listening to: %s"
-msgstr "Прослушивается: %s"
-
-#: examples/showcase/demo_media.cpp:191
-#, c-format
-msgid "%llu audio source available"
-msgid_plural "%llu audio sources available"
-msgstr[0] "Доступен %llu источник звука"
-msgstr[1] "Доступны %llu источника звука"
-msgstr[2] "Доступно %llu источников звука"
-
-#: examples/showcase/demo_media_audio.cpp:80
-msgid "audio capture creation failed"
-msgstr "audio capture creation failed"
-
-#: examples/showcase/demo_media_audio.cpp:87
-msgid "audio capture startup failed"
-msgstr "audio capture startup failed"
-
-#: examples/showcase/demo_media_audio.cpp:126
-msgid "Output monitor — "
-msgstr "Монитор выхода — "
-
-#: examples/showcase/demo_media_audio.cpp:126
-msgid "Input — "
-msgstr "Вход — "
-
-#: examples/showcase/demo_media_audio.cpp:151
-msgid "unable to create PipeWire thread loop"
-msgstr "unable to create PipeWire thread loop"
-
-#: examples/showcase/demo_media_audio.cpp:156
-msgid "unable to create PipeWire context"
-msgstr "unable to create PipeWire context"
-
-#: examples/showcase/demo_media_audio.cpp:161
-msgid "unable to connect to PipeWire"
-msgstr "unable to connect to PipeWire"
-
-#: examples/showcase/demo_media_audio.cpp:167
-msgid "unable to enumerate PipeWire sources"
-msgstr "unable to enumerate PipeWire sources"
-
-#: examples/showcase/demo_media_audio.cpp:173
-msgid "unable to start PipeWire thread loop"
-msgstr "unable to start PipeWire thread loop"
-
-#: examples/showcase/demo_media_audio.cpp:181
-msgid "unable to enumerate PipeWire nodes"
-msgstr "unable to enumerate PipeWire nodes"
-
-#: examples/showcase/demo_media_spectrum.cpp:20
-msgid "unable to initialize visualizer options"
-msgstr "unable to initialize visualizer options"
-
-#: examples/showcase/demo_media_spectrum.cpp:26
-msgid "unable to create audio visualizer"
-msgstr "unable to create audio visualizer"
-
-#: examples/showcase/demo_markdown.cpp:30
-msgid "unable to build the Markdown showcase view"
-msgstr "unable to build the Markdown showcase view"
-
-#: examples/showcase/demo_markdown.cpp:35
-msgid "Markdown link:"
-msgstr "Ссылка Markdown:"
-
-#: examples/showcase/demo_markdown.cpp:42
-msgid "unable to open plainroot-toolkit/README.md"
-msgstr "unable to open plainroot-toolkit/README.md"
-
-#: examples/showcase/demo_markdown.cpp:48
-msgid "unable to read plainroot-toolkit/README.md"
-msgstr "unable to read plainroot-toolkit/README.md"
-
-#: examples/showcase/demo_markdown.cpp:52
-msgid "plainroot-toolkit/README.md is too large to display"
-msgstr "plainroot-toolkit/README.md is too large to display"
-
-#: examples/showcase/demo_markdown.cpp:66
-msgid "Browse the toolkit README as Markdown source or as a rendered document."
-msgstr "Просматривайте README инструментария как исходный Markdown или оформленный документ."
-
-#: examples/showcase/demo_markdown.cpp:68
-msgid "Markdown viewer"
-msgstr "Просмотр Markdown"
-
-#: examples/showcase/demo_markdown.cpp:74
-msgid "Source"
-msgstr "Исходный текст"
-
-#: examples/showcase/demo_markdown.cpp:75
-msgid "Preview"
-msgstr "Предпросмотр"
-
-#: examples/showcase/demo_markdown.cpp:99
-msgid "unable to render plainroot-toolkit/README.md"
-msgstr "unable to render plainroot-toolkit/README.md"
-
-#: examples/showcase/demo_system_info.cpp:15
-msgid "unable to add system information widget"
-msgstr "unable to add system information widget"
-
-#: examples/showcase/demo_system_info.cpp:32
-msgid "CPU usage: collecting first sample…"
-msgstr "Загрузка ЦП: сбор первого значения…"
-
-#: examples/showcase/demo_system_info.cpp:33
-msgid "Memory: reading system information…"
-msgstr "Память: чтение сведений о системе…"
-
-#: examples/showcase/demo_system_info.cpp:42
-msgid "Live, read-only host metrics sampled from Linux procfs."
-msgstr "Текущие показатели системы из Linux procfs, только для чтения."
-
-#: examples/showcase/demo_system_info.cpp:59
-#, c-format
-msgid "CPU usage: %.1f%%"
-msgstr "Загрузка ЦП: %.1f%%"
-
-#: examples/showcase/demo_system_info.cpp:61
-msgid "CPU usage: collecting sample…"
-msgstr "Загрузка ЦП: сбор данных…"
-
-#: examples/showcase/demo_system_info.cpp:68
-#, c-format
-msgid "Memory: %llu / %llu MiB used"
-msgstr "Память: занято %llu из %llu МиБ"
-
-#: examples/showcase/demo_system_info.cpp:72
-msgid "Memory: unavailable"
-msgstr "Память: недоступна"
-
-#: examples/showcase/demo_styling.cpp:69
-msgid "unable to open showcase stylesheet: "
-msgstr "unable to open showcase stylesheet: "
-
-#: examples/showcase/demo_styling.cpp:77
-msgid "showcase stylesheet is too large"
-msgstr "showcase stylesheet is too large"
-
-#: examples/showcase/demo_styling.cpp:86
-msgid "unable to read showcase stylesheet"
-msgstr "unable to read showcase stylesheet"
-
-#: examples/showcase/demo_styling.cpp:101
-msgid "unable to build the styling showcase"
-msgstr "unable to build the styling showcase"
-
-#: examples/showcase/demo_styling.cpp:156
-msgid "unable to parse showcase stylesheet"
-msgstr "unable to parse showcase stylesheet"
-
-#: examples/showcase/demo_styling.cpp:162
-msgid "Style the toolkit with CSS"
-msgstr "Стилизация инструментария с помощью CSS"
-
-#: examples/showcase/demo_styling.cpp:166
-msgid ""
-"Each example pairs a live widget with the CSS rules that style it. Theme "
-"variables keep colors and spacing consistent across themes."
-msgstr "Каждый пример показывает виджет и соответствующие правила CSS. Переменные темы сохраняют единые цвета и интервалы."
-
-#: examples/showcase/demo_styling.cpp:173
-msgid "Surface container"
-msgstr "Контейнер поверхности"
-
-#: examples/showcase/demo_styling.cpp:176
-msgid "Semantic colors, a subtle outline, and theme-based padding."
-msgstr "Семантические цвета, тонкий контур и внутренний отступ темы."
-
-#: examples/showcase/demo_styling.cpp:184
-msgid "Try hover, focus, or press"
-msgstr "Проверьте наведение, фокус или нажатие"
-
-#: examples/showcase/demo_styling.cpp:185
-msgid "Tab to focus the button"
-msgstr "Нажмите Tab, чтобы перевести фокус на кнопку"
-
-#: examples/showcase/demo_styling.cpp:191
-msgid "First"
-msgstr "Первый"
-
-#: examples/showcase/demo_styling.cpp:193
-msgid "Second"
-msgstr "Второй"
-
-#: examples/showcase/demo_styling.cpp:195
-msgid "Third"
-msgstr "Третий"
-
-#: examples/showcase/demo_styling.cpp:218
-msgid "Cards and theme tokens"
-msgstr "Карточки и переменные темы"
-
-#: examples/showcase/demo_styling.cpp:219
-msgid ""
-"Use semantic color and spacing variables to adapt with the active theme."
-msgstr "Семантические переменные цвета и интервалов адаптируются к активной теме."
-
-#: examples/showcase/demo_styling.cpp:222
-msgid "Button interaction states"
-msgstr "Состояния кнопок"
-
-#: examples/showcase/demo_styling.cpp:223
-msgid ""
-"State selectors let hover, keyboard focus, and press each have clear "
-"feedback."
-msgstr "Селекторы состояний обеспечивают заметную обратную связь при наведении, фокусе и нажатии."
-
-#: examples/showcase/demo_styling.cpp:226
-msgid "Consistent spacing"
-msgstr "Единые интервалы"
-
-#: examples/showcase/demo_styling.cpp:227
-msgid "A single gap rule keeps controls evenly spaced as content changes."
-msgstr "Единое правило интервалов сохраняет равномерное расстояние между элементами."
-
-#: examples/showcase/demo_icons_buttons.cpp:17
-msgid "unable to build the icons and buttons page"
-msgstr "unable to build the icons and buttons page"
-
-#: examples/showcase/demo_icons_buttons.cpp:35
-msgid "Icons and buttons"
-msgstr "Значки и кнопки"
-
-#: examples/showcase/demo_icons_buttons.cpp:39
-msgid ""
-"Tab through the controls, then use Enter or Space. Icon buttons have "
-"accessible names; Favorite toggles its selected state."
-msgstr "Перемещайтесь клавишей Tab, нажимайте Enter или пробел. У кнопок со значками есть доступные имена; «Избранное» переключает состояние выбора."
-
-#: examples/showcase/demo_icons_buttons.cpp:42
-msgid "Button styles"
-msgstr "Стили кнопок"
-
-#: examples/showcase/demo_icons_buttons.cpp:49
-msgid "Tonal"
-msgstr "Тональная"
-
-#: examples/showcase/demo_icons_buttons.cpp:55
-msgid "Text"
-msgstr "Текстовая"
-
-#: examples/showcase/demo_icons_buttons.cpp:56
-msgid "Material Symbols Outlined"
-msgstr "Material Symbols Outlined"
-
-#: examples/showcase/demo_icons_buttons.cpp:60
-msgid "Icon buttons"
-msgstr "Кнопки со значками"
-
-#: examples/showcase/demo_icons_buttons.cpp:65
-#: examples/showcase/demo_icons_buttons.cpp:77
-msgid "More options"
-msgstr "Дополнительные параметры"
-
-#: examples/showcase/demo_icons_buttons.cpp:68
-#: examples/showcase/demo_menus.cpp:113
-msgid "Favorite"
-msgstr "Избранное"
-
-#: examples/showcase/demo_icons_buttons.cpp:71
-msgid "Home"
-msgstr "Главная"
-
-#: examples/showcase/demo_icons_buttons.cpp:73
-msgid "Settings"
-msgstr "Настройки"
-
-#: examples/showcase/demo_icons_buttons.cpp:74
-msgid "Add"
-msgstr "Добавить"
-
-#: examples/showcase/demo_icons_buttons.cpp:75
-msgid "Confirm"
-msgstr "Подтвердить"
-
-#: examples/showcase/demo_icons_buttons.cpp:76
-msgid "Close"
-msgstr "Закрыть"
-
-#: examples/showcase/demo_icons_buttons.cpp:78
-msgid "Next"
-msgstr "Далее"
-
-#: examples/showcase/demo_icons_buttons.cpp:31
-msgid "Primary action activated."
-msgstr "Основное действие выполнено."
-
-#: examples/showcase/demo_icons_buttons.cpp:84
-msgid "Floating action buttons"
-msgstr "Плавающие кнопки действий"
-
-#: examples/showcase/demo_icons_buttons.cpp:87
-msgid "FABs highlight a screen's primary action. Use Tab, then Enter or Space."
-msgstr "FAB выделяет основное действие на экране. Перейдите клавишей Tab и активируйте нажатием Enter или пробела."
-
-#: examples/showcase/demo_icons_buttons.cpp:91
-msgid "Try a floating action button."
-msgstr "Попробуйте плавающую кнопку действия."
-
-#: examples/showcase/demo_icons_buttons.cpp:102
-#: examples/showcase/demo_icons_buttons.cpp:103
-msgid "Add item"
-msgstr "Добавить элемент"
-
-#: examples/showcase/demo_icons_buttons.cpp:106
-#: examples/showcase/demo_icons_buttons.cpp:107
-#: examples/showcase/demo_icons_buttons.cpp:110
-#: examples/showcase/demo_icons_buttons.cpp:111
-msgid "Create note"
-msgstr "Создать заметку"
-
-#: examples/showcase/system_info_poller.cpp:70
-msgid "unable to post system information update"
-msgstr "unable to post system information update"
-
-#: examples/showcase/demo_ui.cpp:306
-msgid "Menus & tooltips"
-msgstr "Меню и подсказки"
+"A confirmation describes the outcome and lets the user continue or cancel."
+msgstr "Подтверждение описывает результат и позволяет продолжить или отменить действие."
+
+#: examples/showcase/demo_dialogs.cpp:190
+msgid "Discard draft"
+msgstr "Отбросить черновик"
 
 #: examples/showcase/demo_menus.cpp:15
 msgid "unable to build the menus and tooltips showcase"
 msgstr "не удалось создать пример меню и подсказок"
 
-#: examples/showcase/demo_menus.cpp:54
+#: examples/showcase/demo_menus.cpp:56
 msgid "Selected action: "
 msgstr "Выбрано действие: "
 
-#: examples/showcase/demo_menus.cpp:75
+#: examples/showcase/demo_menus.cpp:78
 msgid "Menus and tooltips"
 msgstr "Меню и подсказки"
 
 #: examples/showcase/demo_menus.cpp:81
-msgid "Menus group related actions on a temporary surface. Hover an icon or move keyboard focus to reveal its tooltip."
-msgstr "Меню объединяют связанные действия на временной поверхности. Наведите указатель на значок или переместите на него фокус клавиатуры, чтобы увидеть подсказку."
+msgid ""
+"Menus group related actions on a temporary surface. Hover an icon or move "
+"keyboard focus to reveal its tooltip."
+msgstr ""
+"Меню объединяют связанные действия на временной поверхности. Наведите "
+"указатель на значок или переместите на него фокус клавиатуры, чтобы увидеть "
+"подсказку."
 
 #: examples/showcase/demo_menus.cpp:85
 msgid "Action menu"
 msgstr "Меню действий"
 
-#: examples/showcase/demo_menus.cpp:89
+#: examples/showcase/demo_menus.cpp:88
 msgid "Choose a menu item."
 msgstr "Выберите пункт меню."
 
-#: examples/showcase/demo_menus.cpp:92
+#: examples/showcase/demo_menus.cpp:92 examples/showcase/demo_menus.cpp:93
 msgid "File actions"
 msgstr "Действия с файлами"
 
-#: examples/showcase/demo_menus.cpp:97
+#: examples/showcase/demo_menus.cpp:97 examples/showcase/demo_menus.cpp:98
 msgid "Open positioned menu"
 msgstr "Открыть меню в заданной позиции"
 
 #: examples/showcase/demo_menus.cpp:101
 msgid "Menus can also open at logical pointer coordinates for context actions."
-msgstr "Для контекстных действий меню также можно открывать по логическим координатам указателя."
+msgstr ""
+"Для контекстных действий меню также можно открывать по логическим "
+"координатам указателя."
 
 #: examples/showcase/demo_menus.cpp:105
 msgid "Tooltips"
 msgstr "Подсказки"
 
-#: examples/showcase/demo_menus.cpp:109
+#: examples/showcase/demo_menus.cpp:109 examples/showcase/demo_menus.cpp:110
 msgid "Search files"
 msgstr "Поиск файлов"
 
-#: examples/showcase/demo_menus.cpp:117
-msgid "Tooltips add a brief hint; each control still has its own accessible name."
-msgstr "Подсказки дают краткое пояснение; у каждого элемента управления остаётся собственное доступное имя."
+#: examples/showcase/demo_menus.cpp:113 examples/showcase/demo_menus.cpp:114
+#: examples/showcase/demo_icons_buttons.cpp:98
+#: examples/showcase/demo_icons_buttons.cpp:99
+msgid "Favorite"
+msgstr "Избранное"
 
-#: examples/showcase/demo_menus.cpp:130
+#: examples/showcase/demo_menus.cpp:117
+msgid ""
+"Tooltips add a brief hint; each control still has its own accessible name."
+msgstr ""
+"Подсказки дают краткое пояснение; у каждого элемента управления остаётся "
+"собственное доступное имя."
+
+#: examples/showcase/demo_menus.cpp:130 examples/showcase/demo_menus.cpp:132
 msgid "Open file actions"
 msgstr "Открыть действия с файлами"
 
-#: examples/showcase/demo_menus.cpp:135
+#: examples/showcase/demo_menus.cpp:135 examples/showcase/demo_menus.cpp:137
 msgid "Search for files and folders"
 msgstr "Поиск файлов и папок"
 
-#: examples/showcase/demo_menus.cpp:140
+#: examples/showcase/demo_menus.cpp:140 examples/showcase/demo_menus.cpp:142
 msgid "Add or remove from favorites"
 msgstr "Добавить в избранное или удалить из него"
 
@@ -868,159 +690,497 @@ msgstr "Выбрать всё"
 msgid "Preferences"
 msgstr "Настройки"
 
-#: examples/showcase/demo_ui.cpp:164
-msgid "Unable to show the snackbar."
-msgstr "Не удалось показать уведомление."
-
-#: examples/showcase/demo_ui.cpp:174
-msgid "Unable to dismiss the snackbar."
-msgstr "Не удалось закрыть уведомление."
-
-#: examples/showcase/demo_ui.cpp:177
-msgid "Snackbar dismissed."
-msgstr "Уведомление закрыто."
-
-#: examples/showcase/demo_ui.cpp:184 examples/showcase/demo_status.cpp:99
-#: examples/showcase/demo_status.cpp:100
-msgid "File saved"
-msgstr "Файл сохранён"
-
-#: examples/showcase/demo_ui.cpp:192 examples/showcase/demo_status.cpp:104
-#: examples/showcase/demo_status.cpp:106
-msgid "Synchronization complete"
-msgstr "Синхронизация завершена"
-
-#: examples/showcase/demo_ui.cpp:204
-msgid "Last save undone."
-msgstr "Последнее сохранение отменено."
-
-#: examples/showcase/demo_ui.cpp:379
-msgid "Progress & feedback"
-msgstr "Прогресс и уведомления"
-
 #: examples/showcase/demo_status.cpp:15
 msgid "unable to build the progress and feedback showcase"
 msgstr "Не удалось создать раздел прогресса и уведомлений."
 
-#: examples/showcase/demo_status.cpp:60
+#: examples/showcase/demo_status.cpp:89
 msgid "Progress and feedback"
 msgstr "Прогресс и уведомления"
 
-#: examples/showcase/demo_status.cpp:64
+#: examples/showcase/demo_status.cpp:93
 msgid ""
 "Progress indicators show task status without adding another blocking dialog."
 msgstr ""
 "Индикаторы показывают состояние задачи, не открывая блокирующий диалог."
 
-#: examples/showcase/demo_status.cpp:66
+#: examples/showcase/demo_status.cpp:95
 msgid "Progress indicators"
 msgstr "Индикаторы прогресса"
 
-#: examples/showcase/demo_status.cpp
-msgid "Standard"
-msgstr "Стандартный"
-
-#: examples/showcase/demo_status.cpp
-msgid "Wavy"
-msgstr "Волнистый"
-
-#: examples/showcase/demo_status.cpp
-msgid "Pause"
-msgstr "Пауза"
-
-#: examples/showcase/demo_status.cpp:101
-msgid "Wavy progress"
-msgstr "Волнистый индикатор прогресса"
-
-#: examples/showcase/demo_status.cpp:68
-msgid "Determinate progress"
-msgstr "Определённый прогресс"
-
-#: examples/showcase/demo_status.cpp:86
-#: examples/showcase/demo_ui.cpp:245 examples/showcase/demo_ui.cpp:281
-msgid "Start progress"
-msgstr "Запустить прогресс"
-
-#: examples/showcase/demo_status.cpp:88
-msgid "Restart progress"
-msgstr "Перезапустить прогресс"
-
-#: examples/showcase/demo_ui.cpp:255 examples/showcase/demo_ui.cpp:267
-msgid "Pause progress"
-msgstr "Приостановить прогресс"
-
-#: examples/showcase/main.cpp:183
-msgid "progress simulator is unavailable"
-msgstr "Симулятор прогресса недоступен."
-
-#: examples/showcase/demo_status.cpp:76
+#: examples/showcase/demo_status.cpp:97
 msgid "Indeterminate progress"
 msgstr "Неопределённый прогресс"
 
-#: examples/showcase/demo_status.cpp:93
-msgid "Start"
-msgstr "Запустить"
+#: examples/showcase/demo_status.cpp:100 examples/showcase/demo_status.cpp:136
+msgid "Standard"
+msgstr "Стандартный"
 
-#: examples/showcase/demo_status.cpp:96
+#: examples/showcase/demo_status.cpp:108 examples/showcase/demo_status.cpp:117
+msgid "Wavy"
+msgstr "Волнистый"
+
+#: examples/showcase/demo_status.cpp:130
 msgid "Stop"
 msgstr "Остановить"
 
-#: examples/showcase/demo_status.cpp:84
+#: examples/showcase/demo_status.cpp:133
+msgid "Determinate progress"
+msgstr "Определённый прогресс"
+
+#: examples/showcase/demo_status.cpp:147
+msgid "Restart progress"
+msgstr "Перезапустить прогресс"
+
+#: examples/showcase/demo_status.cpp:151
 msgid "Snackbars"
 msgstr "Всплывающие уведомления"
 
-#: examples/showcase/demo_status.cpp:88
+#: examples/showcase/demo_status.cpp:155
 msgid "Snackbars provide brief updates and allow a single optional action."
-msgstr "Всплывающие уведомления кратко сообщают о ходе работы и могут содержать одно действие."
+msgstr ""
+"Всплывающие уведомления кратко сообщают о ходе работы и могут содержать одно "
+"действие."
 
-#: examples/showcase/demo_status.cpp:92
+#: examples/showcase/demo_status.cpp:159
 msgid "Show snackbar with action"
 msgstr "Показать уведомление с действием"
 
-#: examples/showcase/demo_status.cpp:95
+#: examples/showcase/demo_status.cpp:162
 msgid "Show persistent snackbar"
 msgstr "Показать постоянное уведомление"
 
-#: examples/showcase/demo_status.cpp:96
+#: examples/showcase/demo_status.cpp:163
 msgid "Dismiss snackbar"
 msgstr "Закрыть уведомление"
 
-#: examples/showcase/demo_status.cpp:101
+#: examples/showcase/demo_status.cpp:168
 msgid "Undo"
 msgstr "Отменить"
 
-#: examples/showcase/demo_status.cpp:108
+#: examples/showcase/demo_status.cpp:175
 msgid "Choose a snackbar example."
 msgstr "Выберите пример уведомления."
 
-#: examples/showcase/demo_status.cpp:121
+#: examples/showcase/demo_status.cpp:200
 msgid "Download progress"
 msgstr "Ход загрузки"
 
-#: examples/showcase/demo_status.cpp:122
+#: examples/showcase/demo_status.cpp:201
 msgid "Installation progress"
 msgstr "Ход установки"
 
-#: examples/showcase/demo_status.cpp:123
+#: examples/showcase/demo_status.cpp:202
 msgid "Loading progress"
 msgstr "Ход загрузки данных"
 
-#: examples/showcase/demo_status.cpp:124
+#: examples/showcase/demo_status.cpp:203
 msgid "Background task progress"
 msgstr "Ход фоновой задачи"
 
-#: examples/showcase/demo_status.cpp:209
+#: examples/showcase/demo_status.cpp:217
 msgid "Wavy loading progress"
 msgstr "Волнистый индикатор загрузки"
 
-#: examples/showcase/demo_status.cpp:211
+#: examples/showcase/demo_status.cpp:219
 msgid "Wavy background task progress"
 msgstr "Волнистый индикатор фоновой задачи"
 
-#: examples/showcase/demo_status.cpp:213
+#: examples/showcase/demo_status.cpp:221
 msgid "Wavy download progress"
 msgstr "Волнистый индикатор загрузки файла"
 
-#: examples/showcase/demo_status.cpp:215
+#: examples/showcase/demo_status.cpp:223
 msgid "Wavy installation progress"
 msgstr "Волнистый индикатор установки"
+
+#: examples/showcase/demo_icons_buttons.cpp:18
+msgid "unable to build the icons and buttons page"
+msgstr "unable to build the icons and buttons page"
+
+#: examples/showcase/demo_icons_buttons.cpp:31
+msgid "Primary action activated."
+msgstr "Основное действие выполнено."
+
+#: examples/showcase/demo_icons_buttons.cpp:45
+msgid "Icons and buttons"
+msgstr "Значки и кнопки"
+
+#: examples/showcase/demo_icons_buttons.cpp:48
+msgid ""
+"Tab through the controls, then use Enter or Space. Icon buttons have "
+"accessible names; Favorite toggles its selected state."
+msgstr ""
+"Перемещайтесь клавишей Tab, нажимайте Enter или пробел. У кнопок со значками "
+"есть доступные имена; «Избранное» переключает состояние выбора."
+
+#: examples/showcase/demo_icons_buttons.cpp:52
+msgid "Button styles"
+msgstr "Стили кнопок"
+
+#: examples/showcase/demo_icons_buttons.cpp:60
+#: examples/showcase/demo_icons_buttons.cpp:61
+msgid "Tonal"
+msgstr "Тональная"
+
+#: examples/showcase/demo_icons_buttons.cpp:72
+#: examples/showcase/demo_icons_buttons.cpp:73
+msgid "Text"
+msgstr "Текстовая"
+
+#: examples/showcase/demo_icons_buttons.cpp:75
+msgid "Material Symbols Outlined"
+msgstr "Material Symbols Outlined"
+
+#: examples/showcase/demo_icons_buttons.cpp:80
+msgid "Icon buttons"
+msgstr "Кнопки со значками"
+
+#: examples/showcase/demo_icons_buttons.cpp:84
+msgid "Floating action buttons"
+msgstr "Плавающие кнопки действий"
+
+#: examples/showcase/demo_icons_buttons.cpp:87
+msgid "FABs highlight a screen's primary action. Use Tab, then Enter or Space."
+msgstr ""
+"FAB выделяет основное действие на экране. Перейдите клавишей Tab и "
+"активируйте нажатием Enter или пробела."
+
+#: examples/showcase/demo_icons_buttons.cpp:91
+msgid "Try a floating action button."
+msgstr "Попробуйте плавающую кнопку действия."
+
+#: examples/showcase/demo_icons_buttons.cpp:94
+#: examples/showcase/demo_icons_buttons.cpp:95
+#: examples/showcase/demo_icons_buttons.cpp:120
+msgid "More options"
+msgstr "Дополнительные параметры"
+
+#: examples/showcase/demo_icons_buttons.cpp:102
+#: examples/showcase/demo_icons_buttons.cpp:103
+msgid "Add item"
+msgstr "Добавить элемент"
+
+#: examples/showcase/demo_icons_buttons.cpp:106
+#: examples/showcase/demo_icons_buttons.cpp:107
+#: examples/showcase/demo_icons_buttons.cpp:110
+#: examples/showcase/demo_icons_buttons.cpp:111
+msgid "Create note"
+msgstr "Создать заметку"
+
+#: examples/showcase/demo_icons_buttons.cpp:114
+msgid "Home"
+msgstr "Главная"
+
+#: examples/showcase/demo_icons_buttons.cpp:116
+msgid "Settings"
+msgstr "Настройки"
+
+#: examples/showcase/demo_icons_buttons.cpp:117
+msgid "Add"
+msgstr "Добавить"
+
+#: examples/showcase/demo_icons_buttons.cpp:118
+msgid "Confirm"
+msgstr "Подтвердить"
+
+#: examples/showcase/demo_icons_buttons.cpp:119
+msgid "Close"
+msgstr "Закрыть"
+
+#: examples/showcase/demo_icons_buttons.cpp:121
+msgid "Next"
+msgstr "Далее"
+
+#: examples/showcase/demo_markdown.cpp:53
+#: examples/showcase/demo_markdown.cpp:134
+msgid "unable to build the Markdown showcase view"
+msgstr "unable to build the Markdown showcase view"
+
+#: examples/showcase/demo_markdown.cpp:58
+msgid "Markdown link:"
+msgstr "Ссылка Markdown:"
+
+#: examples/showcase/demo_markdown.cpp:66
+msgid "unable to open plainroot-toolkit/README.md"
+msgstr "unable to open plainroot-toolkit/README.md"
+
+#: examples/showcase/demo_markdown.cpp:72
+msgid "unable to read plainroot-toolkit/README.md"
+msgstr "unable to read plainroot-toolkit/README.md"
+
+#: examples/showcase/demo_markdown.cpp:76
+msgid "plainroot-toolkit/README.md is too large to display"
+msgstr "plainroot-toolkit/README.md is too large to display"
+
+#: examples/showcase/demo_markdown.cpp:95
+#: examples/showcase/demo_markdown.cpp:96
+msgid "Source"
+msgstr "Исходный текст"
+
+#: examples/showcase/demo_markdown.cpp:98
+#: examples/showcase/demo_markdown.cpp:99
+msgid "Preview"
+msgstr "Предпросмотр"
+
+#: examples/showcase/demo_markdown.cpp:122
+msgid "unable to render plainroot-toolkit/README.md"
+msgstr "unable to render plainroot-toolkit/README.md"
+
+#: examples/showcase/demo_markdown.cpp:152
+msgid "Browse the toolkit README as Markdown source or as a rendered document."
+msgstr ""
+"Просматривайте README инструментария как исходный Markdown или оформленный "
+"документ."
+
+#: examples/showcase/demo_markdown.cpp:155
+#: examples/showcase/demo_markdown.cpp:156
+msgid "Markdown viewer"
+msgstr "Просмотр Markdown"
+
+#: examples/showcase/demo_media.cpp:18
+msgid "unable to create the media showcase view"
+msgstr "unable to create the media showcase view"
+
+#: examples/showcase/demo_media.cpp:44
+msgid "Audio visualizer"
+msgstr "Визуализатор звука"
+
+#: examples/showcase/demo_media.cpp:48
+msgid "Audio source"
+msgstr "Источник звука"
+
+#: examples/showcase/demo_media.cpp:54 examples/showcase/demo_media.cpp:56
+msgid "Discovering PipeWire sources…"
+msgstr "Поиск источников PipeWire…"
+
+#: examples/showcase/demo_media.cpp:58
+msgid "Waiting for PipeWire"
+msgstr "Ожидание PipeWire"
+
+#: examples/showcase/demo_media.cpp:71
+msgid "Select an input or output monitor to view its live frequency spectrum."
+msgstr ""
+"Выберите вход или монитор выхода, чтобы увидеть спектр частот в реальном "
+"времени."
+
+#: examples/showcase/demo_media.cpp:95
+msgid "PipeWire source discovery failed"
+msgstr "Не удалось найти источники PipeWire"
+
+#: examples/showcase/demo_media.cpp:105
+msgid "No audio sources are available"
+msgstr "Нет доступных источников звука"
+
+#: examples/showcase/demo_media.cpp:108
+msgid "No sources available"
+msgstr "Нет доступных источников"
+
+#: examples/showcase/demo_media.cpp:120
+#, c-format
+msgid "Selected: %s"
+msgstr "Выбран источник: %s"
+
+#: examples/showcase/demo_media.cpp:151
+msgid "Unable to connect to the selected source"
+msgstr "Не удалось подключиться к выбранному источнику"
+
+#: examples/showcase/demo_media.cpp:161
+#, c-format
+msgid "Listening to: %s"
+msgstr "Прослушивается: %s"
+
+#: examples/showcase/demo_media.cpp:204
+#, c-format
+msgid "%llu audio source available"
+msgid_plural "%llu audio sources available"
+msgstr[0] "Доступен %llu источник звука"
+msgstr[1] "Доступны %llu источника звука"
+msgstr[2] "Доступно %llu источников звука"
+
+#: examples/showcase/demo_media_audio.cpp:81
+msgid "audio capture creation failed"
+msgstr "audio capture creation failed"
+
+#: examples/showcase/demo_media_audio.cpp:87
+msgid "audio capture startup failed"
+msgstr "audio capture startup failed"
+
+#: examples/showcase/demo_media_audio.cpp:127
+msgid "Output monitor — "
+msgstr "Монитор выхода — "
+
+#: examples/showcase/demo_media_audio.cpp:127
+msgid "Input — "
+msgstr "Вход — "
+
+#: examples/showcase/demo_media_audio.cpp:153
+msgid "unable to create PipeWire thread loop"
+msgstr "unable to create PipeWire thread loop"
+
+#: examples/showcase/demo_media_audio.cpp:159
+msgid "unable to create PipeWire context"
+msgstr "unable to create PipeWire context"
+
+#: examples/showcase/demo_media_audio.cpp:165
+msgid "unable to connect to PipeWire"
+msgstr "unable to connect to PipeWire"
+
+#: examples/showcase/demo_media_audio.cpp:172
+msgid "unable to enumerate PipeWire sources"
+msgstr "unable to enumerate PipeWire sources"
+
+#: examples/showcase/demo_media_audio.cpp:179
+msgid "unable to start PipeWire thread loop"
+msgstr "unable to start PipeWire thread loop"
+
+#: examples/showcase/demo_media_audio.cpp:188
+msgid "unable to enumerate PipeWire nodes"
+msgstr "unable to enumerate PipeWire nodes"
+
+#: examples/showcase/demo_media_spectrum.cpp:21
+msgid "unable to initialize visualizer options"
+msgstr "unable to initialize visualizer options"
+
+#: examples/showcase/demo_media_spectrum.cpp:28
+msgid "unable to create audio visualizer"
+msgstr "unable to create audio visualizer"
+
+#: examples/showcase/demo_styling.cpp:70
+msgid "unable to open showcase stylesheet: "
+msgstr "unable to open showcase stylesheet: "
+
+#: examples/showcase/demo_styling.cpp:79
+msgid "showcase stylesheet is too large"
+msgstr "showcase stylesheet is too large"
+
+#: examples/showcase/demo_styling.cpp:89
+msgid "unable to read showcase stylesheet"
+msgstr "unable to read showcase stylesheet"
+
+#: examples/showcase/demo_styling.cpp:105
+msgid "unable to build the styling showcase"
+msgstr "unable to build the styling showcase"
+
+#: examples/showcase/demo_styling.cpp:160
+msgid "unable to parse showcase stylesheet"
+msgstr "unable to parse showcase stylesheet"
+
+#: examples/showcase/demo_styling.cpp:166
+msgid "Style the toolkit with CSS"
+msgstr "Стилизация инструментария с помощью CSS"
+
+#: examples/showcase/demo_styling.cpp:170
+msgid ""
+"Each example pairs a live widget with the CSS rules that style it. Theme "
+"variables keep colors and spacing consistent across themes."
+msgstr ""
+"Каждый пример показывает виджет и соответствующие правила CSS. Переменные "
+"темы сохраняют единые цвета и интервалы."
+
+#: examples/showcase/demo_styling.cpp:179
+msgid "Surface container"
+msgstr "Контейнер поверхности"
+
+#: examples/showcase/demo_styling.cpp:181
+msgid "Semantic colors, a subtle outline, and theme-based padding."
+msgstr "Семантические цвета, тонкий контур и внутренний отступ темы."
+
+#: examples/showcase/demo_styling.cpp:189
+#: examples/showcase/demo_styling.cpp:191
+msgid "Try hover, focus, or press"
+msgstr "Проверьте наведение, фокус или нажатие"
+
+#: examples/showcase/demo_styling.cpp:193
+msgid "Tab to focus the button"
+msgstr "Нажмите Tab, чтобы перевести фокус на кнопку"
+
+#: examples/showcase/demo_styling.cpp:199
+#: examples/showcase/demo_styling.cpp:200
+msgid "First"
+msgstr "Первый"
+
+#: examples/showcase/demo_styling.cpp:203
+#: examples/showcase/demo_styling.cpp:204
+msgid "Second"
+msgstr "Второй"
+
+#: examples/showcase/demo_styling.cpp:207
+#: examples/showcase/demo_styling.cpp:208
+msgid "Third"
+msgstr "Третий"
+
+#: examples/showcase/demo_styling.cpp:232
+msgid "Cards and theme tokens"
+msgstr "Карточки и переменные темы"
+
+#: examples/showcase/demo_styling.cpp:233
+msgid ""
+"Use semantic color and spacing variables to adapt with the active theme."
+msgstr ""
+"Семантические переменные цвета и интервалов адаптируются к активной теме."
+
+#: examples/showcase/demo_styling.cpp:236
+msgid "Button interaction states"
+msgstr "Состояния кнопок"
+
+#: examples/showcase/demo_styling.cpp:237
+msgid ""
+"State selectors let hover, keyboard focus, and press each have clear "
+"feedback."
+msgstr ""
+"Селекторы состояний обеспечивают заметную обратную связь при наведении, "
+"фокусе и нажатии."
+
+#: examples/showcase/demo_styling.cpp:240
+msgid "Consistent spacing"
+msgstr "Единые интервалы"
+
+#: examples/showcase/demo_styling.cpp:241
+msgid "A single gap rule keeps controls evenly spaced as content changes."
+msgstr ""
+"Единое правило интервалов сохраняет равномерное расстояние между элементами."
+
+#: examples/showcase/demo_system_info.cpp:16
+msgid "unable to add system information widget"
+msgstr "unable to add system information widget"
+
+#: examples/showcase/demo_system_info.cpp:34
+msgid "CPU usage: collecting first sample…"
+msgstr "Загрузка ЦП: сбор первого значения…"
+
+#: examples/showcase/demo_system_info.cpp:35
+msgid "Memory: reading system information…"
+msgstr "Память: чтение сведений о системе…"
+
+#: examples/showcase/demo_system_info.cpp:45
+msgid "Live, read-only host metrics sampled from Linux procfs."
+msgstr "Текущие показатели системы из Linux procfs, только для чтения."
+
+#: examples/showcase/demo_system_info.cpp:62
+#, c-format
+msgid "CPU usage: %.1f%%"
+msgstr "Загрузка ЦП: %.1f%%"
+
+#: examples/showcase/demo_system_info.cpp:64
+msgid "CPU usage: collecting sample…"
+msgstr "Загрузка ЦП: сбор данных…"
+
+#: examples/showcase/demo_system_info.cpp:71
+#, c-format
+msgid "Memory: %llu / %llu MiB used"
+msgstr "Память: занято %llu из %llu МиБ"
+
+#: examples/showcase/demo_system_info.cpp:75
+msgid "Memory: unavailable"
+msgstr "Память: недоступна"
+
+#: examples/showcase/system_info_poller.cpp:71
+msgid "unable to post system information update"
+msgstr "unable to post system information update"
+
+#~ msgid "Open dialog"
+#~ msgstr "Открыть диалог"
+
+#~ msgid "Wavy progress"
+#~ msgstr "Волнистый индикатор прогресса"
