@@ -1,9 +1,8 @@
 #include "demo_ui.hpp"
+#include "demo_icons_buttons.hpp"
 #include "demo_markdown.hpp"
-#include "demo_side_panel.hpp"
 #include "demo_system_info.hpp"
 #include "demo_styling.hpp"
-#include "demo_text_content.hpp"
 
 #include <plainroot/i18n/i18n.h>
 
@@ -200,15 +199,13 @@ bool DemoUi::build_screen(std::string* error) {
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
   auto* range_page = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
-  auto* side_panel_page = plainroot_ui_box_create_v1(
-      context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
-  auto* text_content_page = plainroot_ui_box_create_v1(
-      context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
   auto* markdown_page = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
   auto* system_info_page = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
   auto* styling_page = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
+  auto* icons_buttons_page = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
   auto* forms_columns = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_HORIZONTAL, 24.0F, 0.0F);
@@ -231,9 +228,9 @@ bool DemoUi::build_screen(std::string* error) {
   if (workspace == nullptr || navigation_panel == nullptr ||
       navigation_heading == nullptr || navigation == nullptr || views == nullptr ||
       forms_page == nullptr || choices_page == nullptr || range_page == nullptr ||
-      side_panel_page == nullptr || text_content_page == nullptr ||
       markdown_page == nullptr ||
       system_info_page == nullptr || styling_page == nullptr ||
+      icons_buttons_page == nullptr ||
       forms_columns == nullptr || forms_left == nullptr ||
       forms_right == nullptr || choices_columns == nullptr ||
       choices_left == nullptr || choices_right == nullptr ||
@@ -246,11 +243,10 @@ bool DemoUi::build_screen(std::string* error) {
       !add_child(views, forms_page, error) ||
       !add_child(views, choices_page, error) ||
       !add_child(views, range_page, error) ||
-      !add_child(views, side_panel_page, error) ||
-      !add_child(views, text_content_page, error) ||
       !add_child(views, markdown_page, error) ||
       !add_child(views, system_info_page, error) ||
       !add_child(views, styling_page, error) ||
+      !add_child(views, icons_buttons_page, error) ||
       !add_child(forms_page, forms_columns, error) ||
       !add_child(forms_columns, forms_left, error) ||
       !add_child(forms_columns, forms_right, error) ||
@@ -260,8 +256,6 @@ bool DemoUi::build_screen(std::string* error) {
       !add_child(range_page, range_columns, error) ||
       !add_child(range_columns, range_left, error) ||
       !add_child(range_columns, range_right, error) ||
-      !showcase::append_side_panel_view(context_, side_panel_page, error) ||
-      !showcase::append_text_content_view(context_, text_content_page, error) ||
       !showcase::append_markdown_view(context_, markdown_page, error) ||
       !showcase::append_system_info_view(context_, system_info_page,
                                          &cpu_info_label_,
@@ -269,6 +263,8 @@ bool DemoUi::build_screen(std::string* error) {
       !media_view_.append(context_, range_right, error))
     return false;
   if (!showcase::append_styling_view(context_, styling_page, error))
+    return false;
+  if (!showcase::append_icons_buttons_view(context_, icons_buttons_page, error))
     return false;
 
   const auto add_navigation_option = [&](const char* label, int32_t value) {
@@ -280,11 +276,10 @@ bool DemoUi::build_screen(std::string* error) {
   if (!add_navigation_option("Text & forms", 0) ||
       !add_navigation_option("Choices", 1) ||
       !add_navigation_option("Range & media", 2) ||
-      !add_navigation_option("Side panel", 3) ||
-      !add_navigation_option("Text content", 4) ||
-      !add_navigation_option("Markdown", 5) ||
-      !add_navigation_option("System info", 6) ||
-      !add_navigation_option("Styling", 7) ||
+      !add_navigation_option("Markdown", 3) ||
+      !add_navigation_option("System info", 4) ||
+      !add_navigation_option("Styling", 5) ||
+      !add_navigation_option("Icons & buttons", 6) ||
       plainroot_ui_list_box_set_value_v1(navigation, 0) !=
           PLAINROOT_UI_RESULT_OK)
     return false;
