@@ -14,11 +14,6 @@
   gap: var(--plainroot-space-4);
 }
 
-.style-disabled:disabled {
-  color: var(--plainroot-color-on-surface-variant);
-  background-color: var(--plainroot-color-surface-container);
-}
-
 button.style-action {
   color: var(--plainroot-color-on-primary);
   background-color: var(--plainroot-color-primary);

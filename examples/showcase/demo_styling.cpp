@@ -1,5 +1,6 @@
 #include "demo_styling.hpp"
 
+#include <plainroot/ui/content.h>
 #include <plainroot/ui/style.h>
 
 #include <cstdlib>
@@ -15,6 +16,47 @@ namespace showcase {
 namespace {
 
 constexpr size_t kMaxStylesheetBytes = 1024 * 1024;
+
+constexpr std::string_view kCardCss =
+    ".style-card {\n"
+    "  background-color: var(--plainroot-color-surface-container);\n"
+    "  border-color: var(--plainroot-color-outline);\n"
+    "  border-width: 1px;\n"
+    "  border-radius: 14px;\n"
+    "  padding: var(--plainroot-space-4);\n"
+    "}\n"
+    "\n"
+    ".style-card:hover {\n"
+    "  background-color: var(--plainroot-color-surface);\n"
+    "}\n";
+
+constexpr std::string_view kButtonCss =
+    "button.style-action {\n"
+    "  color: var(--plainroot-color-on-primary);\n"
+    "  background-color: var(--plainroot-color-primary);\n"
+    "  border-color: var(--plainroot-color-outline);\n"
+    "  border-width: 1px;\n"
+    "  border-radius: 12px;\n"
+    "}\n"
+    "\n"
+    "button.style-action:hover {\n"
+    "  color: var(--plainroot-color-on-surface);\n"
+    "  background-color: var(--plainroot-color-surface);\n"
+    "}\n"
+    "\n"
+    "button.style-action:focus {\n"
+    "  border-width: 3px;\n"
+    "}\n"
+    "\n"
+    "button.style-action:active {\n"
+    "  color: var(--plainroot-color-on-surface);\n"
+    "  background-color: var(--plainroot-color-surface-container);\n"
+    "}\n";
+
+constexpr std::string_view kSpacingCss =
+    ".style-stack {\n"
+    "  gap: var(--plainroot-space-4);\n"
+    "}\n";
 
 bool read_stylesheet(std::string* stylesheet, std::string* error) {
   const char* override_path =
@@ -46,20 +88,59 @@ bool read_stylesheet(std::string* stylesheet, std::string* error) {
   return true;
 }
 
+void set_error(std::string* error, std::string_view message) {
+  if (error != nullptr) *error = message;
+}
+
 bool add_child(plainroot_ui_widget* parent, plainroot_ui_widget* child,
                std::string* error) {
   if (parent != nullptr && child != nullptr &&
       plainroot_ui_widget_add_child_v1(parent, child) == PLAINROOT_UI_RESULT_OK)
     return true;
-  if (error != nullptr) *error = "unable to build the styling showcase";
+  set_error(error, "unable to build the styling showcase");
   return false;
 }
 
 plainroot_ui_widget* label(plainroot_ui_context* context, const char* text,
-                         uint32_t color_role) {
+                           uint32_t color_role) {
   return plainroot_ui_label_create_v1(
       context, text, static_cast<uint32_t>(std::string_view(text).size()),
       color_role, 0.0F);
+}
+
+bool set_classes(plainroot_ui_widget* widget, std::string_view classes) {
+  return widget != nullptr && plainroot_ui_widget_set_style_classes_v1(
+      widget, classes.data(), static_cast<uint32_t>(classes.size())) ==
+      PLAINROOT_UI_RESULT_OK;
+}
+
+plainroot_ui_widget* code(plainroot_ui_context* context,
+                          std::string_view snippet) {
+  return plainroot_ui_code_block_create_v1(
+      context, snippet.data(), static_cast<uint32_t>(snippet.size()),
+      0.0F, 8, 0.0F);
+}
+
+bool append_example(plainroot_ui_context* context,
+                    plainroot_ui_widget* parent,
+                    const char* title_text,
+                    const char* description_text,
+                    plainroot_ui_widget* preview,
+                    std::string_view snippet,
+                    std::string* error) {
+  auto* card = plainroot_ui_padding_create_v1(context, 16, 16, 16, 16, 0.0F);
+  auto* body = plainroot_ui_box_create_v1(
+      context, PLAINROOT_UI_AXIS_VERTICAL, 8.0F, 0.0F);
+  auto* title = label(context, title_text, PLAINROOT_UI_COLOR_ON_SURFACE_V3);
+  auto* description = label(
+      context, description_text, PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
+  auto* snippet_widget = code(context, snippet);
+  if (!add_child(parent, card, error) || !add_child(card, body, error) ||
+      !add_child(body, title, error) || !add_child(body, description, error) ||
+      !add_child(body, preview, error) ||
+      !add_child(body, snippet_widget, error))
+    return false;
+  return true;
 }
 
 }  // namespace
@@ -77,43 +158,73 @@ bool configure_styling(plainroot_ui_context* context, std::string* error) {
 
 bool append_styling_view(plainroot_ui_context* context,
                          plainroot_ui_widget* parent, std::string* error) {
-  auto* content = plainroot_ui_box_create_v1(
-      context, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 0.0F);
-  auto* card = plainroot_ui_padding_create_v1(context, 0, 0, 0, 0, 0.0F);
-  auto* card_content = plainroot_ui_box_create_v1(
-      context, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 0.0F);
-  auto* title = label(context, "Declarative style rules",
-                      PLAINROOT_UI_COLOR_ON_SURFACE_V3);
-  auto* detail = label(
+  auto* heading = label(context, "Style the toolkit with CSS",
+                        PLAINROOT_UI_COLOR_ON_SURFACE_V3);
+  auto* introduction = label(
       context,
-      "This card uses semantic theme colors, configurable padding, border, "
-      "radius, and state rules from a CSS file. Tab to the action, then hover "
-      "or press it.",
+      "Each example pairs a live widget with the CSS rules that style it. "
+      "Theme variables keep colors and spacing consistent across themes.",
       PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
-  auto* actions = plainroot_ui_box_create_v1(
+  auto* examples = plainroot_ui_box_create_v1(
+      context, PLAINROOT_UI_AXIS_VERTICAL, 16.0F, 0.0F);
+
+  auto* card_preview = plainroot_ui_padding_create_v1(context, 0, 0, 0, 0, 0.0F);
+  auto* card_label = label(context, "Surface container",
+                           PLAINROOT_UI_COLOR_ON_SURFACE_V3);
+  auto* card_detail = label(
+      context, "Semantic colors, a subtle outline, and theme-based padding.",
+      PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
+  auto* card_preview_content = plainroot_ui_box_create_v1(
+      context, PLAINROOT_UI_AXIS_VERTICAL, 8.0F, 0.0F);
+
+  auto* button_preview = plainroot_ui_box_create_v1(
       context, PLAINROOT_UI_AXIS_HORIZONTAL, 12.0F, 0.0F);
   auto* action = plainroot_ui_button_create_v1(
-      context, "Styled action", 13, 0.0F, nullptr, nullptr);
-  auto* disabled = plainroot_ui_button_create_v1(
-      context, "Disabled control", 16, 0.0F, nullptr, nullptr);
-  if (content == nullptr || card == nullptr || card_content == nullptr ||
-      title == nullptr || detail == nullptr || actions == nullptr ||
-      action == nullptr || disabled == nullptr ||
-      plainroot_ui_widget_set_style_classes_v1(card, "style-card", 10) !=
-          PLAINROOT_UI_RESULT_OK ||
-      plainroot_ui_widget_set_style_classes_v1(content, "style-stack", 11) !=
-          PLAINROOT_UI_RESULT_OK ||
-      plainroot_ui_widget_set_style_classes_v1(disabled, "style-disabled", 14) !=
-          PLAINROOT_UI_RESULT_OK ||
-      plainroot_ui_widget_set_style_classes_v1(action, "style-action", 12) !=
-          PLAINROOT_UI_RESULT_OK ||
-      plainroot_ui_widget_set_enabled_v1(disabled, 0) != PLAINROOT_UI_RESULT_OK ||
-      !add_child(parent, content, error) || !add_child(content, card, error) ||
-      !add_child(card, card_content, error) ||
-      !add_child(card_content, title, error) ||
-      !add_child(card_content, detail, error) ||
-      !add_child(card_content, actions, error) ||
-      !add_child(actions, action, error) || !add_child(actions, disabled, error))
+      context, "Try hover, focus, or press", 24, 0.0F, nullptr, nullptr);
+  auto* button_hint = label(context, "Tab to focus the button",
+                            PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
+
+  auto* spacing_preview = plainroot_ui_box_create_v1(
+      context, PLAINROOT_UI_AXIS_HORIZONTAL, 0.0F, 0.0F);
+  auto* spacing_one = plainroot_ui_button_create_v1(
+      context, "First", 5, 0.0F, nullptr, nullptr);
+  auto* spacing_two = plainroot_ui_button_create_v1(
+      context, "Second", 6, 0.0F, nullptr, nullptr);
+  auto* spacing_three = plainroot_ui_button_create_v1(
+      context, "Third", 5, 0.0F, nullptr, nullptr);
+
+  if (heading == nullptr || introduction == nullptr || examples == nullptr ||
+      card_preview == nullptr || card_label == nullptr || card_detail == nullptr ||
+      card_preview_content == nullptr || button_preview == nullptr ||
+      action == nullptr || button_hint == nullptr || spacing_preview == nullptr ||
+      spacing_one == nullptr || spacing_two == nullptr || spacing_three == nullptr ||
+      !set_classes(card_preview, "style-card") ||
+      !set_classes(card_preview_content, "style-stack") ||
+      !set_classes(action, "style-action") ||
+      !set_classes(spacing_preview, "style-stack") ||
+      !add_child(parent, heading, error) ||
+      !add_child(parent, introduction, error) ||
+      !add_child(parent, examples, error) ||
+      !add_child(card_preview, card_preview_content, error) ||
+      !add_child(card_preview_content, card_label, error) ||
+      !add_child(card_preview_content, card_detail, error) ||
+      !add_child(button_preview, action, error) ||
+      !add_child(button_preview, button_hint, error) ||
+      !add_child(spacing_preview, spacing_one, error) ||
+      !add_child(spacing_preview, spacing_two, error) ||
+      !add_child(spacing_preview, spacing_three, error) ||
+      !append_example(
+          context, examples, "Cards and theme tokens",
+          "Use semantic color and spacing variables to adapt with the active theme.",
+          card_preview, kCardCss, error) ||
+      !append_example(
+          context, examples, "Button interaction states",
+          "State selectors let hover, keyboard focus, and press each have clear feedback.",
+          button_preview, kButtonCss, error) ||
+      !append_example(
+          context, examples, "Consistent spacing",
+          "A single gap rule keeps controls evenly spaced as content changes.",
+          spacing_preview, kSpacingCss, error))
     return false;
   return true;
 }
