@@ -34,18 +34,30 @@ bool add_child(plainroot_ui_widget *parent, plainroot_ui_widget *child,
   return false;
 }
 
-void navigation_changed(void *user_data, plainroot_ui_widget *navigation) {
-  auto *views = static_cast<plainroot_ui_widget *>(user_data);
+} // namespace
+
+void DemoUi::navigation_changed(void* data,
+                                plainroot_ui_widget* navigation) {
+  auto* self = static_cast<DemoUi*>(data);
   int32_t selected = 0;
   uint32_t has_selection = 0;
-  if (plainroot_ui_list_box_get_value_v1(
-          navigation, &selected, &has_selection) == PLAINROOT_UI_RESULT_OK &&
-      has_selection != 0 && selected >= 0)
-    (void)plainroot_ui_view_switcher_set_active_v1(
-        views, static_cast<uint32_t>(selected));
-}
+  uint32_t active = 0;
+  if (self == nullptr ||
+      plainroot_ui_list_box_get_value_v1(
+          navigation, &selected, &has_selection) != PLAINROOT_UI_RESULT_OK ||
+      has_selection == 0 || selected < 0 || self->views_ == nullptr ||
+      plainroot_ui_view_switcher_get_active_v1(self->views_, &active) !=
+          PLAINROOT_UI_RESULT_OK ||
+      active == static_cast<uint32_t>(selected))
+    return;
 
-} // namespace
+  if (plainroot_ui_view_switcher_set_active_v1(
+          self->views_, static_cast<uint32_t>(selected)) ==
+          PLAINROOT_UI_RESULT_OK &&
+      self->scroll_area_ != nullptr)
+    (void)plainroot_ui_scroll_area_set_offset_v1(self->scroll_area_, 0.0F,
+                                                0.0F);
+}
 
 DemoUi::~DemoUi() {
   stop_progress_simulator();
@@ -393,6 +405,8 @@ bool DemoUi::build_screen(std::string *error) {
     set_error(error, _("unable to clear the previous UI screen"));
     return false;
   }
+  scroll_area_ = nullptr;
+  views_ = nullptr;
   button_bindings_.clear();
   image_widget_ = nullptr;
   cpu_info_label_ = nullptr;
@@ -419,6 +433,7 @@ bool DemoUi::build_screen(std::string *error) {
     set_error(error, _("unable to create the showcase window layout"));
     return false;
   }
+  scroll_area_ = root;
 
   const char *heading = _("PlainrootDE Toolkit Showcase");
   const char *description = _("Choose a section from the sidebar to browse "
@@ -444,7 +459,8 @@ bool DemoUi::build_screen(std::string *error) {
       PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
   auto *views = plainroot_ui_view_switcher_create_v1(context_, 1.0F);
   auto *navigation = plainroot_ui_list_box_create_v1(context_, 4.0F, 0.0F,
-                                                     navigation_changed, views);
+                                                     navigation_changed, this);
+  views_ = views;
   auto *forms_page = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
   auto *choices_page = plainroot_ui_box_create_v1(
