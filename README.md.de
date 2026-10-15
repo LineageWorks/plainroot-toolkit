@@ -1,0 +1,177 @@
+# plainroot-toolkit
+
+`plainroot-toolkit` ist die Anwendungsschicht für Lebenszyklus und Fensterverwaltung von
+PlainrootDE. Über eine versionierte C-API verbindet es `plainroot-wayland`,
+`plainroot-ui` und `plainroot-gfx-vulkan`. Öffentliche Header legen keine Wayland- oder
+Vulkan-Typen offen.
+
+Die erste API bietet:
+
+- Erstellen von Anwendungen, eine ereignisgesteuerte Single-Thread-Schleife sowie
+  Beenden und Herunterfahren;
+- threadsicheres Einstellen von Aufgaben für Worker-Ergebnisse, die während der
+  Ereignisverarbeitung im Anwendungsthread ausgeführt werden;
+- gewöhnliche Wayland-Fenster und optionale Layer-Fenster mit Rendering und
+  Frame-Zeitplanung durch das Toolkit;
+- backendneutrale Ausgabeschnappschüsse mit logischer Geometrie, Skalierung, Name und
+  Beschreibung;
+- Übersetzung von UI-Ereignissen und Layout in logischer Größe für einen übergebenen,
+  nur geliehenen `plainroot-ui`-Kontext;
+- vom Compositor gemeldete Größenänderungen und logische Inhaltsgrenzen mit optionalen
+  minimalen und maximalen Fenstergrößen sowie einer zentrierten maximalen Inhaltsbreite;
+- Vulkan-Rendering mit Ausgabeskalierung, Oberflächengenerationen und vom Compositor
+  gesteuerter Frame-Zeitplanung;
+- zur Laufzeit erzeugte RGBA-Bilder pro Fenster, verfügbar über einen Callback nach
+  Initialisierung des Renderers;
+- modale UI innerhalb des Fensters über den angehängten Kontext;
+- Tastaturaktionen für Anwendung, Fenster und modalen Bereich mit Laufzeitänderung und
+  -entfernung, Konflikterkennung und lesbarer Shortcut-Analyse.
+
+Das Toolkit löst mit Fontconfig eine geordnete Menge von Systemschriften auf, optional
+anhand einer Schriftfamilie und des aktiven Sprach-Tags. Eine optionale Schriftdatei
+kann an den Anfang der Menge gestellt werden; Systemschriften bleiben für Fallbacks
+verfügbar. `plainroot_toolkit_font_set_*` stellt kopierte Schriftdateien bereit, ohne
+Fontconfig-Typen offenzulegen. Übergeben Sie diese Menge an
+`plainroot_toolkit_ui_context_create_with_fonts_v1`; der UI-Kontext kopiert die Dateien,
+und `plainroot-render` wählt Fallback-Schriften anhand von Schriftsystem und
+Glyphenabdeckung. Nur von HarfBuzz unterstützte TrueType- und OpenType-Dateien (`.ttf`,
+`.ttc`, `.otf`, `.otc`) werden übernommen; andere Fontconfig-Ergebnisse werden
+übersprungen. Anschließend kann die Schriftmenge zerstört werden.
+
+Die Anwendung besitzt ihre Fenster. Ein Fenster verwendet seinen UI-Kontext nur
+geliehen; dieser muss bis zur Zerstörung des Fensters bestehen bleiben. Aufrufe und
+Callbacks laufen im Thread, der die Anwendung erstellt hat. Zerstören Sie Fenster erst
+nach der Rückkehr von `application_run`; während die Ereignisschleife aktiv ist, wird
+die Fensterzerstörung abgelehnt. Worker-Threads können Ergebnisse über
+`plainroot_toolkit_application_post_v1` zurückgeben; die eingestellten Callbacks laufen
+im Anwendungsthread. Die Anwendung muss so lange bestehen bleiben, wie Threads Aufgaben
+an sie einstellen können.
+
+Die Ausgänge werden einmal beim Verbindungsaufbau aufgelistet. Ihre IDs bleiben für
+diese Verbindung stabil; Hotplug-Benachrichtigungen und aktualisierte Schnappschüsse
+sind noch nicht Teil der API. Das Erstellen eines Toplevel- oder Layer-Fensters kehrt
+zurück, bevor der Compositor die Oberfläche konfiguriert. Die Ereignisschleife
+initialisiert das Rendering nach der ersten Konfiguration. Gewöhnliche Toplevels können
+logische Minimal- und Maximalgrößen anfordern; der Wert null bedeutet unbegrenzt, und
+der Compositor setzt die Anforderungen um. `content_max_width` zentriert den UI-Baum in
+einem schmaleren logischen Inhaltsbereich, während das Fenster seine volle Größe behält.
+Der optionale Größenänderungs-Callback läuft nach der ersten Konfiguration und bei
+späteren Änderungen der logischen Breite oder Höhe vor dem UI-Layout. Sein Zustand und
+die Schnappschüsse der Inhaltsgrenzen sind nur während des Callbacks geliehen.
+Registrieren Sie ihn vor der ersten Konfiguration des Fensters, auch direkt nach dem
+Erstellen eines Fensters während die Ereignisschleife läuft.
+
+Layer-Fenster können ohne UI-Kontext erstellt werden, wenn sie nur einen Hintergrund
+rendern. Sie akzeptieren Ränder in logischen Einheiten in der Reihenfolge
+oben/rechts/unten/links; Aufrufer mit der ursprünglichen Optionsgröße v1 erhalten Ränder
+von null. Anwendungen können weitere Fenster erstellen, solange die Ereignisschleife
+läuft. Außerhalb von Callbacks und nach Rückkehr der Ereignisschleife können Fenster
+zerstört werden.
+
+Registrieren Sie Shortcuts mit stabilen Aktions-IDs und Callbacks. Druckbare Tasten
+verwenden das aktive Tastaturlayout und eine kleingeschriebene Unicode-Tastenkennung;
+benannte Tasten verwenden Toolkit-Konstanten. Sperrmodifikatoren werden ignoriert.
+UI-Steuerelemente erhalten Tastaturereignisse zuerst; danach werden aktive modale,
+Fenster- und Anwendungsbindungen der Reihe nach geprüft. Ein spezifischerer Bereich
+überschreibt denselben Shortcut in übergeordneten Bereichen. Innerhalb eines Bereichs
+dürfen keine Bindungen denselben Shortcut verwenden. Das vollständige Ersetzen der
+Bindungsliste eines Bereichs erfolgt atomar und eignet sich zum Anwenden einer
+Konfigurationsneuladung der Anwendung; `plainroot-toolkit` liest oder schreibt diese
+Konfiguration selbst nicht. Bearbeitbare Steuerelemente reservieren Ctrl+C, Ctrl+X und
+Ctrl+V, damit Anwendungs-Shortcuts die Textbearbeitung nicht abfangen. Das Toolkit
+überträgt UTF-8-Text über die Wayland-Zwischenablage.
+
+```c
+uint32_t key = 0;
+uint32_t modifiers = 0;
+plainroot_toolkit_shortcut_parse_v1("Ctrl+H", &key, &modifiers);
+
+plainroot_toolkit_shortcut_v1 help = {0};
+help.struct_size = sizeof(help);
+help.action_id = "help";
+help.description = "Show help";
+help.key = key;
+help.modifiers = modifiers;
+help.callback = show_help;
+plainroot_toolkit_application_set_shortcuts_v1(application, &help, 1);
+```
+
+Anwendungen können das Deskriptor-Array zur Laufzeit ersetzen, nachdem sie ihre eigenen
+Standardwerte und Überschreibungen mit `plainroot-config` geladen haben.
+
+`plainroot_toolkit_shortcut_format_v1` meldet die benötigte Byteanzahl ohne
+abschließendes NUL-Zeichen. Stellen Sie einen Puffer mit mindestens `written + 1` Bytes
+bereit.
+
+Registrieren Sie `plainroot_toolkit_window_set_ready_callback_v1` vor dem Start der
+Ereignisschleife, um Laufzeitbilder nach Initialisierung des Renderers zu erstellen. Die
+Bild-Erstellung und -Aktualisierung kopiert Pixel im Format RGBA8 mit geradem Alpha.
+Bild-IDs gehören zum Renderer des jeweiligen Fensters und können an
+`plainroot_ui_image_create_v1` übergeben werden. Zum Dekodieren von Dateien in Pixel
+kann die separate Bibliothek `plainroot-image` verwendet werden. Dekodieren Sie vor der
+Ereignisschleife und laden Sie die zurückgegebenen RGBA-Daten anschließend im
+Renderer-Callback hoch. UI-Bildsteuerelemente unterstützen die Anpassung „contain“,
+„cover“ und „stretch“ sowie einen zugänglichen Namen.
+
+Die optionale Showcase-Anwendung unter `examples/showcase` demonstriert Anwendungsstart,
+Fenster, Eingaberouting, Rendering und UI-Komposition mit
+`plainroot-ui`-Steuerelementen. Dazu gehören umschaltbare Ansichten, per Zeiger und
+Tastatur bedienbare Tabs in den Seiten „Text & forms“, „Choices“ und „Range & media“,
+eine Seitenleistenansicht mit listenbasierter Ansichtsumschaltung sowie eine
+Systeminformationsseite mit aktuellen, schreibgeschützten CPU- und Speichermesswerten
+aus `plainroot-system-info`. Die Showcase-Anwendung fragt Messwerte außerhalb des
+UI-Threads ab und übernimmt Aktualisierungen im Toolkit-Thread. Auf der Seite „Range &
+media“ werden PipeWire-Eingabequellen und Ausgabemonitore beim Start ermittelt. Dort
+kann eine Quelle ausgewählt werden; anschließend wird ein 12-Balken-Spektrum angezeigt,
+das über `plainroot-audio` und `plainroot-audio-visualizer` verarbeitet wird. Zum
+Erstellen der optionalen Showcase-Anwendung sind PipeWire-Entwicklungsdateien und die
+Build-Metadaten von `plainroot-audio` und `plainroot-audio-visualizer` nötig. Sie sind
+keine Abhängigkeiten der Toolkit-Bibliothek. Vorübergehende modale Toplevel-Fenster sind
+eine spätere Darstellungsoption; der anfängliche Modalpfad wird im bestehenden Fenster
+gezeichnet und filtert dort die Eingabe. Drücken Sie F1, um die Hilfeaktion der
+Anwendung aufzurufen und den Showcase-Dialog zu öffnen.
+
+## Build im Projektfamilien-Checkout
+
+Bauen Sie zuerst die Abhängigkeiten und konfigurieren Sie dieses Projekt anschließend
+mit deren nicht installierten Meson-Metadaten. So sind für Änderungen an den Quellen
+keine Installationen nötig:
+
+```sh
+meson compile -C ../plainroot-render/build
+meson compile -C ../plainroot-wayland/builddir
+meson compile -C ../plainroot-gfx-vulkan/build
+meson compile -C ../plainroot-system-info/builddir
+meson compile -C ../plainroot-audio-visualizer/builddir
+meson setup ../plainroot-ui/builddir --prefix=/usr \
+  -Dpkg_config_path="$(realpath ../plainroot-render/build/meson-uninstalled)"
+meson compile -C ../plainroot-ui/builddir
+meson setup builddir --prefix=/usr \
+  -Dpkg_config_path="$(realpath ../plainroot-ui/builddir/meson-uninstalled),$(realpath ../plainroot-wayland/builddir/meson-uninstalled),$(realpath ../plainroot-gfx-vulkan/build/meson-uninstalled),$(realpath ../plainroot-render/build/meson-uninstalled),$(realpath ../plainroot-system-info/builddir/meson-uninstalled),$(realpath ../plainroot-audio-visualizer/builddir/meson-uninstalled)"
+meson compile -C builddir
+```
+
+Konfigurieren, bauen und starten Sie die Wayland/Vulkan-Showcase-Anwendung nach der
+Konfiguration der Bibliotheken:
+
+```sh
+meson configure builddir -Dbuild_showcase=true
+meson compile -C builddir
+./builddir/plainroot-toolkit-showcase
+```
+
+Die Showcase-Anwendung wird nicht installiert. Eine alternative Schriftdatei kann als
+erstes Argument übergeben werden. Die Styling-Seite liest beim Start
+`examples/showcase/styles/showcase.css`; Änderungen werden daher beim nächsten Start
+wirksam, ohne dass neu gebaut werden muss. Setzen Sie
+`PLAINROOT_TOOLKIT_SHOWCASE_STYLESHEET`, um ein Stylesheet von einem anderen Pfad zu
+laden.
+
+Anwendungen können die Meson-/pkg-config-Abhängigkeit `plainroot-toolkit` verwenden und
+`<plainroot/toolkit/toolkit.h>` einbinden.
+
+## Lizenz
+
+Copyright © 2026 Alexei Nasra. Dieses Projekt steht unter der GNU Lesser General Public
+License, Version 3 oder einer späteren Version. Siehe [LICENSE](LICENSE) und
+[COPYING](COPYING).

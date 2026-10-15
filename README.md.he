@@ -1,0 +1,147 @@
+# plainroot-toolkit
+
+`plainroot-toolkit` היא שכבת מחזור החיים והחלונות ברמת היישום של PlainrootDE. היא מחברת
+בין `plainroot-wayland`,‏ `plainroot-ui` ו־`plainroot-gfx-vulkan` באמצעות API של C עם
+גרסאות. הכותרות הציבוריות אינן חושפות טיפוסים של Wayland או Vulkan.
+
+ה־API הראשוני מספק:
+
+- יצירת יישום, לולאת אירועים חד־תהליכונית, יציאה וכיבוי;
+- הוספת משימות באופן בטוח מכל שרשור, כך שתוצאות העבודה יטופלו בשרשור היישום בזמן עיבוד
+  אירועים;
+- חלונות Wayland רגילים וחלונות שכבה אופציונליים עם ניהול ציור ותזמון פריימים של ערכת
+  הכלים;
+- תמונות מצב של תצוגות שאינן תלויות במנוע הגרפי וכוללות גאומטריה לוגית, קנה מידה, שם
+  ותיאור;
+- תרגום אירועי ממשק משתמש ופריסה במידות לוגיות עבור הקשר `plainroot-ui` שאול;
+- הודעות שינוי גודל שמספק הקומפוזיטור וגבולות תוכן לוגיים, עם גדלי חלון מזעריים ומרביים
+  אופציונליים ורוחב תוכן מרבי ממורכז;
+- ציור מבוסס Vulkan עם קנה מידה של התצוגה, דורות של משטחים ותזמון פריימים לפי קצב
+  הקומפוזיטור;
+- תמונות RGBA לכל חלון שניתן ליצור בזמן ריצה לאחר callback של מוכנות המנוע הגרפי;
+- ממשק מודלי בתוך החלון דרך ההקשר המצורף;
+- פעולות מקלדת ברמת היישום, החלון והמודל, עם החלפה והסרה בזמן ריצה, איתור התנגשויות
+  וניתוח צירופי מקשים בפורמט קריא.
+
+ערכת הכלים פותרת קבוצה מסודרת של גופני מערכת בעזרת Fontconfig, עם אפשרות לציין משפחת
+גופנים ותג שפה פעיל. אפשר להציב קובץ גופן אופציונלי בתחילת הקבוצה ולהשאיר את גופני
+המערכת כחלופות. `plainroot_toolkit_font_set_*` חושף עותקים של קובצי גופנים בלי לחשוף
+טיפוסים של Fontconfig. מעבירים את הקבוצה אל
+`plainroot_toolkit_ui_context_create_with_fonts_v1`; הקשר ממשק המשתמש מעתיק את הגופנים,
+ו־`plainroot-render` בוחר גופנים חלופיים לפי מערכת הכתב וכיסוי הגליפים. רק קובצי
+TrueType ו־OpenType (`.ttf`,‏ `.ttc`,‏ `.otf`,‏ `.otc`) הנתמכים בידי HarfBuzz נכללים;
+תוצאות Fontconfig אחרות מדולגות. לאחר מכן אפשר להשמיד את קבוצת הגופנים.
+
+היישום הוא הבעלים של החלונות שלו. חלון שואל את הקשר ממשק המשתמש, ולכן הקשר חייב להישאר
+בחיים עד להשמדת החלון. קריאות ו־callbacks מתבצעים בשרשור שיצר את היישום. משמידים חלונות
+לאחר ש־`application_run` חוזרת; השמדת חלון נדחית בזמן שלולאת האירועים פעילה. שרשורי
+עבודה יכולים להחזיר תוצאות דרך `plainroot_toolkit_application_post_v1`; ה־callbacks
+שנשלחו מתבצעים בשרשור היישום. היישום חייב להישאר בחיים כל עוד יש שרשורים שיכולים לשלוח
+אליו משימות.
+
+התצוגות נמנות פעם אחת בעת יצירת החיבור. המזהים שלהן נשארים יציבים במשך אותו חיבור;
+הודעות על חיבור וניתוק ועדכון תמונות מצב עדיין אינם חלק מה־API. יצירת חלון רגיל או חלון
+שכבה חוזרת לפני שהקומפוזיטור הגדיר את המשטח. לולאת האירועים מאתחלת את הציור לאחר ההגדרה
+הראשונה. חלונות רגילים יכולים לבקש גדלים לוגיים מזעריים ומרביים; ערך אפס מציין שאין
+הגבלה, והקומפוזיטור מחיל את הבקשות. `content_max_width` ממקם את עץ ממשק המשתמש במרכז
+אזור תוכן לוגי צר יותר, בעוד החלון נשאר בגודלו המלא. callback שינוי הגודל האופציונלי
+פועל לאחר ההגדרה הראשונה ובכל שינוי מאוחר יותר ברוחב או בגובה הלוגיים, לפני פריסת ממשק
+המשתמש. המצב שלו ותמונות מצב של גבולות התוכן שאולים למשך ה־callback. יש לרשום אותו לפני
+ההגדרה הראשונה של החלון, גם מיד לאחר יצירת חלון בזמן שלולאת האירועים פועלת.
+
+אפשר ליצור חלונות שכבה בלי הקשר ממשק משתמש כאשר הם צריכים רק לצייר רקע. הם מקבלים שוליים
+ביחידות לוגיות בסדר למעלה/ימין/למטה/שמאל; מתקשרים שמשתמשים בגודל האפשרויות המקורי v1
+מקבלים שוליים אפסיים. יישומים יכולים ליצור חלונות נוספים בזמן שלולאת האירועים פעילה.
+אפשר להשמיד חלונות מחוץ ל־callbacks ולאחר שלולאת האירועים חוזרת.
+
+רושמים צירופי מקשים עם מזהי פעולה יציבים ו־callbacks. מקשים להדפסה משתמשים בפריסת המקלדת
+הפעילה ובזהות מקש Unicode באותיות קטנות; מקשים בעלי שם משתמשים בקבועים של ערכת הכלים.
+מתעלמים משינויי מצב נעילה. תחילה רכיבי ממשק המשתמש מקבלים אירועי מקלדת, ולאחר מכן נבדקות
+לפי הסדר הקשירות המודליות הפעילות, קשירות החלון וקשירות היישום. תחום מסוים יותר גובר על
+אותו צירוף בתחומים רחבים יותר. אי אפשר להשתמש באותו צירוף פעמיים באותו תחום. החלפת רשימת
+הקשירות המלאה של תחום מתבצעת באופן אטומי ומתאימה להחלה של טעינת תצורה מחדש שבבעלות
+היישום; `plainroot-toolkit` אינו קורא את התצורה ואינו כותב אותה. רכיבים הניתנים לעריכה
+שומרים את Ctrl+C,‏ Ctrl+X ו־Ctrl+V כדי שצירופי מקשים של היישום לא יפריעו לעריכת טקסט.
+ערכת הכלים מעבירה טקסט UTF-8 דרך לוח הגזירים של Wayland data-device.
+
+```c
+uint32_t key = 0;
+uint32_t modifiers = 0;
+plainroot_toolkit_shortcut_parse_v1("Ctrl+H", &key, &modifiers);
+
+plainroot_toolkit_shortcut_v1 help = {0};
+help.struct_size = sizeof(help);
+help.action_id = "help";
+help.description = "Show help";
+help.key = key;
+help.modifiers = modifiers;
+help.callback = show_help;
+plainroot_toolkit_application_set_shortcuts_v1(application, &help, 1);
+```
+
+יישומים יכולים להחליף את מערך התיאורים בזמן ריצה לאחר טעינת ברירות המחדל וההחלפות שלהם
+בעזרת `plainroot-config`.
+
+`plainroot_toolkit_shortcut_format_v1` מדווחת על מספר הבתים הנדרש ללא תו NUL המסיים; יש
+לספק מאגר של לפחות `written + 1` בתים.
+
+רושמים את `plainroot_toolkit_window_set_ready_callback_v1` לפני תחילת לולאת האירועים כדי
+ליצור תמונות בזמן ריצה לאחר אתחול המנוע הגרפי. יצירה ועדכון של תמונות מעתיקים פיקסלים
+RGBA8 עם אלפא ישר. מזהי התמונות שייכים למנוע הגרפי של החלון המתאים ואפשר להעביר אותם אל
+`plainroot_ui_image_create_v1`; לפענוח קבצים לפיקסלים אפשר להשתמש בספרייה הנפרדת
+`plainroot-image`. מפענחים לפני לולאת האירועים, ואז מעלים את נתוני RGBA שהוחזרו
+ב־callback מוכנות המנוע הגרפי. רכיבי תמונה בממשק המשתמש תומכים בהתאמה contain,‏ cover
+ו־stretch ומקבלים שם נגיש.
+
+ה־showcase האופציונלי שב־`examples/showcase` מדגים אתחול יישום, חלונות, ניתוב קלט, ציור
+והרכבה של רכיבי `plainroot-ui`. הוא כולל תצוגות מתחלפות וכרטיסיות שניתנות לניווט בעזרת
+מצביע ומקלדת בדפים Text & forms,‏ Choices ו־Range & media; דף Side panel שמציג החלפת
+תצוגה דרך רשימה; ודף System info עם נתוני CPU וזיכרון חיים לקריאה בלבד
+מ־`plainroot-system-info`. ה־showcase אוסף מדדים מחוץ לשרשור ממשק המשתמש ומחיל עדכונים
+בשרשור ערכת הכלים. הדף Range & media מגלה מקורות קלט של PipeWire ומסכי פלט בעת האתחול,
+מאפשר לבחור מקור ומציג ספקטרום בן 12 עמודות שעובד דרך `plainroot-audio`
+ו־`plainroot-audio-visualizer`. בניית ה־showcase האופציונלי דורשת קובצי פיתוח של
+PipeWire ואת מטא־נתוני הבנייה של `plainroot-audio` ושל `plainroot-audio-visualizer`; אלה
+אינם תלויות של ספריית ערכת הכלים. חלונות Toplevel זמניים לממשקים מודליים נשארים אפשרות
+תצוגה לעתיד; המסלול המודלי הראשוני מצויר ומסנן קלט בתוך החלון הקיים. לוחצים F1 כדי
+להפעיל את פעולת העזרה ברמת היישום ולפתוח את תיבת הדו־שיח של ה־showcase.
+
+## בנייה מתוך checkout של משפחת הפרויקטים
+
+בונים את התלויות ואז מגדירים את הפרויקט בעזרת מטא־נתוני Meson שלא הותקנו, כדי ששינויי
+מקור לא יצריכו התקנה:
+
+```sh
+meson compile -C ../plainroot-render/build
+meson compile -C ../plainroot-wayland/builddir
+meson compile -C ../plainroot-gfx-vulkan/build
+meson compile -C ../plainroot-system-info/builddir
+meson compile -C ../plainroot-audio-visualizer/builddir
+meson setup ../plainroot-ui/builddir --prefix=/usr \
+  -Dpkg_config_path="$(realpath ../plainroot-render/build/meson-uninstalled)"
+meson compile -C ../plainroot-ui/builddir
+meson setup builddir --prefix=/usr \
+  -Dpkg_config_path="$(realpath ../plainroot-ui/builddir/meson-uninstalled),$(realpath ../plainroot-wayland/builddir/meson-uninstalled),$(realpath ../plainroot-gfx-vulkan/build/meson-uninstalled),$(realpath ../plainroot-render/build/meson-uninstalled),$(realpath ../plainroot-system-info/builddir/meson-uninstalled),$(realpath ../plainroot-audio-visualizer/builddir/meson-uninstalled)"
+meson compile -C builddir
+```
+
+כדי לבנות ולהפעיל את showcase של Wayland/Vulkan לאחר הגדרת הספריות:
+
+```sh
+meson configure builddir -Dbuild_showcase=true
+meson compile -C builddir
+./builddir/plainroot-toolkit-showcase
+```
+
+ה־showcase אינו מותקן. אפשר להעביר קובץ גופן חלופי כארגומנט הראשון. דף Styling קורא את
+`examples/showcase/styles/showcase.css` בעת האתחול, ולכן השינויים נכנסים לתוקף בהפעלה
+הבאה ללא בנייה מחדש. מגדירים את `PLAINROOT_TOOLKIT_SHOWCASE_STYLESHEET` כדי לטעון גיליון
+סגנונות מנתיב אחר.
+
+צרכנים יכולים להשתמש בתלות Meson/pkg-config בשם `plainroot-toolkit` ולכלול את
+`<plainroot/toolkit/toolkit.h>`.
+
+## רישיון
+
+Copyright © 2026 Alexei Nasra. הפרויקט הזה מופץ לפי GNU Lesser General Public License,
+גרסה 3 או כל גרסה מאוחרת יותר. ראו [LICENSE](LICENSE) ו־[COPYING](COPYING).
