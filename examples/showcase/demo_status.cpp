@@ -62,6 +62,7 @@ bool append_status_view(
     plainroot_ui_widget **determinate_wavy_linear_indicator,
     plainroot_ui_widget **determinate_wavy_circular_indicator,
     plainroot_ui_widget **progress_label,
+    plainroot_ui_widget **wavy_progress_label,
     plainroot_ui_widget **progress_toggle_button, std::string *error) {
   if (context == nullptr || parent == nullptr || show_action == nullptr ||
       show_persistent == nullptr || dismiss == nullptr ||
@@ -77,7 +78,8 @@ bool append_status_view(
       determinate_circular_indicator == nullptr ||
       determinate_wavy_linear_indicator == nullptr ||
       determinate_wavy_circular_indicator == nullptr ||
-      progress_label == nullptr || progress_toggle_button == nullptr)
+      progress_label == nullptr || wavy_progress_label == nullptr ||
+      progress_toggle_button == nullptr)
     return false;
 
   auto *content = plainroot_ui_box_create_v1(
@@ -92,17 +94,16 @@ bool append_status_view(
                                  PLAINROOT_UI_COLOR_ON_SURFACE_V3);
   auto *indeterminate_heading = label(context, _("Indeterminate progress"),
                                       PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
+  auto *indeterminate_standard_heading = label(
+      context, _("Standard"), PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
   auto *indeterminate_linear = plainroot_ui_progress_indicator_create_v1(
       context, PLAINROOT_UI_PROGRESS_LINEAR, 0U, 0.0F, 1.0F);
   auto *indeterminate_row = plainroot_ui_box_create_v1(
       context, PLAINROOT_UI_AXIS_HORIZONTAL, 24.0F, 0.0F);
   auto *indeterminate_circular = plainroot_ui_progress_indicator_create_v1(
       context, PLAINROOT_UI_PROGRESS_CIRCULAR, 0U, 0.0F, 0.0F);
-  auto *wavy_heading = label(context, _("Wavy progress"),
-                             PLAINROOT_UI_COLOR_ON_SURFACE_V3);
   auto *wavy_indeterminate_heading = label(
-      context, _("Indeterminate progress"),
-      PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
+      context, _("Wavy"), PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
   auto *wavy_indeterminate_row = plainroot_ui_box_create_v1(
       context, PLAINROOT_UI_AXIS_HORIZONTAL, 24.0F, 0.0F);
   auto *indeterminate_wavy_linear = plainroot_ui_progress_indicator_create_v1(
@@ -111,12 +112,13 @@ bool append_status_view(
       plainroot_ui_progress_indicator_create_v1(
           context, PLAINROOT_UI_PROGRESS_CIRCULAR, 0U, 0.0F, 0.0F);
   auto *wavy_determinate_heading = label(
-      context, _("Determinate progress"),
-      PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
+      context, _("Wavy"), PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
   auto *wavy_determinate_row = plainroot_ui_box_create_v1(
-      context, PLAINROOT_UI_AXIS_HORIZONTAL, 24.0F, 0.0F);
+      context, PLAINROOT_UI_AXIS_HORIZONTAL, 12.0F, 0.0F);
   auto *determinate_wavy_linear = plainroot_ui_progress_indicator_create_v1(
       context, PLAINROOT_UI_PROGRESS_LINEAR, 1U, 0.35F, 1.0F);
+  auto *wavy_progress_value_label = label(context, "35%",
+                                          PLAINROOT_UI_COLOR_PRIMARY_V3);
   auto *determinate_wavy_circular = plainroot_ui_progress_indicator_create_v1(
       context, PLAINROOT_UI_PROGRESS_CIRCULAR, 1U, 0.35F, 0.0F);
   auto *indeterminate_actions = plainroot_ui_box_create_v1(
@@ -129,6 +131,8 @@ bool append_status_view(
                                            user_data);
   auto *determinate_heading = label(context, _("Determinate progress"),
                                     PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
+  auto *determinate_standard_heading = label(
+      context, _("Standard"), PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
   auto *determinate_linear = plainroot_ui_progress_indicator_create_v1(
       context, PLAINROOT_UI_PROGRESS_LINEAR, 1U, 0.35F, 1.0F);
   auto *progress_value_label = label(context, "35%",
@@ -173,12 +177,15 @@ bool append_status_view(
   if (content == nullptr || title == nullptr || detail == nullptr ||
       progress_heading == nullptr || determinate_heading == nullptr ||
       determinate_linear == nullptr || progress_value_label == nullptr ||
+      indeterminate_standard_heading == nullptr ||
+      determinate_standard_heading == nullptr ||
+      wavy_progress_value_label == nullptr ||
       determinate_row == nullptr || progress_actions == nullptr ||
       toggle_progress_button == nullptr || restart_progress_button == nullptr ||
       determinate_circular == nullptr || indeterminate_heading == nullptr ||
       indeterminate_linear == nullptr || indeterminate_row == nullptr ||
       indeterminate_circular == nullptr || indeterminate_actions == nullptr ||
-      wavy_heading == nullptr || wavy_indeterminate_heading == nullptr ||
+      wavy_indeterminate_heading == nullptr ||
       wavy_indeterminate_row == nullptr || indeterminate_wavy_linear == nullptr ||
       indeterminate_wavy_circular == nullptr ||
       wavy_determinate_heading == nullptr || wavy_determinate_row == nullptr ||
@@ -217,29 +224,31 @@ bool append_status_view(
       !add_child(content, detail, error) ||
       !add_child(content, progress_heading, error) ||
       !add_child(content, indeterminate_heading, error) ||
+      !add_child(content, indeterminate_standard_heading, error) ||
       !add_child(content, indeterminate_row, error) ||
       !add_child(indeterminate_row, indeterminate_linear, error) ||
       !add_child(indeterminate_row, indeterminate_circular, error) ||
-      !add_child(content, indeterminate_actions, error) ||
-      !add_child(indeterminate_actions, start_indeterminate_button, error) ||
-      !add_child(indeterminate_actions, stop_indeterminate_button, error) ||
-      !add_child(content, determinate_heading, error) ||
-      !add_child(content, determinate_row, error) ||
-      !add_child(determinate_row, determinate_linear, error) ||
-      !add_child(determinate_row, progress_value_label, error) ||
-      !add_child(determinate_row, determinate_circular, error) ||
-      !add_child(content, progress_actions, error) ||
-      !add_child(progress_actions, toggle_progress_button, error) ||
-      !add_child(progress_actions, restart_progress_button, error) ||
-      !add_child(content, wavy_heading, error) ||
       !add_child(content, wavy_indeterminate_heading, error) ||
       !add_child(content, wavy_indeterminate_row, error) ||
       !add_child(wavy_indeterminate_row, indeterminate_wavy_linear, error) ||
       !add_child(wavy_indeterminate_row, indeterminate_wavy_circular, error) ||
+      !add_child(content, indeterminate_actions, error) ||
+      !add_child(indeterminate_actions, start_indeterminate_button, error) ||
+      !add_child(indeterminate_actions, stop_indeterminate_button, error) ||
+      !add_child(content, determinate_heading, error) ||
+      !add_child(content, determinate_standard_heading, error) ||
+      !add_child(content, determinate_row, error) ||
+      !add_child(determinate_row, determinate_linear, error) ||
+      !add_child(determinate_row, progress_value_label, error) ||
+      !add_child(determinate_row, determinate_circular, error) ||
       !add_child(content, wavy_determinate_heading, error) ||
       !add_child(content, wavy_determinate_row, error) ||
       !add_child(wavy_determinate_row, determinate_wavy_linear, error) ||
+      !add_child(wavy_determinate_row, wavy_progress_value_label, error) ||
       !add_child(wavy_determinate_row, determinate_wavy_circular, error) ||
+      !add_child(content, progress_actions, error) ||
+      !add_child(progress_actions, toggle_progress_button, error) ||
+      !add_child(progress_actions, restart_progress_button, error) ||
       !add_child(content, snackbar_heading, error) ||
       !add_child(content, snackbar_detail, error) ||
       !add_child(content, actions, error) ||
@@ -257,6 +266,7 @@ bool append_status_view(
   *determinate_wavy_linear_indicator = determinate_wavy_linear;
   *determinate_wavy_circular_indicator = determinate_wavy_circular;
   *progress_label = progress_value_label;
+  *wavy_progress_label = wavy_progress_value_label;
   *progress_toggle_button = toggle_progress_button;
   return true;
 }

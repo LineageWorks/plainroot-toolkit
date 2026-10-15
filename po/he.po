@@ -914,6 +914,14 @@ msgstr ""
 msgid "Progress indicators"
 msgstr "מחווני התקדמות"
 
+#: examples/showcase/demo_status.cpp
+msgid "Standard"
+msgstr "רגיל"
+
+#: examples/showcase/demo_status.cpp
+msgid "Wavy"
+msgstr "גלי"
+
 #: examples/showcase/demo_status.cpp:101
 msgid "Wavy progress"
 msgstr "מחוון התקדמות גלי"

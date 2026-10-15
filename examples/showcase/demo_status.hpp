@@ -28,6 +28,7 @@ bool append_status_view(
     plainroot_ui_widget **determinate_wavy_linear_indicator,
     plainroot_ui_widget **determinate_wavy_circular_indicator,
     plainroot_ui_widget **progress_label,
+    plainroot_ui_widget **wavy_progress_label,
     plainroot_ui_widget **progress_toggle_button, std::string *error);
 
 } // namespace showcase

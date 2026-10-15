@@ -104,6 +104,7 @@ private:
   plainroot_ui_widget* determinate_wavy_linear_indicator_ = nullptr;
   plainroot_ui_widget* determinate_wavy_circular_indicator_ = nullptr;
   plainroot_ui_widget* progress_label_ = nullptr;
+  plainroot_ui_widget* wavy_progress_label_ = nullptr;
   plainroot_ui_widget* progress_toggle_button_ = nullptr;
   float download_progress_ = 0.35F;
   bool download_running_ = false;

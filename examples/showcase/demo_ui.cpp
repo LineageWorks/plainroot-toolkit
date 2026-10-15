@@ -264,13 +264,17 @@ void DemoUi::set_download_progress(float value) {
   if (determinate_wavy_circular_indicator_ != nullptr)
     (void)plainroot_ui_progress_indicator_set_value_v1(
         determinate_wavy_circular_indicator_, download_progress_);
-  if (progress_label_ == nullptr)
+  if (progress_label_ == nullptr && wavy_progress_label_ == nullptr)
     return;
   const auto percent = static_cast<unsigned int>(
       download_progress_ * 100.0F + 0.5F);
   const auto text = std::to_string(percent) + "%";
-  (void)plainroot_ui_widget_set_text_v1(
-      progress_label_, text.c_str(), static_cast<uint32_t>(text.size()));
+  if (progress_label_ != nullptr)
+    (void)plainroot_ui_widget_set_text_v1(
+        progress_label_, text.c_str(), static_cast<uint32_t>(text.size()));
+  if (wavy_progress_label_ != nullptr)
+    (void)plainroot_ui_widget_set_text_v1(
+        wavy_progress_label_, text.c_str(), static_cast<uint32_t>(text.size()));
 }
 
 void DemoUi::toggle_download_progress() {
@@ -441,6 +445,7 @@ bool DemoUi::build_screen(std::string *error) {
   download_running_ = false;
   progress_indicator_ = nullptr;
   progress_label_ = nullptr;
+  wavy_progress_label_ = nullptr;
   progress_toggle_button_ = nullptr;
   download_progress_ = 0.35F;
   auto *root = plainroot_ui_scroll_area_create_v1(context_, 0.0F, 0.0F, 1.0F);
@@ -584,7 +589,7 @@ bool DemoUi::build_screen(std::string *error) {
           &progress_indicator_, &determinate_circular_indicator_,
           &determinate_wavy_linear_indicator_,
           &determinate_wavy_circular_indicator_,
-          &progress_label_, &progress_toggle_button_,
+          &progress_label_, &wavy_progress_label_, &progress_toggle_button_,
           error))
     return false;
 
