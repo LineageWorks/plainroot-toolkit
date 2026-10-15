@@ -98,6 +98,7 @@ private:
   plainroot_ui_widget* indeterminate_linear_indicator_ = nullptr;
   plainroot_ui_widget* indeterminate_circular_indicator_ = nullptr;
   plainroot_ui_widget* progress_indicator_ = nullptr;
+  plainroot_ui_widget* determinate_circular_indicator_ = nullptr;
   plainroot_ui_widget* progress_label_ = nullptr;
   plainroot_ui_widget* progress_toggle_button_ = nullptr;
   float download_progress_ = 0.35F;

@@ -41,7 +41,7 @@ bool set_accessible_name(plainroot_ui_widget *widget, const char *name) {
 } // namespace
 
 bool append_status_view(
-    plainroot_ui_context *context, plainroot_ui_widget *parent,
+    plainroot_ui_context *context, plainroot_ui_widget *parent, bool rtl,
     plainroot_ui_button_activated_fn show_action,
     plainroot_ui_button_activated_fn show_persistent,
     plainroot_ui_button_activated_fn dismiss,
@@ -56,6 +56,7 @@ bool append_status_view(
     plainroot_ui_widget **indeterminate_linear_indicator,
     plainroot_ui_widget **indeterminate_circular_indicator,
     plainroot_ui_widget **progress_indicator,
+    plainroot_ui_widget **determinate_circular_indicator,
     plainroot_ui_widget **progress_label,
     plainroot_ui_widget **progress_toggle_button, std::string *error) {
   if (context == nullptr || parent == nullptr || show_action == nullptr ||
@@ -67,6 +68,7 @@ bool append_status_view(
       status_label == nullptr || indeterminate_linear_indicator == nullptr ||
       indeterminate_circular_indicator == nullptr ||
       progress_indicator == nullptr ||
+      determinate_circular_indicator == nullptr ||
       progress_label == nullptr || progress_toggle_button == nullptr)
     return false;
 
@@ -111,7 +113,10 @@ bool append_status_view(
   auto *restart_progress_button = button(context, _("Restart progress"),
                                          restart_progress, user_data);
   auto *determinate_circular = plainroot_ui_progress_indicator_create_v1(
-      context, PLAINROOT_UI_PROGRESS_CIRCULAR, 1U, 0.72F, 0.0F);
+      context, PLAINROOT_UI_PROGRESS_CIRCULAR, 1U, 0.35F, 0.0F);
+  auto *determinate_circular_alignment = plainroot_ui_alignment_create_v1(
+      context, rtl ? PLAINROOT_UI_ALIGN_END : PLAINROOT_UI_ALIGN_START,
+      PLAINROOT_UI_ALIGN_START, 0.0F);
   auto *snackbar_heading = label(context, _("Snackbars"),
                                   PLAINROOT_UI_COLOR_ON_SURFACE_V3);
   auto *snackbar_detail = label(
@@ -144,7 +149,9 @@ bool append_status_view(
       determinate_linear == nullptr || progress_value_label == nullptr ||
       determinate_row == nullptr || progress_actions == nullptr ||
       toggle_progress_button == nullptr || restart_progress_button == nullptr ||
-      determinate_circular == nullptr || indeterminate_heading == nullptr ||
+      determinate_circular == nullptr ||
+      determinate_circular_alignment == nullptr ||
+      indeterminate_heading == nullptr ||
       indeterminate_linear == nullptr || indeterminate_row == nullptr ||
       indeterminate_circular == nullptr || indeterminate_actions == nullptr ||
       start_indeterminate_button == nullptr ||
@@ -174,7 +181,8 @@ bool append_status_view(
       !add_child(content, progress_actions, error) ||
       !add_child(progress_actions, toggle_progress_button, error) ||
       !add_child(progress_actions, restart_progress_button, error) ||
-      !add_child(content, determinate_circular, error) ||
+      !add_child(content, determinate_circular_alignment, error) ||
+      !add_child(determinate_circular_alignment, determinate_circular, error) ||
       !add_child(content, snackbar_heading, error) ||
       !add_child(content, snackbar_detail, error) ||
       !add_child(content, actions, error) ||
@@ -186,6 +194,7 @@ bool append_status_view(
   *indeterminate_linear_indicator = indeterminate_linear;
   *indeterminate_circular_indicator = indeterminate_circular;
   *progress_indicator = determinate_linear;
+  *determinate_circular_indicator = determinate_circular;
   *progress_label = progress_value_label;
   *progress_toggle_button = toggle_progress_button;
   return true;

@@ -7,7 +7,7 @@
 namespace showcase {
 
 bool append_status_view(
-    plainroot_ui_context *context, plainroot_ui_widget *parent,
+    plainroot_ui_context *context, plainroot_ui_widget *parent, bool rtl,
     plainroot_ui_button_activated_fn show_action,
     plainroot_ui_button_activated_fn show_persistent,
     plainroot_ui_button_activated_fn dismiss,
@@ -22,6 +22,7 @@ bool append_status_view(
     plainroot_ui_widget **indeterminate_linear_indicator,
     plainroot_ui_widget **indeterminate_circular_indicator,
     plainroot_ui_widget **progress_indicator,
+    plainroot_ui_widget **determinate_circular_indicator,
     plainroot_ui_widget **progress_label,
     plainroot_ui_widget **progress_toggle_button, std::string *error);
 

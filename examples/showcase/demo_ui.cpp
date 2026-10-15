@@ -246,10 +246,14 @@ void DemoUi::set_progress_worker_running(bool running) {
 
 void DemoUi::set_download_progress(float value) {
   download_progress_ = std::clamp(value, 0.0F, 1.0F);
-  if (progress_indicator_ == nullptr || progress_label_ == nullptr)
+  if (progress_indicator_ != nullptr)
+    (void)plainroot_ui_progress_indicator_set_value_v1(
+        progress_indicator_, download_progress_);
+  if (determinate_circular_indicator_ != nullptr)
+    (void)plainroot_ui_progress_indicator_set_value_v1(
+        determinate_circular_indicator_, download_progress_);
+  if (progress_label_ == nullptr)
     return;
-  (void)plainroot_ui_progress_indicator_set_value_v1(
-      progress_indicator_, download_progress_);
   const auto percent = static_cast<unsigned int>(
       download_progress_ * 100.0F + 0.5F);
   const auto text = std::to_string(percent) + "%";
@@ -416,6 +420,7 @@ bool DemoUi::build_screen(std::string *error) {
   snackbar_status_label_ = nullptr;
   indeterminate_linear_indicator_ = nullptr;
   indeterminate_circular_indicator_ = nullptr;
+  determinate_circular_indicator_ = nullptr;
   set_progress_worker_running(false);
   download_running_ = false;
   progress_indicator_ = nullptr;
@@ -550,7 +555,7 @@ bool DemoUi::build_screen(std::string *error) {
   if (!showcase::append_menus_view(context_, menus_page, error))
     return false;
   if (!showcase::append_status_view(
-          context_, status_page, show_action_snackbar_activated,
+          context_, status_page, rtl_, show_action_snackbar_activated,
           show_persistent_snackbar_activated, dismiss_snackbar_activated,
           snackbar_action_activated, start_indeterminate_progress_activated,
           stop_indeterminate_progress_activated, toggle_progress_activated,
@@ -558,7 +563,8 @@ bool DemoUi::build_screen(std::string *error) {
           &action_snackbar_, &persistent_snackbar_, &snackbar_status_label_,
           &indeterminate_linear_indicator_,
           &indeterminate_circular_indicator_,
-          &progress_indicator_, &progress_label_, &progress_toggle_button_,
+          &progress_indicator_, &determinate_circular_indicator_,
+          &progress_label_, &progress_toggle_button_,
           error))
     return false;
 
