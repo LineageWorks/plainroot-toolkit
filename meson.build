@@ -73,6 +73,7 @@ pkg.generate(
 )
 
 if get_option('build_showcase')
+  subdir('po')
   system_info_dep = dependency('plainroot-system-info', version: '>= 0.1.0')
   core_dep = dependency('plainroot-core', version: '>= 0.1.0')
   i18n_dep = dependency('plainroot-i18n', version: '>= 0.1.0')

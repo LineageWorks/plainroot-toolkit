@@ -1,0 +1,682 @@
+# German translations for plainroot-toolkit-showcase package.
+# Copyright (C) 2026 THE plainroot-toolkit-showcase'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the plainroot-toolkit-showcase package.
+# Automatically generated, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: plainroot-toolkit-showcase 0.7.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-10-15 16:50+0300\n"
+"PO-Revision-Date: 2026-10-15 16:50+0300\n"
+"Last-Translator: Automatically generated\n"
+"Language-Team: none\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: examples/showcase/main.cpp:58
+msgid "unable to set the preview image"
+msgstr "unable to set the preview image"
+
+#: examples/showcase/main.cpp:85
+msgid "Usage: plainroot-toolkit-showcase [FONT_PATH]"
+msgstr "Usage: plainroot-toolkit-showcase [FONT_PATH]"
+
+#: examples/showcase/main.cpp:107 examples/showcase/demo_ui.cpp:175
+msgid "PlainrootDE Toolkit Showcase"
+msgstr "PlainrootDE-Toolkit-Übersicht"
+
+#: examples/showcase/main.cpp:131
+msgid "unable to register window ready callback"
+msgstr "unable to register window ready callback"
+
+#: examples/showcase/main.cpp:140
+msgid "invalid Help shortcut"
+msgstr "invalid Help shortcut"
+
+#: examples/showcase/main.cpp:148
+msgid "Show help and About information"
+msgstr "Hilfe und Informationen anzeigen"
+
+#: examples/showcase/main.cpp:155
+msgid "unable to register Help shortcut"
+msgstr "unable to register Help shortcut"
+
+#: examples/showcase/main.cpp:162
+msgid "Close the help dialog"
+msgstr "Hilfedialog schließen"
+
+#: examples/showcase/main.cpp:166
+msgid "unable to register modal Help shortcut"
+msgstr "unable to register modal Help shortcut"
+
+#: examples/showcase/main.cpp:175
+msgid "system information polling is unavailable"
+msgstr "system information polling is unavailable"
+
+#: examples/showcase/main.cpp:178
+msgid "audio source discovery is unavailable"
+msgstr "audio source discovery is unavailable"
+
+#: examples/showcase/demo_ui.cpp:26
+msgid "unable to add a widget to the showcase window"
+msgstr "unable to add a widget to the showcase window"
+
+#: examples/showcase/demo_ui.cpp:84
+msgid "unable to create the default UI theme"
+msgstr "unable to create the default UI theme"
+
+#: examples/showcase/demo_ui.cpp:115
+msgid "unable to resolve system fonts for the active language"
+msgstr "unable to resolve system fonts for the active language"
+
+#: examples/showcase/demo_ui.cpp:125
+msgid "unable to create the UI context"
+msgstr "unable to create the UI context"
+
+#: examples/showcase/demo_ui.cpp:131
+msgid "unable to build the showcase UI screen"
+msgstr "unable to build the showcase UI screen"
+
+#: examples/showcase/demo_ui.cpp:156
+msgid "unable to clear the previous UI screen"
+msgstr "unable to clear the previous UI screen"
+
+#: examples/showcase/demo_ui.cpp:171
+msgid "unable to create the showcase window layout"
+msgstr "unable to create the showcase window layout"
+
+#: examples/showcase/demo_ui.cpp:176
+msgid ""
+"Choose a section from the sidebar to browse widgets and toolkit features."
+msgstr "Wählen Sie in der Seitenleiste einen Bereich mit Widgets und Toolkit-Funktionen."
+
+#: examples/showcase/demo_ui.cpp:194
+msgid "Sections"
+msgstr "Bereiche"
+
+#: examples/showcase/demo_ui.cpp:282
+msgid "Text & forms"
+msgstr "Text und Formulare"
+
+#: examples/showcase/demo_ui.cpp:283
+msgid "Choices"
+msgstr "Auswahl"
+
+#: examples/showcase/demo_ui.cpp:284
+msgid "Range & media"
+msgstr "Regler und Medien"
+
+#: examples/showcase/demo_ui.cpp:285
+msgid "Markdown"
+msgstr "Markdown"
+
+#: examples/showcase/demo_ui.cpp:286
+msgid "System info"
+msgstr "Systeminformationen"
+
+#: examples/showcase/demo_ui.cpp:287
+msgid "Styling"
+msgstr "Stilgestaltung"
+
+#: examples/showcase/demo_ui.cpp:288
+msgid "Icons & buttons"
+msgstr "Symbole und Schaltflächen"
+
+#: examples/showcase/demo_ui.cpp:289 examples/showcase/demo_cards.cpp:44
+msgid "Cards"
+msgstr "Karten"
+
+#: examples/showcase/demo_ui.cpp:294
+msgid "Display name"
+msgstr "Anzeigename"
+
+#: examples/showcase/demo_ui.cpp:295
+msgid "Enter a name for this device."
+msgstr "Geben Sie einen Namen für dieses Gerät ein."
+
+#: examples/showcase/demo_ui.cpp:296
+msgid "e.g. Workstation"
+msgstr "z. B. Arbeitsstation"
+
+#: examples/showcase/demo_ui.cpp:309
+msgid "Notes"
+msgstr "Notizen"
+
+#: examples/showcase/demo_ui.cpp:311
+msgid ""
+"Scroll to browse all lines. Double-click a word or triple-click a line, then "
+"drag to extend the selection."
+msgstr "Scrollen Sie durch alle Zeilen. Doppelklicken Sie auf ein Wort oder dreifach auf eine Zeile und ziehen Sie, um die Auswahl zu erweitern."
+
+#: examples/showcase/demo_ui.cpp:313
+msgid "Write a few lines..."
+msgstr "Schreiben Sie ein paar Zeilen …"
+
+#: examples/showcase/demo_ui.cpp:315
+msgid ""
+"First line\n"
+"Second line\n"
+"Third line\n"
+"Fourth line\n"
+"Fifth line\n"
+"Sixth line\n"
+"Seventh line\n"
+"Eighth line"
+msgstr "Erste Zeile\nZweite Zeile\nDritte Zeile\nVierte Zeile\nFünfte Zeile\nSechste Zeile\nSiebte Zeile\nAchte Zeile"
+
+#: examples/showcase/demo_ui.cpp:330
+msgid "Start with the desktop"
+msgstr "Mit dem Desktop starten"
+
+#: examples/showcase/demo_ui.cpp:337
+msgid "Enable notifications"
+msgstr "Benachrichtigungen aktivieren"
+
+#: examples/showcase/demo_ui.cpp:344
+msgid "Volume"
+msgstr "Lautstärke"
+
+#: examples/showcase/demo_ui.cpp:351
+msgid "Scale"
+msgstr "Skalierung"
+
+#: examples/showcase/demo_ui.cpp:358
+msgid "Startup behavior"
+msgstr "Startverhalten"
+
+#: examples/showcase/demo_ui.cpp:366
+msgid "Restore last session"
+msgstr "Letzte Sitzung wiederherstellen"
+
+#: examples/showcase/demo_ui.cpp:368
+msgid "Open a clean session"
+msgstr "Neue Sitzung starten"
+
+#: examples/showcase/demo_ui.cpp:374
+msgid "unable to create the list box example"
+msgstr "unable to create the list box example"
+
+#: examples/showcase/demo_ui.cpp:378
+msgid "Appearance preset"
+msgstr "Erscheinungsbild"
+
+#: examples/showcase/demo_ui.cpp:384
+msgid "Choose a preset"
+msgstr "Voreinstellung wählen"
+
+#: examples/showcase/demo_ui.cpp:385
+msgid "Wallpaper colors"
+msgstr "Hintergrundfarben"
+
+#: examples/showcase/demo_ui.cpp:385 examples/showcase/demo_ui.cpp:439
+msgid "Dark"
+msgstr "Dunkel"
+
+#: examples/showcase/demo_ui.cpp:385 examples/showcase/demo_ui.cpp:439
+msgid "Light"
+msgstr "Hell"
+
+#: examples/showcase/demo_ui.cpp:397
+msgid "unable to select the initial dropdown option"
+msgstr "unable to select the initial dropdown option"
+
+#: examples/showcase/demo_ui.cpp:401
+msgid "Password"
+msgstr "Passwort"
+
+#: examples/showcase/demo_ui.cpp:402
+msgid "The value is masked while editing."
+msgstr "Die Eingabe wird beim Bearbeiten verborgen."
+
+#: examples/showcase/demo_ui.cpp:410
+msgid "Enter a password"
+msgstr "Passwort eingeben"
+
+#: examples/showcase/demo_ui.cpp:415
+#: examples/showcase/demo_icons_buttons.cpp:72
+msgid "Search"
+msgstr "Suchen"
+
+#: examples/showcase/demo_ui.cpp:416
+msgid "Search fields use the same UTF-8 editing contract."
+msgstr "Suchfelder verwenden dieselbe UTF-8-Eingabeunterstützung."
+
+#: examples/showcase/demo_ui.cpp:418
+msgid "Search settings"
+msgstr "Einstellungen durchsuchen"
+
+#: examples/showcase/demo_ui.cpp:429
+msgid "Color preference"
+msgstr "Farbmodus"
+
+#: examples/showcase/demo_ui.cpp:439
+msgid "System"
+msgstr "System"
+
+#: examples/showcase/demo_ui.cpp:449
+msgid "unable to select the initial color preference"
+msgstr "unable to select the initial color preference"
+
+#: examples/showcase/demo_ui.cpp:453
+msgid "Image widget"
+msgstr "Bild-Widget"
+
+#: examples/showcase/demo_ui.cpp:458
+msgid "Color gradient preview"
+msgstr "Farbverlauf-Vorschau"
+
+#: examples/showcase/demo_ui.cpp:468
+msgid "Open dialog"
+msgstr "Dialog öffnen"
+
+#: examples/showcase/demo_ui.cpp:469
+msgid "Change theme"
+msgstr "Design ändern"
+
+#: examples/showcase/demo_ui.cpp:474
+msgid "unable to set the showcase window content"
+msgstr "unable to set the showcase window content"
+
+#: examples/showcase/demo_ui.cpp:485
+msgid "unable to create the showcase modal dialog"
+msgstr "unable to create the showcase modal dialog"
+
+#: examples/showcase/demo_ui.cpp:488
+msgid "About this demo"
+msgstr "Über diese Demo"
+
+#: examples/showcase/demo_ui.cpp:489
+msgid "This in-window modal keeps focus here until you close it."
+msgstr "Dieser Dialog behält den Fokus, bis Sie ihn schließen."
+
+#: examples/showcase/demo_ui.cpp:500
+msgid "Close dialog"
+msgstr "Dialog schließen"
+
+#: examples/showcase/demo_ui.cpp:517
+msgid "unable to show the showcase modal dialog"
+msgstr "unable to show the showcase modal dialog"
+
+#: examples/showcase/demo_ui.cpp:525
+msgid "unable to close the showcase modal dialog"
+msgstr "unable to close the showcase modal dialog"
+
+#: examples/showcase/demo_ui.cpp:541
+msgid "unable to apply the selected theme"
+msgstr "unable to apply the selected theme"
+
+#: examples/showcase/demo_cards.cpp:14
+msgid "unable to build the Cards showcase"
+msgstr "unable to build the Cards showcase"
+
+#: examples/showcase/demo_cards.cpp:42
+msgid ""
+"Cards group related content. These non-interactive examples show the three "
+"Material 3 surface treatments."
+msgstr "Karten gruppieren zusammengehörige Inhalte. Diese nicht interaktiven Beispiele zeigen die drei Oberflächenvarianten von Material 3."
+
+#: examples/showcase/demo_cards.cpp:56
+#: examples/showcase/demo_icons_buttons.cpp:51
+msgid "Elevated"
+msgstr "Erhöht"
+
+#: examples/showcase/demo_cards.cpp:56
+msgid "Uses the low surface container with a subtle shadow."
+msgstr "Verwendet einen niedrigen Oberflächencontainer mit leichtem Schatten."
+
+#: examples/showcase/demo_cards.cpp:59
+#: examples/showcase/demo_icons_buttons.cpp:47
+msgid "Filled"
+msgstr "Ausgefüllt"
+
+#: examples/showcase/demo_cards.cpp:59
+msgid "Uses a higher surface container for emphasis."
+msgstr "Verwendet zur Hervorhebung einen höheren Oberflächencontainer."
+
+#: examples/showcase/demo_cards.cpp:62
+#: examples/showcase/demo_icons_buttons.cpp:53
+msgid "Outlined"
+msgstr "Umrandet"
+
+#: examples/showcase/demo_cards.cpp:62
+msgid "Uses the surface with an outline variant boundary."
+msgstr "Verwendet die Oberfläche mit einer Kontur in Variantenfarbe."
+
+#: examples/showcase/demo_media.cpp:17
+msgid "unable to create the media showcase view"
+msgstr "unable to create the media showcase view"
+
+#: examples/showcase/demo_media.cpp:43
+msgid "Audio visualizer"
+msgstr "Audio-Visualizer"
+
+#: examples/showcase/demo_media.cpp:47
+msgid "Audio source"
+msgstr "Audioquelle"
+
+#: examples/showcase/demo_media.cpp:53 examples/showcase/demo_media.cpp:54
+msgid "Discovering PipeWire sources…"
+msgstr "PipeWire-Quellen werden gesucht …"
+
+#: examples/showcase/demo_media.cpp:56
+msgid "Waiting for PipeWire"
+msgstr "Warte auf PipeWire"
+
+#: examples/showcase/demo_media.cpp:69
+msgid "Select an input or output monitor to view its live frequency spectrum."
+msgstr "Wählen Sie eine Eingabe oder Ausgabemessung, um das Frequenzspektrum live anzuzeigen."
+
+#: examples/showcase/demo_media.cpp:92
+msgid "PipeWire source discovery failed"
+msgstr "PipeWire-Quellen konnten nicht ermittelt werden"
+
+#: examples/showcase/demo_media.cpp:101
+msgid "No audio sources are available"
+msgstr "Keine Audioquellen verfügbar"
+
+#: examples/showcase/demo_media.cpp:104
+msgid "No sources available"
+msgstr "Keine Quellen verfügbar"
+
+#: examples/showcase/demo_media.cpp:115
+#, c-format
+msgid "Selected: %s"
+msgstr "Ausgewählt: %s"
+
+#: examples/showcase/demo_media.cpp:143
+msgid "Unable to connect to the selected source"
+msgstr "Verbindung zur ausgewählten Quelle nicht möglich"
+
+#: examples/showcase/demo_media.cpp:152
+#, c-format
+msgid "Listening to: %s"
+msgstr "Wiedergabe von: %s"
+
+#: examples/showcase/demo_media.cpp:191
+#, c-format
+msgid "%llu audio source available"
+msgid_plural "%llu audio sources available"
+msgstr[0] "%llu Audioquelle verfügbar"
+msgstr[1] "%llu Audioquellen verfügbar"
+
+#: examples/showcase/demo_media_audio.cpp:80
+msgid "audio capture creation failed"
+msgstr "audio capture creation failed"
+
+#: examples/showcase/demo_media_audio.cpp:87
+msgid "audio capture startup failed"
+msgstr "audio capture startup failed"
+
+#: examples/showcase/demo_media_audio.cpp:126
+msgid "Output monitor — "
+msgstr "Ausgabemessung — "
+
+#: examples/showcase/demo_media_audio.cpp:126
+msgid "Input — "
+msgstr "Eingabe — "
+
+#: examples/showcase/demo_media_audio.cpp:151
+msgid "unable to create PipeWire thread loop"
+msgstr "unable to create PipeWire thread loop"
+
+#: examples/showcase/demo_media_audio.cpp:156
+msgid "unable to create PipeWire context"
+msgstr "unable to create PipeWire context"
+
+#: examples/showcase/demo_media_audio.cpp:161
+msgid "unable to connect to PipeWire"
+msgstr "unable to connect to PipeWire"
+
+#: examples/showcase/demo_media_audio.cpp:167
+msgid "unable to enumerate PipeWire sources"
+msgstr "unable to enumerate PipeWire sources"
+
+#: examples/showcase/demo_media_audio.cpp:173
+msgid "unable to start PipeWire thread loop"
+msgstr "unable to start PipeWire thread loop"
+
+#: examples/showcase/demo_media_audio.cpp:181
+msgid "unable to enumerate PipeWire nodes"
+msgstr "unable to enumerate PipeWire nodes"
+
+#: examples/showcase/demo_media_spectrum.cpp:20
+msgid "unable to initialize visualizer options"
+msgstr "unable to initialize visualizer options"
+
+#: examples/showcase/demo_media_spectrum.cpp:26
+msgid "unable to create audio visualizer"
+msgstr "unable to create audio visualizer"
+
+#: examples/showcase/demo_markdown.cpp:30
+msgid "unable to build the Markdown showcase view"
+msgstr "unable to build the Markdown showcase view"
+
+#: examples/showcase/demo_markdown.cpp:35
+msgid "Markdown link:"
+msgstr "Markdown-Link:"
+
+#: examples/showcase/demo_markdown.cpp:42
+msgid "unable to open plainroot-toolkit/README.md"
+msgstr "unable to open plainroot-toolkit/README.md"
+
+#: examples/showcase/demo_markdown.cpp:48
+msgid "unable to read plainroot-toolkit/README.md"
+msgstr "unable to read plainroot-toolkit/README.md"
+
+#: examples/showcase/demo_markdown.cpp:52
+msgid "plainroot-toolkit/README.md is too large to display"
+msgstr "plainroot-toolkit/README.md is too large to display"
+
+#: examples/showcase/demo_markdown.cpp:66
+msgid "Browse the toolkit README as Markdown source or as a rendered document."
+msgstr "Zeigen Sie die Toolkit-README als Markdown-Quelltext oder formatiertes Dokument an."
+
+#: examples/showcase/demo_markdown.cpp:68
+msgid "Markdown viewer"
+msgstr "Markdown-Ansicht"
+
+#: examples/showcase/demo_markdown.cpp:74
+msgid "Source"
+msgstr "Quelltext"
+
+#: examples/showcase/demo_markdown.cpp:75
+msgid "Preview"
+msgstr "Vorschau"
+
+#: examples/showcase/demo_markdown.cpp:99
+msgid "unable to render plainroot-toolkit/README.md"
+msgstr "unable to render plainroot-toolkit/README.md"
+
+#: examples/showcase/demo_system_info.cpp:15
+msgid "unable to add system information widget"
+msgstr "unable to add system information widget"
+
+#: examples/showcase/demo_system_info.cpp:32
+msgid "CPU usage: collecting first sample…"
+msgstr "CPU-Auslastung: erster Messwert wird erfasst …"
+
+#: examples/showcase/demo_system_info.cpp:33
+msgid "Memory: reading system information…"
+msgstr "Speicher: Systeminformationen werden gelesen …"
+
+#: examples/showcase/demo_system_info.cpp:42
+msgid "Live, read-only host metrics sampled from Linux procfs."
+msgstr "Live-Messwerte des Hosts aus procfs, nur zum Lesen."
+
+#: examples/showcase/demo_system_info.cpp:59
+#, c-format
+msgid "CPU usage: %.1f%%"
+msgstr "CPU-Auslastung: %.1f%%"
+
+#: examples/showcase/demo_system_info.cpp:61
+msgid "CPU usage: collecting sample…"
+msgstr "CPU-Auslastung: Messwert wird erfasst …"
+
+#: examples/showcase/demo_system_info.cpp:68
+#, c-format
+msgid "Memory: %llu / %llu MiB used"
+msgstr "Speicher: %llu / %llu MiB belegt"
+
+#: examples/showcase/demo_system_info.cpp:72
+msgid "Memory: unavailable"
+msgstr "Speicher: nicht verfügbar"
+
+#: examples/showcase/demo_styling.cpp:69
+msgid "unable to open showcase stylesheet: "
+msgstr "unable to open showcase stylesheet: "
+
+#: examples/showcase/demo_styling.cpp:77
+msgid "showcase stylesheet is too large"
+msgstr "showcase stylesheet is too large"
+
+#: examples/showcase/demo_styling.cpp:86
+msgid "unable to read showcase stylesheet"
+msgstr "unable to read showcase stylesheet"
+
+#: examples/showcase/demo_styling.cpp:101
+msgid "unable to build the styling showcase"
+msgstr "unable to build the styling showcase"
+
+#: examples/showcase/demo_styling.cpp:156
+msgid "unable to parse showcase stylesheet"
+msgstr "unable to parse showcase stylesheet"
+
+#: examples/showcase/demo_styling.cpp:162
+msgid "Style the toolkit with CSS"
+msgstr "Toolkit mit CSS gestalten"
+
+#: examples/showcase/demo_styling.cpp:166
+msgid ""
+"Each example pairs a live widget with the CSS rules that style it. Theme "
+"variables keep colors and spacing consistent across themes."
+msgstr "Jedes Beispiel verbindet ein aktives Widget mit den passenden CSS-Regeln. Designvariablen sorgen für einheitliche Farben und Abstände."
+
+#: examples/showcase/demo_styling.cpp:173
+msgid "Surface container"
+msgstr "Oberflächencontainer"
+
+#: examples/showcase/demo_styling.cpp:176
+msgid "Semantic colors, a subtle outline, and theme-based padding."
+msgstr "Semantische Farben, eine dezente Kontur und themenabhängiger Innenabstand."
+
+#: examples/showcase/demo_styling.cpp:184
+msgid "Try hover, focus, or press"
+msgstr "Hover, Fokus oder Drücken ausprobieren"
+
+#: examples/showcase/demo_styling.cpp:185
+msgid "Tab to focus the button"
+msgstr "Mit Tab die Schaltfläche fokussieren"
+
+#: examples/showcase/demo_styling.cpp:191
+msgid "First"
+msgstr "Erste"
+
+#: examples/showcase/demo_styling.cpp:193
+msgid "Second"
+msgstr "Zweite"
+
+#: examples/showcase/demo_styling.cpp:195
+msgid "Third"
+msgstr "Dritte"
+
+#: examples/showcase/demo_styling.cpp:218
+msgid "Cards and theme tokens"
+msgstr "Karten und Designvariablen"
+
+#: examples/showcase/demo_styling.cpp:219
+msgid ""
+"Use semantic color and spacing variables to adapt with the active theme."
+msgstr "Semantische Farb- und Abstandsvariablen passen sich dem aktiven Design an."
+
+#: examples/showcase/demo_styling.cpp:222
+msgid "Button interaction states"
+msgstr "Interaktionszustände von Schaltflächen"
+
+#: examples/showcase/demo_styling.cpp:223
+msgid ""
+"State selectors let hover, keyboard focus, and press each have clear "
+"feedback."
+msgstr "Zustandsselektoren geben für Hover, Tastaturfokus und Drücken klares Feedback."
+
+#: examples/showcase/demo_styling.cpp:226
+msgid "Consistent spacing"
+msgstr "Einheitliche Abstände"
+
+#: examples/showcase/demo_styling.cpp:227
+msgid "A single gap rule keeps controls evenly spaced as content changes."
+msgstr "Eine Abstandsvorgabe hält Steuerelemente gleichmäßig verteilt."
+
+#: examples/showcase/demo_icons_buttons.cpp:17
+msgid "unable to build the icons and buttons page"
+msgstr "unable to build the icons and buttons page"
+
+#: examples/showcase/demo_icons_buttons.cpp:35
+msgid "Icons and buttons"
+msgstr "Symbole und Schaltflächen"
+
+#: examples/showcase/demo_icons_buttons.cpp:39
+msgid ""
+"Tab through the controls, then use Enter or Space. Icon buttons have "
+"accessible names; Favorite toggles its selected state."
+msgstr "Navigieren Sie mit Tab und aktivieren Sie mit Eingabe oder Leertaste. Symbolschaltflächen haben zugängliche Namen; Favorit schaltet seinen Auswahlzustand um."
+
+#: examples/showcase/demo_icons_buttons.cpp:42
+msgid "Button styles"
+msgstr "Schaltflächenstile"
+
+#: examples/showcase/demo_icons_buttons.cpp:49
+msgid "Tonal"
+msgstr "Tonwert"
+
+#: examples/showcase/demo_icons_buttons.cpp:55
+msgid "Text"
+msgstr "Text"
+
+#: examples/showcase/demo_icons_buttons.cpp:56
+msgid "Material Symbols Outlined"
+msgstr "Material Symbols Outlined"
+
+#: examples/showcase/demo_icons_buttons.cpp:60
+msgid "Icon buttons"
+msgstr "Symbolschaltflächen"
+
+#: examples/showcase/demo_icons_buttons.cpp:65
+#: examples/showcase/demo_icons_buttons.cpp:77
+msgid "More options"
+msgstr "Weitere Optionen"
+
+#: examples/showcase/demo_icons_buttons.cpp:68
+msgid "Favorite"
+msgstr "Favorit"
+
+#: examples/showcase/demo_icons_buttons.cpp:71
+msgid "Home"
+msgstr "Startseite"
+
+#: examples/showcase/demo_icons_buttons.cpp:73
+msgid "Settings"
+msgstr "Einstellungen"
+
+#: examples/showcase/demo_icons_buttons.cpp:74
+msgid "Add"
+msgstr "Hinzufügen"
+
+#: examples/showcase/demo_icons_buttons.cpp:75
+msgid "Confirm"
+msgstr "Bestätigen"
+
+#: examples/showcase/demo_icons_buttons.cpp:76
+msgid "Close"
+msgstr "Schließen"
+
+#: examples/showcase/demo_icons_buttons.cpp:78
+msgid "Next"
+msgstr "Weiter"
+
+#: examples/showcase/system_info_poller.cpp:70
+msgid "unable to post system information update"
+msgstr "unable to post system information update"

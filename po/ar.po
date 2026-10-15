@@ -1,0 +1,686 @@
+# Arabic translations for plainroot-toolkit-showcase package.
+# Copyright (C) 2026 THE plainroot-toolkit-showcase'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the plainroot-toolkit-showcase package.
+# Automatically generated, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: plainroot-toolkit-showcase 0.7.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-10-15 16:50+0300\n"
+"PO-Revision-Date: 2026-10-15 16:50+0300\n"
+"Last-Translator: Automatically generated\n"
+"Language-Team: none\n"
+"Language: ar\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 && n%100<=99 ? 4 : 5);\n"
+
+#: examples/showcase/main.cpp:58
+msgid "unable to set the preview image"
+msgstr "unable to set the preview image"
+
+#: examples/showcase/main.cpp:85
+msgid "Usage: plainroot-toolkit-showcase [FONT_PATH]"
+msgstr "Usage: plainroot-toolkit-showcase [FONT_PATH]"
+
+#: examples/showcase/main.cpp:107 examples/showcase/demo_ui.cpp:175
+msgid "PlainrootDE Toolkit Showcase"
+msgstr "استعراض أدوات PlainrootDE"
+
+#: examples/showcase/main.cpp:131
+msgid "unable to register window ready callback"
+msgstr "unable to register window ready callback"
+
+#: examples/showcase/main.cpp:140
+msgid "invalid Help shortcut"
+msgstr "invalid Help shortcut"
+
+#: examples/showcase/main.cpp:148
+msgid "Show help and About information"
+msgstr "عرض المساعدة ومعلومات «حول»"
+
+#: examples/showcase/main.cpp:155
+msgid "unable to register Help shortcut"
+msgstr "unable to register Help shortcut"
+
+#: examples/showcase/main.cpp:162
+msgid "Close the help dialog"
+msgstr "إغلاق مربع المساعدة"
+
+#: examples/showcase/main.cpp:166
+msgid "unable to register modal Help shortcut"
+msgstr "unable to register modal Help shortcut"
+
+#: examples/showcase/main.cpp:175
+msgid "system information polling is unavailable"
+msgstr "system information polling is unavailable"
+
+#: examples/showcase/main.cpp:178
+msgid "audio source discovery is unavailable"
+msgstr "audio source discovery is unavailable"
+
+#: examples/showcase/demo_ui.cpp:26
+msgid "unable to add a widget to the showcase window"
+msgstr "unable to add a widget to the showcase window"
+
+#: examples/showcase/demo_ui.cpp:84
+msgid "unable to create the default UI theme"
+msgstr "unable to create the default UI theme"
+
+#: examples/showcase/demo_ui.cpp:115
+msgid "unable to resolve system fonts for the active language"
+msgstr "unable to resolve system fonts for the active language"
+
+#: examples/showcase/demo_ui.cpp:125
+msgid "unable to create the UI context"
+msgstr "unable to create the UI context"
+
+#: examples/showcase/demo_ui.cpp:131
+msgid "unable to build the showcase UI screen"
+msgstr "unable to build the showcase UI screen"
+
+#: examples/showcase/demo_ui.cpp:156
+msgid "unable to clear the previous UI screen"
+msgstr "unable to clear the previous UI screen"
+
+#: examples/showcase/demo_ui.cpp:171
+msgid "unable to create the showcase window layout"
+msgstr "unable to create the showcase window layout"
+
+#: examples/showcase/demo_ui.cpp:176
+msgid ""
+"Choose a section from the sidebar to browse widgets and toolkit features."
+msgstr "اختر قسمًا من الشريط الجانبي لاستعراض عناصر الواجهة وميزات مجموعة الأدوات."
+
+#: examples/showcase/demo_ui.cpp:194
+msgid "Sections"
+msgstr "الأقسام"
+
+#: examples/showcase/demo_ui.cpp:282
+msgid "Text & forms"
+msgstr "النص والنماذج"
+
+#: examples/showcase/demo_ui.cpp:283
+msgid "Choices"
+msgstr "الاختيارات"
+
+#: examples/showcase/demo_ui.cpp:284
+msgid "Range & media"
+msgstr "النطاق والوسائط"
+
+#: examples/showcase/demo_ui.cpp:285
+msgid "Markdown"
+msgstr "Markdown"
+
+#: examples/showcase/demo_ui.cpp:286
+msgid "System info"
+msgstr "معلومات النظام"
+
+#: examples/showcase/demo_ui.cpp:287
+msgid "Styling"
+msgstr "التنسيق"
+
+#: examples/showcase/demo_ui.cpp:288
+msgid "Icons & buttons"
+msgstr "الأيقونات والأزرار"
+
+#: examples/showcase/demo_ui.cpp:289 examples/showcase/demo_cards.cpp:44
+msgid "Cards"
+msgstr "البطاقات"
+
+#: examples/showcase/demo_ui.cpp:294
+msgid "Display name"
+msgstr "الاسم المعروض"
+
+#: examples/showcase/demo_ui.cpp:295
+msgid "Enter a name for this device."
+msgstr "أدخل اسمًا لهذا الجهاز."
+
+#: examples/showcase/demo_ui.cpp:296
+msgid "e.g. Workstation"
+msgstr "مثال: محطة عمل"
+
+#: examples/showcase/demo_ui.cpp:309
+msgid "Notes"
+msgstr "ملاحظات"
+
+#: examples/showcase/demo_ui.cpp:311
+msgid ""
+"Scroll to browse all lines. Double-click a word or triple-click a line, then "
+"drag to extend the selection."
+msgstr "مرر لاستعراض الأسطر. انقر مرتين على كلمة أو ثلاث مرات على سطر، ثم اسحب لتوسيع التحديد."
+
+#: examples/showcase/demo_ui.cpp:313
+msgid "Write a few lines..."
+msgstr "اكتب بضعة أسطر..."
+
+#: examples/showcase/demo_ui.cpp:315
+msgid ""
+"First line\n"
+"Second line\n"
+"Third line\n"
+"Fourth line\n"
+"Fifth line\n"
+"Sixth line\n"
+"Seventh line\n"
+"Eighth line"
+msgstr "السطر الأول\nالسطر الثاني\nالسطر الثالث\nالسطر الرابع\nالسطر الخامس\nالسطر السادس\nالسطر السابع\nالسطر الثامن"
+
+#: examples/showcase/demo_ui.cpp:330
+msgid "Start with the desktop"
+msgstr "البدء مع سطح المكتب"
+
+#: examples/showcase/demo_ui.cpp:337
+msgid "Enable notifications"
+msgstr "تفعيل الإشعارات"
+
+#: examples/showcase/demo_ui.cpp:344
+msgid "Volume"
+msgstr "مستوى الصوت"
+
+#: examples/showcase/demo_ui.cpp:351
+msgid "Scale"
+msgstr "المقياس"
+
+#: examples/showcase/demo_ui.cpp:358
+msgid "Startup behavior"
+msgstr "سلوك بدء التشغيل"
+
+#: examples/showcase/demo_ui.cpp:366
+msgid "Restore last session"
+msgstr "استعادة الجلسة السابقة"
+
+#: examples/showcase/demo_ui.cpp:368
+msgid "Open a clean session"
+msgstr "فتح جلسة جديدة"
+
+#: examples/showcase/demo_ui.cpp:374
+msgid "unable to create the list box example"
+msgstr "unable to create the list box example"
+
+#: examples/showcase/demo_ui.cpp:378
+msgid "Appearance preset"
+msgstr "إعداد المظهر"
+
+#: examples/showcase/demo_ui.cpp:384
+msgid "Choose a preset"
+msgstr "اختر إعدادًا"
+
+#: examples/showcase/demo_ui.cpp:385
+msgid "Wallpaper colors"
+msgstr "ألوان الخلفية"
+
+#: examples/showcase/demo_ui.cpp:385 examples/showcase/demo_ui.cpp:439
+msgid "Dark"
+msgstr "داكن"
+
+#: examples/showcase/demo_ui.cpp:385 examples/showcase/demo_ui.cpp:439
+msgid "Light"
+msgstr "فاتح"
+
+#: examples/showcase/demo_ui.cpp:397
+msgid "unable to select the initial dropdown option"
+msgstr "unable to select the initial dropdown option"
+
+#: examples/showcase/demo_ui.cpp:401
+msgid "Password"
+msgstr "كلمة المرور"
+
+#: examples/showcase/demo_ui.cpp:402
+msgid "The value is masked while editing."
+msgstr "تُخفى القيمة أثناء التحرير."
+
+#: examples/showcase/demo_ui.cpp:410
+msgid "Enter a password"
+msgstr "أدخل كلمة مرور"
+
+#: examples/showcase/demo_ui.cpp:415
+#: examples/showcase/demo_icons_buttons.cpp:72
+msgid "Search"
+msgstr "بحث"
+
+#: examples/showcase/demo_ui.cpp:416
+msgid "Search fields use the same UTF-8 editing contract."
+msgstr "تستخدم حقول البحث دعم تحرير UTF-8 نفسه."
+
+#: examples/showcase/demo_ui.cpp:418
+msgid "Search settings"
+msgstr "البحث في الإعدادات"
+
+#: examples/showcase/demo_ui.cpp:429
+msgid "Color preference"
+msgstr "تفضيل الألوان"
+
+#: examples/showcase/demo_ui.cpp:439
+msgid "System"
+msgstr "النظام"
+
+#: examples/showcase/demo_ui.cpp:449
+msgid "unable to select the initial color preference"
+msgstr "unable to select the initial color preference"
+
+#: examples/showcase/demo_ui.cpp:453
+msgid "Image widget"
+msgstr "عنصر الصورة"
+
+#: examples/showcase/demo_ui.cpp:458
+msgid "Color gradient preview"
+msgstr "معاينة تدرج الألوان"
+
+#: examples/showcase/demo_ui.cpp:468
+msgid "Open dialog"
+msgstr "فتح مربع حوار"
+
+#: examples/showcase/demo_ui.cpp:469
+msgid "Change theme"
+msgstr "تغيير السمة"
+
+#: examples/showcase/demo_ui.cpp:474
+msgid "unable to set the showcase window content"
+msgstr "unable to set the showcase window content"
+
+#: examples/showcase/demo_ui.cpp:485
+msgid "unable to create the showcase modal dialog"
+msgstr "unable to create the showcase modal dialog"
+
+#: examples/showcase/demo_ui.cpp:488
+msgid "About this demo"
+msgstr "حول هذا العرض"
+
+#: examples/showcase/demo_ui.cpp:489
+msgid "This in-window modal keeps focus here until you close it."
+msgstr "تحافظ النافذة المنبثقة على التركيز حتى تغلقها."
+
+#: examples/showcase/demo_ui.cpp:500
+msgid "Close dialog"
+msgstr "إغلاق مربع الحوار"
+
+#: examples/showcase/demo_ui.cpp:517
+msgid "unable to show the showcase modal dialog"
+msgstr "unable to show the showcase modal dialog"
+
+#: examples/showcase/demo_ui.cpp:525
+msgid "unable to close the showcase modal dialog"
+msgstr "unable to close the showcase modal dialog"
+
+#: examples/showcase/demo_ui.cpp:541
+msgid "unable to apply the selected theme"
+msgstr "unable to apply the selected theme"
+
+#: examples/showcase/demo_cards.cpp:14
+msgid "unable to build the Cards showcase"
+msgstr "unable to build the Cards showcase"
+
+#: examples/showcase/demo_cards.cpp:42
+msgid ""
+"Cards group related content. These non-interactive examples show the three "
+"Material 3 surface treatments."
+msgstr "تجمع البطاقات المحتوى المرتبط. تعرض هذه الأمثلة غير التفاعلية أنماط الأسطح الثلاثة في Material 3."
+
+#: examples/showcase/demo_cards.cpp:56
+#: examples/showcase/demo_icons_buttons.cpp:51
+msgid "Elevated"
+msgstr "مرتفعة"
+
+#: examples/showcase/demo_cards.cpp:56
+msgid "Uses the low surface container with a subtle shadow."
+msgstr "تستخدم حاوية سطح منخفضة مع ظل خفيف."
+
+#: examples/showcase/demo_cards.cpp:59
+#: examples/showcase/demo_icons_buttons.cpp:47
+msgid "Filled"
+msgstr "مملوءة"
+
+#: examples/showcase/demo_cards.cpp:59
+msgid "Uses a higher surface container for emphasis."
+msgstr "تستخدم حاوية سطح أعلى لإبراز المحتوى."
+
+#: examples/showcase/demo_cards.cpp:62
+#: examples/showcase/demo_icons_buttons.cpp:53
+msgid "Outlined"
+msgstr "محددة بإطار"
+
+#: examples/showcase/demo_cards.cpp:62
+msgid "Uses the surface with an outline variant boundary."
+msgstr "تستخدم السطح مع حد بلون الإطار البديل."
+
+#: examples/showcase/demo_media.cpp:17
+msgid "unable to create the media showcase view"
+msgstr "unable to create the media showcase view"
+
+#: examples/showcase/demo_media.cpp:43
+msgid "Audio visualizer"
+msgstr "عارض الصوت"
+
+#: examples/showcase/demo_media.cpp:47
+msgid "Audio source"
+msgstr "مصدر الصوت"
+
+#: examples/showcase/demo_media.cpp:53 examples/showcase/demo_media.cpp:54
+msgid "Discovering PipeWire sources…"
+msgstr "جارٍ البحث عن مصادر PipeWire…"
+
+#: examples/showcase/demo_media.cpp:56
+msgid "Waiting for PipeWire"
+msgstr "بانتظار PipeWire"
+
+#: examples/showcase/demo_media.cpp:69
+msgid "Select an input or output monitor to view its live frequency spectrum."
+msgstr "اختر إدخالًا أو مراقب خرج لعرض طيف الترددات مباشرةً."
+
+#: examples/showcase/demo_media.cpp:92
+msgid "PipeWire source discovery failed"
+msgstr "تعذر العثور على مصادر PipeWire"
+
+#: examples/showcase/demo_media.cpp:101
+msgid "No audio sources are available"
+msgstr "لا تتوفر مصادر صوت"
+
+#: examples/showcase/demo_media.cpp:104
+msgid "No sources available"
+msgstr "لا تتوفر مصادر"
+
+#: examples/showcase/demo_media.cpp:115
+#, c-format
+msgid "Selected: %s"
+msgstr "المحدد: %s"
+
+#: examples/showcase/demo_media.cpp:143
+msgid "Unable to connect to the selected source"
+msgstr "تعذر الاتصال بالمصدر المحدد"
+
+#: examples/showcase/demo_media.cpp:152
+#, c-format
+msgid "Listening to: %s"
+msgstr "يستمع إلى: %s"
+
+#: examples/showcase/demo_media.cpp:191
+#, c-format
+msgid "%llu audio source available"
+msgid_plural "%llu audio sources available"
+msgstr[0] "لا يتوفر أي مصدر صوت"
+msgstr[1] "يتوفر مصدر صوت واحد"
+msgstr[2] "يتوفر مصدران للصوت"
+msgstr[3] "تتوفر %llu مصادر صوت"
+msgstr[4] "يتوفر %llu مصدر صوت"
+msgstr[5] "يتوفر %llu مصدر صوت"
+
+#: examples/showcase/demo_media_audio.cpp:80
+msgid "audio capture creation failed"
+msgstr "audio capture creation failed"
+
+#: examples/showcase/demo_media_audio.cpp:87
+msgid "audio capture startup failed"
+msgstr "audio capture startup failed"
+
+#: examples/showcase/demo_media_audio.cpp:126
+msgid "Output monitor — "
+msgstr "مراقب الخرج — "
+
+#: examples/showcase/demo_media_audio.cpp:126
+msgid "Input — "
+msgstr "إدخال — "
+
+#: examples/showcase/demo_media_audio.cpp:151
+msgid "unable to create PipeWire thread loop"
+msgstr "unable to create PipeWire thread loop"
+
+#: examples/showcase/demo_media_audio.cpp:156
+msgid "unable to create PipeWire context"
+msgstr "unable to create PipeWire context"
+
+#: examples/showcase/demo_media_audio.cpp:161
+msgid "unable to connect to PipeWire"
+msgstr "unable to connect to PipeWire"
+
+#: examples/showcase/demo_media_audio.cpp:167
+msgid "unable to enumerate PipeWire sources"
+msgstr "unable to enumerate PipeWire sources"
+
+#: examples/showcase/demo_media_audio.cpp:173
+msgid "unable to start PipeWire thread loop"
+msgstr "unable to start PipeWire thread loop"
+
+#: examples/showcase/demo_media_audio.cpp:181
+msgid "unable to enumerate PipeWire nodes"
+msgstr "unable to enumerate PipeWire nodes"
+
+#: examples/showcase/demo_media_spectrum.cpp:20
+msgid "unable to initialize visualizer options"
+msgstr "unable to initialize visualizer options"
+
+#: examples/showcase/demo_media_spectrum.cpp:26
+msgid "unable to create audio visualizer"
+msgstr "unable to create audio visualizer"
+
+#: examples/showcase/demo_markdown.cpp:30
+msgid "unable to build the Markdown showcase view"
+msgstr "unable to build the Markdown showcase view"
+
+#: examples/showcase/demo_markdown.cpp:35
+msgid "Markdown link:"
+msgstr "رابط Markdown:"
+
+#: examples/showcase/demo_markdown.cpp:42
+msgid "unable to open plainroot-toolkit/README.md"
+msgstr "unable to open plainroot-toolkit/README.md"
+
+#: examples/showcase/demo_markdown.cpp:48
+msgid "unable to read plainroot-toolkit/README.md"
+msgstr "unable to read plainroot-toolkit/README.md"
+
+#: examples/showcase/demo_markdown.cpp:52
+msgid "plainroot-toolkit/README.md is too large to display"
+msgstr "plainroot-toolkit/README.md is too large to display"
+
+#: examples/showcase/demo_markdown.cpp:66
+msgid "Browse the toolkit README as Markdown source or as a rendered document."
+msgstr "استعرض ملف README لمجموعة الأدوات كمصدر Markdown أو كمستند منسق."
+
+#: examples/showcase/demo_markdown.cpp:68
+msgid "Markdown viewer"
+msgstr "عارض Markdown"
+
+#: examples/showcase/demo_markdown.cpp:74
+msgid "Source"
+msgstr "المصدر"
+
+#: examples/showcase/demo_markdown.cpp:75
+msgid "Preview"
+msgstr "معاينة"
+
+#: examples/showcase/demo_markdown.cpp:99
+msgid "unable to render plainroot-toolkit/README.md"
+msgstr "unable to render plainroot-toolkit/README.md"
+
+#: examples/showcase/demo_system_info.cpp:15
+msgid "unable to add system information widget"
+msgstr "unable to add system information widget"
+
+#: examples/showcase/demo_system_info.cpp:32
+msgid "CPU usage: collecting first sample…"
+msgstr "استخدام المعالج: جارٍ جمع العينة الأولى…"
+
+#: examples/showcase/demo_system_info.cpp:33
+msgid "Memory: reading system information…"
+msgstr "الذاكرة: جارٍ قراءة معلومات النظام…"
+
+#: examples/showcase/demo_system_info.cpp:42
+msgid "Live, read-only host metrics sampled from Linux procfs."
+msgstr "مقاييس مباشرة للنظام من procfs في Linux للقراءة فقط."
+
+#: examples/showcase/demo_system_info.cpp:59
+#, c-format
+msgid "CPU usage: %.1f%%"
+msgstr "استخدام المعالج: %.1f%%"
+
+#: examples/showcase/demo_system_info.cpp:61
+msgid "CPU usage: collecting sample…"
+msgstr "استخدام المعالج: جارٍ جمع عينة…"
+
+#: examples/showcase/demo_system_info.cpp:68
+#, c-format
+msgid "Memory: %llu / %llu MiB used"
+msgstr "الذاكرة: المستخدم %llu من %llu ميبي بايت"
+
+#: examples/showcase/demo_system_info.cpp:72
+msgid "Memory: unavailable"
+msgstr "الذاكرة: غير متاحة"
+
+#: examples/showcase/demo_styling.cpp:69
+msgid "unable to open showcase stylesheet: "
+msgstr "unable to open showcase stylesheet: "
+
+#: examples/showcase/demo_styling.cpp:77
+msgid "showcase stylesheet is too large"
+msgstr "showcase stylesheet is too large"
+
+#: examples/showcase/demo_styling.cpp:86
+msgid "unable to read showcase stylesheet"
+msgstr "unable to read showcase stylesheet"
+
+#: examples/showcase/demo_styling.cpp:101
+msgid "unable to build the styling showcase"
+msgstr "unable to build the styling showcase"
+
+#: examples/showcase/demo_styling.cpp:156
+msgid "unable to parse showcase stylesheet"
+msgstr "unable to parse showcase stylesheet"
+
+#: examples/showcase/demo_styling.cpp:162
+msgid "Style the toolkit with CSS"
+msgstr "نسّق مجموعة الأدوات باستخدام CSS"
+
+#: examples/showcase/demo_styling.cpp:166
+msgid ""
+"Each example pairs a live widget with the CSS rules that style it. Theme "
+"variables keep colors and spacing consistent across themes."
+msgstr "يعرض كل مثال عنصر واجهة حيًا مع قواعد CSS الخاصة به. تحافظ متغيرات السمة على تناسق الألوان والمسافات."
+
+#: examples/showcase/demo_styling.cpp:173
+msgid "Surface container"
+msgstr "حاوية السطح"
+
+#: examples/showcase/demo_styling.cpp:176
+msgid "Semantic colors, a subtle outline, and theme-based padding."
+msgstr "ألوان دلالية وحد خفيف وحشو يتبع السمة."
+
+#: examples/showcase/demo_styling.cpp:184
+msgid "Try hover, focus, or press"
+msgstr "جرّب التحويم أو التركيز أو الضغط"
+
+#: examples/showcase/demo_styling.cpp:185
+msgid "Tab to focus the button"
+msgstr "اضغط Tab للتركيز على الزر"
+
+#: examples/showcase/demo_styling.cpp:191
+msgid "First"
+msgstr "الأول"
+
+#: examples/showcase/demo_styling.cpp:193
+msgid "Second"
+msgstr "الثاني"
+
+#: examples/showcase/demo_styling.cpp:195
+msgid "Third"
+msgstr "الثالث"
+
+#: examples/showcase/demo_styling.cpp:218
+msgid "Cards and theme tokens"
+msgstr "البطاقات ورموز السمة"
+
+#: examples/showcase/demo_styling.cpp:219
+msgid ""
+"Use semantic color and spacing variables to adapt with the active theme."
+msgstr "استخدم متغيرات الألوان والمسافات الدلالية للتكيف مع السمة النشطة."
+
+#: examples/showcase/demo_styling.cpp:222
+msgid "Button interaction states"
+msgstr "حالات تفاعل الأزرار"
+
+#: examples/showcase/demo_styling.cpp:223
+msgid ""
+"State selectors let hover, keyboard focus, and press each have clear "
+"feedback."
+msgstr "توفر محددات الحالة استجابة واضحة للتحويم والتركيز بلوحة المفاتيح والضغط."
+
+#: examples/showcase/demo_styling.cpp:226
+msgid "Consistent spacing"
+msgstr "مسافات متناسقة"
+
+#: examples/showcase/demo_styling.cpp:227
+msgid "A single gap rule keeps controls evenly spaced as content changes."
+msgstr "تحافظ قاعدة مسافة واحدة على تباعد متساوٍ بين عناصر التحكم."
+
+#: examples/showcase/demo_icons_buttons.cpp:17
+msgid "unable to build the icons and buttons page"
+msgstr "unable to build the icons and buttons page"
+
+#: examples/showcase/demo_icons_buttons.cpp:35
+msgid "Icons and buttons"
+msgstr "الأيقونات والأزرار"
+
+#: examples/showcase/demo_icons_buttons.cpp:39
+msgid ""
+"Tab through the controls, then use Enter or Space. Icon buttons have "
+"accessible names; Favorite toggles its selected state."
+msgstr "تنقل بين عناصر التحكم باستخدام Tab، ثم اضغط Enter أو المسافة. للأزرار ذات الأيقونات أسماء ميسرة؛ ويبدّل المفضلة حالة التحديد."
+
+#: examples/showcase/demo_icons_buttons.cpp:42
+msgid "Button styles"
+msgstr "أنماط الأزرار"
+
+#: examples/showcase/demo_icons_buttons.cpp:49
+msgid "Tonal"
+msgstr "لوني"
+
+#: examples/showcase/demo_icons_buttons.cpp:55
+msgid "Text"
+msgstr "نصي"
+
+#: examples/showcase/demo_icons_buttons.cpp:56
+msgid "Material Symbols Outlined"
+msgstr "Material Symbols Outlined"
+
+#: examples/showcase/demo_icons_buttons.cpp:60
+msgid "Icon buttons"
+msgstr "أزرار الأيقونات"
+
+#: examples/showcase/demo_icons_buttons.cpp:65
+#: examples/showcase/demo_icons_buttons.cpp:77
+msgid "More options"
+msgstr "مزيد من الخيارات"
+
+#: examples/showcase/demo_icons_buttons.cpp:68
+msgid "Favorite"
+msgstr "المفضلة"
+
+#: examples/showcase/demo_icons_buttons.cpp:71
+msgid "Home"
+msgstr "الرئيسية"
+
+#: examples/showcase/demo_icons_buttons.cpp:73
+msgid "Settings"
+msgstr "الإعدادات"
+
+#: examples/showcase/demo_icons_buttons.cpp:74
+msgid "Add"
+msgstr "إضافة"
+
+#: examples/showcase/demo_icons_buttons.cpp:75
+msgid "Confirm"
+msgstr "تأكيد"
+
+#: examples/showcase/demo_icons_buttons.cpp:76
+msgid "Close"
+msgstr "إغلاق"
+
+#: examples/showcase/demo_icons_buttons.cpp:78
+msgid "Next"
+msgstr "التالي"
+
+#: examples/showcase/system_info_poller.cpp:70
+msgid "unable to post system information update"
+msgstr "unable to post system information update"

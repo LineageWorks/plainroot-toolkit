@@ -2,8 +2,9 @@
 #include "demo_cards.hpp"
 #include "demo_icons_buttons.hpp"
 #include "demo_markdown.hpp"
-#include "demo_system_info.hpp"
 #include "demo_styling.hpp"
+#include "demo_system_info.hpp"
+#include "i18n.hpp"
 
 #include <plainroot/i18n/i18n.h>
 
@@ -13,25 +14,27 @@
 namespace showcase {
 namespace {
 
-void set_error(std::string* error, std::string_view message) {
-  if (error != nullptr) *error = message;
+void set_error(std::string *error, std::string_view message) {
+  if (error != nullptr)
+    *error = message;
 }
 
-bool add_child(plainroot_ui_widget* parent, plainroot_ui_widget* child,
-               std::string* error) {
+bool add_child(plainroot_ui_widget *parent, plainroot_ui_widget *child,
+               std::string *error) {
   if (child != nullptr &&
       plainroot_ui_widget_add_child_v1(parent, child) == PLAINROOT_UI_RESULT_OK)
     return true;
-  set_error(error, "unable to add a widget to the showcase window");
+  set_error(error, _("unable to add a widget to the showcase window"));
   return false;
 }
 
-void navigation_changed(void* user_data, plainroot_ui_widget* navigation) {
-  auto* views = static_cast<plainroot_ui_widget*>(user_data);
+void navigation_changed(void *user_data, plainroot_ui_widget *navigation) {
+  auto *views = static_cast<plainroot_ui_widget *>(user_data);
   int32_t selected = 0;
   uint32_t has_selection = 0;
-  if (plainroot_ui_list_box_get_value_v1(navigation, &selected, &has_selection) ==
-          PLAINROOT_UI_RESULT_OK && has_selection != 0 && selected >= 0)
+  if (plainroot_ui_list_box_get_value_v1(
+          navigation, &selected, &has_selection) == PLAINROOT_UI_RESULT_OK &&
+      has_selection != 0 && selected >= 0)
     (void)plainroot_ui_view_switcher_set_active_v1(
         views, static_cast<uint32_t>(selected));
 }
@@ -39,48 +42,49 @@ void navigation_changed(void* user_data, plainroot_ui_widget* navigation) {
 } // namespace
 
 DemoUi::~DemoUi() {
-  if (context_ != nullptr) plainroot_ui_context_destroy(context_);
+  if (context_ != nullptr)
+    plainroot_ui_context_destroy(context_);
 }
 
-plainroot_ui_result_v1 DemoUi::set_image_resource(
-    plainroot_render_image_id image_id) {
+plainroot_ui_result_v1
+DemoUi::set_image_resource(plainroot_render_image_id image_id) {
   image_id_ = image_id;
-  return image_widget_ == nullptr
-      ? PLAINROOT_UI_RESULT_OK
-      : plainroot_ui_image_set_resource_v1(image_widget_, image_id_, 96, 64);
+  return image_widget_ == nullptr ? PLAINROOT_UI_RESULT_OK
+                                  : plainroot_ui_image_set_resource_v1(
+                                        image_widget_, image_id_, 96, 64);
 }
 
 void DemoUi::update_system_info(
-    const plainroot_system_info_snapshot_v1& snapshot) {
+    const plainroot_system_info_snapshot_v1 &snapshot) {
   showcase::update_system_info_labels(
       cpu_info_label_, memory_info_label_, snapshot.valid_fields,
       snapshot.cpu_usage_percent, snapshot.memory_used_bytes,
       snapshot.memory_total_bytes);
 }
 
-bool DemoUi::start_media(plainroot_toolkit_application* application,
-                         plainroot_toolkit_window* window) {
+bool DemoUi::start_media(plainroot_toolkit_application *application,
+                         plainroot_toolkit_window *window) {
   return media_view_.start(application, window);
 }
 
 void DemoUi::stop_media() { media_view_.stop(); }
 
-bool DemoUi::show_dialog(std::string* error) {
+bool DemoUi::show_dialog(std::string *error) {
   return apply_action(Action::open_dialog, error);
 }
 
-bool DemoUi::close_dialog(std::string* error) {
+bool DemoUi::close_dialog(std::string *error) {
   return apply_action(Action::close_dialog, error);
 }
 
-bool DemoUi::initialize(const std::string& font_path,
-                        const char* language_tag, std::string* error) {
+bool DemoUi::initialize(const std::string &font_path, const char *language_tag,
+                        std::string *error) {
 
   plainroot_ui_theme_v3 theme{};
   theme.struct_size = sizeof(theme);
   if (plainroot_ui_theme_default_v3(theme_preset_, &theme) !=
       PLAINROOT_UI_RESULT_OK) {
-    set_error(error, "unable to create the default UI theme");
+    set_error(error, _("unable to create the default UI theme"));
     return false;
   }
   plainroot_ui_context_options_v1 options_v1{};
@@ -108,137 +112,143 @@ bool DemoUi::initialize(const std::string& font_path,
   font_options.struct_size = sizeof(font_options);
   font_options.language = language_tag;
   font_options.font_file_utf8 = font_path.empty() ? nullptr : font_path.c_str();
-  auto* fonts = plainroot_toolkit_font_set_create_v1(&font_options);
+  auto *fonts = plainroot_toolkit_font_set_create_v1(&font_options);
   if (fonts == nullptr || plainroot_toolkit_font_set_face_count(fonts) == 0) {
     plainroot_toolkit_font_set_destroy(fonts);
-    set_error(error, "unable to resolve system fonts for the active language");
+    set_error(error,
+              _("unable to resolve system fonts for the active language"));
     return false;
   }
   plainroot_ui_context_options_v5 options_v5{};
   options_v5.struct_size = sizeof(options_v5);
   options_v5.base = options_v4;
-  context_ = plainroot_toolkit_ui_context_create_with_fonts_v1(fonts,
-                                                                &options_v5);
+  context_ =
+      plainroot_toolkit_ui_context_create_with_fonts_v1(fonts, &options_v5);
   plainroot_toolkit_font_set_destroy(fonts);
   if (context_ == nullptr) {
-    set_error(error, "unable to create the UI context");
+    set_error(error, _("unable to create the UI context"));
     return false;
   }
-  if (!showcase::configure_styling(context_, error)) return false;
-  if (build_screen(error)) return true;
+  if (!showcase::configure_styling(context_, error))
+    return false;
+  if (build_screen(error))
+    return true;
   if (error != nullptr && error->empty())
-    *error = "unable to build the showcase UI screen";
+    *error = _("unable to build the showcase UI screen");
   return false;
 }
 
-void DemoUi::button_activated(void* data, plainroot_ui_widget*) {
-  auto* binding = static_cast<ButtonBinding*>(data);
+void DemoUi::button_activated(void *data, plainroot_ui_widget *) {
+  auto *binding = static_cast<ButtonBinding *>(data);
   std::string error;
   if (!binding->owner->apply_action(binding->action, &error))
     std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n", error.c_str());
 }
 
-bool DemoUi::create_button(plainroot_ui_widget* parent, const char* text,
-                           Action action, std::string* error) {
+bool DemoUi::create_button(plainroot_ui_widget *parent, const char *text,
+                           Action action, std::string *error) {
   auto binding = std::make_unique<ButtonBinding>(ButtonBinding{this, action});
-  const auto* label = text == nullptr ? "" : text;
+  const auto *label = text == nullptr ? "" : text;
   const auto length = static_cast<uint32_t>(std::string_view(label).size());
-  auto* button = plainroot_ui_button_create_v1(context_, label, length, 0.0F,
-                                             button_activated, binding.get());
-  if (button == nullptr || !add_child(parent, button, error)) return false;
+  auto *button = plainroot_ui_button_create_v1(context_, label, length, 0.0F,
+                                               button_activated, binding.get());
+  if (button == nullptr || !add_child(parent, button, error))
+    return false;
   button_bindings_.push_back(std::move(binding));
   return true;
 }
 
-bool DemoUi::build_screen(std::string* error) {
+bool DemoUi::build_screen(std::string *error) {
   if (plainroot_ui_context_clear(context_) != PLAINROOT_UI_RESULT_OK) {
-    set_error(error, "unable to clear the previous UI screen");
+    set_error(error, _("unable to clear the previous UI screen"));
     return false;
   }
   button_bindings_.clear();
   image_widget_ = nullptr;
   cpu_info_label_ = nullptr;
   memory_info_label_ = nullptr;
-  auto* root = plainroot_ui_scroll_area_create_v1(context_, 0.0F, 0.0F, 1.0F);
-  auto* page_padding =
-      plainroot_ui_padding_create_v1(context_, 24.0F, 16.0F, 24.0F, 16.0F, 1.0F);
-  auto* content =
-      plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 14.0F, 1.0F);
+  auto *root = plainroot_ui_scroll_area_create_v1(context_, 0.0F, 0.0F, 1.0F);
+  auto *page_padding = plainroot_ui_padding_create_v1(context_, 24.0F, 16.0F,
+                                                      24.0F, 16.0F, 1.0F);
+  auto *content = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 14.0F, 1.0F);
   if (root == nullptr || page_padding == nullptr || content == nullptr ||
       !add_child(root, page_padding, error) ||
       !add_child(page_padding, content, error)) {
-    set_error(error, "unable to create the showcase window layout");
+    set_error(error, _("unable to create the showcase window layout"));
     return false;
   }
 
-  const char* heading = "PlainrootDE Toolkit Showcase";
-  const char* description = "Choose a section from the sidebar to browse "
-                            "widgets and toolkit features.";
-  auto* title = plainroot_ui_label_create_v1(
+  const char *heading = _("PlainrootDE Toolkit Showcase");
+  const char *description = _("Choose a section from the sidebar to browse "
+                              "widgets and toolkit features.");
+  auto *title = plainroot_ui_label_create_v1(
       context_, heading,
       static_cast<uint32_t>(std::string_view(heading).size()),
       PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
-  auto* detail = plainroot_ui_label_create_v1(
+  auto *detail = plainroot_ui_label_create_v1(
       context_, description,
       static_cast<uint32_t>(std::string_view(description).size()),
       PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
   if (!add_child(content, title, error) || !add_child(content, detail, error))
     return false;
 
-  auto* workspace = plainroot_ui_box_create_v1(
+  auto *workspace = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_HORIZONTAL, 20.0F, 1.0F);
-  auto* navigation_panel = plainroot_ui_box_create_v1(
+  auto *navigation_panel = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 8.0F, 0.0F);
-  auto* navigation_heading = plainroot_ui_label_create_v1(
-      context_, "Sections", 8, PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
-  auto* views = plainroot_ui_view_switcher_create_v1(context_, 1.0F);
-  auto* navigation = plainroot_ui_list_box_create_v1(
-      context_, 4.0F, 0.0F, navigation_changed, views);
-  auto* forms_page = plainroot_ui_box_create_v1(
+  auto *navigation_heading = plainroot_ui_label_create_v1(
+      context_, _("Sections"),
+      static_cast<uint32_t>(std::string_view(_("Sections")).size()),
+      PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
+  auto *views = plainroot_ui_view_switcher_create_v1(context_, 1.0F);
+  auto *navigation = plainroot_ui_list_box_create_v1(context_, 4.0F, 0.0F,
+                                                     navigation_changed, views);
+  auto *forms_page = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
-  auto* choices_page = plainroot_ui_box_create_v1(
+  auto *choices_page = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
-  auto* range_page = plainroot_ui_box_create_v1(
+  auto *range_page = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
-  auto* markdown_page = plainroot_ui_box_create_v1(
+  auto *markdown_page = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
-  auto* system_info_page = plainroot_ui_box_create_v1(
+  auto *system_info_page = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
-  auto* styling_page = plainroot_ui_box_create_v1(
+  auto *styling_page = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
-  auto* icons_buttons_page = plainroot_ui_box_create_v1(
+  auto *icons_buttons_page = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
-  auto* cards_page = plainroot_ui_box_create_v1(
+  auto *cards_page = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
-  auto* forms_columns = plainroot_ui_box_create_v1(
+  auto *forms_columns = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_HORIZONTAL, 24.0F, 0.0F);
-  auto* forms_left = plainroot_ui_box_create_v1(
+  auto *forms_left = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 1.0F);
-  auto* forms_right = plainroot_ui_box_create_v1(
+  auto *forms_right = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 10.0F, 1.0F);
-  auto* choices_columns = plainroot_ui_box_create_v1(
+  auto *choices_columns = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_HORIZONTAL, 24.0F, 0.0F);
-  auto* choices_left = plainroot_ui_box_create_v1(
+  auto *choices_left = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 1.0F);
-  auto* choices_right = plainroot_ui_box_create_v1(
+  auto *choices_right = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 10.0F, 1.0F);
-  auto* range_columns = plainroot_ui_box_create_v1(
+  auto *range_columns = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_HORIZONTAL, 24.0F, 0.0F);
-  auto* range_left = plainroot_ui_box_create_v1(
+  auto *range_left = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 1.0F);
-  auto* range_right = plainroot_ui_box_create_v1(
+  auto *range_right = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 10.0F, 1.0F);
   if (workspace == nullptr || navigation_panel == nullptr ||
-      navigation_heading == nullptr || navigation == nullptr || views == nullptr ||
-      forms_page == nullptr || choices_page == nullptr || range_page == nullptr ||
-      markdown_page == nullptr ||
+      navigation_heading == nullptr || navigation == nullptr ||
+      views == nullptr || forms_page == nullptr || choices_page == nullptr ||
+      range_page == nullptr || markdown_page == nullptr ||
       system_info_page == nullptr || styling_page == nullptr ||
       icons_buttons_page == nullptr || cards_page == nullptr ||
       forms_columns == nullptr || forms_left == nullptr ||
       forms_right == nullptr || choices_columns == nullptr ||
       choices_left == nullptr || choices_right == nullptr ||
-      range_columns == nullptr || range_left == nullptr || range_right == nullptr ||
-      !add_child(content, workspace, error) ||
+      range_columns == nullptr || range_left == nullptr ||
+      range_right == nullptr || !add_child(content, workspace, error) ||
       !add_child(workspace, navigation_panel, error) ||
       !add_child(workspace, views, error) ||
       !add_child(navigation_panel, navigation_heading, error) ||
@@ -262,42 +272,43 @@ bool DemoUi::build_screen(std::string* error) {
       !add_child(range_columns, range_right, error) ||
       !showcase::append_markdown_view(context_, markdown_page, error) ||
       !showcase::append_system_info_view(context_, system_info_page,
-                                         &cpu_info_label_,
-                                         &memory_info_label_, error) ||
+                                         &cpu_info_label_, &memory_info_label_,
+                                         error) ||
       !media_view_.append(context_, range_right, error))
     return false;
   if (!showcase::append_styling_view(context_, styling_page, error))
     return false;
   if (!showcase::append_icons_buttons_view(context_, icons_buttons_page, error))
     return false;
-  if (!showcase::append_cards_view(context_, cards_page, error)) return false;
+  if (!showcase::append_cards_view(context_, cards_page, error))
+    return false;
 
-  const auto add_navigation_option = [&](const char* label, int32_t value) {
-    auto* option = plainroot_ui_list_box_option_create_v1(
+  const auto add_navigation_option = [&](const char *label, int32_t value) {
+    auto *option = plainroot_ui_list_box_option_create_v1(
         context_, label, static_cast<uint32_t>(std::string_view(label).size()),
         value, 0.0F);
     return add_child(navigation, option, error);
   };
-  if (!add_navigation_option("Text & forms", 0) ||
-      !add_navigation_option("Choices", 1) ||
-      !add_navigation_option("Range & media", 2) ||
-      !add_navigation_option("Markdown", 3) ||
-      !add_navigation_option("System info", 4) ||
-      !add_navigation_option("Styling", 5) ||
-      !add_navigation_option("Icons & buttons", 6) ||
-      !add_navigation_option("Cards", 7) ||
+  if (!add_navigation_option(_("Text & forms"), 0) ||
+      !add_navigation_option(_("Choices"), 1) ||
+      !add_navigation_option(_("Range & media"), 2) ||
+      !add_navigation_option(_("Markdown"), 3) ||
+      !add_navigation_option(_("System info"), 4) ||
+      !add_navigation_option(_("Styling"), 5) ||
+      !add_navigation_option(_("Icons & buttons"), 6) ||
+      !add_navigation_option(_("Cards"), 7) ||
       plainroot_ui_list_box_set_value_v1(navigation, 0) !=
           PLAINROOT_UI_RESULT_OK)
     return false;
 
-  const char* name_label = "Display name";
-  const char* name_help = "Enter a name for this device.";
-  const char* name_hint = "e.g. Workstation";
-  auto* name_field = plainroot_ui_form_field_create_v1(
-      context_, name_label, static_cast<uint32_t>(std::string_view(name_label).size()),
-      name_help, static_cast<uint32_t>(std::string_view(name_help).size()),
-      6.0F, 0.0F);
-  auto* text_input = plainroot_ui_text_field_create_v1(
+  const char *name_label = _("Display name");
+  const char *name_help = _("Enter a name for this device.");
+  const char *name_hint = _("e.g. Workstation");
+  auto *name_field = plainroot_ui_form_field_create_v1(
+      context_, name_label,
+      static_cast<uint32_t>(std::string_view(name_label).size()), name_help,
+      static_cast<uint32_t>(std::string_view(name_help).size()), 6.0F, 0.0F);
+  auto *text_input = plainroot_ui_text_field_create_v1(
       context_, "", 0, name_hint,
       static_cast<uint32_t>(std::string_view(name_hint).size()), 128, 0.0F,
       nullptr, nullptr);
@@ -305,156 +316,173 @@ bool DemoUi::build_screen(std::string* error) {
       !add_child(name_field, text_input, error))
     return false;
 
-  const char* notes_label = "Notes";
-  const char* notes_help =
+  const char *notes_label = _("Notes");
+  const char *notes_help = _(
       "Scroll to browse all lines. Double-click a word or triple-click a line, "
-      "then drag to extend the selection.";
-  const char* notes_hint = "Write a few lines...";
-  const char* notes_text =
-      "First line\nSecond line\nThird line\nFourth line\nFifth line\n"
-      "Sixth line\nSeventh line\nEighth line";
-  auto* notes_field = plainroot_ui_form_field_create_v1(
+      "then drag to extend the selection.");
+  const char *notes_hint = _("Write a few lines...");
+  const char *notes_text =
+      _("First line\nSecond line\nThird line\nFourth line\nFifth line\n"
+        "Sixth line\nSeventh line\nEighth line");
+  auto *notes_field = plainroot_ui_form_field_create_v1(
       context_, notes_label,
       static_cast<uint32_t>(std::string_view(notes_label).size()), notes_help,
       static_cast<uint32_t>(std::string_view(notes_help).size()), 6.0F, 0.0F);
-  auto* notes_area = plainroot_ui_text_area_create_v1(
+  auto *notes_area = plainroot_ui_text_area_create_v1(
       context_, notes_text,
       static_cast<uint32_t>(std::string_view(notes_text).size()), notes_hint,
-      static_cast<uint32_t>(std::string_view(notes_hint).size()), 2048, 4,
-      0.0F, nullptr, nullptr);
+      static_cast<uint32_t>(std::string_view(notes_hint).size()), 2048, 4, 0.0F,
+      nullptr, nullptr);
   if (!add_child(forms_left, notes_field, error) ||
       !add_child(notes_field, notes_area, error))
     return false;
 
-  const char* checkbox_label = "Start with the desktop";
-  auto* checkbox = plainroot_ui_checkbox_create_v1(
+  const char *checkbox_label = _("Start with the desktop");
+  auto *checkbox = plainroot_ui_checkbox_create_v1(
       context_, checkbox_label,
       static_cast<uint32_t>(std::string_view(checkbox_label).size()), 1, 0.0F,
       nullptr, nullptr);
-  if (!add_child(forms_right, checkbox, error)) return false;
+  if (!add_child(forms_right, checkbox, error))
+    return false;
 
-  const char* switch_label = "Enable notifications";
-  auto* toggle = plainroot_ui_switch_create_v1(
+  const char *switch_label = _("Enable notifications");
+  auto *toggle = plainroot_ui_switch_create_v1(
       context_, switch_label,
       static_cast<uint32_t>(std::string_view(switch_label).size()), 1, 0.0F,
       nullptr, nullptr);
-  if (!add_child(forms_right, toggle, error)) return false;
+  if (!add_child(forms_right, toggle, error))
+    return false;
 
-  const char* volume_label = "Volume";
-  auto* volume = plainroot_ui_slider_create_v1(
+  const char *volume_label = _("Volume");
+  auto *volume = plainroot_ui_slider_create_v1(
       context_, volume_label,
       static_cast<uint32_t>(std::string_view(volume_label).size()), 0.0, 100.0,
       1.0, 65.0, 0.0F, nullptr, nullptr);
-  if (!add_child(range_left, volume, error)) return false;
+  if (!add_child(range_left, volume, error))
+    return false;
 
-  const char* scale_label = "Scale";
-  auto* scale = plainroot_ui_number_stepper_create_v1(
+  const char *scale_label = _("Scale");
+  auto *scale = plainroot_ui_number_stepper_create_v1(
       context_, scale_label,
       static_cast<uint32_t>(std::string_view(scale_label).size()), 0.5, 3.0,
       0.1, 1.0, 0.0F, nullptr, nullptr);
-  if (!add_child(range_left, scale, error)) return false;
+  if (!add_child(range_left, scale, error))
+    return false;
 
-  const char* list_heading = "Startup behavior";
-  auto* list_label = plainroot_ui_label_create_v1(
+  const char *list_heading = _("Startup behavior");
+  auto *list_label = plainroot_ui_label_create_v1(
       context_, list_heading,
       static_cast<uint32_t>(std::string_view(list_heading).size()),
       PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
-  auto* list_box = plainroot_ui_list_box_create_v1(
-      context_, 4.0F, 0.0F, nullptr, nullptr);
-  auto* list_item_a = plainroot_ui_list_box_option_create_v1(
-      context_, "Restore last session", 20, 1, 0.0F);
-  auto* list_item_b = plainroot_ui_list_box_option_create_v1(
-      context_, "Open a clean session", 20, 2, 0.0F);
+  auto *list_box =
+      plainroot_ui_list_box_create_v1(context_, 4.0F, 0.0F, nullptr, nullptr);
+  auto *list_item_a = plainroot_ui_list_box_option_create_v1(
+      context_, _("Restore last session"),
+      static_cast<uint32_t>(std::string_view(_("Restore last session")).size()),
+      1, 0.0F);
+  auto *list_item_b = plainroot_ui_list_box_option_create_v1(
+      context_, _("Open a clean session"),
+      static_cast<uint32_t>(std::string_view(_("Open a clean session")).size()),
+      2, 0.0F);
   if (!add_child(choices_left, list_label, error) ||
       !add_child(choices_left, list_box, error) ||
       !add_child(list_box, list_item_a, error) ||
       !add_child(list_box, list_item_b, error) ||
-      plainroot_ui_list_box_set_value_v1(list_box, 1) != PLAINROOT_UI_RESULT_OK) {
-    set_error(error, "unable to create the list box example");
+      plainroot_ui_list_box_set_value_v1(list_box, 1) !=
+          PLAINROOT_UI_RESULT_OK) {
+    set_error(error, _("unable to create the list box example"));
     return false;
   }
 
-  const char* dropdown_heading = "Appearance preset";
-  auto* dropdown_label = plainroot_ui_label_create_v1(
+  const char *dropdown_heading = _("Appearance preset");
+  auto *dropdown_label = plainroot_ui_label_create_v1(
       context_, dropdown_heading,
       static_cast<uint32_t>(std::string_view(dropdown_heading).size()),
       PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
-  auto* dropdown = plainroot_ui_dropdown_create_v1(
-      context_, "Choose a preset", 15, 0.0F, nullptr, nullptr);
-  const char* presets[] = {"Wallpaper colors", "Dark", "Light"};
+  auto *dropdown = plainroot_ui_dropdown_create_v1(
+      context_, _("Choose a preset"),
+      static_cast<uint32_t>(std::string_view(_("Choose a preset")).size()),
+      0.0F, nullptr, nullptr);
+  const char *presets[] = {_("Wallpaper colors"), _("Dark"), _("Light")};
   if (!add_child(choices_left, dropdown_label, error) ||
       !add_child(choices_left, dropdown, error))
     return false;
   for (int32_t index = 0; index < 3; ++index) {
-    const auto* preset = presets[index];
-    auto* option = plainroot_ui_list_box_option_create_v1(
+    const auto *preset = presets[index];
+    auto *option = plainroot_ui_list_box_option_create_v1(
         context_, preset,
         static_cast<uint32_t>(std::string_view(preset).size()), index, 0.0F);
-    if (!add_child(dropdown, option, error)) return false;
+    if (!add_child(dropdown, option, error))
+      return false;
   }
-  if (plainroot_ui_dropdown_set_value_v1(dropdown, 0) != PLAINROOT_UI_RESULT_OK) {
-    set_error(error, "unable to select the initial dropdown option");
+  if (plainroot_ui_dropdown_set_value_v1(dropdown, 0) !=
+      PLAINROOT_UI_RESULT_OK) {
+    set_error(error, _("unable to select the initial dropdown option"));
     return false;
   }
 
-  const char* password_label = "Password";
-  const char* password_help = "The value is masked while editing.";
-  auto* password_field = plainroot_ui_form_field_create_v1(
+  const char *password_label = _("Password");
+  const char *password_help = _("The value is masked while editing.");
+  auto *password_field = plainroot_ui_form_field_create_v1(
       context_, password_label,
       static_cast<uint32_t>(std::string_view(password_label).size()),
       password_help,
-      static_cast<uint32_t>(std::string_view(password_help).size()),
-      6.0F, 0.0F);
-  auto* password_input = plainroot_ui_password_field_create_v1(
-      context_, "", 0, "Enter a password", 16, 128, 0.0F, nullptr, nullptr);
+      static_cast<uint32_t>(std::string_view(password_help).size()), 6.0F,
+      0.0F);
+  auto *password_input = plainroot_ui_password_field_create_v1(
+      context_, "", 0, _("Enter a password"),
+      static_cast<uint32_t>(std::string_view(_("Enter a password")).size()),
+      128, 0.0F, nullptr, nullptr);
   if (!add_child(forms_left, password_field, error) ||
       !add_child(password_field, password_input, error))
     return false;
 
-  const char* search_label = "Search";
-  const char* search_help = "Search fields use the same UTF-8 editing contract.";
-  auto* search_field = plainroot_ui_search_field_create_v1(
-      context_, "", 0, "Search settings", 15, 256, 0.0F, nullptr, nullptr);
-  auto* search_form_field = plainroot_ui_form_field_create_v1(
+  const char *search_label = _("Search");
+  const char *search_help =
+      _("Search fields use the same UTF-8 editing contract.");
+  auto *search_field = plainroot_ui_search_field_create_v1(
+      context_, "", 0, _("Search settings"),
+      static_cast<uint32_t>(std::string_view(_("Search settings")).size()), 256,
+      0.0F, nullptr, nullptr);
+  auto *search_form_field = plainroot_ui_form_field_create_v1(
       context_, search_label,
-      static_cast<uint32_t>(std::string_view(search_label).size()),
-      search_help,
-      static_cast<uint32_t>(std::string_view(search_help).size()),
-      6.0F, 0.0F);
+      static_cast<uint32_t>(std::string_view(search_label).size()), search_help,
+      static_cast<uint32_t>(std::string_view(search_help).size()), 6.0F, 0.0F);
   if (!add_child(forms_left, search_form_field, error) ||
       !add_child(search_form_field, search_field, error))
     return false;
 
-  const char* radio_heading = "Color preference";
-  auto* radio_label = plainroot_ui_label_create_v1(
+  const char *radio_heading = _("Color preference");
+  auto *radio_label = plainroot_ui_label_create_v1(
       context_, radio_heading,
       static_cast<uint32_t>(std::string_view(radio_heading).size()),
       PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
-  auto* radio_group = plainroot_ui_radio_group_create_v1(
-      context_, 6.0F, 0.0F, nullptr, nullptr);
+  auto *radio_group = plainroot_ui_radio_group_create_v1(context_, 6.0F, 0.0F,
+                                                         nullptr, nullptr);
   if (!add_child(choices_right, radio_label, error) ||
       !add_child(choices_right, radio_group, error))
     return false;
-  const char* choices[] = {"System", "Light", "Dark"};
+  const char *choices[] = {_("System"), _("Light"), _("Dark")};
   for (int32_t index = 0; index < 3; ++index) {
-    const auto* choice = choices[index];
-    auto* option = plainroot_ui_radio_button_create_v1(
-        context_, choice, static_cast<uint32_t>(std::string_view(choice).size()),
-        index, 0.0F);
-    if (!add_child(radio_group, option, error)) return false;
+    const auto *choice = choices[index];
+    auto *option = plainroot_ui_radio_button_create_v1(
+        context_, choice,
+        static_cast<uint32_t>(std::string_view(choice).size()), index, 0.0F);
+    if (!add_child(radio_group, option, error))
+      return false;
   }
   if (plainroot_ui_radio_group_set_value_v1(radio_group, 0) !=
       PLAINROOT_UI_RESULT_OK) {
-    set_error(error, "unable to select the initial color preference");
+    set_error(error, _("unable to select the initial color preference"));
     return false;
   }
 
-  const char* preview_label = "Image widget";
-  auto* preview_heading = plainroot_ui_label_create_v1(
+  const char *preview_label = _("Image widget");
+  auto *preview_heading = plainroot_ui_label_create_v1(
       context_, preview_label,
       static_cast<uint32_t>(std::string_view(preview_label).size()),
       PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
-  const char* preview_accessible_name = "Color gradient preview";
+  const char *preview_accessible_name = _("Color gradient preview");
   image_widget_ = plainroot_ui_image_create_v1(
       context_, image_id_, 96, 64, 180.0F, 120.0F,
       PLAINROOT_UI_IMAGE_FIT_CONTAIN, preview_accessible_name,
@@ -464,85 +492,90 @@ bool DemoUi::build_screen(std::string* error) {
       !add_child(range_right, image_widget_, error))
     return false;
 
-  if (!create_button(range_right, "Open dialog", Action::open_dialog, error) ||
-      !create_button(range_right, "Change theme", Action::change_theme,
-                      error)) {
+  if (!create_button(range_right, _("Open dialog"), Action::open_dialog,
+                     error) ||
+      !create_button(range_right, _("Change theme"), Action::change_theme,
+                     error)) {
     return false;
   }
-  if (plainroot_ui_context_set_root_v1(context_, root) != PLAINROOT_UI_RESULT_OK) {
-    set_error(error, "unable to set the showcase window content");
+  if (plainroot_ui_context_set_root_v1(context_, root) !=
+      PLAINROOT_UI_RESULT_OK) {
+    set_error(error, _("unable to set the showcase window content"));
     return false;
   }
   return true;
 }
 
-bool DemoUi::build_dialog(std::string* error) {
-  if (modal_root_ != nullptr) return true;
-  modal_root_ =
-      plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 14.0F, 0.0F);
+bool DemoUi::build_dialog(std::string *error) {
+  if (modal_root_ != nullptr)
+    return true;
+  modal_root_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL,
+                                           14.0F, 0.0F);
   if (modal_root_ == nullptr) {
-    set_error(error, "unable to create the showcase modal dialog");
+    set_error(error, _("unable to create the showcase modal dialog"));
     return false;
   }
-  const char* heading = "About this demo";
-  const char* description =
-      "This in-window modal keeps focus here until you close it.";
-  auto* title = plainroot_ui_label_create_v1(
+  const char *heading = _("About this demo");
+  const char *description =
+      _("This in-window modal keeps focus here until you close it.");
+  auto *title = plainroot_ui_label_create_v1(
       context_, heading,
       static_cast<uint32_t>(std::string_view(heading).size()),
       PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
-  auto* detail = plainroot_ui_label_create_v1(
+  auto *detail = plainroot_ui_label_create_v1(
       context_, description,
       static_cast<uint32_t>(std::string_view(description).size()),
       PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
   if (!add_child(modal_root_, title, error) ||
       !add_child(modal_root_, detail, error) ||
-      !create_button(modal_root_, "Close dialog", Action::close_dialog, error))
+      !create_button(modal_root_, _("Close dialog"), Action::close_dialog,
+                     error))
     return false;
   return true;
 }
 
-bool DemoUi::apply_action(Action action, std::string* error) {
+bool DemoUi::apply_action(Action action, std::string *error) {
   switch (action) {
-    case Action::open_dialog:
-      if (!build_dialog(error)) return false;
-      {
-        plainroot_ui_modal_options_v1 options{};
-        options.struct_size = sizeof(options);
-        options.dismiss_on_escape = 1;
-        options.dismiss_on_backdrop = 0;
-        if (plainroot_ui_context_show_modal_v1(context_, modal_root_, &options,
-                                             nullptr,
-                                             nullptr) != PLAINROOT_UI_RESULT_OK) {
-          set_error(error, "unable to show the showcase modal dialog");
-          return false;
-        }
-      }
-      return true;
-    case Action::close_dialog:
-      if (plainroot_ui_context_dismiss_modal_v1(context_) !=
+  case Action::open_dialog:
+    if (!build_dialog(error))
+      return false;
+    {
+      plainroot_ui_modal_options_v1 options{};
+      options.struct_size = sizeof(options);
+      options.dismiss_on_escape = 1;
+      options.dismiss_on_backdrop = 0;
+      if (plainroot_ui_context_show_modal_v1(context_, modal_root_, &options,
+                                             nullptr, nullptr) !=
           PLAINROOT_UI_RESULT_OK) {
-        set_error(error, "unable to close the showcase modal dialog");
+        set_error(error, _("unable to show the showcase modal dialog"));
         return false;
       }
-      return true;
-    case Action::change_theme: {
-      theme_preset_ = theme_preset_ == PLAINROOT_UI_THEME_DARK
-                          ? PLAINROOT_UI_THEME_LIGHT
-                      : theme_preset_ == PLAINROOT_UI_THEME_LIGHT
-                          ? PLAINROOT_UI_THEME_HIGH_CONTRAST
-                          : PLAINROOT_UI_THEME_DARK;
-      plainroot_ui_theme_v3 theme{};
-      theme.struct_size = sizeof(theme);
-      if (plainroot_ui_theme_default_v3(theme_preset_, &theme) !=
-              PLAINROOT_UI_RESULT_OK ||
-          plainroot_ui_context_set_theme_v3(context_, &theme) !=
-              PLAINROOT_UI_RESULT_OK) {
-        set_error(error, "unable to apply the selected theme");
-        return false;
-      }
-      return true;
     }
+    return true;
+  case Action::close_dialog:
+    if (plainroot_ui_context_dismiss_modal_v1(context_) !=
+        PLAINROOT_UI_RESULT_OK) {
+      set_error(error, _("unable to close the showcase modal dialog"));
+      return false;
+    }
+    return true;
+  case Action::change_theme: {
+    theme_preset_ = theme_preset_ == PLAINROOT_UI_THEME_DARK
+                        ? PLAINROOT_UI_THEME_LIGHT
+                    : theme_preset_ == PLAINROOT_UI_THEME_LIGHT
+                        ? PLAINROOT_UI_THEME_HIGH_CONTRAST
+                        : PLAINROOT_UI_THEME_DARK;
+    plainroot_ui_theme_v3 theme{};
+    theme.struct_size = sizeof(theme);
+    if (plainroot_ui_theme_default_v3(theme_preset_, &theme) !=
+            PLAINROOT_UI_RESULT_OK ||
+        plainroot_ui_context_set_theme_v3(context_, &theme) !=
+            PLAINROOT_UI_RESULT_OK) {
+      set_error(error, _("unable to apply the selected theme"));
+      return false;
+    }
+    return true;
+  }
   }
   return false;
 }
