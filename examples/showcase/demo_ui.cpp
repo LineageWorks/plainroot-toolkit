@@ -555,7 +555,7 @@ bool DemoUi::build_screen(std::string *error) {
   if (!showcase::append_menus_view(context_, menus_page, error))
     return false;
   if (!showcase::append_status_view(
-          context_, status_page, rtl_, show_action_snackbar_activated,
+          context_, status_page, show_action_snackbar_activated,
           show_persistent_snackbar_activated, dismiss_snackbar_activated,
           snackbar_action_activated, start_indeterminate_progress_activated,
           stop_indeterminate_progress_activated, toggle_progress_activated,
