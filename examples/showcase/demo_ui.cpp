@@ -91,11 +91,10 @@ bool DemoUi::initialize(const std::string &font_path, const char *language_tag,
   options_v1.struct_size = sizeof(options_v1);
   options_v1.font_data = nullptr;
   options_v1.font_data_size = 0;
+  rtl_ = plainroot_i18n_get_layout_direction_for_tag_v1(language_tag) ==
+         PLAINROOT_I18N_LAYOUT_DIRECTION_RTL;
   options_v1.text_direction =
-      plainroot_i18n_get_layout_direction_for_tag_v1(language_tag) ==
-              PLAINROOT_I18N_LAYOUT_DIRECTION_RTL
-          ? PLAINROOT_UI_TEXT_RTL
-          : PLAINROOT_UI_TEXT_LTR;
+      rtl_ ? PLAINROOT_UI_TEXT_RTL : PLAINROOT_UI_TEXT_LTR;
   options_v1.language = language_tag;
   plainroot_ui_context_options_v2 options_v2{};
   options_v2.struct_size = sizeof(options_v2);
@@ -249,8 +248,8 @@ bool DemoUi::build_screen(std::string *error) {
       choices_left == nullptr || choices_right == nullptr ||
       range_columns == nullptr || range_left == nullptr ||
       range_right == nullptr || !add_child(content, workspace, error) ||
-      !add_child(workspace, navigation_panel, error) ||
-      !add_child(workspace, views, error) ||
+      !add_child(workspace, rtl_ ? views : navigation_panel, error) ||
+      !add_child(workspace, rtl_ ? navigation_panel : views, error) ||
       !add_child(navigation_panel, navigation_heading, error) ||
       !add_child(navigation_panel, navigation, error) ||
       !add_child(views, forms_page, error) ||

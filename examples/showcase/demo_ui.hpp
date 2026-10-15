@@ -47,6 +47,7 @@ private:
 
   std::vector<std::unique_ptr<ButtonBinding>> button_bindings_;
   plainroot_ui_context* context_ = nullptr;
+  bool rtl_ = false;
   plainroot_ui_widget* image_widget_ = nullptr;
   plainroot_ui_widget* cpu_info_label_ = nullptr;
   plainroot_ui_widget* memory_info_label_ = nullptr;
