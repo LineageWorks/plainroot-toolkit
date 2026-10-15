@@ -2,6 +2,7 @@
 #include "demo_cards.hpp"
 #include "demo_icons_buttons.hpp"
 #include "demo_markdown.hpp"
+#include "demo_menus.hpp"
 #include "demo_styling.hpp"
 #include "demo_system_info.hpp"
 #include "i18n.hpp"
@@ -219,6 +220,8 @@ bool DemoUi::build_screen(std::string *error) {
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
   auto *cards_page = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
+  auto *menus_page = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
   auto *forms_columns = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_HORIZONTAL, 24.0F, 0.0F);
   auto *forms_left = plainroot_ui_box_create_v1(
@@ -243,6 +246,7 @@ bool DemoUi::build_screen(std::string *error) {
       range_page == nullptr || markdown_page == nullptr ||
       system_info_page == nullptr || styling_page == nullptr ||
       icons_buttons_page == nullptr || cards_page == nullptr ||
+      menus_page == nullptr ||
       forms_columns == nullptr || forms_left == nullptr ||
       forms_right == nullptr || choices_columns == nullptr ||
       choices_left == nullptr || choices_right == nullptr ||
@@ -260,6 +264,7 @@ bool DemoUi::build_screen(std::string *error) {
       !add_child(views, styling_page, error) ||
       !add_child(views, icons_buttons_page, error) ||
       !add_child(views, cards_page, error) ||
+      !add_child(views, menus_page, error) ||
       !add_child(forms_page, forms_columns, error) ||
       !add_child(forms_columns, forms_left, error) ||
       !add_child(forms_columns, forms_right, error) ||
@@ -281,6 +286,8 @@ bool DemoUi::build_screen(std::string *error) {
     return false;
   if (!showcase::append_cards_view(context_, cards_page, error))
     return false;
+  if (!showcase::append_menus_view(context_, menus_page, error))
+    return false;
 
   const auto add_navigation_option = [&](const char *label, int32_t value) {
     auto *option = plainroot_ui_list_box_option_create_v1(
@@ -296,6 +303,7 @@ bool DemoUi::build_screen(std::string *error) {
       !add_navigation_option(_("Styling"), 5) ||
       !add_navigation_option(_("Icons & buttons"), 6) ||
       !add_navigation_option(_("Cards and chips"), 7) ||
+      !add_navigation_option(_("Menus & tooltips"), 8) ||
       plainroot_ui_list_box_set_value_v1(navigation, 0) !=
           PLAINROOT_UI_RESULT_OK)
     return false;

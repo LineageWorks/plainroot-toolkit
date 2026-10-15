@@ -718,6 +718,7 @@ msgid "More options"
 msgstr "אפשרויות נוספות"
 
 #: examples/showcase/demo_icons_buttons.cpp:68
+#: examples/showcase/demo_menus.cpp:113
 msgid "Favorite"
 msgstr "מועדפים"
 
@@ -776,3 +777,91 @@ msgstr "יצירת פתק"
 #: examples/showcase/system_info_poller.cpp:70
 msgid "unable to post system information update"
 msgstr "unable to post system information update"
+
+#: examples/showcase/demo_ui.cpp:306
+msgid "Menus & tooltips"
+msgstr "תפריטים והסברים קצרים"
+
+#: examples/showcase/demo_menus.cpp:15
+msgid "unable to build the menus and tooltips showcase"
+msgstr "לא ניתן ליצור את ההדגמה של תפריטים והסברים קצרים"
+
+#: examples/showcase/demo_menus.cpp:54
+msgid "Selected action: "
+msgstr "הפעולה שנבחרה: "
+
+#: examples/showcase/demo_menus.cpp:75
+msgid "Menus and tooltips"
+msgstr "תפריטים והסברים קצרים"
+
+#: examples/showcase/demo_menus.cpp:81
+msgid "Menus group related actions on a temporary surface. Hover an icon or move keyboard focus to reveal its tooltip."
+msgstr "תפריטים מקבצים פעולות קשורות במשטח זמני. הצב את המצביע מעל סמל או העבר אליו את מיקוד המקלדת כדי להציג הסבר קצר."
+
+#: examples/showcase/demo_menus.cpp:85
+msgid "Action menu"
+msgstr "תפריט פעולות"
+
+#: examples/showcase/demo_menus.cpp:89
+msgid "Choose a menu item."
+msgstr "בחר פריט מהתפריט."
+
+#: examples/showcase/demo_menus.cpp:92
+msgid "File actions"
+msgstr "פעולות קובץ"
+
+#: examples/showcase/demo_menus.cpp:97
+msgid "Open positioned menu"
+msgstr "פתיחת תפריט במיקום מוגדר"
+
+#: examples/showcase/demo_menus.cpp:101
+msgid "Menus can also open at logical pointer coordinates for context actions."
+msgstr "אפשר לפתוח תפריטים גם בקואורדינטות הלוגיות של המצביע עבור פעולות הקשריות."
+
+#: examples/showcase/demo_menus.cpp:105
+msgid "Tooltips"
+msgstr "הסברים קצרים"
+
+#: examples/showcase/demo_menus.cpp:109
+msgid "Search files"
+msgstr "חיפוש קבצים"
+
+#: examples/showcase/demo_menus.cpp:117
+msgid "Tooltips add a brief hint; each control still has its own accessible name."
+msgstr "הסברים קצרים מוסיפים רמז תמציתי; לכל רכיב בקרה נשאר שם נגיש משלו."
+
+#: examples/showcase/demo_menus.cpp:130
+msgid "Open file actions"
+msgstr "פתיחת פעולות קובץ"
+
+#: examples/showcase/demo_menus.cpp:135
+msgid "Search for files and folders"
+msgstr "חיפוש קבצים ותיקיות"
+
+#: examples/showcase/demo_menus.cpp:140
+msgid "Add or remove from favorites"
+msgstr "הוספה למועדפים או הסרה מהם"
+
+#: examples/showcase/demo_menus.cpp:159
+msgid "Open"
+msgstr "פתיחה"
+
+#: examples/showcase/demo_menus.cpp:160
+msgid "Duplicate"
+msgstr "שכפול"
+
+#: examples/showcase/demo_menus.cpp:164
+msgid "Delete"
+msgstr "מחיקה"
+
+#: examples/showcase/demo_menus.cpp:165
+msgid "Paste"
+msgstr "הדבקה"
+
+#: examples/showcase/demo_menus.cpp:166
+msgid "Select all"
+msgstr "בחירת הכול"
+
+#: examples/showcase/demo_menus.cpp:168
+msgid "Preferences"
+msgstr "העדפות"

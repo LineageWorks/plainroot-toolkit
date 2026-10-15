@@ -718,6 +718,7 @@ msgid "More options"
 msgstr "Weitere Optionen"
 
 #: examples/showcase/demo_icons_buttons.cpp:68
+#: examples/showcase/demo_menus.cpp:113
 msgid "Favorite"
 msgstr "Favorit"
 
@@ -776,3 +777,91 @@ msgstr "Notiz erstellen"
 #: examples/showcase/system_info_poller.cpp:70
 msgid "unable to post system information update"
 msgstr "unable to post system information update"
+
+#: examples/showcase/demo_ui.cpp:306
+msgid "Menus & tooltips"
+msgstr "Menüs und Kurzinfos"
+
+#: examples/showcase/demo_menus.cpp:15
+msgid "unable to build the menus and tooltips showcase"
+msgstr "Menü- und Kurzinfo-Demo konnte nicht erstellt werden"
+
+#: examples/showcase/demo_menus.cpp:54
+msgid "Selected action: "
+msgstr "Ausgewählte Aktion: "
+
+#: examples/showcase/demo_menus.cpp:75
+msgid "Menus and tooltips"
+msgstr "Menüs und Kurzinfos"
+
+#: examples/showcase/demo_menus.cpp:81
+msgid "Menus group related actions on a temporary surface. Hover an icon or move keyboard focus to reveal its tooltip."
+msgstr "Menüs bündeln zusammengehörige Aktionen auf einer temporären Fläche. Bewege den Mauszeiger über ein Symbol oder verschiebe den Tastaturfokus darauf, um die Kurzinfo anzuzeigen."
+
+#: examples/showcase/demo_menus.cpp:85
+msgid "Action menu"
+msgstr "Aktionsmenü"
+
+#: examples/showcase/demo_menus.cpp:89
+msgid "Choose a menu item."
+msgstr "Wähle einen Menüeintrag aus."
+
+#: examples/showcase/demo_menus.cpp:92
+msgid "File actions"
+msgstr "Dateiaktionen"
+
+#: examples/showcase/demo_menus.cpp:97
+msgid "Open positioned menu"
+msgstr "Positioniertes Menü öffnen"
+
+#: examples/showcase/demo_menus.cpp:101
+msgid "Menus can also open at logical pointer coordinates for context actions."
+msgstr "Für Kontextaktionen können Menüs auch an logischen Zeigerkoordinaten geöffnet werden."
+
+#: examples/showcase/demo_menus.cpp:105
+msgid "Tooltips"
+msgstr "Kurzinfos"
+
+#: examples/showcase/demo_menus.cpp:109
+msgid "Search files"
+msgstr "Dateien suchen"
+
+#: examples/showcase/demo_menus.cpp:117
+msgid "Tooltips add a brief hint; each control still has its own accessible name."
+msgstr "Kurzinfos geben einen knappen Hinweis. Jedes Steuerelement behält seinen eigenen zugänglichen Namen."
+
+#: examples/showcase/demo_menus.cpp:130
+msgid "Open file actions"
+msgstr "Dateiaktionen öffnen"
+
+#: examples/showcase/demo_menus.cpp:135
+msgid "Search for files and folders"
+msgstr "Nach Dateien und Ordnern suchen"
+
+#: examples/showcase/demo_menus.cpp:140
+msgid "Add or remove from favorites"
+msgstr "Zu Favoriten hinzufügen oder daraus entfernen"
+
+#: examples/showcase/demo_menus.cpp:159
+msgid "Open"
+msgstr "Öffnen"
+
+#: examples/showcase/demo_menus.cpp:160
+msgid "Duplicate"
+msgstr "Duplizieren"
+
+#: examples/showcase/demo_menus.cpp:164
+msgid "Delete"
+msgstr "Löschen"
+
+#: examples/showcase/demo_menus.cpp:165
+msgid "Paste"
+msgstr "Einfügen"
+
+#: examples/showcase/demo_menus.cpp:166
+msgid "Select all"
+msgstr "Alles auswählen"
+
+#: examples/showcase/demo_menus.cpp:168
+msgid "Preferences"
+msgstr "Einstellungen"

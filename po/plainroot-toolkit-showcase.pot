@@ -719,6 +719,7 @@ msgid "More options"
 msgstr ""
 
 #: examples/showcase/demo_icons_buttons.cpp:68
+#: examples/showcase/demo_menus.cpp:113
 msgid "Favorite"
 msgstr ""
 
@@ -776,4 +777,92 @@ msgstr ""
 
 #: examples/showcase/system_info_poller.cpp:70
 msgid "unable to post system information update"
+msgstr ""
+
+#: examples/showcase/demo_ui.cpp:306
+msgid "Menus & tooltips"
+msgstr ""
+
+#: examples/showcase/demo_menus.cpp:15
+msgid "unable to build the menus and tooltips showcase"
+msgstr ""
+
+#: examples/showcase/demo_menus.cpp:54
+msgid "Selected action: "
+msgstr ""
+
+#: examples/showcase/demo_menus.cpp:75
+msgid "Menus and tooltips"
+msgstr ""
+
+#: examples/showcase/demo_menus.cpp:81
+msgid "Menus group related actions on a temporary surface. Hover an icon or move keyboard focus to reveal its tooltip."
+msgstr ""
+
+#: examples/showcase/demo_menus.cpp:85
+msgid "Action menu"
+msgstr ""
+
+#: examples/showcase/demo_menus.cpp:89
+msgid "Choose a menu item."
+msgstr ""
+
+#: examples/showcase/demo_menus.cpp:92
+msgid "File actions"
+msgstr ""
+
+#: examples/showcase/demo_menus.cpp:97
+msgid "Open positioned menu"
+msgstr ""
+
+#: examples/showcase/demo_menus.cpp:101
+msgid "Menus can also open at logical pointer coordinates for context actions."
+msgstr ""
+
+#: examples/showcase/demo_menus.cpp:105
+msgid "Tooltips"
+msgstr ""
+
+#: examples/showcase/demo_menus.cpp:109
+msgid "Search files"
+msgstr ""
+
+#: examples/showcase/demo_menus.cpp:117
+msgid "Tooltips add a brief hint; each control still has its own accessible name."
+msgstr ""
+
+#: examples/showcase/demo_menus.cpp:130
+msgid "Open file actions"
+msgstr ""
+
+#: examples/showcase/demo_menus.cpp:135
+msgid "Search for files and folders"
+msgstr ""
+
+#: examples/showcase/demo_menus.cpp:140
+msgid "Add or remove from favorites"
+msgstr ""
+
+#: examples/showcase/demo_menus.cpp:159
+msgid "Open"
+msgstr ""
+
+#: examples/showcase/demo_menus.cpp:160
+msgid "Duplicate"
+msgstr ""
+
+#: examples/showcase/demo_menus.cpp:164
+msgid "Delete"
+msgstr ""
+
+#: examples/showcase/demo_menus.cpp:165
+msgid "Paste"
+msgstr ""
+
+#: examples/showcase/demo_menus.cpp:166
+msgid "Select all"
+msgstr ""
+
+#: examples/showcase/demo_menus.cpp:168
+msgid "Preferences"
 msgstr ""
