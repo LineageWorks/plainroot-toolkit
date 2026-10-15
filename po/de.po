@@ -919,6 +919,10 @@ msgstr "Fortschrittsanzeigen"
 msgid "Determinate progress"
 msgstr "Bestimmter Fortschritt"
 
+#: examples/showcase/demo_status.cpp:81
+msgid "Advance progress"
+msgstr "Fortschritt erhöhen"
+
 #: examples/showcase/demo_status.cpp:76
 msgid "Indeterminate progress"
 msgstr "Unbestimmter Fortschritt"

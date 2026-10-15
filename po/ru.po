@@ -920,6 +920,10 @@ msgstr "Индикаторы прогресса"
 msgid "Determinate progress"
 msgstr "Определённый прогресс"
 
+#: examples/showcase/demo_status.cpp:81
+msgid "Advance progress"
+msgstr "Увеличить прогресс"
+
 #: examples/showcase/demo_status.cpp:76
 msgid "Indeterminate progress"
 msgstr "Неопределённый прогресс"

@@ -10,6 +10,7 @@
 
 #include <plainroot/i18n/i18n.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <string_view>
 
@@ -155,6 +156,20 @@ void DemoUi::set_snackbar_status(const char* message) {
       static_cast<uint32_t>(std::string_view(message).size()));
 }
 
+void DemoUi::advance_download_progress() {
+  if (progress_indicator_ == nullptr || progress_label_ == nullptr ||
+      download_progress_ >= 1.0F)
+    return;
+  download_progress_ = std::min(1.0F, download_progress_ + 0.1F);
+  (void)plainroot_ui_progress_indicator_set_value_v1(
+      progress_indicator_, download_progress_);
+  const auto percent = static_cast<unsigned int>(
+      download_progress_ * 100.0F + 0.5F);
+  const auto text = std::to_string(percent) + "%";
+  (void)plainroot_ui_widget_set_text_v1(
+      progress_label_, text.c_str(), static_cast<uint32_t>(text.size()));
+}
+
 void DemoUi::show_snackbar(plainroot_ui_widget* snackbar,
                            uint32_t duration_ms,
                            const char* success_message) {
@@ -204,6 +219,12 @@ void DemoUi::snackbar_action_activated(void* data, plainroot_ui_widget*) {
     self->set_snackbar_status(_("Last save undone."));
 }
 
+void DemoUi::advance_progress_activated(void* data, plainroot_ui_widget*) {
+  auto* self = static_cast<DemoUi*>(data);
+  if (self != nullptr)
+    self->advance_download_progress();
+}
+
 bool DemoUi::create_button(plainroot_ui_widget *parent, const char *text,
                            Action action, std::string *error) {
   auto binding = std::make_unique<ButtonBinding>(ButtonBinding{this, action});
@@ -229,6 +250,9 @@ bool DemoUi::build_screen(std::string *error) {
   action_snackbar_ = nullptr;
   persistent_snackbar_ = nullptr;
   snackbar_status_label_ = nullptr;
+  progress_indicator_ = nullptr;
+  progress_label_ = nullptr;
+  download_progress_ = 0.35F;
   auto *root = plainroot_ui_scroll_area_create_v1(context_, 0.0F, 0.0F, 1.0F);
   auto *page_padding = plainroot_ui_padding_create_v1(context_, 24.0F, 16.0F,
                                                       24.0F, 16.0F, 1.0F);
@@ -357,8 +381,9 @@ bool DemoUi::build_screen(std::string *error) {
   if (!showcase::append_status_view(
           context_, status_page, show_action_snackbar_activated,
           show_persistent_snackbar_activated, dismiss_snackbar_activated,
-          snackbar_action_activated, this, &action_snackbar_,
-          &persistent_snackbar_, &snackbar_status_label_, error))
+          snackbar_action_activated, advance_progress_activated, this,
+          &action_snackbar_, &persistent_snackbar_, &snackbar_status_label_,
+          &progress_indicator_, &progress_label_, error))
     return false;
 
   const auto add_navigation_option = [&](const char *label, int32_t value) {

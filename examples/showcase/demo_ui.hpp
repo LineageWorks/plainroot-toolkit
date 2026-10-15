@@ -51,6 +51,9 @@ private:
                                          plainroot_ui_widget* button);
   static void snackbar_action_activated(void* data,
                                         plainroot_ui_widget* button);
+  static void advance_progress_activated(void* data,
+                                         plainroot_ui_widget* button);
+  void advance_download_progress();
   bool build_screen(std::string* error);
   bool build_dialog(std::string* error);
   bool create_button(plainroot_ui_widget* parent, const char* text, Action action,
@@ -69,6 +72,9 @@ private:
   plainroot_ui_widget* action_snackbar_ = nullptr;
   plainroot_ui_widget* persistent_snackbar_ = nullptr;
   plainroot_ui_widget* snackbar_status_label_ = nullptr;
+  plainroot_ui_widget* progress_indicator_ = nullptr;
+  plainroot_ui_widget* progress_label_ = nullptr;
+  float download_progress_ = 0.35F;
   plainroot_ui_theme_preset_v1 theme_preset_ = PLAINROOT_UI_THEME_DARK;
   MediaView media_view_;
 };

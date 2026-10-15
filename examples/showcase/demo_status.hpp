@@ -11,9 +11,12 @@ bool append_status_view(
     plainroot_ui_button_activated_fn show_action,
     plainroot_ui_button_activated_fn show_persistent,
     plainroot_ui_button_activated_fn dismiss,
-    plainroot_ui_button_activated_fn snackbar_action, void *user_data,
+    plainroot_ui_button_activated_fn snackbar_action,
+    plainroot_ui_button_activated_fn advance_progress, void *user_data,
     plainroot_ui_widget **action_snackbar,
     plainroot_ui_widget **persistent_snackbar,
-    plainroot_ui_widget **status_label, std::string *error);
+    plainroot_ui_widget **status_label,
+    plainroot_ui_widget **progress_indicator,
+    plainroot_ui_widget **progress_label, std::string *error);
 
 } // namespace showcase

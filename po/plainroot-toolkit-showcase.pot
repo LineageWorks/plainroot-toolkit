@@ -918,6 +918,10 @@ msgstr ""
 msgid "Determinate progress"
 msgstr ""
 
+#: examples/showcase/demo_status.cpp:81
+msgid "Advance progress"
+msgstr ""
+
 #: examples/showcase/demo_status.cpp:76
 msgid "Indeterminate progress"
 msgstr ""
