@@ -127,9 +127,77 @@ msgstr "Оформление"
 msgid "Icons & buttons"
 msgstr "Значки и кнопки"
 
-#: examples/showcase/demo_ui.cpp:289 examples/showcase/demo_cards.cpp:44
+#: examples/showcase/demo_cards.cpp:68
 msgid "Cards"
 msgstr "Карточки"
+
+#: examples/showcase/demo_ui.cpp:298
+msgid "Cards and chips"
+msgstr "Карточки и чипы"
+
+#: examples/showcase/demo_cards.cpp:31
+msgid "Action chip activated"
+msgstr "Действие чипа выполнено"
+
+#: examples/showcase/demo_cards.cpp:34
+msgid "Filter selected"
+msgstr "Фильтр выбран"
+
+#: examples/showcase/demo_cards.cpp:34
+msgid "Filter cleared"
+msgstr "Фильтр снят"
+
+#: examples/showcase/demo_cards.cpp:76
+msgid "Chips"
+msgstr "Чипы"
+
+#: examples/showcase/demo_cards.cpp:78
+msgid "Assist and suggestion chips perform actions. Filter chips toggle criteria on or off."
+msgstr "Чипы-помощники и чипы-подсказки выполняют действия. Фильтры включают или отключают критерии."
+
+#: examples/showcase/demo_cards.cpp:85
+msgid "Assist"
+msgstr "Действия"
+
+#: examples/showcase/demo_cards.cpp:88
+msgid "Filters"
+msgstr "Фильтры"
+
+#: examples/showcase/demo_cards.cpp:91
+msgid "Suggestions"
+msgstr "Подсказки"
+
+#: examples/showcase/demo_cards.cpp:95
+msgid "Activate a chip to see its action or filter state here."
+msgstr "Активируйте чип, чтобы увидеть здесь его действие или состояние фильтра."
+
+#: examples/showcase/demo_cards.cpp:121
+msgid "Add reminder"
+msgstr "Добавить напоминание"
+
+#: examples/showcase/demo_cards.cpp:123
+msgid "Schedule event"
+msgstr "Запланировать событие"
+
+#: examples/showcase/demo_cards.cpp:129
+msgid "Personal"
+msgstr "Личное"
+
+#: examples/showcase/demo_cards.cpp:130
+msgid "Travel"
+msgstr "Путешествия"
+
+#: examples/showcase/demo_cards.cpp:126
+msgid "Work"
+msgstr "Работа"
+
+#: examples/showcase/demo_cards.cpp:135
+msgid "Search nearby"
+msgstr "Искать рядом"
+
+#: examples/showcase/demo_cards.cpp:137
+msgid "Try another query"
+msgstr "Попробовать другой запрос"
 
 #: examples/showcase/demo_ui.cpp:294
 msgid "Display name"
@@ -310,40 +378,40 @@ msgstr "unable to close the showcase modal dialog"
 msgid "unable to apply the selected theme"
 msgstr "unable to apply the selected theme"
 
-#: examples/showcase/demo_cards.cpp:14
+#: examples/showcase/demo_cards.cpp:15
 msgid "unable to build the Cards showcase"
 msgstr "unable to build the Cards showcase"
 
-#: examples/showcase/demo_cards.cpp:42
+#: examples/showcase/demo_cards.cpp:66
 msgid ""
 "Cards group related content. These non-interactive examples show the three "
 "Material 3 surface treatments."
 msgstr "Карточки объединяют связанное содержимое. Эти неинтерактивные примеры показывают три варианта поверхностей Material 3."
 
-#: examples/showcase/demo_cards.cpp:56
+#: examples/showcase/demo_cards.cpp:108
 #: examples/showcase/demo_icons_buttons.cpp:51
 msgid "Elevated"
 msgstr "Приподнятая"
 
-#: examples/showcase/demo_cards.cpp:56
+#: examples/showcase/demo_cards.cpp:109
 msgid "Uses the low surface container with a subtle shadow."
 msgstr "Использует контейнер поверхности с лёгкой тенью."
 
-#: examples/showcase/demo_cards.cpp:59
+#: examples/showcase/demo_cards.cpp:111
 #: examples/showcase/demo_icons_buttons.cpp:47
 msgid "Filled"
 msgstr "Заполненная"
 
-#: examples/showcase/demo_cards.cpp:59
+#: examples/showcase/demo_cards.cpp:112
 msgid "Uses a higher surface container for emphasis."
 msgstr "Использует более высокий контейнер для акцента."
 
-#: examples/showcase/demo_cards.cpp:62
+#: examples/showcase/demo_cards.cpp:113
 #: examples/showcase/demo_icons_buttons.cpp:53
 msgid "Outlined"
 msgstr "Контурная"
 
-#: examples/showcase/demo_cards.cpp:62
+#: examples/showcase/demo_cards.cpp:114
 msgid "Uses the surface with an outline variant boundary."
 msgstr "Использует поверхность с контуром дополнительного цвета."
 

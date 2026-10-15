@@ -126,9 +126,77 @@ msgstr "עיצוב"
 msgid "Icons & buttons"
 msgstr "סמלים ולחצנים"
 
-#: examples/showcase/demo_ui.cpp:289 examples/showcase/demo_cards.cpp:44
+#: examples/showcase/demo_cards.cpp:68
 msgid "Cards"
 msgstr "כרטיסים"
+
+#: examples/showcase/demo_ui.cpp:298
+msgid "Cards and chips"
+msgstr "כרטיסים וצ׳יפים"
+
+#: examples/showcase/demo_cards.cpp:31
+msgid "Action chip activated"
+msgstr "פעולת הצ׳יפ הופעלה"
+
+#: examples/showcase/demo_cards.cpp:34
+msgid "Filter selected"
+msgstr "המסנן נבחר"
+
+#: examples/showcase/demo_cards.cpp:34
+msgid "Filter cleared"
+msgstr "המסנן הוסר"
+
+#: examples/showcase/demo_cards.cpp:76
+msgid "Chips"
+msgstr "צ׳יפים"
+
+#: examples/showcase/demo_cards.cpp:78
+msgid "Assist and suggestion chips perform actions. Filter chips toggle criteria on or off."
+msgstr "צ׳יפי סיוע והצעה מבצעים פעולות. צ׳יפי סינון מפעילים או מכבים קריטריונים."
+
+#: examples/showcase/demo_cards.cpp:85
+msgid "Assist"
+msgstr "פעולות"
+
+#: examples/showcase/demo_cards.cpp:88
+msgid "Filters"
+msgstr "מסננים"
+
+#: examples/showcase/demo_cards.cpp:91
+msgid "Suggestions"
+msgstr "הצעות"
+
+#: examples/showcase/demo_cards.cpp:95
+msgid "Activate a chip to see its action or filter state here."
+msgstr "הפעל צ׳יפ כדי לראות כאן את הפעולה או את מצב המסנן."
+
+#: examples/showcase/demo_cards.cpp:121
+msgid "Add reminder"
+msgstr "הוספת תזכורת"
+
+#: examples/showcase/demo_cards.cpp:123
+msgid "Schedule event"
+msgstr "תזמון אירוע"
+
+#: examples/showcase/demo_cards.cpp:129
+msgid "Personal"
+msgstr "אישי"
+
+#: examples/showcase/demo_cards.cpp:130
+msgid "Travel"
+msgstr "נסיעות"
+
+#: examples/showcase/demo_cards.cpp:126
+msgid "Work"
+msgstr "עבודה"
+
+#: examples/showcase/demo_cards.cpp:135
+msgid "Search nearby"
+msgstr "חיפוש בקרבת מקום"
+
+#: examples/showcase/demo_cards.cpp:137
+msgid "Try another query"
+msgstr "ניסיון של שאילתה אחרת"
 
 #: examples/showcase/demo_ui.cpp:294
 msgid "Display name"
@@ -309,40 +377,40 @@ msgstr "unable to close the showcase modal dialog"
 msgid "unable to apply the selected theme"
 msgstr "unable to apply the selected theme"
 
-#: examples/showcase/demo_cards.cpp:14
+#: examples/showcase/demo_cards.cpp:15
 msgid "unable to build the Cards showcase"
 msgstr "unable to build the Cards showcase"
 
-#: examples/showcase/demo_cards.cpp:42
+#: examples/showcase/demo_cards.cpp:66
 msgid ""
 "Cards group related content. These non-interactive examples show the three "
 "Material 3 surface treatments."
 msgstr "כרטיסים מקבצים תוכן קשור. הדוגמאות הלא אינטראקטיביות מציגות את שלושת סגנונות המשטח של Material 3."
 
-#: examples/showcase/demo_cards.cpp:56
+#: examples/showcase/demo_cards.cpp:108
 #: examples/showcase/demo_icons_buttons.cpp:51
 msgid "Elevated"
 msgstr "מורם"
 
-#: examples/showcase/demo_cards.cpp:56
+#: examples/showcase/demo_cards.cpp:109
 msgid "Uses the low surface container with a subtle shadow."
 msgstr "משתמש במכל משטח נמוך עם צל עדין."
 
-#: examples/showcase/demo_cards.cpp:59
+#: examples/showcase/demo_cards.cpp:111
 #: examples/showcase/demo_icons_buttons.cpp:47
 msgid "Filled"
 msgstr "מלא"
 
-#: examples/showcase/demo_cards.cpp:59
+#: examples/showcase/demo_cards.cpp:112
 msgid "Uses a higher surface container for emphasis."
 msgstr "משתמש במכל משטח גבוה יותר להדגשה."
 
-#: examples/showcase/demo_cards.cpp:62
+#: examples/showcase/demo_cards.cpp:113
 #: examples/showcase/demo_icons_buttons.cpp:53
 msgid "Outlined"
 msgstr "תחום"
 
-#: examples/showcase/demo_cards.cpp:62
+#: examples/showcase/demo_cards.cpp:114
 msgid "Uses the surface with an outline variant boundary."
 msgstr "משתמש במשטח עם גבול בצבע מתאר חלופי."
 

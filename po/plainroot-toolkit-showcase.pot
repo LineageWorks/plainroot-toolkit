@@ -127,8 +127,12 @@ msgstr ""
 msgid "Icons & buttons"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:289 examples/showcase/demo_cards.cpp:44
+#: examples/showcase/demo_cards.cpp:68
 msgid "Cards"
+msgstr ""
+
+#: examples/showcase/demo_ui.cpp:298
+msgid "Cards and chips"
 msgstr ""
 
 #: examples/showcase/demo_ui.cpp:294
@@ -310,40 +314,104 @@ msgstr ""
 msgid "unable to apply the selected theme"
 msgstr ""
 
-#: examples/showcase/demo_cards.cpp:14
+#: examples/showcase/demo_cards.cpp:15
 msgid "unable to build the Cards showcase"
 msgstr ""
 
-#: examples/showcase/demo_cards.cpp:42
+#: examples/showcase/demo_cards.cpp:66
 msgid ""
 "Cards group related content. These non-interactive examples show the three "
 "Material 3 surface treatments."
 msgstr ""
 
-#: examples/showcase/demo_cards.cpp:56
+#: examples/showcase/demo_cards.cpp:31
+msgid "Action chip activated"
+msgstr ""
+
+#: examples/showcase/demo_cards.cpp:34
+msgid "Filter selected"
+msgstr ""
+
+#: examples/showcase/demo_cards.cpp:34
+msgid "Filter cleared"
+msgstr ""
+
+#: examples/showcase/demo_cards.cpp:76
+msgid "Chips"
+msgstr ""
+
+#: examples/showcase/demo_cards.cpp:78
+msgid "Assist and suggestion chips perform actions. Filter chips toggle criteria on or off."
+msgstr ""
+
+#: examples/showcase/demo_cards.cpp:85
+msgid "Assist"
+msgstr ""
+
+#: examples/showcase/demo_cards.cpp:88
+msgid "Filters"
+msgstr ""
+
+#: examples/showcase/demo_cards.cpp:91
+msgid "Suggestions"
+msgstr ""
+
+#: examples/showcase/demo_cards.cpp:95
+msgid "Activate a chip to see its action or filter state here."
+msgstr ""
+
+#: examples/showcase/demo_cards.cpp:121
+msgid "Add reminder"
+msgstr ""
+
+#: examples/showcase/demo_cards.cpp:123
+msgid "Schedule event"
+msgstr ""
+
+#: examples/showcase/demo_cards.cpp:129
+msgid "Personal"
+msgstr ""
+
+#: examples/showcase/demo_cards.cpp:130
+msgid "Travel"
+msgstr ""
+
+#: examples/showcase/demo_cards.cpp:126
+msgid "Work"
+msgstr ""
+
+#: examples/showcase/demo_cards.cpp:135
+msgid "Search nearby"
+msgstr ""
+
+#: examples/showcase/demo_cards.cpp:137
+msgid "Try another query"
+msgstr ""
+
+#: examples/showcase/demo_cards.cpp:108
 #: examples/showcase/demo_icons_buttons.cpp:51
 msgid "Elevated"
 msgstr ""
 
-#: examples/showcase/demo_cards.cpp:56
+#: examples/showcase/demo_cards.cpp:109
 msgid "Uses the low surface container with a subtle shadow."
 msgstr ""
 
-#: examples/showcase/demo_cards.cpp:59
+#: examples/showcase/demo_cards.cpp:111
 #: examples/showcase/demo_icons_buttons.cpp:47
 msgid "Filled"
 msgstr ""
 
-#: examples/showcase/demo_cards.cpp:59
+#: examples/showcase/demo_cards.cpp:112
 msgid "Uses a higher surface container for emphasis."
 msgstr ""
 
-#: examples/showcase/demo_cards.cpp:62
+#: examples/showcase/demo_cards.cpp:113
 #: examples/showcase/demo_icons_buttons.cpp:53
 msgid "Outlined"
 msgstr ""
 
-#: examples/showcase/demo_cards.cpp:62
+#: examples/showcase/demo_cards.cpp:114
 msgid "Uses the surface with an outline variant boundary."
 msgstr ""
 

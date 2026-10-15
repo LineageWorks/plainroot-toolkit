@@ -126,9 +126,77 @@ msgstr "التنسيق"
 msgid "Icons & buttons"
 msgstr "الأيقونات والأزرار"
 
-#: examples/showcase/demo_ui.cpp:289 examples/showcase/demo_cards.cpp:44
+#: examples/showcase/demo_cards.cpp:68
 msgid "Cards"
 msgstr "البطاقات"
+
+#: examples/showcase/demo_ui.cpp:298
+msgid "Cards and chips"
+msgstr "البطاقات والشرائح"
+
+#: examples/showcase/demo_cards.cpp:31
+msgid "Action chip activated"
+msgstr "تم تنفيذ إجراء الشريحة"
+
+#: examples/showcase/demo_cards.cpp:34
+msgid "Filter selected"
+msgstr "تم تحديد عامل التصفية"
+
+#: examples/showcase/demo_cards.cpp:34
+msgid "Filter cleared"
+msgstr "تم إلغاء تحديد عامل التصفية"
+
+#: examples/showcase/demo_cards.cpp:76
+msgid "Chips"
+msgstr "شرائح"
+
+#: examples/showcase/demo_cards.cpp:78
+msgid "Assist and suggestion chips perform actions. Filter chips toggle criteria on or off."
+msgstr "تنفذ شرائح المساعدة والاقتراح إجراءات. وتبدّل شرائح التصفية معايير التصفية تشغيلًا أو إيقافًا."
+
+#: examples/showcase/demo_cards.cpp:85
+msgid "Assist"
+msgstr "مساعدة"
+
+#: examples/showcase/demo_cards.cpp:88
+msgid "Filters"
+msgstr "عوامل التصفية"
+
+#: examples/showcase/demo_cards.cpp:91
+msgid "Suggestions"
+msgstr "اقتراحات"
+
+#: examples/showcase/demo_cards.cpp:95
+msgid "Activate a chip to see its action or filter state here."
+msgstr "فعّل شريحة لعرض الإجراء أو حالة التصفية هنا."
+
+#: examples/showcase/demo_cards.cpp:121
+msgid "Add reminder"
+msgstr "إضافة تذكير"
+
+#: examples/showcase/demo_cards.cpp:123
+msgid "Schedule event"
+msgstr "جدولة حدث"
+
+#: examples/showcase/demo_cards.cpp:129
+msgid "Personal"
+msgstr "شخصي"
+
+#: examples/showcase/demo_cards.cpp:130
+msgid "Travel"
+msgstr "السفر"
+
+#: examples/showcase/demo_cards.cpp:126
+msgid "Work"
+msgstr "العمل"
+
+#: examples/showcase/demo_cards.cpp:135
+msgid "Search nearby"
+msgstr "البحث بالقرب"
+
+#: examples/showcase/demo_cards.cpp:137
+msgid "Try another query"
+msgstr "جرّب استعلامًا آخر"
 
 #: examples/showcase/demo_ui.cpp:294
 msgid "Display name"
@@ -309,40 +377,40 @@ msgstr "unable to close the showcase modal dialog"
 msgid "unable to apply the selected theme"
 msgstr "unable to apply the selected theme"
 
-#: examples/showcase/demo_cards.cpp:14
+#: examples/showcase/demo_cards.cpp:15
 msgid "unable to build the Cards showcase"
 msgstr "unable to build the Cards showcase"
 
-#: examples/showcase/demo_cards.cpp:42
+#: examples/showcase/demo_cards.cpp:66
 msgid ""
 "Cards group related content. These non-interactive examples show the three "
 "Material 3 surface treatments."
 msgstr "تجمع البطاقات المحتوى المرتبط. تعرض هذه الأمثلة غير التفاعلية أنماط الأسطح الثلاثة في Material 3."
 
-#: examples/showcase/demo_cards.cpp:56
+#: examples/showcase/demo_cards.cpp:108
 #: examples/showcase/demo_icons_buttons.cpp:51
 msgid "Elevated"
 msgstr "مرتفعة"
 
-#: examples/showcase/demo_cards.cpp:56
+#: examples/showcase/demo_cards.cpp:109
 msgid "Uses the low surface container with a subtle shadow."
 msgstr "تستخدم حاوية سطح منخفضة مع ظل خفيف."
 
-#: examples/showcase/demo_cards.cpp:59
+#: examples/showcase/demo_cards.cpp:111
 #: examples/showcase/demo_icons_buttons.cpp:47
 msgid "Filled"
 msgstr "مملوءة"
 
-#: examples/showcase/demo_cards.cpp:59
+#: examples/showcase/demo_cards.cpp:112
 msgid "Uses a higher surface container for emphasis."
 msgstr "تستخدم حاوية سطح أعلى لإبراز المحتوى."
 
-#: examples/showcase/demo_cards.cpp:62
+#: examples/showcase/demo_cards.cpp:113
 #: examples/showcase/demo_icons_buttons.cpp:53
 msgid "Outlined"
 msgstr "محددة بإطار"
 
-#: examples/showcase/demo_cards.cpp:62
+#: examples/showcase/demo_cards.cpp:114
 msgid "Uses the surface with an outline variant boundary."
 msgstr "تستخدم السطح مع حد بلون الإطار البديل."
 

@@ -295,7 +295,7 @@ bool DemoUi::build_screen(std::string *error) {
       !add_navigation_option(_("System info"), 4) ||
       !add_navigation_option(_("Styling"), 5) ||
       !add_navigation_option(_("Icons & buttons"), 6) ||
-      !add_navigation_option(_("Cards"), 7) ||
+      !add_navigation_option(_("Cards and chips"), 7) ||
       plainroot_ui_list_box_set_value_v1(navigation, 0) !=
           PLAINROOT_UI_RESULT_OK)
     return false;
