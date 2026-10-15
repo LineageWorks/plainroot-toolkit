@@ -922,6 +922,10 @@ msgstr ""
 msgid "Wavy"
 msgstr ""
 
+#: examples/showcase/demo_status.cpp
+msgid "Pause"
+msgstr ""
+
 #: examples/showcase/demo_status.cpp:101
 msgid "Wavy progress"
 msgstr ""

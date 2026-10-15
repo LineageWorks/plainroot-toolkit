@@ -59,7 +59,7 @@ private:
                                          plainroot_ui_widget* button);
   static void snackbar_action_activated(void* data,
                                         plainroot_ui_widget* button);
-  static void start_indeterminate_progress_activated(
+  static void toggle_indeterminate_progress_activated(
       void* data, plainroot_ui_widget* button);
   static void stop_indeterminate_progress_activated(
       void* data, plainroot_ui_widget* button);
@@ -95,6 +95,7 @@ private:
   plainroot_ui_widget* action_snackbar_ = nullptr;
   plainroot_ui_widget* persistent_snackbar_ = nullptr;
   plainroot_ui_widget* snackbar_status_label_ = nullptr;
+  plainroot_ui_widget* indeterminate_toggle_button_ = nullptr;
   plainroot_ui_widget* indeterminate_linear_indicator_ = nullptr;
   plainroot_ui_widget* indeterminate_circular_indicator_ = nullptr;
   plainroot_ui_widget* indeterminate_wavy_linear_indicator_ = nullptr;
@@ -108,6 +109,7 @@ private:
   plainroot_ui_widget* progress_toggle_button_ = nullptr;
   float download_progress_ = 0.35F;
   bool download_running_ = false;
+  bool indeterminate_progress_running_ = true;
   plainroot_toolkit_application* progress_application_ = nullptr;
   std::mutex progress_mutex_;
   std::condition_variable_any progress_wake_;

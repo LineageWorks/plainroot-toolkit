@@ -924,6 +924,10 @@ msgstr "Стандартный"
 msgid "Wavy"
 msgstr "Волнистый"
 
+#: examples/showcase/demo_status.cpp
+msgid "Pause"
+msgstr "Пауза"
+
 #: examples/showcase/demo_status.cpp:101
 msgid "Wavy progress"
 msgstr "Волнистый индикатор прогресса"

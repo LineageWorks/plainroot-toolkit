@@ -90,19 +90,25 @@ bool DemoUi::start_media(plainroot_toolkit_application *application,
 void DemoUi::stop_media() { media_view_.stop(); }
 
 void DemoUi::set_indeterminate_progress_running(bool running) {
-  const uint32_t indeterminate = running ? 1U : 0U;
-  if (indeterminate_linear_indicator_ != nullptr)
-    (void)plainroot_ui_progress_indicator_set_indeterminate_v1(
-        indeterminate_linear_indicator_, indeterminate);
-  if (indeterminate_circular_indicator_ != nullptr)
-    (void)plainroot_ui_progress_indicator_set_indeterminate_v1(
-        indeterminate_circular_indicator_, indeterminate);
-  if (indeterminate_wavy_linear_indicator_ != nullptr)
-    (void)plainroot_ui_progress_indicator_set_indeterminate_v1(
-        indeterminate_wavy_linear_indicator_, indeterminate);
-  if (indeterminate_wavy_circular_indicator_ != nullptr)
-    (void)plainroot_ui_progress_indicator_set_indeterminate_v1(
-        indeterminate_wavy_circular_indicator_, indeterminate);
+  const auto set_running = [running](plainroot_ui_widget* indicator) {
+    if (indicator == nullptr) return;
+    if (running)
+      (void)plainroot_ui_progress_indicator_set_indeterminate_v1(indicator,
+                                                                 1U);
+    (void)plainroot_ui_progress_indicator_set_running_v1(
+        indicator, running ? 1U : 0U);
+  };
+  set_running(indeterminate_linear_indicator_);
+  set_running(indeterminate_circular_indicator_);
+  set_running(indeterminate_wavy_linear_indicator_);
+  set_running(indeterminate_wavy_circular_indicator_);
+  indeterminate_progress_running_ = running;
+  if (indeterminate_toggle_button_ != nullptr) {
+    const char* text = running ? _("Pause") : _("Start");
+    (void)plainroot_ui_widget_set_text_v1(
+        indeterminate_toggle_button_, text,
+        static_cast<uint32_t>(std::string_view(text).size()));
+  }
 }
 
 bool DemoUi::start_progress_simulator(
@@ -375,18 +381,29 @@ void DemoUi::snackbar_action_activated(void* data, plainroot_ui_widget*) {
     self->set_snackbar_status(_("Last save undone."));
 }
 
-void DemoUi::start_indeterminate_progress_activated(
+void DemoUi::toggle_indeterminate_progress_activated(
     void* data, plainroot_ui_widget*) {
   auto* self = static_cast<DemoUi*>(data);
   if (self != nullptr)
-    self->set_indeterminate_progress_running(true);
+    self->set_indeterminate_progress_running(
+        !self->indeterminate_progress_running_);
 }
 
 void DemoUi::stop_indeterminate_progress_activated(
     void* data, plainroot_ui_widget*) {
   auto* self = static_cast<DemoUi*>(data);
-  if (self != nullptr)
+  if (self != nullptr) {
     self->set_indeterminate_progress_running(false);
+    const auto stop = [](plainroot_ui_widget* indicator) {
+      if (indicator != nullptr)
+        (void)plainroot_ui_progress_indicator_set_indeterminate_v1(indicator,
+                                                                   0U);
+    };
+    stop(self->indeterminate_linear_indicator_);
+    stop(self->indeterminate_circular_indicator_);
+    stop(self->indeterminate_wavy_linear_indicator_);
+    stop(self->indeterminate_wavy_circular_indicator_);
+  }
 }
 
 void DemoUi::toggle_progress_activated(void* data, plainroot_ui_widget*) {
@@ -434,6 +451,8 @@ bool DemoUi::build_screen(std::string *error) {
   action_snackbar_ = nullptr;
   persistent_snackbar_ = nullptr;
   snackbar_status_label_ = nullptr;
+  indeterminate_toggle_button_ = nullptr;
+  indeterminate_progress_running_ = true;
   indeterminate_linear_indicator_ = nullptr;
   indeterminate_circular_indicator_ = nullptr;
   indeterminate_wavy_linear_indicator_ = nullptr;
@@ -578,10 +597,12 @@ bool DemoUi::build_screen(std::string *error) {
   if (!showcase::append_status_view(
           context_, status_page, show_action_snackbar_activated,
           show_persistent_snackbar_activated, dismiss_snackbar_activated,
-          snackbar_action_activated, start_indeterminate_progress_activated,
+          snackbar_action_activated,
+          toggle_indeterminate_progress_activated,
           stop_indeterminate_progress_activated, toggle_progress_activated,
           restart_progress_activated, this,
           &action_snackbar_, &persistent_snackbar_, &snackbar_status_label_,
+          &indeterminate_toggle_button_,
           &indeterminate_linear_indicator_,
           &indeterminate_circular_indicator_,
           &indeterminate_wavy_linear_indicator_,

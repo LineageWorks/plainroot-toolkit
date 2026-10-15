@@ -46,13 +46,14 @@ bool append_status_view(
     plainroot_ui_button_activated_fn show_persistent,
     plainroot_ui_button_activated_fn dismiss,
     plainroot_ui_button_activated_fn snackbar_action,
-    plainroot_ui_button_activated_fn start_indeterminate_progress,
+    plainroot_ui_button_activated_fn toggle_indeterminate_progress,
     plainroot_ui_button_activated_fn stop_indeterminate_progress,
     plainroot_ui_button_activated_fn toggle_progress,
     plainroot_ui_button_activated_fn restart_progress, void *user_data,
     plainroot_ui_widget **action_snackbar,
     plainroot_ui_widget **persistent_snackbar,
     plainroot_ui_widget **status_label,
+    plainroot_ui_widget **indeterminate_toggle_button,
     plainroot_ui_widget **indeterminate_linear_indicator,
     plainroot_ui_widget **indeterminate_circular_indicator,
     plainroot_ui_widget **indeterminate_wavy_linear_indicator,
@@ -66,11 +67,12 @@ bool append_status_view(
     plainroot_ui_widget **progress_toggle_button, std::string *error) {
   if (context == nullptr || parent == nullptr || show_action == nullptr ||
       show_persistent == nullptr || dismiss == nullptr ||
-      snackbar_action == nullptr || start_indeterminate_progress == nullptr ||
+      snackbar_action == nullptr || toggle_indeterminate_progress == nullptr ||
       stop_indeterminate_progress == nullptr || toggle_progress == nullptr ||
       restart_progress == nullptr ||
       action_snackbar == nullptr || persistent_snackbar == nullptr ||
-      status_label == nullptr || indeterminate_linear_indicator == nullptr ||
+      status_label == nullptr || indeterminate_toggle_button == nullptr ||
+      indeterminate_linear_indicator == nullptr ||
       indeterminate_circular_indicator == nullptr ||
       indeterminate_wavy_linear_indicator == nullptr ||
       indeterminate_wavy_circular_indicator == nullptr ||
@@ -123,9 +125,8 @@ bool append_status_view(
       context, PLAINROOT_UI_PROGRESS_CIRCULAR, 1U, 0.35F, 0.0F);
   auto *indeterminate_actions = plainroot_ui_box_create_v1(
       context, PLAINROOT_UI_AXIS_HORIZONTAL, 12.0F, 0.0F);
-  auto *start_indeterminate_button = button(context, _("Start"),
-                                            start_indeterminate_progress,
-                                            user_data);
+  auto *toggle_indeterminate_button = button(
+      context, _("Pause"), toggle_indeterminate_progress, user_data);
   auto *stop_indeterminate_button = button(context, _("Stop"),
                                            stop_indeterminate_progress,
                                            user_data);
@@ -190,7 +191,7 @@ bool append_status_view(
       indeterminate_wavy_circular == nullptr ||
       wavy_determinate_heading == nullptr || wavy_determinate_row == nullptr ||
       determinate_wavy_linear == nullptr || determinate_wavy_circular == nullptr ||
-      start_indeterminate_button == nullptr ||
+      toggle_indeterminate_button == nullptr ||
       stop_indeterminate_button == nullptr || snackbar_heading == nullptr ||
       snackbar_detail == nullptr || actions == nullptr ||
       show_action_button == nullptr || show_persistent_button == nullptr ||
@@ -233,7 +234,7 @@ bool append_status_view(
       !add_child(wavy_indeterminate_row, indeterminate_wavy_linear, error) ||
       !add_child(wavy_indeterminate_row, indeterminate_wavy_circular, error) ||
       !add_child(content, indeterminate_actions, error) ||
-      !add_child(indeterminate_actions, start_indeterminate_button, error) ||
+      !add_child(indeterminate_actions, toggle_indeterminate_button, error) ||
       !add_child(indeterminate_actions, stop_indeterminate_button, error) ||
       !add_child(content, determinate_heading, error) ||
       !add_child(content, determinate_standard_heading, error) ||
@@ -259,6 +260,7 @@ bool append_status_view(
     return false;
   *indeterminate_linear_indicator = indeterminate_linear;
   *indeterminate_circular_indicator = indeterminate_circular;
+  *indeterminate_toggle_button = toggle_indeterminate_button;
   *indeterminate_wavy_linear_indicator = indeterminate_wavy_linear;
   *indeterminate_wavy_circular_indicator = indeterminate_wavy_circular;
   *progress_indicator = determinate_linear;

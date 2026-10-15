@@ -926,6 +926,10 @@ msgstr "قياسي"
 msgid "Wavy"
 msgstr "متموّج"
 
+#: examples/showcase/demo_status.cpp
+msgid "Pause"
+msgstr "إيقاف مؤقت"
+
 #: examples/showcase/demo_status.cpp:101
 msgid "Wavy progress"
 msgstr "مؤشر تقدم متموج"

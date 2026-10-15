@@ -922,6 +922,10 @@ msgstr "רגיל"
 msgid "Wavy"
 msgstr "גלי"
 
+#: examples/showcase/demo_status.cpp
+msgid "Pause"
+msgstr "השהיה"
+
 #: examples/showcase/demo_status.cpp:101
 msgid "Wavy progress"
 msgstr "מחוון התקדמות גלי"
