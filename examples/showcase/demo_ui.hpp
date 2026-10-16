@@ -1,6 +1,7 @@
 #pragma once
 
 #include "demo_media.hpp"
+#include "demo_datetime.hpp"
 
 #include <plainroot/ui/widgets.h>
 #include <plainroot/system_info/system_info.h>
@@ -114,6 +115,8 @@ private:
   plainroot_ui_widget* scroll_area_ = nullptr;
   plainroot_ui_widget* views_ = nullptr;
   bool rtl_ = false;
+  std::string language_tag_ = "en";
+  std::unique_ptr<DateTimeShowcase> date_time_demo_;
   plainroot_ui_widget* image_widget_ = nullptr;
   plainroot_ui_widget* cpu_info_label_ = nullptr;
   plainroot_ui_widget* memory_info_label_ = nullptr;

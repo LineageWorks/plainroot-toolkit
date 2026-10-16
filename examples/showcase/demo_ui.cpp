@@ -177,6 +177,7 @@ bool DemoUi::close_dialog(std::string *error) {
 
 bool DemoUi::initialize(const std::string &font_path, const char *language_tag,
                         std::string *error) {
+  language_tag_ = language_tag == nullptr ? "en" : language_tag;
 
   plainroot_ui_theme_v3 theme{};
   theme.struct_size = sizeof(theme);
@@ -189,11 +190,11 @@ bool DemoUi::initialize(const std::string &font_path, const char *language_tag,
   options_v1.struct_size = sizeof(options_v1);
   options_v1.font_data = nullptr;
   options_v1.font_data_size = 0;
-  rtl_ = plainroot_i18n_get_layout_direction_for_tag_v1(language_tag) ==
+  rtl_ = plainroot_i18n_get_layout_direction_for_tag_v1(language_tag_.c_str()) ==
          PLAINROOT_I18N_LAYOUT_DIRECTION_RTL;
   options_v1.text_direction =
       rtl_ ? PLAINROOT_UI_TEXT_RTL : PLAINROOT_UI_TEXT_LTR;
-  options_v1.language = language_tag;
+  options_v1.language = language_tag_.c_str();
   plainroot_ui_context_options_v2 options_v2{};
   options_v2.struct_size = sizeof(options_v2);
   options_v2.base = options_v1;
@@ -207,7 +208,7 @@ bool DemoUi::initialize(const std::string &font_path, const char *language_tag,
   options_v4.theme = &theme;
   plainroot_toolkit_font_resolver_options_v1 font_options{};
   font_options.struct_size = sizeof(font_options);
-  font_options.language = language_tag;
+  font_options.language = language_tag_.c_str();
   font_options.font_file_utf8 = font_path.empty() ? nullptr : font_path.c_str();
   auto *fonts = plainroot_toolkit_font_set_create_v1(&font_options);
   if (fonts == nullptr || plainroot_toolkit_font_set_face_count(fonts) == 0) {
@@ -598,6 +599,7 @@ bool DemoUi::create_button(plainroot_ui_widget *parent, const char *text,
 }
 
 bool DemoUi::build_screen(std::string *error) {
+  date_time_demo_.reset();
   if (plainroot_ui_context_clear(context_) != PLAINROOT_UI_RESULT_OK) {
     set_error(error, _("unable to clear the previous UI screen"));
     return false;
@@ -694,6 +696,8 @@ bool DemoUi::build_screen(std::string *error) {
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
   auto *sheets_page = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
+  auto *date_time_page = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
   auto *forms_columns = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_HORIZONTAL, 24.0F, 0.0F);
   auto *forms_left = plainroot_ui_box_create_v1(
@@ -720,7 +724,7 @@ bool DemoUi::build_screen(std::string *error) {
       icons_buttons_page == nullptr || cards_page == nullptr ||
       menus_page == nullptr ||
       status_page == nullptr || dialogs_page == nullptr ||
-      sheets_page == nullptr ||
+      sheets_page == nullptr || date_time_page == nullptr ||
       forms_columns == nullptr || forms_left == nullptr ||
       forms_right == nullptr || choices_columns == nullptr ||
       choices_left == nullptr || choices_right == nullptr ||
@@ -742,6 +746,7 @@ bool DemoUi::build_screen(std::string *error) {
       !add_child(views, status_page, error) ||
       !add_child(views, dialogs_page, error) ||
       !add_child(views, sheets_page, error) ||
+      !add_child(views, date_time_page, error) ||
       !add_child(forms_page, forms_columns, error) ||
       !add_child(forms_columns, forms_left, error) ||
       !add_child(forms_columns, forms_right, error) ||
@@ -798,6 +803,16 @@ bool DemoUi::build_screen(std::string *error) {
           &sheets_status_label_, error))
     return false;
 
+  try {
+    date_time_demo_ = std::make_unique<DateTimeShowcase>();
+  } catch (const std::bad_alloc&) {
+    set_error(error, _("unable to create the date and time showcase"));
+    return false;
+  }
+  if (!date_time_demo_->append(context_, date_time_page, language_tag_, rtl_,
+                               error))
+    return false;
+
   const auto add_navigation_option = [&](const char *label, int32_t value) {
     auto *option = plainroot_ui_list_box_option_create_v1(
         context_, label, static_cast<uint32_t>(std::string_view(label).size()),
@@ -816,6 +831,7 @@ bool DemoUi::build_screen(std::string *error) {
       !add_navigation_option(_("Progress & feedback"), 9) ||
       !add_navigation_option(_("Dialogs"), 10) ||
       !add_navigation_option(_("Sheets"), 11) ||
+      !add_navigation_option(_("Date & time"), 12) ||
       plainroot_ui_list_box_set_value_v1(navigation, 0) !=
           PLAINROOT_UI_RESULT_OK)
     return false;

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-toolkit-showcase 0.8.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-15 22:58+0300\n"
+"POT-Creation-Date: 2026-10-16 08:39+0300\n"
 "PO-Revision-Date: 2026-10-15 16:50+0300\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -25,7 +25,7 @@ msgstr "unable to set the preview image"
 msgid "Usage: plainroot-toolkit-showcase [FONT_PATH]"
 msgstr "Usage: plainroot-toolkit-showcase [FONT_PATH]"
 
-#: examples/showcase/main.cpp:106 examples/showcase/demo_ui.cpp:647
+#: examples/showcase/main.cpp:106 examples/showcase/demo_ui.cpp:649
 msgid "PlainrootDE Toolkit Showcase"
 msgstr "PlainrootDE-Toolkit-Übersicht"
 
@@ -77,193 +77,201 @@ msgstr "Pause"
 msgid "Start"
 msgstr "Starten"
 
-#: examples/showcase/demo_ui.cpp:185
+#: examples/showcase/demo_ui.cpp:186
 msgid "unable to create the default UI theme"
 msgstr "unable to create the default UI theme"
 
-#: examples/showcase/demo_ui.cpp:216
+#: examples/showcase/demo_ui.cpp:217
 msgid "unable to resolve system fonts for the active language"
 msgstr "unable to resolve system fonts for the active language"
 
-#: examples/showcase/demo_ui.cpp:226
+#: examples/showcase/demo_ui.cpp:227
 msgid "unable to create the UI context"
 msgstr "unable to create the UI context"
 
-#: examples/showcase/demo_ui.cpp:234
+#: examples/showcase/demo_ui.cpp:235
 msgid "unable to build the showcase UI screen"
 msgstr "unable to build the showcase UI screen"
 
-#: examples/showcase/demo_ui.cpp:294 examples/showcase/demo_ui.cpp:330
+#: examples/showcase/demo_ui.cpp:295 examples/showcase/demo_ui.cpp:331
 #: examples/showcase/demo_status.cpp:145
 msgid "Start progress"
 msgstr "Fortschritt starten"
 
-#: examples/showcase/demo_ui.cpp:304 examples/showcase/demo_ui.cpp:316
+#: examples/showcase/demo_ui.cpp:305 examples/showcase/demo_ui.cpp:317
 msgid "Pause progress"
 msgstr "Fortschritt pausieren"
 
-#: examples/showcase/demo_ui.cpp:343
+#: examples/showcase/demo_ui.cpp:344
 msgid "Unable to show the snackbar."
 msgstr "Snackbar konnte nicht angezeigt werden."
 
-#: examples/showcase/demo_ui.cpp:353
+#: examples/showcase/demo_ui.cpp:354
 msgid "Unable to dismiss the snackbar."
 msgstr "Snackbar konnte nicht geschlossen werden."
 
-#: examples/showcase/demo_ui.cpp:356
+#: examples/showcase/demo_ui.cpp:357
 msgid "Snackbar dismissed."
 msgstr "Snackbar geschlossen."
 
-#: examples/showcase/demo_ui.cpp:363 examples/showcase/demo_status.cpp:166
+#: examples/showcase/demo_ui.cpp:364 examples/showcase/demo_status.cpp:166
 #: examples/showcase/demo_status.cpp:167
 msgid "File saved"
 msgstr "Datei gespeichert"
 
-#: examples/showcase/demo_ui.cpp:371 examples/showcase/demo_status.cpp:171
+#: examples/showcase/demo_ui.cpp:372 examples/showcase/demo_status.cpp:171
 #: examples/showcase/demo_status.cpp:173
 msgid "Synchronization complete"
 msgstr "Synchronisierung abgeschlossen"
 
-#: examples/showcase/demo_ui.cpp:383
+#: examples/showcase/demo_ui.cpp:384
 msgid "Last save undone."
 msgstr "Letzte Speicherung rückgängig gemacht."
 
-#: examples/showcase/demo_ui.cpp:433
+#: examples/showcase/demo_ui.cpp:434
 msgid "unable to show the alert dialog"
 msgstr "Der Hinweisdialog konnte nicht angezeigt werden."
 
-#: examples/showcase/demo_ui.cpp:441
+#: examples/showcase/demo_ui.cpp:442
 msgid "unable to show the confirmation dialog"
 msgstr "Der Bestätigungsdialog konnte nicht angezeigt werden."
 
-#: examples/showcase/demo_ui.cpp:447
+#: examples/showcase/demo_ui.cpp:448
 msgid "Alert acknowledged."
 msgstr "Hinweis bestätigt."
 
-#: examples/showcase/demo_ui.cpp:454 examples/showcase/demo_ui.cpp:475
+#: examples/showcase/demo_ui.cpp:455 examples/showcase/demo_ui.cpp:476
 msgid "Draft kept."
 msgstr "Entwurf beibehalten."
 
-#: examples/showcase/demo_ui.cpp:461
+#: examples/showcase/demo_ui.cpp:462
 msgid "Draft discarded in this demo."
 msgstr "Entwurf in dieser Demo verworfen."
 
-#: examples/showcase/demo_ui.cpp:473
+#: examples/showcase/demo_ui.cpp:474
 msgid "Alert dismissed."
 msgstr "Hinweis geschlossen."
 
-#: examples/showcase/demo_ui.cpp:500
+#: examples/showcase/demo_ui.cpp:501
 msgid "unable to open the bottom sheet"
 msgstr "Das untere Sheet konnte nicht geöffnet werden."
 
-#: examples/showcase/demo_ui.cpp:507
+#: examples/showcase/demo_ui.cpp:508
 msgid "unable to open the side sheet"
 msgstr "Das seitliche Sheet konnte nicht geöffnet werden."
 
-#: examples/showcase/demo_ui.cpp:513
+#: examples/showcase/demo_ui.cpp:514
 msgid "Link copied in this demo."
 msgstr "Link in dieser Demo kopiert."
 
-#: examples/showcase/demo_ui.cpp:519
+#: examples/showcase/demo_ui.cpp:520
 msgid "Details closed."
 msgstr "Details geschlossen."
 
-#: examples/showcase/demo_ui.cpp:527
+#: examples/showcase/demo_ui.cpp:528
 msgid "Sheet dismissed."
 msgstr "Sheet geschlossen."
 
-#: examples/showcase/demo_ui.cpp:551
+#: examples/showcase/demo_ui.cpp:552
 msgid "unable to close the sheet"
 msgstr "Das Sheet konnte nicht geschlossen werden."
 
-#: examples/showcase/demo_ui.cpp:581
+#: examples/showcase/demo_ui.cpp:582
 msgid "unable to close the dialog"
 msgstr "Der Dialog konnte nicht geschlossen werden."
 
-#: examples/showcase/demo_ui.cpp:602
+#: examples/showcase/demo_ui.cpp:604
 msgid "unable to clear the previous UI screen"
 msgstr "unable to clear the previous UI screen"
 
-#: examples/showcase/demo_ui.cpp:642
+#: examples/showcase/demo_ui.cpp:644
 msgid "unable to create the showcase window layout"
 msgstr "unable to create the showcase window layout"
 
-#: examples/showcase/demo_ui.cpp:648
+#: examples/showcase/demo_ui.cpp:650
 msgid ""
 "Choose a section from the sidebar to browse widgets and toolkit features."
 msgstr ""
 "Wählen Sie in der Seitenleiste einen Bereich mit Widgets und Toolkit-"
 "Funktionen."
 
-#: examples/showcase/demo_ui.cpp:666 examples/showcase/demo_ui.cpp:667
+#: examples/showcase/demo_ui.cpp:668 examples/showcase/demo_ui.cpp:669
 msgid "Sections"
 msgstr "Bereiche"
 
-#: examples/showcase/demo_ui.cpp:807
+#: examples/showcase/demo_ui.cpp:809
+msgid "unable to create the date and time showcase"
+msgstr "Datum- und Uhrzeit-Demo konnte nicht erstellt werden"
+
+#: examples/showcase/demo_ui.cpp:822
 msgid "Text & forms"
 msgstr "Text und Formulare"
 
-#: examples/showcase/demo_ui.cpp:808
+#: examples/showcase/demo_ui.cpp:823
 msgid "Choices"
 msgstr "Auswahl"
 
-#: examples/showcase/demo_ui.cpp:809
+#: examples/showcase/demo_ui.cpp:824
 msgid "Range & media"
 msgstr "Regler und Medien"
 
-#: examples/showcase/demo_ui.cpp:810
+#: examples/showcase/demo_ui.cpp:825
 msgid "Markdown"
 msgstr "Markdown"
 
-#: examples/showcase/demo_ui.cpp:811
+#: examples/showcase/demo_ui.cpp:826
 msgid "System info"
 msgstr "Systeminformationen"
 
-#: examples/showcase/demo_ui.cpp:812
+#: examples/showcase/demo_ui.cpp:827
 msgid "Styling"
 msgstr "Stilgestaltung"
 
-#: examples/showcase/demo_ui.cpp:813
+#: examples/showcase/demo_ui.cpp:828
 msgid "Icons & buttons"
 msgstr "Symbole und Schaltflächen"
 
-#: examples/showcase/demo_ui.cpp:814
+#: examples/showcase/demo_ui.cpp:829
 msgid "Cards and chips"
 msgstr "Karten und Chips"
 
-#: examples/showcase/demo_ui.cpp:815
+#: examples/showcase/demo_ui.cpp:830
 msgid "Menus & tooltips"
 msgstr "Menüs und Kurzinfos"
 
-#: examples/showcase/demo_ui.cpp:816
+#: examples/showcase/demo_ui.cpp:831
 msgid "Progress & feedback"
 msgstr "Fortschritt & Feedback"
 
-#: examples/showcase/demo_ui.cpp:817 examples/showcase/demo_dialogs.cpp:167
+#: examples/showcase/demo_ui.cpp:832 examples/showcase/demo_dialogs.cpp:167
 msgid "Dialogs"
 msgstr "Dialoge"
 
-#: examples/showcase/demo_ui.cpp:818 examples/showcase/demo_sheets.cpp:118
+#: examples/showcase/demo_ui.cpp:833 examples/showcase/demo_sheets.cpp:122
 msgid "Sheets"
 msgstr "Sheets"
 
-#: examples/showcase/demo_ui.cpp:823
+#: examples/showcase/demo_ui.cpp:834
+msgid "Date & time"
+msgstr "Datum & Uhrzeit"
+
+#: examples/showcase/demo_ui.cpp:839
 msgid "Display name"
 msgstr "Anzeigename"
 
-#: examples/showcase/demo_ui.cpp:824
+#: examples/showcase/demo_ui.cpp:840
 msgid "Enter a name for this device."
 msgstr "Geben Sie einen Namen für dieses Gerät ein."
 
-#: examples/showcase/demo_ui.cpp:825
+#: examples/showcase/demo_ui.cpp:841
 msgid "e.g. Workstation"
 msgstr "z. B. Arbeitsstation"
 
-#: examples/showcase/demo_ui.cpp:838
+#: examples/showcase/demo_ui.cpp:854
 msgid "Notes"
 msgstr "Notizen"
 
-#: examples/showcase/demo_ui.cpp:840
+#: examples/showcase/demo_ui.cpp:856
 msgid ""
 "Scroll to browse all lines. Double-click a word or triple-click a line, then "
 "drag to extend the selection."
@@ -271,11 +279,11 @@ msgstr ""
 "Scrollen Sie durch alle Zeilen. Doppelklicken Sie auf ein Wort oder dreifach "
 "auf eine Zeile und ziehen Sie, um die Auswahl zu erweitern."
 
-#: examples/showcase/demo_ui.cpp:842
+#: examples/showcase/demo_ui.cpp:858
 msgid "Write a few lines..."
 msgstr "Schreiben Sie ein paar Zeilen …"
 
-#: examples/showcase/demo_ui.cpp:844
+#: examples/showcase/demo_ui.cpp:860
 msgid ""
 "First line\n"
 "Second line\n"
@@ -295,142 +303,352 @@ msgstr ""
 "Siebte Zeile\n"
 "Achte Zeile"
 
-#: examples/showcase/demo_ui.cpp:859
+#: examples/showcase/demo_ui.cpp:875
 msgid "Start with the desktop"
 msgstr "Mit dem Desktop starten"
 
-#: examples/showcase/demo_ui.cpp:867
+#: examples/showcase/demo_ui.cpp:883
 msgid "Enable notifications"
 msgstr "Benachrichtigungen aktivieren"
 
-#: examples/showcase/demo_ui.cpp:875
+#: examples/showcase/demo_ui.cpp:891
 msgid "Volume"
 msgstr "Lautstärke"
 
-#: examples/showcase/demo_ui.cpp:883
+#: examples/showcase/demo_ui.cpp:899
 msgid "Scale"
 msgstr "Skalierung"
 
-#: examples/showcase/demo_ui.cpp:891
+#: examples/showcase/demo_ui.cpp:907
 msgid "Startup behavior"
 msgstr "Startverhalten"
 
-#: examples/showcase/demo_ui.cpp:899 examples/showcase/demo_ui.cpp:900
+#: examples/showcase/demo_ui.cpp:915 examples/showcase/demo_ui.cpp:916
 msgid "Restore last session"
 msgstr "Letzte Sitzung wiederherstellen"
 
-#: examples/showcase/demo_ui.cpp:903 examples/showcase/demo_ui.cpp:904
+#: examples/showcase/demo_ui.cpp:919 examples/showcase/demo_ui.cpp:920
 msgid "Open a clean session"
 msgstr "Neue Sitzung starten"
 
-#: examples/showcase/demo_ui.cpp:912
+#: examples/showcase/demo_ui.cpp:928
 msgid "unable to create the list box example"
 msgstr "unable to create the list box example"
 
-#: examples/showcase/demo_ui.cpp:916
+#: examples/showcase/demo_ui.cpp:932
 msgid "Appearance preset"
 msgstr "Erscheinungsbild"
 
-#: examples/showcase/demo_ui.cpp:922 examples/showcase/demo_ui.cpp:923
+#: examples/showcase/demo_ui.cpp:938 examples/showcase/demo_ui.cpp:939
 msgid "Choose a preset"
 msgstr "Voreinstellung wählen"
 
-#: examples/showcase/demo_ui.cpp:925
+#: examples/showcase/demo_ui.cpp:941
 msgid "Wallpaper colors"
 msgstr "Hintergrundfarben"
 
-#: examples/showcase/demo_ui.cpp:925 examples/showcase/demo_ui.cpp:984
+#: examples/showcase/demo_ui.cpp:941 examples/showcase/demo_ui.cpp:1000
 msgid "Dark"
 msgstr "Dunkel"
 
-#: examples/showcase/demo_ui.cpp:925 examples/showcase/demo_ui.cpp:984
+#: examples/showcase/demo_ui.cpp:941 examples/showcase/demo_ui.cpp:1000
 msgid "Light"
 msgstr "Hell"
 
-#: examples/showcase/demo_ui.cpp:939
+#: examples/showcase/demo_ui.cpp:955
 msgid "unable to select the initial dropdown option"
 msgstr "unable to select the initial dropdown option"
 
-#: examples/showcase/demo_ui.cpp:943
+#: examples/showcase/demo_ui.cpp:959
 msgid "Password"
 msgstr "Passwort"
 
-#: examples/showcase/demo_ui.cpp:944
+#: examples/showcase/demo_ui.cpp:960
 msgid "The value is masked while editing."
 msgstr "Die Eingabe wird beim Bearbeiten verborgen."
 
-#: examples/showcase/demo_ui.cpp:952 examples/showcase/demo_ui.cpp:953
+#: examples/showcase/demo_ui.cpp:968 examples/showcase/demo_ui.cpp:969
 msgid "Enter a password"
 msgstr "Passwort eingeben"
 
-#: examples/showcase/demo_ui.cpp:959
+#: examples/showcase/demo_ui.cpp:975
 #: examples/showcase/demo_icons_buttons.cpp:115
 msgid "Search"
 msgstr "Suchen"
 
-#: examples/showcase/demo_ui.cpp:961
+#: examples/showcase/demo_ui.cpp:977
 msgid "Search fields use the same UTF-8 editing contract."
 msgstr "Suchfelder verwenden dieselbe UTF-8-Eingabeunterstützung."
 
-#: examples/showcase/demo_ui.cpp:963 examples/showcase/demo_ui.cpp:964
+#: examples/showcase/demo_ui.cpp:979 examples/showcase/demo_ui.cpp:980
 msgid "Search settings"
 msgstr "Einstellungen durchsuchen"
 
-#: examples/showcase/demo_ui.cpp:974
+#: examples/showcase/demo_ui.cpp:990
 msgid "Color preference"
 msgstr "Farbmodus"
 
-#: examples/showcase/demo_ui.cpp:984
+#: examples/showcase/demo_ui.cpp:1000
 msgid "System"
 msgstr "System"
 
-#: examples/showcase/demo_ui.cpp:995
+#: examples/showcase/demo_ui.cpp:1011
 msgid "unable to select the initial color preference"
 msgstr "unable to select the initial color preference"
 
-#: examples/showcase/demo_ui.cpp:999
+#: examples/showcase/demo_ui.cpp:1015
 msgid "Image widget"
 msgstr "Bild-Widget"
 
-#: examples/showcase/demo_ui.cpp:1004
+#: examples/showcase/demo_ui.cpp:1020
 msgid "Color gradient preview"
 msgstr "Farbverlauf-Vorschau"
 
-#: examples/showcase/demo_ui.cpp:1014
+#: examples/showcase/demo_ui.cpp:1030
 msgid "Change theme"
 msgstr "Design ändern"
 
-#: examples/showcase/demo_ui.cpp:1020
+#: examples/showcase/demo_ui.cpp:1036
 msgid "unable to set the showcase window content"
 msgstr "unable to set the showcase window content"
 
-#: examples/showcase/demo_ui.cpp:1032
+#: examples/showcase/demo_ui.cpp:1048
 msgid "unable to create the showcase modal dialog"
 msgstr "unable to create the showcase modal dialog"
 
-#: examples/showcase/demo_ui.cpp:1035
+#: examples/showcase/demo_ui.cpp:1051
 msgid "About this demo"
 msgstr "Über diese Demo"
 
-#: examples/showcase/demo_ui.cpp:1037
+#: examples/showcase/demo_ui.cpp:1053
 msgid "This in-window modal keeps focus here until you close it."
 msgstr "Dieser Dialog behält den Fokus, bis Sie ihn schließen."
 
-#: examples/showcase/demo_ui.cpp:1048
+#: examples/showcase/demo_ui.cpp:1064
 msgid "Close dialog"
 msgstr "Dialog schließen"
 
-#: examples/showcase/demo_ui.cpp:1067
+#: examples/showcase/demo_ui.cpp:1083
 msgid "unable to show the showcase modal dialog"
 msgstr "unable to show the showcase modal dialog"
 
-#: examples/showcase/demo_ui.cpp:1075
+#: examples/showcase/demo_ui.cpp:1091
 msgid "unable to close the showcase modal dialog"
 msgstr "unable to close the showcase modal dialog"
 
-#: examples/showcase/demo_ui.cpp:1091
+#: examples/showcase/demo_ui.cpp:1107
 msgid "unable to apply the selected theme"
 msgstr "unable to apply the selected theme"
+
+#: examples/showcase/demo_datetime.cpp:15
+msgid "unable to build the date and time showcase"
+msgstr "Datums- und Uhrzeit-Demo konnte nicht erstellt werden"
+
+#: examples/showcase/demo_datetime.cpp:89
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#: examples/showcase/demo_datetime.cpp:91 examples/showcase/demo_sheets.cpp:138
+msgid "Done"
+msgstr "Fertig"
+
+#: examples/showcase/demo_datetime.cpp:172
+msgid "Date and time"
+msgstr "Datum und Uhrzeit"
+
+#: examples/showcase/demo_datetime.cpp:175
+msgid ""
+"Choose a calendar date or a wall-clock time. The examples open modal pickers "
+"and use the system's local date and time."
+msgstr "Wählen Sie ein Kalenderdatum oder eine Uhrzeit. Die Beispiele öffnen modale Auswahlfelder und verwenden das lokale Datum und die lokale Uhrzeit des Systems."
+
+#: examples/showcase/demo_datetime.cpp:178
+msgid "Choose a picker example."
+msgstr "Wählen Sie ein Beispiel aus."
+
+#: examples/showcase/demo_datetime.cpp:193
+msgid "January"
+msgstr "Januar"
+
+#: examples/showcase/demo_datetime.cpp:193
+msgid "February"
+msgstr "Februar"
+
+#: examples/showcase/demo_datetime.cpp:193
+msgid "March"
+msgstr "März"
+
+#: examples/showcase/demo_datetime.cpp:193
+msgid "April"
+msgstr "April"
+
+#: examples/showcase/demo_datetime.cpp:193
+msgid "May"
+msgstr "Mai"
+
+#: examples/showcase/demo_datetime.cpp:194
+msgid "June"
+msgstr "Juni"
+
+#: examples/showcase/demo_datetime.cpp:194
+msgid "July"
+msgstr "Juli"
+
+#: examples/showcase/demo_datetime.cpp:194
+msgid "August"
+msgstr "August"
+
+#: examples/showcase/demo_datetime.cpp:194
+msgid "September"
+msgstr "September"
+
+#: examples/showcase/demo_datetime.cpp:194
+msgid "October"
+msgstr "Oktober"
+
+#: examples/showcase/demo_datetime.cpp:195
+msgid "November"
+msgstr "November"
+
+#: examples/showcase/demo_datetime.cpp:195
+msgid "December"
+msgstr "Dezember"
+
+#: examples/showcase/demo_datetime.cpp:201
+msgid "Su"
+msgstr "So"
+
+#: examples/showcase/demo_datetime.cpp:201
+msgid "Mo"
+msgstr "Mo"
+
+#: examples/showcase/demo_datetime.cpp:201
+msgid "Tu"
+msgstr "Di"
+
+#: examples/showcase/demo_datetime.cpp:201
+msgid "We"
+msgstr "Mi"
+
+#: examples/showcase/demo_datetime.cpp:201
+msgid "Th"
+msgstr "Do"
+
+#: examples/showcase/demo_datetime.cpp:201
+msgid "Fr"
+msgstr "Fr"
+
+#: examples/showcase/demo_datetime.cpp:201
+msgid "Sa"
+msgstr "Sa"
+
+#: examples/showcase/demo_datetime.cpp:218
+#: examples/showcase/demo_datetime.cpp:272
+msgid "Date picker"
+msgstr "Datumsauswahl"
+
+#: examples/showcase/demo_datetime.cpp:227
+#: examples/showcase/demo_datetime.cpp:394
+msgid "AM"
+msgstr "vorm."
+
+#: examples/showcase/demo_datetime.cpp:228
+#: examples/showcase/demo_datetime.cpp:395
+msgid "PM"
+msgstr "nachm."
+
+#: examples/showcase/demo_datetime.cpp:229
+msgid "Clock dial"
+msgstr "Zifferblatt"
+
+#: examples/showcase/demo_datetime.cpp:230
+msgid "Text input"
+msgstr "Texteingabe"
+
+#: examples/showcase/demo_datetime.cpp:231
+#: examples/showcase/demo_datetime.cpp:275
+msgid "Time picker"
+msgstr "Uhrzeitauswahl"
+
+#: examples/showcase/demo_datetime.cpp:253
+msgid "Select date"
+msgstr "Datum auswählen"
+
+#: examples/showcase/demo_datetime.cpp:255
+msgid "Select time"
+msgstr "Uhrzeit auswählen"
+
+#: examples/showcase/demo_datetime.cpp:273
+msgid "Select a date from a localized calendar."
+msgstr "Wählen Sie ein Datum in einem lokalisierten Kalender aus."
+
+#: examples/showcase/demo_datetime.cpp:274
+msgid "Choose date"
+msgstr "Datum wählen"
+
+#: examples/showcase/demo_datetime.cpp:276
+msgid "Choose a wall-clock time with a clock dial or text input."
+msgstr "Wählen Sie eine Uhrzeit über das Zifferblatt oder die Texteingabe."
+
+#: examples/showcase/demo_datetime.cpp:277
+msgid "Choose time"
+msgstr "Uhrzeit wählen"
+
+#: examples/showcase/demo_datetime.cpp:298
+msgid "Date selection updated."
+msgstr "Datumsauswahl aktualisiert."
+
+#: examples/showcase/demo_datetime.cpp:305
+msgid "Time selection updated."
+msgstr "Uhrzeitauswahl aktualisiert."
+
+#: examples/showcase/demo_datetime.cpp:311
+msgid "Date selection canceled."
+msgstr "Datumsauswahl abgebrochen."
+
+#: examples/showcase/demo_datetime.cpp:316
+msgid "Date selected."
+msgstr "Datum ausgewählt."
+
+#: examples/showcase/demo_datetime.cpp:321
+msgid "Time selection canceled."
+msgstr "Uhrzeitauswahl abgebrochen."
+
+#: examples/showcase/demo_datetime.cpp:326
+msgid "Time selected."
+msgstr "Uhrzeit ausgewählt."
+
+#: examples/showcase/demo_datetime.cpp:337
+msgid "Picker closed."
+msgstr "Auswahl geschlossen."
+
+#: examples/showcase/demo_datetime.cpp:354
+msgid "Unable to open the date picker."
+msgstr "Die Datumsauswahl kann nicht geöffnet werden."
+
+#: examples/showcase/demo_datetime.cpp:355
+msgid "Unable to open the time picker."
+msgstr "Die Uhrzeitauswahl kann nicht geöffnet werden."
+
+#: examples/showcase/demo_datetime.cpp:360
+msgid "Choose a date."
+msgstr "Wählen Sie ein Datum."
+
+#: examples/showcase/demo_datetime.cpp:360
+msgid "Choose a time."
+msgstr "Wählen Sie eine Uhrzeit."
+
+#: examples/showcase/demo_datetime.cpp:369
+msgid "Unable to close the picker."
+msgstr "Die Auswahl kann nicht geschlossen werden."
+
+#: examples/showcase/demo_datetime.cpp:380
+msgid "Selected date:"
+msgstr "Ausgewähltes Datum:"
+
+#: examples/showcase/demo_datetime.cpp:396
+msgid "Selected time:"
+msgstr "Ausgewählte Uhrzeit:"
 
 #: examples/showcase/demo_cards.cpp:15
 msgid "unable to build the Cards showcase"
@@ -627,67 +845,73 @@ msgstr "Entwurf verwerfen"
 msgid "unable to build the sheets showcase"
 msgstr "Die Sheet-Demo konnte nicht erstellt werden."
 
-#: examples/showcase/demo_sheets.cpp:120
+#: examples/showcase/demo_sheets.cpp:124
 msgid ""
 "Sheets present supplementary content in a focused surface. Use a bottom "
 "sheet for a compact task and an end sheet for details alongside the current "
 "page."
-msgstr "Sheets zeigen ergänzende Inhalte auf einer fokussierten Fläche. Ein unteres Sheet eignet sich für eine kurze Aufgabe, ein seitliches Sheet für Details neben der aktuellen Seite."
+msgstr ""
+"Sheets zeigen ergänzende Inhalte auf einer fokussierten Fläche. Ein unteres "
+"Sheet eignet sich für eine kurze Aufgabe, ein seitliches Sheet für Details "
+"neben der aktuellen Seite."
 
-#: examples/showcase/demo_sheets.cpp:123
+#: examples/showcase/demo_sheets.cpp:127
 msgid "Choose a sheet example."
 msgstr "Wähle ein Sheet-Beispiel aus."
 
-#: examples/showcase/demo_sheets.cpp:126
+#: examples/showcase/demo_sheets.cpp:130
 msgid "Share this item"
 msgstr "Dieses Element teilen"
 
-#: examples/showcase/demo_sheets.cpp:127
+#: examples/showcase/demo_sheets.cpp:131
 msgid ""
 "Choose how you would like to share this item. This is a showcase example; no "
 "data will be sent."
-msgstr "Wähle aus, wie du dieses Element teilen möchtest. Dies ist nur eine Demo; es werden keine Daten gesendet."
+msgstr ""
+"Wähle aus, wie du dieses Element teilen möchtest. Dies ist nur eine Demo; es "
+"werden keine Daten gesendet."
 
-#: examples/showcase/demo_sheets.cpp:129
+#: examples/showcase/demo_sheets.cpp:133
 msgid "Copy link"
 msgstr "Link kopieren"
 
-#: examples/showcase/demo_sheets.cpp:131
+#: examples/showcase/demo_sheets.cpp:135
 msgid "Item details"
 msgstr "Elementdetails"
 
-#: examples/showcase/demo_sheets.cpp:132
+#: examples/showcase/demo_sheets.cpp:136
 msgid ""
 "This side sheet keeps supplementary information close to the page while "
 "giving it room to breathe."
-msgstr "Dieses seitliche Sheet hält ergänzende Informationen direkt neben der Seite und bietet ihnen ausreichend Platz."
+msgstr ""
+"Dieses seitliche Sheet hält ergänzende Informationen direkt neben der Seite "
+"und bietet ihnen ausreichend Platz."
 
-#: examples/showcase/demo_sheets.cpp:134
-msgid "Done"
-msgstr "Fertig"
-
-#: examples/showcase/demo_sheets.cpp:141
+#: examples/showcase/demo_sheets.cpp:145
 msgid "Bottom sheet"
 msgstr "Unteres Sheet"
 
-#: examples/showcase/demo_sheets.cpp:142
+#: examples/showcase/demo_sheets.cpp:146
 msgid "A modal sheet rises from the bottom for a focused, short task."
-msgstr "Ein modales Sheet fährt von unten ein und eignet sich für eine kurze, fokussierte Aufgabe."
+msgstr ""
+"Ein modales Sheet fährt von unten ein und eignet sich für eine kurze, "
+"fokussierte Aufgabe."
 
-#: examples/showcase/demo_sheets.cpp:144
+#: examples/showcase/demo_sheets.cpp:148
 msgid "Show bottom sheet"
 msgstr "Unteres Sheet anzeigen"
 
-#: examples/showcase/demo_sheets.cpp:146
+#: examples/showcase/demo_sheets.cpp:150
 msgid "Side sheet"
 msgstr "Seitliches Sheet"
 
-#: examples/showcase/demo_sheets.cpp:147
+#: examples/showcase/demo_sheets.cpp:151
 msgid ""
 "A modal sheet enters from the logical end edge for supplementary details."
-msgstr "Ein modales Sheet erscheint am logischen Rand und zeigt ergänzende Details."
+msgstr ""
+"Ein modales Sheet erscheint am logischen Rand und zeigt ergänzende Details."
 
-#: examples/showcase/demo_sheets.cpp:149
+#: examples/showcase/demo_sheets.cpp:153
 msgid "Show side sheet"
 msgstr "Seitliches Sheet anzeigen"
 

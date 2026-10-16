@@ -12,7 +12,7 @@ project(
   ],
 )
 
-ui_dep = dependency('plainroot-ui', version: '>= 0.15.0')
+ui_dep = dependency('plainroot-ui', version: '>= 0.16.0')
 wayland_dep = dependency('plainroot-wayland', version: '>= 0.5.0')
 gfx_vulkan_dep = dependency('plainroot-gfx-vulkan', version: '>= 0.4.0')
 vulkan_dep = dependency('vulkan', version: '>= 1.2')
@@ -64,7 +64,7 @@ pkg.generate(
   # Propagate Wayland at link time as toolkit's versioned Wayland references
   # must resolve for consumers using --no-undefined, including uninstalled
   # workspace builds.
-  requires: ['plainroot-ui >= 0.15.0', 'plainroot-wayland >= 0.5.0'],
+  requires: ['plainroot-ui >= 0.16.0', 'plainroot-wayland >= 0.5.0'],
   requires_private: [
     'plainroot-gfx-vulkan >= 0.4.0',
     'vulkan >= 1.2',
@@ -76,7 +76,7 @@ pkg.generate(
 if get_option('build_showcase')
   subdir('po')
   system_info_dep = dependency('plainroot-system-info', version: '>= 0.1.0')
-  core_dep = dependency('plainroot-core', version: '>= 0.1.0')
+  core_dep = dependency('plainroot-core', version: '>= 0.2.0')
   i18n_dep = dependency('plainroot-i18n', version: '>= 0.1.0')
   mdviewer_dep = dependency('plainroot-ui-mdviewer', version: '>= 0.1.0')
   threads_dep = dependency('threads')
@@ -100,6 +100,7 @@ if get_option('build_showcase')
     [
       'examples/showcase/main.cpp',
       'examples/showcase/demo_ui.cpp',
+      'examples/showcase/demo_datetime.cpp',
       'examples/showcase/demo_cards.cpp',
       'examples/showcase/demo_dialogs.cpp',
       'examples/showcase/demo_sheets.cpp',
