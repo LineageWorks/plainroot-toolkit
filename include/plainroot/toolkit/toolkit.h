@@ -230,6 +230,11 @@ plainroot_toolkit_navigation_host_add_destination_v1(
     const char *label_utf8, uint32_t label_length,
     plainroot_ui_widget *page);
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_navigation_host_add_destination_v2(
+    plainroot_toolkit_navigation_host *host, uint32_t destination_id,
+    const char *label_utf8, uint32_t label_length, uint32_t icon,
+    plainroot_ui_widget *page);
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_navigation_host_set_active_v1(
     plainroot_toolkit_navigation_host *host, uint32_t destination_id);
 PLAINROOT_TOOLKIT_API uint32_t

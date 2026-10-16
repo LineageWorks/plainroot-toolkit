@@ -729,25 +729,39 @@ bool DemoUi::build_screen(std::string *error) {
       !media_view_.append(context_, range_right, error))
     return false;
   const auto add_destination = [&](uint32_t id, const char *label,
+                                   uint32_t icon,
                                    plainroot_ui_widget *page) {
-    return plainroot_toolkit_navigation_host_add_destination_v1(
+    return plainroot_toolkit_navigation_host_add_destination_v2(
                navigation_host_, id, label,
-               static_cast<uint32_t>(std::string_view(label).size()), page) ==
-           PLAINROOT_TOOLKIT_RESULT_OK;
+               static_cast<uint32_t>(std::string_view(label).size()), icon,
+               page) == PLAINROOT_TOOLKIT_RESULT_OK;
   };
-  if (!add_destination(1, _("Text & forms"), forms_page) ||
-      !add_destination(2, _("Choices"), choices_page) ||
-      !add_destination(3, _("Range & media"), range_page) ||
-      !add_destination(4, _("Markdown"), markdown_page) ||
-      !add_destination(5, _("System info"), system_info_page) ||
-      !add_destination(6, _("Styling"), styling_page) ||
-      !add_destination(7, _("Icons & buttons"), icons_buttons_page) ||
-      !add_destination(8, _("Cards and chips"), cards_page) ||
-      !add_destination(9, _("Menus & tooltips"), menus_page) ||
-      !add_destination(10, _("Progress & feedback"), status_page) ||
-      !add_destination(11, _("Dialogs"), dialogs_page) ||
-      !add_destination(12, _("Sheets"), sheets_page) ||
-      !add_destination(13, _("Date & time"), date_time_page)) {
+  if (!add_destination(1, _("Text & forms"), PLAINROOT_UI_ICON_EDIT,
+                       forms_page) ||
+      !add_destination(2, _("Choices"), PLAINROOT_UI_ICON_CHECK,
+                       choices_page) ||
+      !add_destination(3, _("Range & media"), PLAINROOT_UI_ICON_FAVORITE,
+                       range_page) ||
+      !add_destination(4, _("Markdown"), PLAINROOT_UI_ICON_INFO,
+                       markdown_page) ||
+      !add_destination(5, _("System info"), PLAINROOT_UI_ICON_INFO,
+                       system_info_page) ||
+      !add_destination(6, _("Styling"), PLAINROOT_UI_ICON_EDIT,
+                       styling_page) ||
+      !add_destination(7, _("Icons & buttons"), PLAINROOT_UI_ICON_ADD,
+                       icons_buttons_page) ||
+      !add_destination(8, _("Cards and chips"), PLAINROOT_UI_ICON_FAVORITE,
+                       cards_page) ||
+      !add_destination(9, _("Menus & tooltips"), PLAINROOT_UI_ICON_MORE,
+                       menus_page) ||
+      !add_destination(10, _("Progress & feedback"), PLAINROOT_UI_ICON_CHECK,
+                       status_page) ||
+      !add_destination(11, _("Dialogs"), PLAINROOT_UI_ICON_INFO,
+                       dialogs_page) ||
+      !add_destination(12, _("Sheets"), PLAINROOT_UI_ICON_MENU,
+                       sheets_page) ||
+      !add_destination(13, _("Date & time"), PLAINROOT_UI_ICON_SETTINGS,
+                       date_time_page)) {
     set_error(error, _("unable to add a showcase destination"));
     return false;
   }

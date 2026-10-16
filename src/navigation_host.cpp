@@ -129,10 +129,11 @@ plainroot_toolkit_navigation_host_get_widget_v1(
   return host == nullptr ? nullptr : host->root;
 }
 
-extern "C" plainroot_toolkit_result_v1
-plainroot_toolkit_navigation_host_add_destination_v1(
+namespace {
+
+plainroot_toolkit_result_v1 add_destination(
     plainroot_toolkit_navigation_host *host, uint32_t destination_id,
-    const char *label_utf8, uint32_t label_length,
+    const char *label_utf8, uint32_t label_length, uint32_t icon,
     plainroot_ui_widget *page) {
   if (host == nullptr || destination_id == 0 || label_utf8 == nullptr ||
       label_length == 0 || page == nullptr ||
@@ -145,8 +146,8 @@ plainroot_toolkit_navigation_host_add_destination_v1(
   try {
     const int32_t value = static_cast<int32_t>(host->destinations.size());
     std::string label(label_utf8, label_length);
-    auto *item = plainroot_ui_navigation_drawer_item_create_v1(
-        host->context, label.data(), label_length, value, 0.0F);
+    auto *item = plainroot_ui_navigation_drawer_item_create_v2(
+        host->context, label.data(), label_length, value, icon, 0.0F);
     if (!add_child(host->drawer, item) || !add_child(host->views, page))
       return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
     host->destinations.push_back({destination_id, value, std::move(label)});
@@ -164,6 +165,26 @@ plainroot_toolkit_navigation_host_add_destination_v1(
   } catch (const std::bad_alloc &) {
     return PLAINROOT_TOOLKIT_RESULT_OUT_OF_MEMORY;
   }
+}
+
+} // namespace
+
+extern "C" plainroot_toolkit_result_v1
+plainroot_toolkit_navigation_host_add_destination_v1(
+    plainroot_toolkit_navigation_host *host, uint32_t destination_id,
+    const char *label_utf8, uint32_t label_length,
+    plainroot_ui_widget *page) {
+  return add_destination(host, destination_id, label_utf8, label_length, 0,
+                         page);
+}
+
+extern "C" plainroot_toolkit_result_v1
+plainroot_toolkit_navigation_host_add_destination_v2(
+    plainroot_toolkit_navigation_host *host, uint32_t destination_id,
+    const char *label_utf8, uint32_t label_length, uint32_t icon,
+    plainroot_ui_widget *page) {
+  return add_destination(host, destination_id, label_utf8, label_length, icon,
+                         page);
 }
 
 extern "C" plainroot_toolkit_result_v1
