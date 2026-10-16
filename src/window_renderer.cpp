@@ -173,12 +173,12 @@ initialize_window_renderer(plainroot_toolkit_window *window, char *error_buffer,
       &options, &provider, message.data(), message.size());
   if (window->renderer == nullptr) {
     set_error(error_buffer, error_buffer_size, message.data());
-    return PLAINROOT_TOOLKIT_RESULT_GRAPHICS_ERROR;
+    return renderer_failure_result(window);
   }
   if (!plainroot_gfx_vulkan_renderer_initialize(window->renderer, message.data(),
                                               message.size())) {
     set_error(error_buffer, error_buffer_size, message.data());
-    return PLAINROOT_TOOLKIT_RESULT_GRAPHICS_ERROR;
+    return renderer_failure_result(window);
   }
   window->commands = plainroot_render_command_list_v2_create();
   if (window->commands == nullptr) {
@@ -282,7 +282,7 @@ plainroot_toolkit_result_v1 draw_window(plainroot_toolkit_window *window,
   record_profile(ProfileStage::render, elapsed_ms(stage_started));
   if (!submitted || !rendered) {
     set_error(error_buffer, error_buffer_size, message.data());
-    return PLAINROOT_TOOLKIT_RESULT_GRAPHICS_ERROR;
+    return renderer_failure_result(window);
   }
   const bool presented =
       (frame_result.flags & PLAINROOT_GFX_VULKAN_FRAME_RESULT_PRESENTED) != 0;
@@ -297,7 +297,7 @@ plainroot_toolkit_result_v1 draw_window(plainroot_toolkit_window *window,
     if (!plainroot_gfx_vulkan_renderer_reconcile(
             window->renderer, message.data(), message.size())) {
       set_error(error_buffer, error_buffer_size, message.data());
-      return PLAINROOT_TOOLKIT_RESULT_GRAPHICS_ERROR;
+      return renderer_failure_result(window);
     }
   }
   return PLAINROOT_TOOLKIT_RESULT_OK;

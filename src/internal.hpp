@@ -117,6 +117,14 @@ struct plainroot_toolkit_application {
 
 namespace plainroot::toolkit {
 
+inline plainroot_toolkit_result_v1 renderer_failure_result(
+    const plainroot_toolkit_window *window) {
+  return window != nullptr && window->renderer != nullptr &&
+                 plainroot_gfx_vulkan_renderer_device_lost(window->renderer)
+             ? PLAINROOT_TOOLKIT_RESULT_DEVICE_LOST
+             : PLAINROOT_TOOLKIT_RESULT_GRAPHICS_ERROR;
+}
+
 void set_error(char *buffer, size_t size, const char *message);
 bool on_owner_thread(const plainroot_toolkit_application *application);
 plainroot_toolkit_result_v1

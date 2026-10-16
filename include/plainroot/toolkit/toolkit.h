@@ -70,6 +70,8 @@ typedef enum plainroot_toolkit_result_v1 {
   PLAINROOT_TOOLKIT_RESULT_INTERNAL_ERROR = 6,
   PLAINROOT_TOOLKIT_RESULT_SHORTCUT_CONFLICT = 7,
   PLAINROOT_TOOLKIT_RESULT_BUFFER_TOO_SMALL = 8,
+  /* Vulkan reported VK_ERROR_DEVICE_LOST; recreate the renderer/window. */
+  PLAINROOT_TOOLKIT_RESULT_DEVICE_LOST = 9,
 } plainroot_toolkit_result_v1;
 
 typedef void (*plainroot_toolkit_dialog_action_fn)(

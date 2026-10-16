@@ -43,7 +43,7 @@ plainroot_toolkit_window_create_image_v1(
           window->renderer, &source, image_id, message.data(), message.size())) {
     plainroot::toolkit::set_error(error_buffer, error_buffer_size,
                                 message.data());
-    return PLAINROOT_TOOLKIT_RESULT_GRAPHICS_ERROR;
+    return plainroot::toolkit::renderer_failure_result(window);
   }
   window->dirty = true;
   return PLAINROOT_TOOLKIT_RESULT_OK;
@@ -66,7 +66,7 @@ plainroot_toolkit_window_update_image_v1(
           window->renderer, image_id, &source, message.data(), message.size())) {
     plainroot::toolkit::set_error(error_buffer, error_buffer_size,
                                 message.data());
-    return PLAINROOT_TOOLKIT_RESULT_GRAPHICS_ERROR;
+    return plainroot::toolkit::renderer_failure_result(window);
   }
   window->dirty = true;
   return PLAINROOT_TOOLKIT_RESULT_OK;
@@ -86,7 +86,7 @@ plainroot_toolkit_window_destroy_image_v1(
           window->renderer, image_id, message.data(), message.size())) {
     plainroot::toolkit::set_error(error_buffer, error_buffer_size,
                                 message.data());
-    return PLAINROOT_TOOLKIT_RESULT_GRAPHICS_ERROR;
+    return plainroot::toolkit::renderer_failure_result(window);
   }
   return PLAINROOT_TOOLKIT_RESULT_OK;
 }

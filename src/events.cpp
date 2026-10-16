@@ -142,7 +142,7 @@ process_event(plainroot_toolkit_application *application,
           !plainroot_gfx_vulkan_renderer_reconcile(
               window->renderer, message.data(), message.size())) {
         set_error(error_buffer, error_buffer_size, message.data());
-        return PLAINROOT_TOOLKIT_RESULT_GRAPHICS_ERROR;
+        return renderer_failure_result(window);
       }
       if (size_changed) notify_window_resize(window);
       return request_window_ui_refresh(window, error_buffer, error_buffer_size);
