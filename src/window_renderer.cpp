@@ -53,35 +53,6 @@ double elapsed_ms(std::chrono::steady_clock::time_point started) {
       std::chrono::steady_clock::now() - started).count();
 }
 
-bool same_optional_string(const char *left, const char *right) {
-  if (left == nullptr || right == nullptr) return left == right;
-  return std::strcmp(left, right) == 0;
-}
-
-bool same_command(const plainroot_render_command_v2 &left,
-                  const plainroot_render_command_v2 &right) {
-  const auto &a = left.base;
-  const auto &b = right.base;
-  if (a.type != b.type || a.target_id != b.target_id ||
-      a.user_tag != b.user_tag ||
-      !std::equal(std::begin(a.color), std::end(a.color), std::begin(b.color)) ||
-      a.x != b.x || a.y != b.y || a.width != b.width ||
-      a.height != b.height || !same_optional_string(a.text, b.text) ||
-      a.font_size != b.font_size || a.has_clip != b.has_clip ||
-      a.clip_x != b.clip_x || a.clip_y != b.clip_y ||
-      a.clip_width != b.clip_width || a.clip_height != b.clip_height ||
-      a.bar_count != b.bar_count || a.bar_channel != b.bar_channel ||
-      a.bar_gap != b.bar_gap || a.corner_radius != b.corner_radius ||
-      a.spectrum_count != b.spectrum_count || left.image_id != right.image_id ||
-      !std::equal(std::begin(left.uv), std::end(left.uv),
-                  std::begin(right.uv)) ||
-      left.layout != right.layout)
-    return false;
-  for (uint32_t index = 0; index < a.spectrum_count; ++index)
-    if (a.spectrum[index] != b.spectrum[index]) return false;
-  return true;
-}
-
 bool same_commands(const plainroot_render_command_list_v2 *left,
                    const plainroot_render_command_list_v2 *right) {
   const auto count = plainroot_render_command_list_v2_count(left);
@@ -93,7 +64,7 @@ bool same_commands(const plainroot_render_command_list_v2 *left,
     b.struct_size = sizeof(b);
     if (!plainroot_render_command_list_v2_get(left, index, &a) ||
         !plainroot_render_command_list_v2_get(right, index, &b) ||
-        !same_command(a, b))
+        !plainroot_render_command_v2_equal(&a, &b))
       return false;
   }
   return true;
