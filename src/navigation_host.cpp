@@ -16,6 +16,7 @@ struct plainroot_toolkit_navigation_host {
   plainroot_ui_context *context = nullptr;
   plainroot_toolkit_app_bar *app_bar = nullptr;
   plainroot_ui_widget *root = nullptr;
+  plainroot_ui_widget *drawer_viewport = nullptr;
   plainroot_ui_widget *drawer = nullptr;
   plainroot_ui_widget *views = nullptr;
   std::vector<Destination> destinations;
@@ -87,6 +88,8 @@ plainroot_toolkit_navigation_host_create_v1(
       context, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 1.0F);
   auto *body = plainroot_ui_box_create_v1(
       context, PLAINROOT_UI_AXIS_HORIZONTAL, 0.0F, 1.0F);
+  host->drawer_viewport = plainroot_ui_scroll_area_create_v1(
+      context, 256.0F, 0.0F, 0.0F);
   host->drawer = plainroot_ui_navigation_drawer_create_v1(
       context, 0.0F, selection_changed, host.get());
   auto *content = plainroot_ui_scroll_area_create_v1(
@@ -94,12 +97,15 @@ plainroot_toolkit_navigation_host_create_v1(
   auto *content_padding = plainroot_ui_padding_create_v1(
       context, 24.0F, 16.0F, 24.0F, 16.0F, 1.0F);
   host->views = plainroot_ui_view_switcher_create_v1(context, 1.0F);
-  if (host->root == nullptr || body == nullptr || host->drawer == nullptr ||
+  if (host->root == nullptr || body == nullptr ||
+      host->drawer_viewport == nullptr || host->drawer == nullptr ||
       content == nullptr ||
       content_padding == nullptr || host->views == nullptr ||
       !add_child(host->root,
                  plainroot_toolkit_app_bar_get_widget_v1(host->app_bar)) ||
-      !add_child(host->root, body) || !add_child(body, host->drawer) ||
+      !add_child(host->root, body) ||
+      !add_child(body, host->drawer_viewport) ||
+      !add_child(host->drawer_viewport, host->drawer) ||
       !add_child(body, content) ||
       !add_child(content, content_padding) ||
       !add_child(content_padding, host->views)) {
