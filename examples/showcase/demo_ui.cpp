@@ -763,8 +763,10 @@ bool DemoUi::build_screen(std::string *error) {
       choices_left == nullptr || choices_right == nullptr ||
       range_columns == nullptr || range_left == nullptr ||
       range_right == nullptr || !add_child(content, workspace, error) ||
-      !add_child(workspace, rtl_ ? views : navigation_panel, error) ||
-      !add_child(workspace, rtl_ ? navigation_panel : views, error) ||
+      // Horizontal boxes mirror their children for RTL, so keep the logical
+      // navigation-before-content order in every locale.
+      !add_child(workspace, navigation_panel, error) ||
+      !add_child(workspace, views, error) ||
       !add_child(navigation_panel, navigation_heading, error) ||
       !add_child(navigation_panel, navigation, error) ||
       !add_child(views, forms_page, error) ||
