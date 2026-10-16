@@ -1,14 +1,14 @@
 # SOME DESCRIPTIVE TITLE.
 # Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
-# This file is distributed under the same license as the plainroot-toolkit-showcase package.
+# This file is distributed under the same license as the PACKAGE package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: plainroot-toolkit-showcase\n"
+"Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-16 08:39+0300\n"
+"POT-Creation-Date: 2026-10-16 10:13+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -537,12 +537,12 @@ msgid "Date picker"
 msgstr ""
 
 #: examples/showcase/demo_datetime.cpp:227
-#: examples/showcase/demo_datetime.cpp:394
+#: examples/showcase/demo_datetime.cpp:395
 msgid "AM"
 msgstr ""
 
 #: examples/showcase/demo_datetime.cpp:228
-#: examples/showcase/demo_datetime.cpp:395
+#: examples/showcase/demo_datetime.cpp:396
 msgid "PM"
 msgstr ""
 
@@ -611,31 +611,31 @@ msgstr ""
 msgid "Picker closed."
 msgstr ""
 
-#: examples/showcase/demo_datetime.cpp:354
+#: examples/showcase/demo_datetime.cpp:355
 msgid "Unable to open the date picker."
 msgstr ""
 
-#: examples/showcase/demo_datetime.cpp:355
+#: examples/showcase/demo_datetime.cpp:356
 msgid "Unable to open the time picker."
 msgstr ""
 
-#: examples/showcase/demo_datetime.cpp:360
+#: examples/showcase/demo_datetime.cpp:361
 msgid "Choose a date."
 msgstr ""
 
-#: examples/showcase/demo_datetime.cpp:360
+#: examples/showcase/demo_datetime.cpp:361
 msgid "Choose a time."
 msgstr ""
 
-#: examples/showcase/demo_datetime.cpp:369
+#: examples/showcase/demo_datetime.cpp:370
 msgid "Unable to close the picker."
 msgstr ""
 
-#: examples/showcase/demo_datetime.cpp:380
+#: examples/showcase/demo_datetime.cpp:381
 msgid "Selected date:"
 msgstr ""
 
-#: examples/showcase/demo_datetime.cpp:396
+#: examples/showcase/demo_datetime.cpp:397
 msgid "Selected time:"
 msgstr ""
 
@@ -655,97 +655,115 @@ msgstr ""
 msgid "Filter cleared"
 msgstr ""
 
-#: examples/showcase/demo_cards.cpp:66
+#: examples/showcase/demo_cards.cpp:61
+msgid "Remove token"
+msgstr ""
+
+#: examples/showcase/demo_cards.cpp:63
+msgid "Press Enter, Space, Backspace, or Delete to remove this token."
+msgstr ""
+
+#: examples/showcase/demo_cards.cpp:92
 msgid ""
 "Cards group related content. These non-interactive examples show the three "
 "Material 3 surface treatments."
 msgstr ""
 
-#: examples/showcase/demo_cards.cpp:68
+#: examples/showcase/demo_cards.cpp:94
 msgid "Cards"
 msgstr ""
 
-#: examples/showcase/demo_cards.cpp:76
+#: examples/showcase/demo_cards.cpp:102
 msgid "Chips"
 msgstr ""
 
-#: examples/showcase/demo_cards.cpp:78
+#: examples/showcase/demo_cards.cpp:104
 msgid ""
 "Assist and suggestion chips perform actions. Filter chips toggle criteria on "
 "or off."
 msgstr ""
 
-#: examples/showcase/demo_cards.cpp:85
+#: examples/showcase/demo_cards.cpp:111
 msgid "Assist"
 msgstr ""
 
-#: examples/showcase/demo_cards.cpp:88
+#: examples/showcase/demo_cards.cpp:114
 msgid "Filters"
 msgstr ""
 
-#: examples/showcase/demo_cards.cpp:91
+#: examples/showcase/demo_cards.cpp:117
 msgid "Suggestions"
 msgstr ""
 
-#: examples/showcase/demo_cards.cpp:95
+#: examples/showcase/demo_cards.cpp:121
+msgid "Input chips"
+msgstr ""
+
+#: examples/showcase/demo_cards.cpp:123
+msgid ""
+"Click the close icon, or focus a token and press Enter, Space, Backspace, or "
+"Delete to remove it."
+msgstr ""
+
+#: examples/showcase/demo_cards.cpp:131
 msgid "Activate a chip to see its action or filter state here."
 msgstr ""
 
-#: examples/showcase/demo_cards.cpp:108
+#: examples/showcase/demo_cards.cpp:146
 #: examples/showcase/demo_icons_buttons.cpp:64
 #: examples/showcase/demo_icons_buttons.cpp:65
 msgid "Elevated"
 msgstr ""
 
-#: examples/showcase/demo_cards.cpp:109
+#: examples/showcase/demo_cards.cpp:147
 msgid "Uses the low surface container with a subtle shadow."
 msgstr ""
 
-#: examples/showcase/demo_cards.cpp:111
+#: examples/showcase/demo_cards.cpp:149
 #: examples/showcase/demo_icons_buttons.cpp:56
 #: examples/showcase/demo_icons_buttons.cpp:57
 msgid "Filled"
 msgstr ""
 
-#: examples/showcase/demo_cards.cpp:112
+#: examples/showcase/demo_cards.cpp:150
 msgid "Uses a higher surface container for emphasis."
 msgstr ""
 
-#: examples/showcase/demo_cards.cpp:113
+#: examples/showcase/demo_cards.cpp:151
 #: examples/showcase/demo_icons_buttons.cpp:68
 #: examples/showcase/demo_icons_buttons.cpp:69
 msgid "Outlined"
 msgstr ""
 
-#: examples/showcase/demo_cards.cpp:114
+#: examples/showcase/demo_cards.cpp:152
 msgid "Uses the surface with an outline variant boundary."
 msgstr ""
 
-#: examples/showcase/demo_cards.cpp:121
+#: examples/showcase/demo_cards.cpp:159
 msgid "Add reminder"
 msgstr ""
 
-#: examples/showcase/demo_cards.cpp:123
+#: examples/showcase/demo_cards.cpp:161
 msgid "Schedule event"
 msgstr ""
 
-#: examples/showcase/demo_cards.cpp:126
+#: examples/showcase/demo_cards.cpp:164 examples/showcase/demo_cards.cpp:179
 msgid "Work"
 msgstr ""
 
-#: examples/showcase/demo_cards.cpp:129
+#: examples/showcase/demo_cards.cpp:167 examples/showcase/demo_cards.cpp:180
 msgid "Personal"
 msgstr ""
 
-#: examples/showcase/demo_cards.cpp:130
+#: examples/showcase/demo_cards.cpp:168 examples/showcase/demo_cards.cpp:181
 msgid "Travel"
 msgstr ""
 
-#: examples/showcase/demo_cards.cpp:135
+#: examples/showcase/demo_cards.cpp:173
 msgid "Search nearby"
 msgstr ""
 
-#: examples/showcase/demo_cards.cpp:137
+#: examples/showcase/demo_cards.cpp:175
 msgid "Try another query"
 msgstr ""
 
@@ -1088,14 +1106,6 @@ msgstr ""
 msgid "Icons and buttons"
 msgstr ""
 
-#: examples/showcase/demo_icons_buttons.cpp:131
-msgid "3 unread notifications"
-msgstr ""
-
-#: examples/showcase/demo_icons_buttons.cpp:132
-msgid "New notifications available"
-msgstr ""
-
 #: examples/showcase/demo_icons_buttons.cpp:48
 msgid ""
 "Tab through the controls, then use Enter or Space. Icon buttons have "
@@ -1176,6 +1186,14 @@ msgstr ""
 
 #: examples/showcase/demo_icons_buttons.cpp:121
 msgid "Next"
+msgstr ""
+
+#: examples/showcase/demo_icons_buttons.cpp:131
+msgid "3 unread notifications"
+msgstr ""
+
+#: examples/showcase/demo_icons_buttons.cpp:132
+msgid "New notifications available"
 msgstr ""
 
 #: examples/showcase/demo_markdown.cpp:53

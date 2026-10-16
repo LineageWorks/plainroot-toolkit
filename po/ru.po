@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-toolkit-showcase 0.8.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-16 08:39+0300\n"
+"POT-Creation-Date: 2026-10-16 10:13+0300\n"
 "PO-Revision-Date: 2026-10-15 16:50+0300\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -462,7 +462,9 @@ msgstr "Дата и время"
 msgid ""
 "Choose a calendar date or a wall-clock time. The examples open modal pickers "
 "and use the system's local date and time."
-msgstr "Выберите календарную дату или время. В примерах открываются модальные средства выбора и используются местные дата и время системы."
+msgstr ""
+"Выберите календарную дату или время. В примерах открываются модальные "
+"средства выбора и используются местные дата и время системы."
 
 #: examples/showcase/demo_datetime.cpp:178
 msgid "Choose a picker example."
@@ -550,12 +552,12 @@ msgid "Date picker"
 msgstr "Выбор даты"
 
 #: examples/showcase/demo_datetime.cpp:227
-#: examples/showcase/demo_datetime.cpp:394
+#: examples/showcase/demo_datetime.cpp:395
 msgid "AM"
 msgstr "ДП"
 
 #: examples/showcase/demo_datetime.cpp:228
-#: examples/showcase/demo_datetime.cpp:395
+#: examples/showcase/demo_datetime.cpp:396
 msgid "PM"
 msgstr "ПП"
 
@@ -624,31 +626,31 @@ msgstr "Время выбрано."
 msgid "Picker closed."
 msgstr "Средство выбора закрыто."
 
-#: examples/showcase/demo_datetime.cpp:354
+#: examples/showcase/demo_datetime.cpp:355
 msgid "Unable to open the date picker."
 msgstr "Не удалось открыть средство выбора даты."
 
-#: examples/showcase/demo_datetime.cpp:355
+#: examples/showcase/demo_datetime.cpp:356
 msgid "Unable to open the time picker."
 msgstr "Не удалось открыть средство выбора времени."
 
-#: examples/showcase/demo_datetime.cpp:360
+#: examples/showcase/demo_datetime.cpp:361
 msgid "Choose a date."
 msgstr "Выберите дату."
 
-#: examples/showcase/demo_datetime.cpp:360
+#: examples/showcase/demo_datetime.cpp:361
 msgid "Choose a time."
 msgstr "Выберите время."
 
-#: examples/showcase/demo_datetime.cpp:369
+#: examples/showcase/demo_datetime.cpp:370
 msgid "Unable to close the picker."
 msgstr "Не удалось закрыть средство выбора."
 
-#: examples/showcase/demo_datetime.cpp:380
+#: examples/showcase/demo_datetime.cpp:381
 msgid "Selected date:"
 msgstr "Выбранная дата:"
 
-#: examples/showcase/demo_datetime.cpp:396
+#: examples/showcase/demo_datetime.cpp:397
 msgid "Selected time:"
 msgstr "Выбранное время:"
 
@@ -668,7 +670,15 @@ msgstr "Фильтр выбран"
 msgid "Filter cleared"
 msgstr "Фильтр снят"
 
-#: examples/showcase/demo_cards.cpp:66
+#: examples/showcase/demo_cards.cpp:61
+msgid "Remove token"
+msgstr "Удалить элемент"
+
+#: examples/showcase/demo_cards.cpp:63
+msgid "Press Enter, Space, Backspace, or Delete to remove this token."
+msgstr "Нажмите Enter, Space, Backspace или Delete, чтобы удалить этот элемент."
+
+#: examples/showcase/demo_cards.cpp:92
 msgid ""
 "Cards group related content. These non-interactive examples show the three "
 "Material 3 surface treatments."
@@ -676,15 +686,15 @@ msgstr ""
 "Карточки объединяют связанное содержимое. Эти неинтерактивные примеры "
 "показывают три варианта поверхностей Material 3."
 
-#: examples/showcase/demo_cards.cpp:68
+#: examples/showcase/demo_cards.cpp:94
 msgid "Cards"
 msgstr "Карточки"
 
-#: examples/showcase/demo_cards.cpp:76
+#: examples/showcase/demo_cards.cpp:102
 msgid "Chips"
 msgstr "Чипы"
 
-#: examples/showcase/demo_cards.cpp:78
+#: examples/showcase/demo_cards.cpp:104
 msgid ""
 "Assist and suggestion chips perform actions. Filter chips toggle criteria on "
 "or off."
@@ -692,78 +702,90 @@ msgstr ""
 "Чипы-помощники и чипы-подсказки выполняют действия. Фильтры включают или "
 "отключают критерии."
 
-#: examples/showcase/demo_cards.cpp:85
+#: examples/showcase/demo_cards.cpp:111
 msgid "Assist"
 msgstr "Действия"
 
-#: examples/showcase/demo_cards.cpp:88
+#: examples/showcase/demo_cards.cpp:114
 msgid "Filters"
 msgstr "Фильтры"
 
-#: examples/showcase/demo_cards.cpp:91
+#: examples/showcase/demo_cards.cpp:117
 msgid "Suggestions"
 msgstr "Подсказки"
 
-#: examples/showcase/demo_cards.cpp:95
+#: examples/showcase/demo_cards.cpp:121
+msgid "Input chips"
+msgstr "Чипы ввода"
+
+#: examples/showcase/demo_cards.cpp:123
+msgid ""
+"Click the close icon, or focus a token and press Enter, Space, Backspace, or "
+"Delete to remove it."
+msgstr ""
+"Нажмите значок закрытия или установите фокус на элемент и нажмите Enter, "
+"Space, Backspace или Delete, чтобы удалить его."
+
+#: examples/showcase/demo_cards.cpp:131
 msgid "Activate a chip to see its action or filter state here."
 msgstr ""
 "Активируйте чип, чтобы увидеть здесь его действие или состояние фильтра."
 
-#: examples/showcase/demo_cards.cpp:108
+#: examples/showcase/demo_cards.cpp:146
 #: examples/showcase/demo_icons_buttons.cpp:64
 #: examples/showcase/demo_icons_buttons.cpp:65
 msgid "Elevated"
 msgstr "Приподнятая"
 
-#: examples/showcase/demo_cards.cpp:109
+#: examples/showcase/demo_cards.cpp:147
 msgid "Uses the low surface container with a subtle shadow."
 msgstr "Использует контейнер поверхности с лёгкой тенью."
 
-#: examples/showcase/demo_cards.cpp:111
+#: examples/showcase/demo_cards.cpp:149
 #: examples/showcase/demo_icons_buttons.cpp:56
 #: examples/showcase/demo_icons_buttons.cpp:57
 msgid "Filled"
 msgstr "Заполненная"
 
-#: examples/showcase/demo_cards.cpp:112
+#: examples/showcase/demo_cards.cpp:150
 msgid "Uses a higher surface container for emphasis."
 msgstr "Использует более высокий контейнер для акцента."
 
-#: examples/showcase/demo_cards.cpp:113
+#: examples/showcase/demo_cards.cpp:151
 #: examples/showcase/demo_icons_buttons.cpp:68
 #: examples/showcase/demo_icons_buttons.cpp:69
 msgid "Outlined"
 msgstr "Контурная"
 
-#: examples/showcase/demo_cards.cpp:114
+#: examples/showcase/demo_cards.cpp:152
 msgid "Uses the surface with an outline variant boundary."
 msgstr "Использует поверхность с контуром дополнительного цвета."
 
-#: examples/showcase/demo_cards.cpp:121
+#: examples/showcase/demo_cards.cpp:159
 msgid "Add reminder"
 msgstr "Добавить напоминание"
 
-#: examples/showcase/demo_cards.cpp:123
+#: examples/showcase/demo_cards.cpp:161
 msgid "Schedule event"
 msgstr "Запланировать событие"
 
-#: examples/showcase/demo_cards.cpp:126
+#: examples/showcase/demo_cards.cpp:164 examples/showcase/demo_cards.cpp:179
 msgid "Work"
 msgstr "Работа"
 
-#: examples/showcase/demo_cards.cpp:129
+#: examples/showcase/demo_cards.cpp:167 examples/showcase/demo_cards.cpp:180
 msgid "Personal"
 msgstr "Личное"
 
-#: examples/showcase/demo_cards.cpp:130
+#: examples/showcase/demo_cards.cpp:168 examples/showcase/demo_cards.cpp:181
 msgid "Travel"
 msgstr "Путешествия"
 
-#: examples/showcase/demo_cards.cpp:135
+#: examples/showcase/demo_cards.cpp:173
 msgid "Search nearby"
 msgstr "Искать рядом"
 
-#: examples/showcase/demo_cards.cpp:137
+#: examples/showcase/demo_cards.cpp:175
 msgid "Try another query"
 msgstr "Попробовать другой запрос"
 
@@ -1132,14 +1154,6 @@ msgstr "Основное действие выполнено."
 msgid "Icons and buttons"
 msgstr "Значки и кнопки"
 
-#: examples/showcase/demo_icons_buttons.cpp:131
-msgid "3 unread notifications"
-msgstr "3 непрочитанных уведомления"
-
-#: examples/showcase/demo_icons_buttons.cpp:132
-msgid "New notifications available"
-msgstr "Доступны новые уведомления"
-
 #: examples/showcase/demo_icons_buttons.cpp:48
 msgid ""
 "Tab through the controls, then use Enter or Space. Icon buttons have "
@@ -1225,6 +1239,14 @@ msgstr "Закрыть"
 #: examples/showcase/demo_icons_buttons.cpp:121
 msgid "Next"
 msgstr "Далее"
+
+#: examples/showcase/demo_icons_buttons.cpp:131
+msgid "3 unread notifications"
+msgstr "3 непрочитанных уведомления"
+
+#: examples/showcase/demo_icons_buttons.cpp:132
+msgid "New notifications available"
+msgstr "Доступны новые уведомления"
 
 #: examples/showcase/demo_markdown.cpp:53
 #: examples/showcase/demo_markdown.cpp:134

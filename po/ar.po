@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-toolkit-showcase 0.8.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-16 08:39+0300\n"
+"POT-Creation-Date: 2026-10-16 10:13+0300\n"
 "PO-Revision-Date: 2026-10-15 16:50+0300\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -460,7 +460,9 @@ msgstr "التاريخ والوقت"
 msgid ""
 "Choose a calendar date or a wall-clock time. The examples open modal pickers "
 "and use the system's local date and time."
-msgstr "اختر تاريخًا من التقويم أو وقتًا على الساعة. تفتح الأمثلة أدوات اختيار في نوافذ منبثقة وتستخدم التاريخ والوقت المحليين للنظام."
+msgstr ""
+"اختر تاريخًا من التقويم أو وقتًا على الساعة. تفتح الأمثلة أدوات اختيار في "
+"نوافذ منبثقة وتستخدم التاريخ والوقت المحليين للنظام."
 
 #: examples/showcase/demo_datetime.cpp:178
 msgid "Choose a picker example."
@@ -548,12 +550,12 @@ msgid "Date picker"
 msgstr "أداة اختيار التاريخ"
 
 #: examples/showcase/demo_datetime.cpp:227
-#: examples/showcase/demo_datetime.cpp:394
+#: examples/showcase/demo_datetime.cpp:395
 msgid "AM"
 msgstr "ص"
 
 #: examples/showcase/demo_datetime.cpp:228
-#: examples/showcase/demo_datetime.cpp:395
+#: examples/showcase/demo_datetime.cpp:396
 msgid "PM"
 msgstr "م"
 
@@ -622,31 +624,31 @@ msgstr "تم اختيار الوقت."
 msgid "Picker closed."
 msgstr "أُغلقت أداة الاختيار."
 
-#: examples/showcase/demo_datetime.cpp:354
+#: examples/showcase/demo_datetime.cpp:355
 msgid "Unable to open the date picker."
 msgstr "تعذّر فتح أداة اختيار التاريخ."
 
-#: examples/showcase/demo_datetime.cpp:355
+#: examples/showcase/demo_datetime.cpp:356
 msgid "Unable to open the time picker."
 msgstr "تعذّر فتح أداة اختيار الوقت."
 
-#: examples/showcase/demo_datetime.cpp:360
+#: examples/showcase/demo_datetime.cpp:361
 msgid "Choose a date."
 msgstr "اختر تاريخًا."
 
-#: examples/showcase/demo_datetime.cpp:360
+#: examples/showcase/demo_datetime.cpp:361
 msgid "Choose a time."
 msgstr "اختر وقتًا."
 
-#: examples/showcase/demo_datetime.cpp:369
+#: examples/showcase/demo_datetime.cpp:370
 msgid "Unable to close the picker."
 msgstr "تعذّر إغلاق أداة الاختيار."
 
-#: examples/showcase/demo_datetime.cpp:380
+#: examples/showcase/demo_datetime.cpp:381
 msgid "Selected date:"
 msgstr "التاريخ المحدد:"
 
-#: examples/showcase/demo_datetime.cpp:396
+#: examples/showcase/demo_datetime.cpp:397
 msgid "Selected time:"
 msgstr "الوقت المحدد:"
 
@@ -666,7 +668,15 @@ msgstr "تم تحديد عامل التصفية"
 msgid "Filter cleared"
 msgstr "تم إلغاء تحديد عامل التصفية"
 
-#: examples/showcase/demo_cards.cpp:66
+#: examples/showcase/demo_cards.cpp:61
+msgid "Remove token"
+msgstr "إزالة العنصر"
+
+#: examples/showcase/demo_cards.cpp:63
+msgid "Press Enter, Space, Backspace, or Delete to remove this token."
+msgstr "اضغط Enter أو Space أو Backspace أو Delete لإزالة هذا العنصر."
+
+#: examples/showcase/demo_cards.cpp:92
 msgid ""
 "Cards group related content. These non-interactive examples show the three "
 "Material 3 surface treatments."
@@ -674,15 +684,15 @@ msgstr ""
 "تجمع البطاقات المحتوى المرتبط. تعرض هذه الأمثلة غير التفاعلية أنماط الأسطح "
 "الثلاثة في Material 3."
 
-#: examples/showcase/demo_cards.cpp:68
+#: examples/showcase/demo_cards.cpp:94
 msgid "Cards"
 msgstr "البطاقات"
 
-#: examples/showcase/demo_cards.cpp:76
+#: examples/showcase/demo_cards.cpp:102
 msgid "Chips"
 msgstr "شرائح"
 
-#: examples/showcase/demo_cards.cpp:78
+#: examples/showcase/demo_cards.cpp:104
 msgid ""
 "Assist and suggestion chips perform actions. Filter chips toggle criteria on "
 "or off."
@@ -690,77 +700,89 @@ msgstr ""
 "تنفذ شرائح المساعدة والاقتراح إجراءات. وتبدّل شرائح التصفية معايير التصفية "
 "تشغيلًا أو إيقافًا."
 
-#: examples/showcase/demo_cards.cpp:85
+#: examples/showcase/demo_cards.cpp:111
 msgid "Assist"
 msgstr "مساعدة"
 
-#: examples/showcase/demo_cards.cpp:88
+#: examples/showcase/demo_cards.cpp:114
 msgid "Filters"
 msgstr "عوامل التصفية"
 
-#: examples/showcase/demo_cards.cpp:91
+#: examples/showcase/demo_cards.cpp:117
 msgid "Suggestions"
 msgstr "اقتراحات"
 
-#: examples/showcase/demo_cards.cpp:95
+#: examples/showcase/demo_cards.cpp:121
+msgid "Input chips"
+msgstr "شرائح الإدخال"
+
+#: examples/showcase/demo_cards.cpp:123
+msgid ""
+"Click the close icon, or focus a token and press Enter, Space, Backspace, or "
+"Delete to remove it."
+msgstr ""
+"انقر رمز الإغلاق، أو ركّز على عنصر واضغط Enter أو Space أو Backspace أو "
+"Delete لإزالته."
+
+#: examples/showcase/demo_cards.cpp:131
 msgid "Activate a chip to see its action or filter state here."
 msgstr "فعّل شريحة لعرض الإجراء أو حالة التصفية هنا."
 
-#: examples/showcase/demo_cards.cpp:108
+#: examples/showcase/demo_cards.cpp:146
 #: examples/showcase/demo_icons_buttons.cpp:64
 #: examples/showcase/demo_icons_buttons.cpp:65
 msgid "Elevated"
 msgstr "مرتفعة"
 
-#: examples/showcase/demo_cards.cpp:109
+#: examples/showcase/demo_cards.cpp:147
 msgid "Uses the low surface container with a subtle shadow."
 msgstr "تستخدم حاوية سطح منخفضة مع ظل خفيف."
 
-#: examples/showcase/demo_cards.cpp:111
+#: examples/showcase/demo_cards.cpp:149
 #: examples/showcase/demo_icons_buttons.cpp:56
 #: examples/showcase/demo_icons_buttons.cpp:57
 msgid "Filled"
 msgstr "مملوءة"
 
-#: examples/showcase/demo_cards.cpp:112
+#: examples/showcase/demo_cards.cpp:150
 msgid "Uses a higher surface container for emphasis."
 msgstr "تستخدم حاوية سطح أعلى لإبراز المحتوى."
 
-#: examples/showcase/demo_cards.cpp:113
+#: examples/showcase/demo_cards.cpp:151
 #: examples/showcase/demo_icons_buttons.cpp:68
 #: examples/showcase/demo_icons_buttons.cpp:69
 msgid "Outlined"
 msgstr "محددة بإطار"
 
-#: examples/showcase/demo_cards.cpp:114
+#: examples/showcase/demo_cards.cpp:152
 msgid "Uses the surface with an outline variant boundary."
 msgstr "تستخدم السطح مع حد بلون الإطار البديل."
 
-#: examples/showcase/demo_cards.cpp:121
+#: examples/showcase/demo_cards.cpp:159
 msgid "Add reminder"
 msgstr "إضافة تذكير"
 
-#: examples/showcase/demo_cards.cpp:123
+#: examples/showcase/demo_cards.cpp:161
 msgid "Schedule event"
 msgstr "جدولة حدث"
 
-#: examples/showcase/demo_cards.cpp:126
+#: examples/showcase/demo_cards.cpp:164 examples/showcase/demo_cards.cpp:179
 msgid "Work"
 msgstr "العمل"
 
-#: examples/showcase/demo_cards.cpp:129
+#: examples/showcase/demo_cards.cpp:167 examples/showcase/demo_cards.cpp:180
 msgid "Personal"
 msgstr "شخصي"
 
-#: examples/showcase/demo_cards.cpp:130
+#: examples/showcase/demo_cards.cpp:168 examples/showcase/demo_cards.cpp:181
 msgid "Travel"
 msgstr "السفر"
 
-#: examples/showcase/demo_cards.cpp:135
+#: examples/showcase/demo_cards.cpp:173
 msgid "Search nearby"
 msgstr "البحث بالقرب"
 
-#: examples/showcase/demo_cards.cpp:137
+#: examples/showcase/demo_cards.cpp:175
 msgid "Try another query"
 msgstr "جرّب استعلامًا آخر"
 
@@ -1110,14 +1132,6 @@ msgstr "تم تفعيل الإجراء الأساسي."
 msgid "Icons and buttons"
 msgstr "الأيقونات والأزرار"
 
-#: examples/showcase/demo_icons_buttons.cpp:131
-msgid "3 unread notifications"
-msgstr "٣ إشعارات غير مقروءة"
-
-#: examples/showcase/demo_icons_buttons.cpp:132
-msgid "New notifications available"
-msgstr "تتوفر إشعارات جديدة"
-
 #: examples/showcase/demo_icons_buttons.cpp:48
 msgid ""
 "Tab through the controls, then use Enter or Space. Icon buttons have "
@@ -1203,6 +1217,14 @@ msgstr "إغلاق"
 #: examples/showcase/demo_icons_buttons.cpp:121
 msgid "Next"
 msgstr "التالي"
+
+#: examples/showcase/demo_icons_buttons.cpp:131
+msgid "3 unread notifications"
+msgstr "٣ إشعارات غير مقروءة"
+
+#: examples/showcase/demo_icons_buttons.cpp:132
+msgid "New notifications available"
+msgstr "تتوفر إشعارات جديدة"
 
 #: examples/showcase/demo_markdown.cpp:53
 #: examples/showcase/demo_markdown.cpp:134

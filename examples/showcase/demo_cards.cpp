@@ -46,6 +46,33 @@ bool append_chip(plainroot_ui_context *context, plainroot_ui_widget *parent,
   return chip != nullptr && add_child(parent, chip, error);
 }
 
+void input_chip_removed(void *user_data, plainroot_ui_widget *chip) {
+  auto *parent = static_cast<plainroot_ui_widget *>(user_data);
+  if (parent != nullptr && chip != nullptr)
+    (void)plainroot_ui_widget_remove_child_v1(parent, chip);
+}
+
+bool append_input_chip(plainroot_ui_context *context,
+                       plainroot_ui_widget *parent, const char *text,
+                       std::string *error) {
+  auto *chip = plainroot_ui_input_chip_create_v1(
+      context, text, static_cast<uint32_t>(std::string_view(text).size()),
+      0.0F, input_chip_removed, parent);
+  const char *tooltip = _("Remove token");
+  const char *description =
+      _("Press Enter, Space, Backspace, or Delete to remove this token.");
+  return chip != nullptr &&
+         plainroot_ui_widget_set_tooltip_v1(
+             chip, tooltip,
+             static_cast<uint32_t>(std::string_view(tooltip).size())) ==
+             PLAINROOT_UI_RESULT_OK &&
+         plainroot_ui_widget_set_accessible_description_v1(
+             chip, description,
+             static_cast<uint32_t>(std::string_view(description).size())) ==
+             PLAINROOT_UI_RESULT_OK &&
+         add_child(parent, chip, error);
+}
+
 bool append_card(plainroot_ui_context *context, plainroot_ui_widget *parent,
                  uint32_t variant, const char *title_text,
                  const char *description_text, std::string *error) {
@@ -91,6 +118,16 @@ bool append_cards_view(plainroot_ui_context *context,
       label(context, _("Suggestions"), PLAINROOT_UI_COLOR_ON_SURFACE_V3);
   auto *suggestion_chips =
       plainroot_ui_wrap_create_v1(context, 8.0F, 8.0F, 0.0F);
+  auto *input_heading =
+      label(context, _("Input chips"), PLAINROOT_UI_COLOR_ON_SURFACE_V3);
+  const char *input_introduction_text =
+      _("Click the close icon, or focus a token and press Enter, Space, "
+        "Backspace, or Delete to remove it.");
+  auto *input_introduction = plainroot_ui_label_create_v1(
+      context, input_introduction_text,
+      static_cast<uint32_t>(std::string_view(input_introduction_text).size()),
+      PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
+  auto *input_chips = plainroot_ui_wrap_create_v1(context, 8.0F, 8.0F, 0.0F);
   const char *initial_feedback =
       _("Activate a chip to see its action or filter state here.");
   auto *feedback = plainroot_ui_label_create_v1(
@@ -102,7 +139,9 @@ bool append_cards_view(plainroot_ui_context *context,
       assist_heading == nullptr || assist_chips == nullptr ||
       filters_heading == nullptr || filter_chips == nullptr ||
       suggestions_heading == nullptr || suggestion_chips == nullptr ||
-      feedback == nullptr || !add_child(parent, heading, error) ||
+      input_heading == nullptr || input_introduction == nullptr ||
+      input_chips == nullptr || feedback == nullptr ||
+      !add_child(parent, heading, error) ||
       !add_child(parent, introduction, error) ||
       !add_child(parent, examples, error) ||
       !append_card(context, examples, PLAINROOT_UI_CARD_ELEVATED, _("Elevated"),
@@ -135,6 +174,12 @@ bool append_cards_view(plainroot_ui_context *context,
                    _("Search nearby"), 0, feedback, error) ||
       !append_chip(context, suggestion_chips, PLAINROOT_UI_CHIP_SUGGESTION,
                    _("Try another query"), 0, feedback, error) ||
+      !add_child(parent, input_heading, error) ||
+      !add_child(parent, input_introduction, error) ||
+      !add_child(parent, input_chips, error) ||
+      !append_input_chip(context, input_chips, _("Work"), error) ||
+      !append_input_chip(context, input_chips, _("Personal"), error) ||
+      !append_input_chip(context, input_chips, _("Travel"), error) ||
       !add_child(parent, feedback, error))
     return false;
   return true;
