@@ -28,6 +28,8 @@ typedef struct plainroot_toolkit_application plainroot_toolkit_application;
 typedef struct plainroot_toolkit_window plainroot_toolkit_window;
 typedef struct plainroot_toolkit_font_set plainroot_toolkit_font_set;
 typedef struct plainroot_toolkit_app_bar plainroot_toolkit_app_bar;
+typedef struct plainroot_toolkit_navigation_host
+    plainroot_toolkit_navigation_host;
 
 typedef struct plainroot_toolkit_font_resolver_options_v1 {
   uint32_t struct_size;
@@ -68,6 +70,12 @@ typedef struct plainroot_toolkit_app_bar_options_v1 {
   const plainroot_toolkit_app_bar_action_v1 *actions;
   uint32_t action_count; /* MD3 app bars expose at most two essential actions. */
 } plainroot_toolkit_app_bar_options_v1;
+
+typedef struct plainroot_toolkit_navigation_host_options_v1 {
+  uint32_t struct_size;
+  const char *application_title_utf8;
+  uint32_t application_title_length;
+} plainroot_toolkit_navigation_host_options_v1;
 
 /* Tightly packed or row-strided straight-alpha RGBA8 pixels. The toolkit
  * copies pixel data synchronously when the image is created or updated. */
@@ -200,6 +208,33 @@ PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_app_bar_set_title_v1(
     plainroot_toolkit_app_bar *app_bar, const char *title_utf8,
     uint32_t title_length);
+
+/* Toolkit-owned desktop scaffold: standardized small app bar, permanent
+ * navigation drawer, and a scrollable destination view. Destination IDs must
+ * be unique and nonzero. Labels are copied; page widgets remain owned by the
+ * supplied UI context and must be detached when added. Destroy the host handle
+ * before destroying its context. The host's root widget is borrowed. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_navigation_host_create_v1(
+    plainroot_ui_context *context,
+    const plainroot_toolkit_navigation_host_options_v1 *options,
+    plainroot_toolkit_navigation_host **host);
+PLAINROOT_TOOLKIT_API void plainroot_toolkit_navigation_host_destroy(
+    plainroot_toolkit_navigation_host *host);
+PLAINROOT_TOOLKIT_API plainroot_ui_widget *
+plainroot_toolkit_navigation_host_get_widget_v1(
+    const plainroot_toolkit_navigation_host *host);
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_navigation_host_add_destination_v1(
+    plainroot_toolkit_navigation_host *host, uint32_t destination_id,
+    const char *label_utf8, uint32_t label_length,
+    plainroot_ui_widget *page);
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_navigation_host_set_active_v1(
+    plainroot_toolkit_navigation_host *host, uint32_t destination_id);
+PLAINROOT_TOOLKIT_API uint32_t
+plainroot_toolkit_navigation_host_get_active_v1(
+    const plainroot_toolkit_navigation_host *host);
 
 enum plainroot_toolkit_shortcut_modifiers_v1 {
   PLAINROOT_TOOLKIT_SHORTCUT_SHIFT = 1u << 0,

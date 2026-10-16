@@ -51,8 +51,6 @@ private:
   };
 
   static void button_activated(void* data, plainroot_ui_widget* button);
-  static void navigation_changed(void* data,
-                                 plainroot_ui_widget* navigation);
   static void show_action_snackbar_activated(void* data,
                                              plainroot_ui_widget* button);
   static void show_persistent_snackbar_activated(void* data,
@@ -114,10 +112,8 @@ private:
 
   std::vector<std::unique_ptr<ButtonBinding>> button_bindings_;
   plainroot_ui_context* context_ = nullptr;
-  plainroot_toolkit_app_bar* app_bar_ = nullptr;
+  plainroot_toolkit_navigation_host* navigation_host_ = nullptr;
   plainroot_toolkit_window* window_ = nullptr;
-  plainroot_ui_widget* scroll_area_ = nullptr;
-  plainroot_ui_widget* views_ = nullptr;
   bool rtl_ = false;
   std::string language_tag_ = "en";
   std::unique_ptr<DateTimeShowcase> date_time_demo_;

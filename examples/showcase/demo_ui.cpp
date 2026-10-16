@@ -38,33 +38,10 @@ bool add_child(plainroot_ui_widget *parent, plainroot_ui_widget *child,
 
 } // namespace
 
-void DemoUi::navigation_changed(void* data,
-                                plainroot_ui_widget* navigation) {
-  auto* self = static_cast<DemoUi*>(data);
-  int32_t selected = 0;
-  uint32_t has_selection = 0;
-  uint32_t active = 0;
-  if (self == nullptr ||
-      plainroot_ui_list_box_get_value_v1(
-          navigation, &selected, &has_selection) != PLAINROOT_UI_RESULT_OK ||
-      has_selection == 0 || selected < 0 || self->views_ == nullptr ||
-      plainroot_ui_view_switcher_get_active_v1(self->views_, &active) !=
-          PLAINROOT_UI_RESULT_OK ||
-      active == static_cast<uint32_t>(selected))
-    return;
-
-  if (plainroot_ui_view_switcher_set_active_v1(
-          self->views_, static_cast<uint32_t>(selected)) ==
-          PLAINROOT_UI_RESULT_OK &&
-      self->scroll_area_ != nullptr)
-    (void)plainroot_ui_scroll_area_set_offset_v1(self->scroll_area_, 0.0F,
-                                                0.0F);
-}
-
 DemoUi::~DemoUi() {
   stop_progress_simulator();
-  plainroot_toolkit_app_bar_destroy(app_bar_);
-  app_bar_ = nullptr;
+  plainroot_toolkit_navigation_host_destroy(navigation_host_);
+  navigation_host_ = nullptr;
   if (context_ != nullptr)
     plainroot_ui_context_destroy(context_);
 }
@@ -637,14 +614,12 @@ bool DemoUi::create_button(plainroot_ui_widget *parent, const char *text,
 
 bool DemoUi::build_screen(std::string *error) {
   date_time_demo_.reset();
-  plainroot_toolkit_app_bar_destroy(app_bar_);
-  app_bar_ = nullptr;
+  plainroot_toolkit_navigation_host_destroy(navigation_host_);
+  navigation_host_ = nullptr;
   if (plainroot_ui_context_clear(context_) != PLAINROOT_UI_RESULT_OK) {
     set_error(error, _("unable to clear the previous UI screen"));
     return false;
   }
-  scroll_area_ = nullptr;
-  views_ = nullptr;
   button_bindings_.clear();
   image_widget_ = nullptr;
   cpu_info_label_ = nullptr;
@@ -670,59 +645,18 @@ bool DemoUi::build_screen(std::string *error) {
   wavy_progress_label_ = nullptr;
   progress_toggle_button_ = nullptr;
   download_progress_ = 0.35F;
-  auto *root = plainroot_ui_scroll_area_create_v1(context_, 0.0F, 0.0F, 1.0F);
-  auto *window_root = plainroot_ui_box_create_v1(
-      context_, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 1.0F);
-  auto *page_padding = plainroot_ui_padding_create_v1(context_, 24.0F, 16.0F,
-                                                      24.0F, 16.0F, 1.0F);
-  auto *content = plainroot_ui_box_create_v1(
-      context_, PLAINROOT_UI_AXIS_VERTICAL, 14.0F, 1.0F);
-  if (root == nullptr || window_root == nullptr || page_padding == nullptr ||
-      content == nullptr ||
-      !add_child(root, page_padding, error) ||
-      !add_child(page_padding, content, error)) {
-    set_error(error, _("unable to create the showcase window layout"));
-    return false;
-  }
-  scroll_area_ = root;
-
   const char *app_title = _("PlainrootDE Toolkit Showcase");
-  plainroot_toolkit_app_bar_options_v1 app_bar_options{};
-  app_bar_options.struct_size = sizeof(app_bar_options);
-  app_bar_options.title_utf8 = app_title;
-  app_bar_options.title_length =
+  plainroot_toolkit_navigation_host_options_v1 host_options{};
+  host_options.struct_size = sizeof(host_options);
+  host_options.application_title_utf8 = app_title;
+  host_options.application_title_length =
       static_cast<uint32_t>(std::string_view(app_title).size());
-  if (plainroot_toolkit_app_bar_create_v1(context_, &app_bar_options,
-                                          &app_bar_) !=
-          PLAINROOT_TOOLKIT_RESULT_OK ||
-      !add_child(window_root,
-                 plainroot_toolkit_app_bar_get_widget_v1(app_bar_), error) ||
-      !add_child(window_root, root, error)) {
-    set_error(error, _("unable to create the showcase app bar"));
+  if (plainroot_toolkit_navigation_host_create_v1(
+          context_, &host_options, &navigation_host_) !=
+      PLAINROOT_TOOLKIT_RESULT_OK) {
+    set_error(error, _("unable to create the showcase navigation layout"));
     return false;
   }
-
-  const char *description = _("Choose a section from the sidebar to browse "
-                              "widgets and toolkit features.");
-  auto *detail = plainroot_ui_label_create_v1(
-      context_, description,
-      static_cast<uint32_t>(std::string_view(description).size()),
-      PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
-  if (!add_child(content, detail, error))
-    return false;
-
-  auto *workspace = plainroot_ui_box_create_v1(
-      context_, PLAINROOT_UI_AXIS_HORIZONTAL, 20.0F, 1.0F);
-  auto *navigation_panel = plainroot_ui_box_create_v1(
-      context_, PLAINROOT_UI_AXIS_VERTICAL, 8.0F, 0.0F);
-  auto *navigation_heading = plainroot_ui_label_create_v1(
-      context_, _("Sections"),
-      static_cast<uint32_t>(std::string_view(_("Sections")).size()),
-      PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
-  auto *views = plainroot_ui_view_switcher_create_v1(context_, 1.0F);
-  auto *navigation = plainroot_ui_list_box_create_v1(context_, 4.0F, 0.0F,
-                                                     navigation_changed, this);
-  views_ = views;
   auto *forms_page = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
   auto *choices_page = plainroot_ui_box_create_v1(
@@ -767,9 +701,7 @@ bool DemoUi::build_screen(std::string *error) {
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 1.0F);
   auto *range_right = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 10.0F, 1.0F);
-  if (workspace == nullptr || navigation_panel == nullptr ||
-      navigation_heading == nullptr || navigation == nullptr ||
-      views == nullptr || forms_page == nullptr || choices_page == nullptr ||
+  if (forms_page == nullptr || choices_page == nullptr ||
       range_page == nullptr || markdown_page == nullptr ||
       system_info_page == nullptr || styling_page == nullptr ||
       icons_buttons_page == nullptr || cards_page == nullptr ||
@@ -780,26 +712,7 @@ bool DemoUi::build_screen(std::string *error) {
       forms_right == nullptr || choices_columns == nullptr ||
       choices_left == nullptr || choices_right == nullptr ||
       range_columns == nullptr || range_left == nullptr ||
-      range_right == nullptr || !add_child(content, workspace, error) ||
-      // Horizontal boxes mirror their children for RTL, so keep the logical
-      // navigation-before-content order in every locale.
-      !add_child(workspace, navigation_panel, error) ||
-      !add_child(workspace, views, error) ||
-      !add_child(navigation_panel, navigation_heading, error) ||
-      !add_child(navigation_panel, navigation, error) ||
-      !add_child(views, forms_page, error) ||
-      !add_child(views, choices_page, error) ||
-      !add_child(views, range_page, error) ||
-      !add_child(views, markdown_page, error) ||
-      !add_child(views, system_info_page, error) ||
-      !add_child(views, styling_page, error) ||
-      !add_child(views, icons_buttons_page, error) ||
-      !add_child(views, cards_page, error) ||
-      !add_child(views, menus_page, error) ||
-      !add_child(views, status_page, error) ||
-      !add_child(views, dialogs_page, error) ||
-      !add_child(views, sheets_page, error) ||
-      !add_child(views, date_time_page, error) ||
+      range_right == nullptr ||
       !add_child(forms_page, forms_columns, error) ||
       !add_child(forms_columns, forms_left, error) ||
       !add_child(forms_columns, forms_right, error) ||
@@ -815,6 +728,29 @@ bool DemoUi::build_screen(std::string *error) {
                                          error) ||
       !media_view_.append(context_, range_right, error))
     return false;
+  const auto add_destination = [&](uint32_t id, const char *label,
+                                   plainroot_ui_widget *page) {
+    return plainroot_toolkit_navigation_host_add_destination_v1(
+               navigation_host_, id, label,
+               static_cast<uint32_t>(std::string_view(label).size()), page) ==
+           PLAINROOT_TOOLKIT_RESULT_OK;
+  };
+  if (!add_destination(1, _("Text & forms"), forms_page) ||
+      !add_destination(2, _("Choices"), choices_page) ||
+      !add_destination(3, _("Range & media"), range_page) ||
+      !add_destination(4, _("Markdown"), markdown_page) ||
+      !add_destination(5, _("System info"), system_info_page) ||
+      !add_destination(6, _("Styling"), styling_page) ||
+      !add_destination(7, _("Icons & buttons"), icons_buttons_page) ||
+      !add_destination(8, _("Cards and chips"), cards_page) ||
+      !add_destination(9, _("Menus & tooltips"), menus_page) ||
+      !add_destination(10, _("Progress & feedback"), status_page) ||
+      !add_destination(11, _("Dialogs"), dialogs_page) ||
+      !add_destination(12, _("Sheets"), sheets_page) ||
+      !add_destination(13, _("Date & time"), date_time_page)) {
+    set_error(error, _("unable to add a showcase destination"));
+    return false;
+  }
   if (!showcase::append_styling_view(context_, styling_page, error))
     return false;
   if (!showcase::append_icons_buttons_view(context_, icons_buttons_page, error))
@@ -860,29 +796,6 @@ bool DemoUi::build_screen(std::string *error) {
     return false;
   }
   if (!date_time_demo_->append(context_, date_time_page, language_tag_, error))
-    return false;
-
-  const auto add_navigation_option = [&](const char *label, int32_t value) {
-    auto *option = plainroot_ui_list_box_option_create_v1(
-        context_, label, static_cast<uint32_t>(std::string_view(label).size()),
-        value, 0.0F);
-    return add_child(navigation, option, error);
-  };
-  if (!add_navigation_option(_("Text & forms"), 0) ||
-      !add_navigation_option(_("Choices"), 1) ||
-      !add_navigation_option(_("Range & media"), 2) ||
-      !add_navigation_option(_("Markdown"), 3) ||
-      !add_navigation_option(_("System info"), 4) ||
-      !add_navigation_option(_("Styling"), 5) ||
-      !add_navigation_option(_("Icons & buttons"), 6) ||
-      !add_navigation_option(_("Cards and chips"), 7) ||
-      !add_navigation_option(_("Menus & tooltips"), 8) ||
-      !add_navigation_option(_("Progress & feedback"), 9) ||
-      !add_navigation_option(_("Dialogs"), 10) ||
-      !add_navigation_option(_("Sheets"), 11) ||
-      !add_navigation_option(_("Date & time"), 12) ||
-      plainroot_ui_list_box_set_value_v1(navigation, 0) !=
-          PLAINROOT_UI_RESULT_OK)
     return false;
 
   const char *name_label = _("Display name");
@@ -1080,7 +993,9 @@ bool DemoUi::build_screen(std::string *error) {
                      error)) {
     return false;
   }
-  if (plainroot_ui_context_set_root_v1(context_, window_root) !=
+  if (plainroot_ui_context_set_root_v1(
+          context_, plainroot_toolkit_navigation_host_get_widget_v1(
+                        navigation_host_)) !=
       PLAINROOT_UI_RESULT_OK) {
     set_error(error, _("unable to set the showcase window content"));
     return false;
