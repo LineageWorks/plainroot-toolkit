@@ -75,12 +75,15 @@ private:
   static void show_confirmation_activated(void* data,
                                           plainroot_ui_widget* button);
   static void acknowledge_alert_activated(void* data,
-                                         plainroot_ui_widget* button);
+                                         plainroot_toolkit_window* window);
   static void cancel_confirmation_activated(void* data,
-                                            plainroot_ui_widget* button);
+                                            plainroot_toolkit_window* window);
   static void confirm_confirmation_activated(void* data,
-                                             plainroot_ui_widget* button);
-  static void example_dialog_dismissed(void* data, uint32_t reason);
+                                             plainroot_toolkit_window* window);
+  static void example_dialog_dismissed(void* data,
+                                      plainroot_toolkit_window* window,
+                                      plainroot_toolkit_dialog_dismiss_reason_v1
+                                          reason);
   static void show_bottom_sheet_activated(void* data,
                                           plainroot_ui_widget* button);
   static void show_end_sheet_activated(void* data,
@@ -95,11 +98,9 @@ private:
   void set_indeterminate_progress_running(bool running);
   void set_download_progress(float value);
   void set_progress_worker_running(bool running);
-  void show_example_dialog(plainroot_ui_widget* root, ExampleDialog kind,
-                           const char* failure_message);
+  void show_example_dialog(ExampleDialog kind, const char* failure_message);
   void show_example_sheet(plainroot_ui_widget* root, uint32_t edge,
                           const char* failure_message);
-  void dismiss_example_dialog(const char* status_message);
   void dismiss_example_sheet(const char* status_message);
   void set_dialog_status(const char* message);
   void set_sheet_status(const char* message);
@@ -122,8 +123,6 @@ private:
   plainroot_ui_widget* memory_info_label_ = nullptr;
   plainroot_render_image_id image_id_ = 0;
   plainroot_ui_widget* modal_root_ = nullptr;
-  plainroot_ui_widget* alert_dialog_root_ = nullptr;
-  plainroot_ui_widget* confirmation_dialog_root_ = nullptr;
   plainroot_ui_widget* dialogs_status_label_ = nullptr;
   ExampleDialog active_example_dialog_ = ExampleDialog::none;
   plainroot_ui_widget* bottom_sheet_root_ = nullptr;

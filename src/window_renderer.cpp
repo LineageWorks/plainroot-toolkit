@@ -150,6 +150,7 @@ namespace plainroot::toolkit {
 void close_window_backend(plainroot_toolkit_window *window) {
   if (window == nullptr)
     return;
+  dismiss_active_dialog(window, true);
   if (window->renderer != nullptr) {
     plainroot_gfx_vulkan_renderer_shutdown(window->renderer);
     plainroot_gfx_vulkan_renderer_destroy(window->renderer);

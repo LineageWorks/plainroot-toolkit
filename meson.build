@@ -1,7 +1,7 @@
 project(
   'plainroot-toolkit',
   ['c', 'cpp'],
-  version: '0.8.0',
+  version: '0.9.0',
   license: 'LGPL-3.0-or-later',
   license_files: ['LICENSE', 'COPYING'],
   meson_version: '>= 1.3.0',
@@ -34,6 +34,7 @@ toolkit_library = library(
     'src/layer_window_api.cpp',
     'src/window_image.cpp',
     'src/window_snackbar.cpp',
+    'src/window_dialog.cpp',
     'src/window_renderer.cpp',
   ],
   dependencies: [ui_dep, wayland_dep, gfx_vulkan_dep, vulkan_dep,

@@ -430,45 +430,47 @@ void DemoUi::progress_tick(void* data) {
 void DemoUi::show_alert_activated(void* data, plainroot_ui_widget*) {
   auto* self = static_cast<DemoUi*>(data);
   if (self != nullptr)
-    self->show_example_dialog(self->alert_dialog_root_, ExampleDialog::alert,
+    self->show_example_dialog(ExampleDialog::alert,
                               _("unable to show the alert dialog"));
 }
 
 void DemoUi::show_confirmation_activated(void* data, plainroot_ui_widget*) {
   auto* self = static_cast<DemoUi*>(data);
   if (self != nullptr)
-    self->show_example_dialog(
-        self->confirmation_dialog_root_, ExampleDialog::confirmation,
+    self->show_example_dialog(ExampleDialog::confirmation,
         _("unable to show the confirmation dialog"));
 }
 
-void DemoUi::acknowledge_alert_activated(void* data, plainroot_ui_widget*) {
+void DemoUi::acknowledge_alert_activated(void* data,
+                                         plainroot_toolkit_window*) {
   auto* self = static_cast<DemoUi*>(data);
   if (self != nullptr)
-    self->dismiss_example_dialog(_("Alert acknowledged."));
+    self->set_dialog_status(_("Alert acknowledged."));
 }
 
 void DemoUi::cancel_confirmation_activated(void* data,
-                                            plainroot_ui_widget*) {
+                                            plainroot_toolkit_window*) {
   auto* self = static_cast<DemoUi*>(data);
   if (self != nullptr)
-    self->dismiss_example_dialog(_("Draft kept."));
+    self->set_dialog_status(_("Draft kept."));
 }
 
 void DemoUi::confirm_confirmation_activated(void* data,
-                                             plainroot_ui_widget*) {
+                                             plainroot_toolkit_window*) {
   auto* self = static_cast<DemoUi*>(data);
   if (self != nullptr)
-    self->dismiss_example_dialog(_("Draft discarded in this demo."));
+    self->set_dialog_status(_("Draft discarded in this demo."));
 }
 
-void DemoUi::example_dialog_dismissed(void* data, uint32_t reason) {
+void DemoUi::example_dialog_dismissed(void* data, plainroot_toolkit_window*,
+                                      plainroot_toolkit_dialog_dismiss_reason_v1
+                                          reason) {
   auto* self = static_cast<DemoUi*>(data);
   if (self == nullptr)
     return;
   const auto dismissed_dialog = self->active_example_dialog_;
   self->active_example_dialog_ = ExampleDialog::none;
-  if (reason == PLAINROOT_UI_MODAL_DISMISS_PROGRAMMATIC)
+  if (reason == PLAINROOT_TOOLKIT_DIALOG_DISMISS_PROGRAMMATIC)
     return;
   if (dismissed_dialog == ExampleDialog::alert)
     self->set_dialog_status(_("Alert dismissed."));
@@ -555,34 +557,61 @@ void DemoUi::dismiss_example_sheet(const char* status_message) {
   set_sheet_status(status_message);
 }
 
-void DemoUi::show_example_dialog(plainroot_ui_widget* root,
-                                 ExampleDialog kind,
+void DemoUi::show_example_dialog(ExampleDialog kind,
                                  const char* failure_message) {
-  if (root == nullptr) {
+  if (window_ == nullptr) {
     set_dialog_status(failure_message);
     return;
   }
-  plainroot_ui_modal_options_v1 options{};
+  plainroot_toolkit_dialog_options_v1 options{};
   options.struct_size = sizeof(options);
+  options.text_direction = rtl_ ? PLAINROOT_UI_TEXT_RTL : PLAINROOT_UI_TEXT_LTR;
   options.dismiss_on_escape = 1;
   options.dismiss_on_backdrop = 1;
   options.width = 560.0F;
+  options.dismissed = example_dialog_dismissed;
+  options.user_data = this;
   active_example_dialog_ = kind;
-  if (plainroot_ui_context_show_modal_v1(
-          context_, root, &options, example_dialog_dismissed, this) !=
-      PLAINROOT_UI_RESULT_OK) {
+  plainroot_toolkit_result_v1 result = PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  if (kind == ExampleDialog::alert) {
+    const char* title = _("Connection restored");
+    const char* message = _("You're back online. Your changes are syncing.");
+    const char* action = _("Got it");
+    options.title_utf8 = title;
+    options.title_length = static_cast<uint32_t>(std::string_view(title).size());
+    options.message_utf8 = message;
+    options.message_length =
+        static_cast<uint32_t>(std::string_view(message).size());
+    options.primary_action_utf8 = action;
+    options.primary_action_length =
+        static_cast<uint32_t>(std::string_view(action).size());
+    options.primary_action = acknowledge_alert_activated;
+    result = plainroot_toolkit_window_show_alert_dialog_v1(window_, &options);
+  } else if (kind == ExampleDialog::confirmation) {
+    const char* title = _("Discard this draft?");
+    const char* message = _("Your unsaved changes will be permanently discarded.");
+    const char* primary = _("Discard");
+    const char* secondary = _("Keep editing");
+    options.title_utf8 = title;
+    options.title_length = static_cast<uint32_t>(std::string_view(title).size());
+    options.message_utf8 = message;
+    options.message_length =
+        static_cast<uint32_t>(std::string_view(message).size());
+    options.primary_action_utf8 = primary;
+    options.primary_action_length =
+        static_cast<uint32_t>(std::string_view(primary).size());
+    options.secondary_action_utf8 = secondary;
+    options.secondary_action_length =
+        static_cast<uint32_t>(std::string_view(secondary).size());
+    options.primary_action = confirm_confirmation_activated;
+    options.secondary_action = cancel_confirmation_activated;
+    result = plainroot_toolkit_window_show_confirmation_dialog_v1(
+        window_, &options);
+  }
+  if (result != PLAINROOT_TOOLKIT_RESULT_OK) {
     active_example_dialog_ = ExampleDialog::none;
     set_dialog_status(failure_message);
   }
-}
-
-void DemoUi::dismiss_example_dialog(const char* status_message) {
-  if (plainroot_ui_context_dismiss_modal_v1(context_) !=
-      PLAINROOT_UI_RESULT_OK) {
-    set_dialog_status(_("unable to close the dialog"));
-    return;
-  }
-  set_dialog_status(status_message);
 }
 
 bool DemoUi::create_button(plainroot_ui_widget *parent, const char *text,
@@ -613,8 +642,6 @@ bool DemoUi::build_screen(std::string *error) {
   action_snackbar_ = nullptr;
   persistent_snackbar_ = nullptr;
   snackbar_status_label_ = nullptr;
-  alert_dialog_root_ = nullptr;
-  confirmation_dialog_root_ = nullptr;
   dialogs_status_label_ = nullptr;
   active_example_dialog_ = ExampleDialog::none;
   indeterminate_toggle_button_ = nullptr;
@@ -790,11 +817,8 @@ bool DemoUi::build_screen(std::string *error) {
           error))
     return false;
   if (!showcase::append_dialogs_view(
-          context_, dialogs_page, rtl_, show_alert_activated,
-          show_confirmation_activated, acknowledge_alert_activated,
-          cancel_confirmation_activated, confirm_confirmation_activated, this,
-          &alert_dialog_root_, &confirmation_dialog_root_,
-          &dialogs_status_label_, error))
+          context_, dialogs_page, show_alert_activated,
+          show_confirmation_activated, this, &dialogs_status_label_, error))
     return false;
   if (!showcase::append_sheets_view(
           context_, sheets_page, rtl_, show_bottom_sheet_activated,

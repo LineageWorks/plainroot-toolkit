@@ -72,6 +72,45 @@ typedef enum plainroot_toolkit_result_v1 {
   PLAINROOT_TOOLKIT_RESULT_BUFFER_TOO_SMALL = 8,
 } plainroot_toolkit_result_v1;
 
+typedef void (*plainroot_toolkit_dialog_action_fn)(
+    void *user_data, plainroot_toolkit_window *window);
+typedef enum plainroot_toolkit_dialog_dismiss_reason_v1 {
+  PLAINROOT_TOOLKIT_DIALOG_DISMISS_PROGRAMMATIC = 1,
+  PLAINROOT_TOOLKIT_DIALOG_DISMISS_ESCAPE = 2,
+  PLAINROOT_TOOLKIT_DIALOG_DISMISS_BACKDROP = 3,
+} plainroot_toolkit_dialog_dismiss_reason_v1;
+typedef void (*plainroot_toolkit_dialog_dismissed_fn)(
+    void *user_data, plainroot_toolkit_window *window,
+    plainroot_toolkit_dialog_dismiss_reason_v1 reason);
+
+/* Text and labels are copied while the dialog is built. The consumer supplies
+ * localized strings and the resolved layout direction. The primary action is
+ * the sole action in an alert; confirmations also require a secondary label.
+ * Action callbacks run before the dialog closes. `dismissed` runs for every
+ * closure, including an action, Escape, backdrop, and explicit dismissal.
+ * Window destruction suppresses `dismissed`. Callback user_data is borrowed
+ * while the dialog is active. A zero width selects the desktop default of 560
+ * logical units. */
+typedef struct plainroot_toolkit_dialog_options_v1 {
+  uint32_t struct_size;
+  const char *title_utf8;
+  uint32_t title_length;
+  const char *message_utf8;
+  uint32_t message_length;
+  const char *primary_action_utf8;
+  uint32_t primary_action_length;
+  const char *secondary_action_utf8;
+  uint32_t secondary_action_length;
+  uint32_t text_direction; /* Required: PLAINROOT_UI_TEXT_LTR or _RTL. */
+  uint32_t dismiss_on_escape;
+  uint32_t dismiss_on_backdrop;
+  float width;
+  plainroot_toolkit_dialog_action_fn primary_action;
+  plainroot_toolkit_dialog_action_fn secondary_action;
+  plainroot_toolkit_dialog_dismissed_fn dismissed;
+  void *user_data;
+} plainroot_toolkit_dialog_options_v1;
+
 /* Resolve and copy an ordered list of installed system fonts. Fontconfig is
  * private to the toolkit; returned face data can be passed directly to
  * plainroot_ui_context_options_v6. The set owns all returned bytes/strings. */
@@ -390,6 +429,21 @@ plainroot_toolkit_window_show_snackbar_v1(
     uint32_t duration_ms);
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_window_dismiss_snackbar_v1(
+    plainroot_toolkit_window *window);
+/* These compose and present a centered, modal MD3-style dialog using the
+ * window's UI context. Only one dialog can be active per window. Alert options
+ * must omit the secondary action; confirmation options must provide it. A
+ * window close dismisses an active dialog with the programmatic reason. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_window_show_alert_dialog_v1(
+    plainroot_toolkit_window *window,
+    const plainroot_toolkit_dialog_options_v1 *options);
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_window_show_confirmation_dialog_v1(
+    plainroot_toolkit_window *window,
+    const plainroot_toolkit_dialog_options_v1 *options);
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_window_dismiss_dialog_v1(
     plainroot_toolkit_window *window);
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_window_set_shortcuts_v1(

@@ -24,6 +24,17 @@ struct plainroot_toolkit_shortcut_entry {
   void *user_data = nullptr;
 };
 
+struct plainroot_toolkit_dialog_state {
+  plainroot_toolkit_window *window = nullptr;
+  plainroot_ui_widget *primary_button = nullptr;
+  plainroot_ui_widget *secondary_button = nullptr;
+  plainroot_toolkit_dialog_action_fn primary_action = nullptr;
+  plainroot_toolkit_dialog_action_fn secondary_action = nullptr;
+  plainroot_toolkit_dialog_dismissed_fn dismissed = nullptr;
+  void *user_data = nullptr;
+  bool notify_dismissed = true;
+};
+
 struct plainroot_toolkit_window {
   plainroot_toolkit_application *application = nullptr;
   plainroot_wayland_window *wayland_window = nullptr;
@@ -33,6 +44,7 @@ struct plainroot_toolkit_window {
   plainroot_toolkit_window_close_fn close_requested = nullptr;
   plainroot_toolkit_window_ready_fn ready_callback = nullptr;
   plainroot_toolkit_window_resize_fn resize_callback = nullptr;
+  std::unique_ptr<plainroot_toolkit_dialog_state> active_dialog;
   void *user_data = nullptr;
   void *ready_user_data = nullptr;
   void *resize_user_data = nullptr;
@@ -111,6 +123,7 @@ plainroot_toolkit_result_v1 draw_window(plainroot_toolkit_window *window,
                                       char *error_buffer,
                                       size_t error_buffer_size);
 void close_window_backend(plainroot_toolkit_window *window);
+void dismiss_active_dialog(plainroot_toolkit_window *window, bool notify);
 plainroot_ui_rect_v1 window_content_bounds(
     const plainroot_toolkit_window *window);
 void notify_window_resize(plainroot_toolkit_window *window);
