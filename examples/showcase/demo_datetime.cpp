@@ -249,10 +249,44 @@ bool DateTimeShowcase::append(plainroot_ui_context* context,
                            PLAINROOT_UI_COLOR_ON_SURFACE_V3);
   auto* time_title = label(context, _("Select time"),
                            PLAINROOT_UI_COLOR_ON_SURFACE_V3);
+  const char* calendar_label = _("Calendar system");
+  auto* calendar_heading = label(context, calendar_label,
+                                 PLAINROOT_UI_COLOR_ON_SURFACE_V3);
+  calendar_dropdown_ = plainroot_ui_dropdown_create_v1(
+      context, calendar_label,
+      static_cast<uint32_t>(std::string_view(calendar_label).size()), 0.0F,
+      calendar_changed, this);
+  const std::array<std::pair<const char*, int32_t>, 3> calendar_options{{
+      {_("Gregorian"), PLAINROOT_UI_CALENDAR_GREGORIAN},
+      {_("Islamic Civil"), PLAINROOT_UI_CALENDAR_ISLAMIC_CIVIL},
+      {_("Hebrew"), PLAINROOT_UI_CALENDAR_HEBREW},
+  }};
+  if (calendar_dropdown_ != nullptr) {
+    for (const auto& [text, value] : calendar_options) {
+      auto* option = plainroot_ui_list_box_option_create_v1(
+          context, text,
+          static_cast<uint32_t>(std::string_view(text).size()), value, 0.0F);
+      if (option == nullptr ||
+          plainroot_ui_widget_add_child_v1(calendar_dropdown_, option) !=
+              PLAINROOT_UI_RESULT_OK) {
+        set_error(error);
+        return false;
+      }
+    }
+    if (plainroot_ui_dropdown_set_value_v1(
+            calendar_dropdown_, PLAINROOT_UI_CALENDAR_GREGORIAN) !=
+        PLAINROOT_UI_RESULT_OK) {
+      set_error(error);
+      return false;
+    }
+  }
   if (date_picker_ == nullptr || time_picker_ == nullptr ||
       date_dialog_ == nullptr || time_dialog_ == nullptr ||
       date_title == nullptr || time_title == nullptr ||
+      calendar_heading == nullptr || calendar_dropdown_ == nullptr ||
       !add_child(date_dialog_, date_title, error) ||
+      !add_child(date_dialog_, calendar_heading, error) ||
+      !add_child(date_dialog_, calendar_dropdown_, error) ||
       !add_child(date_dialog_, date_picker_, error) ||
       !add_child(time_dialog_, time_title, error) ||
       !add_child(time_dialog_, time_picker_, error))
@@ -292,6 +326,24 @@ void DateTimeShowcase::date_changed(void* data, plainroot_ui_widget*) {
     self->update_date_summary();
     self->set_status(_("Date selection updated."));
   }
+}
+
+void DateTimeShowcase::calendar_changed(void* data,
+                                        plainroot_ui_widget* dropdown) {
+  auto* self = static_cast<DateTimeShowcase*>(data);
+  int32_t selected = 0;
+  uint32_t has_value = 0;
+  if (self == nullptr ||
+      plainroot_ui_dropdown_get_value_v1(dropdown, &selected, &has_value) !=
+          PLAINROOT_UI_RESULT_OK ||
+      has_value == 0 || selected < PLAINROOT_UI_CALENDAR_GREGORIAN ||
+      selected > PLAINROOT_UI_CALENDAR_HEBREW)
+    return;
+  const auto result = plainroot_ui_date_picker_set_calendar_system_v1(
+      self->date_picker_, static_cast<uint32_t>(selected));
+  self->set_status(result == PLAINROOT_UI_RESULT_OK
+      ? _("Calendar system changed.")
+      : _("Unable to change calendar system."));
 }
 
 void DateTimeShowcase::time_changed(void* data, plainroot_ui_widget*) {

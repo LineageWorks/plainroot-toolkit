@@ -17,6 +17,7 @@ class DateTimeShowcase final {
   static void show_date_activated(void* data, plainroot_ui_widget* button);
   static void show_time_activated(void* data, plainroot_ui_widget* button);
   static void date_changed(void* data, plainroot_ui_widget* picker);
+  static void calendar_changed(void* data, plainroot_ui_widget* dropdown);
   static void time_changed(void* data, plainroot_ui_widget* picker);
   static void date_cancel_activated(void* data, plainroot_ui_widget* button);
   static void date_done_activated(void* data, plainroot_ui_widget* button);
@@ -32,6 +33,7 @@ class DateTimeShowcase final {
 
   plainroot_ui_context* context_ = nullptr;
   plainroot_ui_widget* date_picker_ = nullptr;
+  plainroot_ui_widget* calendar_dropdown_ = nullptr;
   plainroot_ui_widget* time_picker_ = nullptr;
   plainroot_ui_widget* date_dialog_ = nullptr;
   plainroot_ui_widget* time_dialog_ = nullptr;
