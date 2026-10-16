@@ -113,6 +113,10 @@ bool append_menus_view(plainroot_ui_context *context,
       context, PLAINROOT_UI_ICON_FAVORITE, _("Favorite"),
       static_cast<uint32_t>(std::string_view(_("Favorite")).size()), 0, 0.0F,
       nullptr, nullptr);
+  auto *export_report = plainroot_ui_button_create_v1(
+      context, _("Export report"),
+      static_cast<uint32_t>(std::string_view(_("Export report")).size()),
+      0.0F, nullptr, nullptr);
   auto *tooltip_detail = label(context,
                                _("Tooltips add a brief hint; each control "
                                  "still has its own accessible name."),
@@ -123,7 +127,8 @@ bool append_menus_view(plainroot_ui_context *context,
       menu == nullptr || trigger == nullptr || positioned_menu == nullptr ||
       positioned_trigger == nullptr || positioned_detail == nullptr ||
       tooltip_heading == nullptr || tooltip_row == nullptr ||
-      search == nullptr || favorite == nullptr || tooltip_detail == nullptr ||
+      search == nullptr || favorite == nullptr || export_report == nullptr ||
+      tooltip_detail == nullptr ||
       plainroot_ui_menu_set_anchor_v1(menu, trigger) !=
           PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_tooltip_v1(
@@ -141,6 +146,14 @@ bool append_menus_view(plainroot_ui_context *context,
           static_cast<uint32_t>(
               std::string_view(_("Add or remove from favorites")).size())) !=
           PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_set_rich_tooltip_v1(
+          export_report, _("Export report"),
+          static_cast<uint32_t>(std::string_view(_("Export report")).size()),
+          _("Create a PDF copy with the current charts and source data."),
+          static_cast<uint32_t>(std::string_view(_(
+              "Create a PDF copy with the current charts and source data."
+          )).size())) !=
+          PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_menu_set_anchor_v1(positioned_menu, positioned_trigger) !=
           PLAINROOT_UI_RESULT_OK ||
       !add_child(parent, content, error) || !add_child(content, title, error) ||
@@ -155,6 +168,7 @@ bool append_menus_view(plainroot_ui_context *context,
       !add_child(content, tooltip_row, error) ||
       !add_child(tooltip_row, search, error) ||
       !add_child(tooltip_row, favorite, error) ||
+      !add_child(tooltip_row, export_report, error) ||
       !add_child(content, tooltip_detail, error) ||
       !add_menu_item(context, menu, _("Open"), status, error) ||
       !add_menu_item(context, menu, _("Duplicate"), status, error))

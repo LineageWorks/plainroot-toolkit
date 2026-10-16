@@ -978,7 +978,16 @@ msgstr "البحث عن الملفات"
 msgid "Favorite"
 msgstr "المفضلة"
 
-#: examples/showcase/demo_menus.cpp:117
+#: examples/showcase/demo_menus.cpp:117 examples/showcase/demo_menus.cpp:118
+#: examples/showcase/demo_menus.cpp:150 examples/showcase/demo_menus.cpp:151
+msgid "Export report"
+msgstr "تصدير التقرير"
+
+#: examples/showcase/demo_menus.cpp:152 examples/showcase/demo_menus.cpp:154
+msgid "Create a PDF copy with the current charts and source data."
+msgstr "أنشئ نسخة PDF تتضمن المخططات الحالية والبيانات المصدرية."
+
+#: examples/showcase/demo_menus.cpp:120
 msgid ""
 "Tooltips add a brief hint; each control still has its own accessible name."
 msgstr "تضيف التلميحات إرشادًا موجزًا؛ ويظل لكل عنصر تحكم اسم ميسّر خاص به."
