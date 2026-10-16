@@ -139,3 +139,13 @@ shortcut_tests = executable(
                         include_directories('src')],
 )
 test('Toolkit shortcuts', shortcut_tests)
+
+task_tests = executable(
+  'plainroot-toolkit-task-tests',
+  ['tests/tasks_test.cpp', 'src/application_tasks.cpp'],
+  dependencies: [ui_dep, wayland_dep, gfx_vulkan_dep, vulkan_dep,
+                 xkbcommon_dep, fontconfig_dep],
+  include_directories: [include_directories('include'),
+                        include_directories('src')],
+)
+test('Toolkit posted tasks', task_tests)
