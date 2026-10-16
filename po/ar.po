@@ -1523,3 +1523,63 @@ msgstr "unable to post system information update"
 
 #~ msgid "Wavy progress"
 #~ msgstr "مؤشر تقدم متموج"
+
+msgid "Nested menu"
+msgstr "قائمة متداخلة"
+
+msgid "Hover a menu item or focus it and press the arrow key toward its submenu."
+msgstr "مرّر المؤشر فوق عنصر في القائمة أو انقل إليه التركيز واضغط مفتاح السهم باتجاه قائمته الفرعية."
+
+msgid "Open nested menu"
+msgstr "افتح قائمة متداخلة"
+
+msgid "Scrollable menu"
+msgstr "قائمة قابلة للتمرير"
+
+msgid "Scroll with the wheel or use Up and Down; keyboard focus stays visible."
+msgstr "مرّر بالعجلة أو استخدم السهمين لأعلى ولأسفل؛ يظل العنصر محل التركيز مرئيًا."
+
+msgid "Open long menu"
+msgstr "افتح القائمة الطويلة"
+
+msgid "Open recent"
+msgstr "فتح العناصر الأخيرة"
+
+msgid "New window"
+msgstr "نافذة جديدة"
+
+msgid "Project Alpha"
+msgstr "المشروع ألفا"
+
+msgid "Project Beta"
+msgstr "المشروع بيتا"
+
+msgid "Downloads"
+msgstr "التنزيلات"
+
+msgid "Sort by name"
+msgstr "ترتيب حسب الاسم"
+
+msgid "Sort by date"
+msgstr "ترتيب حسب التاريخ"
+
+msgid "Sort by type"
+msgstr "ترتيب حسب النوع"
+
+msgid "Show hidden files"
+msgstr "إظهار الملفات المخفية"
+
+msgid "Compact view"
+msgstr "عرض مضغوط"
+
+msgid "Details view"
+msgstr "عرض التفاصيل"
+
+msgid "Refresh"
+msgstr "تحديث"
+
+msgid "Properties"
+msgstr "الخصائص"
+
+msgid "Invert selection"
+msgstr "عكس التحديد"

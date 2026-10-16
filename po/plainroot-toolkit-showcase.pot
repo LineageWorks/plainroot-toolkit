@@ -1480,3 +1480,83 @@ msgstr ""
 #: examples/showcase/system_info_poller.cpp:71
 msgid "unable to post system information update"
 msgstr ""
+
+#: examples/showcase/demo_menus.cpp
+msgid "Nested menu"
+msgstr ""
+
+#: examples/showcase/demo_menus.cpp
+msgid "Hover a menu item or focus it and press the arrow key toward its submenu."
+msgstr ""
+
+#: examples/showcase/demo_menus.cpp
+msgid "Open nested menu"
+msgstr ""
+
+#: examples/showcase/demo_menus.cpp
+msgid "Scrollable menu"
+msgstr ""
+
+#: examples/showcase/demo_menus.cpp
+msgid "Scroll with the wheel or use Up and Down; keyboard focus stays visible."
+msgstr ""
+
+#: examples/showcase/demo_menus.cpp
+msgid "Open long menu"
+msgstr ""
+
+#: examples/showcase/demo_menus.cpp
+msgid "Open recent"
+msgstr ""
+
+#: examples/showcase/demo_menus.cpp
+msgid "New window"
+msgstr ""
+
+#: examples/showcase/demo_menus.cpp
+msgid "Project Alpha"
+msgstr ""
+
+#: examples/showcase/demo_menus.cpp
+msgid "Project Beta"
+msgstr ""
+
+#: examples/showcase/demo_menus.cpp
+msgid "Downloads"
+msgstr ""
+
+#: examples/showcase/demo_menus.cpp
+msgid "Sort by name"
+msgstr ""
+
+#: examples/showcase/demo_menus.cpp
+msgid "Sort by date"
+msgstr ""
+
+#: examples/showcase/demo_menus.cpp
+msgid "Sort by type"
+msgstr ""
+
+#: examples/showcase/demo_menus.cpp
+msgid "Show hidden files"
+msgstr ""
+
+#: examples/showcase/demo_menus.cpp
+msgid "Compact view"
+msgstr ""
+
+#: examples/showcase/demo_menus.cpp
+msgid "Details view"
+msgstr ""
+
+#: examples/showcase/demo_menus.cpp
+msgid "Refresh"
+msgstr ""
+
+#: examples/showcase/demo_menus.cpp
+msgid "Properties"
+msgstr ""
+
+#: examples/showcase/demo_menus.cpp
+msgid "Invert selection"
+msgstr ""

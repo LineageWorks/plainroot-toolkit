@@ -1549,3 +1549,63 @@ msgstr "unable to post system information update"
 
 #~ msgid "Wavy progress"
 #~ msgstr "Wellenförmiger Fortschritt"
+
+msgid "Nested menu"
+msgstr "Verschachteltes Menü"
+
+msgid "Hover a menu item or focus it and press the arrow key toward its submenu."
+msgstr "Zeigen Sie auf einen Menüeintrag oder fokussieren Sie ihn und drücken Sie die Pfeiltaste in Richtung des Untermenüs."
+
+msgid "Open nested menu"
+msgstr "Verschachteltes Menü öffnen"
+
+msgid "Scrollable menu"
+msgstr "Bildlaufmenü"
+
+msgid "Scroll with the wheel or use Up and Down; keyboard focus stays visible."
+msgstr "Scrollen Sie mit dem Mausrad oder verwenden Sie Auf und Ab; der Tastaturfokus bleibt sichtbar."
+
+msgid "Open long menu"
+msgstr "Langes Menü öffnen"
+
+msgid "Open recent"
+msgstr "Zuletzt verwendet"
+
+msgid "New window"
+msgstr "Neues Fenster"
+
+msgid "Project Alpha"
+msgstr "Projekt Alpha"
+
+msgid "Project Beta"
+msgstr "Projekt Beta"
+
+msgid "Downloads"
+msgstr "Downloads"
+
+msgid "Sort by name"
+msgstr "Nach Name sortieren"
+
+msgid "Sort by date"
+msgstr "Nach Datum sortieren"
+
+msgid "Sort by type"
+msgstr "Nach Typ sortieren"
+
+msgid "Show hidden files"
+msgstr "Verborgene Dateien anzeigen"
+
+msgid "Compact view"
+msgstr "Kompaktansicht"
+
+msgid "Details view"
+msgstr "Detailansicht"
+
+msgid "Refresh"
+msgstr "Aktualisieren"
+
+msgid "Properties"
+msgstr "Eigenschaften"
+
+msgid "Invert selection"
+msgstr "Auswahl umkehren"

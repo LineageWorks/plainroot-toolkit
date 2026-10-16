@@ -1,6 +1,7 @@
 #include "demo_menus.hpp"
 #include "i18n.hpp"
 
+#include <array>
 #include <string_view>
 
 namespace showcase {
@@ -68,6 +69,16 @@ bool add_menu_item(plainroot_ui_context *context, plainroot_ui_widget *menu,
   return item != nullptr && add_child(menu, item, error);
 }
 
+plainroot_ui_widget *add_submenu_item(plainroot_ui_context *context,
+                                     plainroot_ui_widget *menu,
+                                     const char *text,
+                                     std::string *error) {
+  auto *item = plainroot_ui_menu_item_create_v1(
+      context, text, static_cast<uint32_t>(std::string_view(text).size()),
+      0.0F, nullptr, nullptr);
+  return item != nullptr && add_child(menu, item, error) ? item : nullptr;
+}
+
 } // namespace
 
 bool append_menus_view(plainroot_ui_context *context,
@@ -101,6 +112,33 @@ bool append_menus_view(plainroot_ui_context *context,
                                   _("Menus can also open at logical pointer "
                                     "coordinates for context actions."),
                                   PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
+  auto *nested_heading = label(context, _("Nested menu"),
+                               PLAINROOT_UI_COLOR_ON_SURFACE_V3);
+  auto *nested_detail = label(
+      context,
+      _("Hover a menu item or focus it and press the arrow key toward its submenu."),
+      PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
+  auto *nested_menu = plainroot_ui_menu_create_v1(context, nullptr, 0.0F);
+  auto *recent_menu = plainroot_ui_menu_create_v1(context, nullptr, 0.0F);
+  auto *nested_trigger = plainroot_ui_button_create_v1(
+      context, _("Open nested menu"),
+      static_cast<uint32_t>(std::string_view(_("Open nested menu")).size()),
+      0.0F, show_action_menu, nested_menu);
+  auto *nested_row = plainroot_ui_box_create_v1(
+      context, PLAINROOT_UI_AXIS_HORIZONTAL, 12.0F, 0.0F);
+  auto *scroll_heading = label(context, _("Scrollable menu"),
+                               PLAINROOT_UI_COLOR_ON_SURFACE_V3);
+  auto *scroll_detail = label(
+      context,
+      _("Scroll with the wheel or use Up and Down; keyboard focus stays visible."),
+      PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
+  auto *scroll_menu = plainroot_ui_menu_create_v1(context, nullptr, 0.0F);
+  auto *scroll_trigger = plainroot_ui_button_create_v1(
+      context, _("Open long menu"),
+      static_cast<uint32_t>(std::string_view(_("Open long menu")).size()),
+      0.0F, show_action_menu, scroll_menu);
+  auto *scroll_row = plainroot_ui_box_create_v1(
+      context, PLAINROOT_UI_AXIS_HORIZONTAL, 12.0F, 0.0F);
   auto *tooltip_heading =
       label(context, _("Tooltips"), PLAINROOT_UI_COLOR_ON_SURFACE_V3);
   auto *tooltip_row = plainroot_ui_box_create_v1(
@@ -126,6 +164,12 @@ bool append_menus_view(plainroot_ui_context *context,
       menu_heading == nullptr || menu_row == nullptr || status == nullptr ||
       menu == nullptr || trigger == nullptr || positioned_menu == nullptr ||
       positioned_trigger == nullptr || positioned_detail == nullptr ||
+      nested_heading == nullptr || nested_detail == nullptr ||
+      nested_menu == nullptr || recent_menu == nullptr ||
+      nested_trigger == nullptr || nested_row == nullptr ||
+      scroll_heading == nullptr || scroll_detail == nullptr ||
+      scroll_menu == nullptr || scroll_trigger == nullptr ||
+      scroll_row == nullptr ||
       tooltip_heading == nullptr || tooltip_row == nullptr ||
       search == nullptr || favorite == nullptr || export_report == nullptr ||
       tooltip_detail == nullptr ||
@@ -156,6 +200,12 @@ bool append_menus_view(plainroot_ui_context *context,
           PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_menu_set_anchor_v1(positioned_menu, positioned_trigger) !=
           PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_menu_set_anchor_v1(nested_menu, nested_trigger) !=
+          PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_menu_set_anchor_v1(scroll_menu, scroll_trigger) !=
+          PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_menu_set_max_height_v1(scroll_menu, 240.0F) !=
+          PLAINROOT_UI_RESULT_OK ||
       !add_child(parent, content, error) || !add_child(content, title, error) ||
       !add_child(content, detail, error) ||
       !add_child(content, menu_heading, error) ||
@@ -164,6 +214,14 @@ bool append_menus_view(plainroot_ui_context *context,
       !add_child(menu_row, positioned_trigger, error) ||
       !add_child(content, status, error) ||
       !add_child(content, positioned_detail, error) ||
+      !add_child(content, nested_heading, error) ||
+      !add_child(content, nested_detail, error) ||
+      !add_child(content, nested_row, error) ||
+      !add_child(nested_row, nested_trigger, error) ||
+      !add_child(content, scroll_heading, error) ||
+      !add_child(content, scroll_detail, error) ||
+      !add_child(content, scroll_row, error) ||
+      !add_child(scroll_row, scroll_trigger, error) ||
       !add_child(content, tooltip_heading, error) ||
       !add_child(content, tooltip_row, error) ||
       !add_child(tooltip_row, search, error) ||
@@ -174,13 +232,36 @@ bool append_menus_view(plainroot_ui_context *context,
       !add_menu_item(context, menu, _("Duplicate"), status, error))
     return false;
   auto *separator = plainroot_ui_menu_separator_create_v1(context, 0.0F);
-  return separator != nullptr && add_child(menu, separator, error) &&
-         add_menu_item(context, menu, _("Delete"), status, error) &&
-         add_menu_item(context, positioned_menu, _("Paste"), status, error) &&
-         add_menu_item(context, positioned_menu, _("Select all"), status,
-                       error) &&
-         add_menu_item(context, positioned_menu, _("Preferences"), status,
-                       error);
+  if (separator == nullptr || !add_child(menu, separator, error) ||
+      !add_menu_item(context, menu, _("Delete"), status, error) ||
+      !add_menu_item(context, positioned_menu, _("Paste"), status, error) ||
+      !add_menu_item(context, positioned_menu, _("Select all"), status,
+                     error) ||
+      !add_menu_item(context, positioned_menu, _("Preferences"), status,
+                     error))
+    return false;
+
+  auto *recent_trigger = add_submenu_item(
+      context, nested_menu, _("Open recent"), error);
+  if (recent_trigger == nullptr ||
+      plainroot_ui_menu_item_set_submenu_v1(recent_trigger, recent_menu) !=
+          PLAINROOT_UI_RESULT_OK ||
+      !add_menu_item(context, nested_menu, _("New window"), status, error) ||
+      !add_menu_item(context, nested_menu, _("Preferences"), status, error) ||
+      !add_menu_item(context, recent_menu, _("Project Alpha"), status, error) ||
+      !add_menu_item(context, recent_menu, _("Project Beta"), status, error) ||
+      !add_menu_item(context, recent_menu, _("Downloads"), status, error))
+    return false;
+
+  const std::array<const char *, 10> scroll_actions = {
+      _("Sort by name"), _("Sort by date"), _("Sort by type"),
+      _("Show hidden files"), _("Compact view"), _("Details view"),
+      _("Refresh"), _("Properties"), _("Select all"),
+      _("Invert selection")};
+  for (const char *action : scroll_actions)
+    if (!add_menu_item(context, scroll_menu, action, status, error))
+      return false;
+  return true;
 }
 
 } // namespace showcase

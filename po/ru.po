@@ -1549,3 +1549,63 @@ msgstr "unable to post system information update"
 
 #~ msgid "Wavy progress"
 #~ msgstr "Волнистый индикатор прогресса"
+
+msgid "Nested menu"
+msgstr "Вложенное меню"
+
+msgid "Hover a menu item or focus it and press the arrow key toward its submenu."
+msgstr "Наведите указатель на пункт меню или сфокусируйте его и нажмите клавишу со стрелкой в сторону подменю."
+
+msgid "Open nested menu"
+msgstr "Открыть вложенное меню"
+
+msgid "Scrollable menu"
+msgstr "Прокручиваемое меню"
+
+msgid "Scroll with the wheel or use Up and Down; keyboard focus stays visible."
+msgstr "Прокручивайте колесом мыши или используйте стрелки вверх и вниз; элемент с клавиатурным фокусом остаётся видимым."
+
+msgid "Open long menu"
+msgstr "Открыть длинное меню"
+
+msgid "Open recent"
+msgstr "Недавно открытые"
+
+msgid "New window"
+msgstr "Новое окно"
+
+msgid "Project Alpha"
+msgstr "Проект «Альфа»"
+
+msgid "Project Beta"
+msgstr "Проект «Бета»"
+
+msgid "Downloads"
+msgstr "Загрузки"
+
+msgid "Sort by name"
+msgstr "Сортировать по имени"
+
+msgid "Sort by date"
+msgstr "Сортировать по дате"
+
+msgid "Sort by type"
+msgstr "Сортировать по типу"
+
+msgid "Show hidden files"
+msgstr "Показывать скрытые файлы"
+
+msgid "Compact view"
+msgstr "Компактный вид"
+
+msgid "Details view"
+msgstr "Подробный вид"
+
+msgid "Refresh"
+msgstr "Обновить"
+
+msgid "Properties"
+msgstr "Свойства"
+
+msgid "Invert selection"
+msgstr "Инвертировать выделение"

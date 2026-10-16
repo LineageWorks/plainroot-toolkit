@@ -1513,3 +1513,63 @@ msgstr "unable to post system information update"
 
 #~ msgid "Wavy progress"
 #~ msgstr "מחוון התקדמות גלי"
+
+msgid "Nested menu"
+msgstr "תפריט מקונן"
+
+msgid "Hover a menu item or focus it and press the arrow key toward its submenu."
+msgstr "רחפו מעל פריט בתפריט או העבירו אליו את המיקוד ולחצו על מקש החץ לכיוון תפריט המשנה."
+
+msgid "Open nested menu"
+msgstr "פתיחת תפריט מקונן"
+
+msgid "Scrollable menu"
+msgstr "תפריט גלילה"
+
+msgid "Scroll with the wheel or use Up and Down; keyboard focus stays visible."
+msgstr "גללו בעזרת הגלגלת או השתמשו בחצים למעלה ולמטה; הפריט שבמיקוד המקלדת נשאר גלוי."
+
+msgid "Open long menu"
+msgstr "פתיחת תפריט ארוך"
+
+msgid "Open recent"
+msgstr "פתיחת פריטים אחרונים"
+
+msgid "New window"
+msgstr "חלון חדש"
+
+msgid "Project Alpha"
+msgstr "פרויקט אלפא"
+
+msgid "Project Beta"
+msgstr "פרויקט בטא"
+
+msgid "Downloads"
+msgstr "הורדות"
+
+msgid "Sort by name"
+msgstr "מיון לפי שם"
+
+msgid "Sort by date"
+msgstr "מיון לפי תאריך"
+
+msgid "Sort by type"
+msgstr "מיון לפי סוג"
+
+msgid "Show hidden files"
+msgstr "הצגת קבצים מוסתרים"
+
+msgid "Compact view"
+msgstr "תצוגה קומפקטית"
+
+msgid "Details view"
+msgstr "תצוגת פרטים"
+
+msgid "Refresh"
+msgstr "רענון"
+
+msgid "Properties"
+msgstr "מאפיינים"
+
+msgid "Invert selection"
+msgstr "היפוך הבחירה"
