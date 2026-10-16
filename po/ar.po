@@ -1110,6 +1110,14 @@ msgstr "تم تفعيل الإجراء الأساسي."
 msgid "Icons and buttons"
 msgstr "الأيقونات والأزرار"
 
+#: examples/showcase/demo_icons_buttons.cpp:131
+msgid "3 unread notifications"
+msgstr "٣ إشعارات غير مقروءة"
+
+#: examples/showcase/demo_icons_buttons.cpp:132
+msgid "New notifications available"
+msgstr "تتوفر إشعارات جديدة"
+
 #: examples/showcase/demo_icons_buttons.cpp:48
 msgid ""
 "Tab through the controls, then use Enter or Space. Icon buttons have "

@@ -1132,6 +1132,14 @@ msgstr "Основное действие выполнено."
 msgid "Icons and buttons"
 msgstr "Значки и кнопки"
 
+#: examples/showcase/demo_icons_buttons.cpp:131
+msgid "3 unread notifications"
+msgstr "3 непрочитанных уведомления"
+
+#: examples/showcase/demo_icons_buttons.cpp:132
+msgid "New notifications available"
+msgstr "Доступны новые уведомления"
+
 #: examples/showcase/demo_icons_buttons.cpp:48
 msgid ""
 "Tab through the controls, then use Enter or Space. Icon buttons have "

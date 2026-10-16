@@ -127,6 +127,9 @@ bool append_icons_buttons_view(plainroot_ui_context *context,
         context, icon, 24.0F, PLAINROOT_UI_COLOR_PRIMARY_V3, name,
         static_cast<uint32_t>(std::string_view(name).size()), 0.0F);
   }
+  const std::string_view unread_notifications =
+      _("3 unread notifications");
+  const std::string_view new_notifications = _("New notifications available");
   if (content == nullptr || title == nullptr || detail == nullptr ||
       button_heading == nullptr || button_row == nullptr || filled == nullptr ||
       tonal == nullptr || elevated == nullptr || outlined == nullptr ||
@@ -150,6 +153,16 @@ bool append_icons_buttons_view(plainroot_ui_context *context,
                                        PLAINROOT_UI_BUTTON_STYLE_OUTLINED) !=
           PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_button_set_style_v1(text, PLAINROOT_UI_BUTTON_STYLE_TEXT) !=
+          PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_set_badge_v1(
+          icon_widgets[0], PLAINROOT_UI_BADGE_LABEL, "3", 1,
+          unread_notifications.data(),
+          static_cast<uint32_t>(unread_notifications.size())) !=
+          PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_set_badge_v1(
+          icon_widgets[1], PLAINROOT_UI_BADGE_DOT, nullptr, 0,
+          new_notifications.data(),
+          static_cast<uint32_t>(new_notifications.size())) !=
           PLAINROOT_UI_RESULT_OK ||
       !add_child(parent, content, error) || !add_child(content, title, error) ||
       !add_child(content, detail, error) ||
