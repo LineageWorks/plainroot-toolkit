@@ -27,6 +27,7 @@ extern "C" {
 typedef struct plainroot_toolkit_application plainroot_toolkit_application;
 typedef struct plainroot_toolkit_window plainroot_toolkit_window;
 typedef struct plainroot_toolkit_font_set plainroot_toolkit_font_set;
+typedef struct plainroot_toolkit_app_bar plainroot_toolkit_app_bar;
 
 typedef struct plainroot_toolkit_font_resolver_options_v1 {
   uint32_t struct_size;
@@ -48,6 +49,25 @@ typedef struct plainroot_toolkit_font_face_info_v1 {
 typedef void (*plainroot_toolkit_shortcut_fn)(
     void *user_data, plainroot_toolkit_application *application,
     plainroot_toolkit_window *window, const char *action_id);
+typedef void (*plainroot_toolkit_app_bar_action_fn)(
+    void *user_data, plainroot_ui_widget *action);
+
+typedef struct plainroot_toolkit_app_bar_action_v1 {
+  uint32_t struct_size;
+  uint32_t icon; /* A plainroot-ui icon identifier. */
+  const char *accessible_name_utf8; /* Required; copied by the app bar. */
+  uint32_t accessible_name_length;
+  plainroot_toolkit_app_bar_action_fn activated;
+  void *user_data; /* Borrowed for the lifetime of the action widget. */
+} plainroot_toolkit_app_bar_action_v1;
+
+typedef struct plainroot_toolkit_app_bar_options_v1 {
+  uint32_t struct_size;
+  const char *title_utf8; /* Required; copied by the app bar. */
+  uint32_t title_length;
+  const plainroot_toolkit_app_bar_action_v1 *actions;
+  uint32_t action_count; /* MD3 app bars expose at most two essential actions. */
+} plainroot_toolkit_app_bar_options_v1;
 
 /* Tightly packed or row-strided straight-alpha RGBA8 pixels. The toolkit
  * copies pixel data synchronously when the image is created or updated. */
@@ -158,6 +178,28 @@ PLAINROOT_TOOLKIT_API plainroot_ui_context *
 plainroot_toolkit_ui_context_create_with_fonts_v1(
     const plainroot_toolkit_font_set *font_set,
     const plainroot_ui_context_options_v5 *options);
+
+/* Creates the standardized Plainroot Toolkit small app bar. The app bar owns
+ * its widget subtree through the supplied UI context; the returned handle only
+ * provides app-bar operations and must be destroyed before that context.
+ * Attach the borrowed widget to the consumer's UI tree. Title and action
+ * labels are UTF-8 and copied. Actions run synchronously on the UI thread and
+ * their user_data remains borrowed while the action widget exists. Horizontal
+ * placement follows the UI context's LTR/RTL direction. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_app_bar_create_v1(
+    plainroot_ui_context *context,
+    const plainroot_toolkit_app_bar_options_v1 *options,
+    plainroot_toolkit_app_bar **app_bar);
+PLAINROOT_TOOLKIT_API void
+plainroot_toolkit_app_bar_destroy(plainroot_toolkit_app_bar *app_bar);
+PLAINROOT_TOOLKIT_API plainroot_ui_widget *
+plainroot_toolkit_app_bar_get_widget_v1(
+    const plainroot_toolkit_app_bar *app_bar);
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_app_bar_set_title_v1(
+    plainroot_toolkit_app_bar *app_bar, const char *title_utf8,
+    uint32_t title_length);
 
 enum plainroot_toolkit_shortcut_modifiers_v1 {
   PLAINROOT_TOOLKIT_SHORTCUT_SHIFT = 1u << 0,

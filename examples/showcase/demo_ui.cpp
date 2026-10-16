@@ -63,6 +63,8 @@ void DemoUi::navigation_changed(void* data,
 
 DemoUi::~DemoUi() {
   stop_progress_simulator();
+  plainroot_toolkit_app_bar_destroy(app_bar_);
+  app_bar_ = nullptr;
   if (context_ != nullptr)
     plainroot_ui_context_destroy(context_);
 }
@@ -635,6 +637,8 @@ bool DemoUi::create_button(plainroot_ui_widget *parent, const char *text,
 
 bool DemoUi::build_screen(std::string *error) {
   date_time_demo_.reset();
+  plainroot_toolkit_app_bar_destroy(app_bar_);
+  app_bar_ = nullptr;
   if (plainroot_ui_context_clear(context_) != PLAINROOT_UI_RESULT_OK) {
     set_error(error, _("unable to clear the previous UI screen"));
     return false;
@@ -667,11 +671,14 @@ bool DemoUi::build_screen(std::string *error) {
   progress_toggle_button_ = nullptr;
   download_progress_ = 0.35F;
   auto *root = plainroot_ui_scroll_area_create_v1(context_, 0.0F, 0.0F, 1.0F);
+  auto *window_root = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 1.0F);
   auto *page_padding = plainroot_ui_padding_create_v1(context_, 24.0F, 16.0F,
                                                       24.0F, 16.0F, 1.0F);
   auto *content = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 14.0F, 1.0F);
-  if (root == nullptr || page_padding == nullptr || content == nullptr ||
+  if (root == nullptr || window_root == nullptr || page_padding == nullptr ||
+      content == nullptr ||
       !add_child(root, page_padding, error) ||
       !add_child(page_padding, content, error)) {
     set_error(error, _("unable to create the showcase window layout"));
@@ -679,18 +686,29 @@ bool DemoUi::build_screen(std::string *error) {
   }
   scroll_area_ = root;
 
-  const char *heading = _("PlainrootDE Toolkit Showcase");
+  const char *app_title = _("PlainrootDE Toolkit Showcase");
+  plainroot_toolkit_app_bar_options_v1 app_bar_options{};
+  app_bar_options.struct_size = sizeof(app_bar_options);
+  app_bar_options.title_utf8 = app_title;
+  app_bar_options.title_length =
+      static_cast<uint32_t>(std::string_view(app_title).size());
+  if (plainroot_toolkit_app_bar_create_v1(context_, &app_bar_options,
+                                          &app_bar_) !=
+          PLAINROOT_TOOLKIT_RESULT_OK ||
+      !add_child(window_root,
+                 plainroot_toolkit_app_bar_get_widget_v1(app_bar_), error) ||
+      !add_child(window_root, root, error)) {
+    set_error(error, _("unable to create the showcase app bar"));
+    return false;
+  }
+
   const char *description = _("Choose a section from the sidebar to browse "
                               "widgets and toolkit features.");
-  auto *title = plainroot_ui_label_create_v1(
-      context_, heading,
-      static_cast<uint32_t>(std::string_view(heading).size()),
-      PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
   auto *detail = plainroot_ui_label_create_v1(
       context_, description,
       static_cast<uint32_t>(std::string_view(description).size()),
       PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
-  if (!add_child(content, title, error) || !add_child(content, detail, error))
+  if (!add_child(content, detail, error))
     return false;
 
   auto *workspace = plainroot_ui_box_create_v1(
@@ -1062,7 +1080,7 @@ bool DemoUi::build_screen(std::string *error) {
                      error)) {
     return false;
   }
-  if (plainroot_ui_context_set_root_v1(context_, root) !=
+  if (plainroot_ui_context_set_root_v1(context_, window_root) !=
       PLAINROOT_UI_RESULT_OK) {
     set_error(error, _("unable to set the showcase window content"));
     return false;

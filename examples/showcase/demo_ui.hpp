@@ -114,6 +114,7 @@ private:
 
   std::vector<std::unique_ptr<ButtonBinding>> button_bindings_;
   plainroot_ui_context* context_ = nullptr;
+  plainroot_toolkit_app_bar* app_bar_ = nullptr;
   plainroot_toolkit_window* window_ = nullptr;
   plainroot_ui_widget* scroll_area_ = nullptr;
   plainroot_ui_widget* views_ = nullptr;

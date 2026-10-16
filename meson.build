@@ -25,6 +25,7 @@ toolkit_library = library(
     'src/application.cpp',
     'src/application_outputs.cpp',
     'src/application_tasks.cpp',
+    'src/app_bar.cpp',
     'src/font_resolver.cpp',
     'src/events.cpp',
     'src/shortcuts.cpp',
