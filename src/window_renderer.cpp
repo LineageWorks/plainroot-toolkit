@@ -7,8 +7,51 @@
 #include <array>
 #include <cmath>
 #include <cstring>
+#include <chrono>
+#include <cstdio>
+#include <cstdlib>
 
 namespace {
+
+enum class ProfileStage : std::size_t { layout, emit, compare, submit, render, count };
+
+struct ProfileMetrics {
+  bool enabled = [] {
+    const char* value = std::getenv("PLAINROOT_PROFILE_RENDER");
+    return value != nullptr && value[0] != '\0' && value[0] != '0';
+  }();
+  std::chrono::steady_clock::time_point started =
+      std::chrono::steady_clock::now();
+  std::array<double, static_cast<std::size_t>(ProfileStage::count)> milliseconds{};
+  std::array<std::uint64_t, static_cast<std::size_t>(ProfileStage::count)> counts{};
+};
+
+void record_profile(ProfileStage stage, double milliseconds) {
+  static ProfileMetrics metrics;
+  if (!metrics.enabled) return;
+  const auto index = static_cast<std::size_t>(stage);
+  metrics.milliseconds[index] += milliseconds;
+  ++metrics.counts[index];
+  const auto now = std::chrono::steady_clock::now();
+  const double elapsed = std::chrono::duration<double>(now - metrics.started).count();
+  if (elapsed < 1.0) return;
+  std::fprintf(stderr,
+      "plainroot-toolkit-profile interval_s=%.2f layout_ms=%.3f emit_ms=%.3f compare_ms=%.3f submit_cpu_ms=%.3f render_cpu_ms=%.3f\n",
+      elapsed,
+      metrics.counts[0] ? metrics.milliseconds[0] / metrics.counts[0] : 0.0,
+      metrics.counts[1] ? metrics.milliseconds[1] / metrics.counts[1] : 0.0,
+      metrics.counts[2] ? metrics.milliseconds[2] / metrics.counts[2] : 0.0,
+      metrics.counts[3] ? metrics.milliseconds[3] / metrics.counts[3] : 0.0,
+      metrics.counts[4] ? metrics.milliseconds[4] / metrics.counts[4] : 0.0);
+  metrics.started = now;
+  metrics.milliseconds.fill(0.0);
+  metrics.counts.fill(0);
+}
+
+double elapsed_ms(std::chrono::steady_clock::time_point started) {
+  return std::chrono::duration<double, std::milli>(
+      std::chrono::steady_clock::now() - started).count();
+}
 
 bool same_optional_string(const char *left, const char *right) {
   if (left == nullptr || right == nullptr) return left == right;
@@ -181,18 +224,21 @@ plainroot_toolkit_result_v1 refresh_window_ui(plainroot_toolkit_window *window,
   if (window->ui_context == nullptr)
     return PLAINROOT_TOOLKIT_RESULT_OK;
   const plainroot_ui_rect_v1 bounds = window_content_bounds(window);
+  auto stage_started = std::chrono::steady_clock::now();
   if (plainroot_ui_context_layout_v1(window->ui_context, &bounds) !=
       PLAINROOT_UI_RESULT_OK) {
     set_error(error_buffer, error_buffer_size,
               "unable to lay out the window's UI tree");
     return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
   }
+  record_profile(ProfileStage::layout, elapsed_ms(stage_started));
   auto *next_commands = plainroot_render_command_list_v2_create();
   if (next_commands == nullptr) {
     set_error(error_buffer, error_buffer_size,
               "unable to allocate updated window UI commands");
     return PLAINROOT_TOOLKIT_RESULT_OUT_OF_MEMORY;
   }
+  stage_started = std::chrono::steady_clock::now();
   if (plainroot_ui_context_emit_v1(window->ui_context, next_commands) !=
       PLAINROOT_UI_RESULT_OK) {
     plainroot_render_command_list_v2_destroy(next_commands);
@@ -200,10 +246,14 @@ plainroot_toolkit_result_v1 refresh_window_ui(plainroot_toolkit_window *window,
               "unable to emit the window's UI commands");
     return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
   }
+  record_profile(ProfileStage::emit, elapsed_ms(stage_started));
+  stage_started = std::chrono::steady_clock::now();
   if (same_commands(window->commands, next_commands)) {
     plainroot_render_command_list_v2_destroy(next_commands);
+    record_profile(ProfileStage::compare, elapsed_ms(stage_started));
     return PLAINROOT_TOOLKIT_RESULT_OK;
   }
+  record_profile(ProfileStage::compare, elapsed_ms(stage_started));
   auto *previous_commands = window->commands;
   window->commands = next_commands;
   plainroot_render_command_list_v2_destroy(previous_commands);
@@ -231,10 +281,15 @@ plainroot_toolkit_result_v1 draw_window(plainroot_toolkit_window *window,
   frame.scale = window->scale;
   frame.commands = window->commands;
   std::array<char, 512> message{};
-  if (!plainroot_gfx_vulkan_renderer_submit_frame_v2(
-          window->renderer, &frame, message.data(), message.size()) ||
-      !plainroot_gfx_vulkan_renderer_render_frame(
-          window->renderer, message.data(), message.size())) {
+  auto stage_started = std::chrono::steady_clock::now();
+  const bool submitted = plainroot_gfx_vulkan_renderer_submit_frame_v2(
+      window->renderer, &frame, message.data(), message.size());
+  record_profile(ProfileStage::submit, elapsed_ms(stage_started));
+  stage_started = std::chrono::steady_clock::now();
+  const bool rendered = submitted && plainroot_gfx_vulkan_renderer_render_frame(
+      window->renderer, message.data(), message.size());
+  record_profile(ProfileStage::render, elapsed_ms(stage_started));
+  if (!submitted || !rendered) {
     set_error(error_buffer, error_buffer_size, message.data());
     return PLAINROOT_TOOLKIT_RESULT_GRAPHICS_ERROR;
   }
