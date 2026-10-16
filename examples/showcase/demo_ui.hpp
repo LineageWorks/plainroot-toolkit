@@ -40,6 +40,9 @@ public:
                    plainroot_toolkit_window* window);
   void stop_media();
   plainroot_ui_context* context() const noexcept { return context_; }
+  plainroot_toolkit_navigation_host* navigation_host() const noexcept {
+    return navigation_host_;
+  }
   plainroot_ui_result_v1 set_image_resource(plainroot_render_image_id image_id);
 
 private:

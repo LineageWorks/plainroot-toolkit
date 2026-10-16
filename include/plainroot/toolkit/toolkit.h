@@ -224,6 +224,13 @@ PLAINROOT_TOOLKIT_API void plainroot_toolkit_navigation_host_destroy(
 PLAINROOT_TOOLKIT_API plainroot_ui_widget *
 plainroot_toolkit_navigation_host_get_widget_v1(
     const plainroot_toolkit_navigation_host *host);
+/* Attach the host to a window using the same UI context. The host selects a
+ * labeled rail below 600 logical units and a persistent drawer at or above it.
+ * A window can have one attached navigation host. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_navigation_host_attach_window_v1(
+    plainroot_toolkit_navigation_host *host,
+    plainroot_toolkit_window *window);
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_navigation_host_add_destination_v1(
     plainroot_toolkit_navigation_host *host, uint32_t destination_id,

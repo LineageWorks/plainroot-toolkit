@@ -124,6 +124,14 @@ int main(int argc, char **argv) {
     plainroot_toolkit_application_destroy(application);
     return 1;
   }
+  if (plainroot_toolkit_navigation_host_attach_window_v1(
+          ui.navigation_host(), window) != PLAINROOT_TOOLKIT_RESULT_OK) {
+    std::fprintf(stderr, "%s\n",
+                 _("unable to attach the showcase navigation host"));
+    plainroot_toolkit_window_destroy(window);
+    plainroot_toolkit_application_destroy(application);
+    return 1;
+  }
   if (plainroot_toolkit_window_set_ready_callback_v1(
           window, window_ready, &ui) != PLAINROOT_TOOLKIT_RESULT_OK) {
     std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n",

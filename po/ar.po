@@ -1622,6 +1622,10 @@ msgstr "الذاكرة: غير متاحة"
 msgid "unable to post system information update"
 msgstr "unable to post system information update"
 
+#: examples/showcase/main.cpp:134
+msgid "unable to attach the showcase navigation host"
+msgstr "تعذر ربط تنقل العرض التوضيحي بالنافذة."
+
 #~ msgid "unable to close the dialog"
 #~ msgstr "تعذر إغلاق مربع الحوار."
 

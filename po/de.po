@@ -1651,6 +1651,10 @@ msgstr "Speicher: nicht verfügbar"
 msgid "unable to post system information update"
 msgstr "unable to post system information update"
 
+#: examples/showcase/main.cpp:134
+msgid "unable to attach the showcase navigation host"
+msgstr "Die Navigation der Übersicht konnte nicht mit dem Fenster verbunden werden."
+
 #~ msgid "unable to close the dialog"
 #~ msgstr "Der Dialog konnte nicht geschlossen werden."
 

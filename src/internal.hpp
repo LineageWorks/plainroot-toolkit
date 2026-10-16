@@ -52,6 +52,7 @@ struct plainroot_toolkit_window {
   plainroot_toolkit_window_close_fn close_requested = nullptr;
   plainroot_toolkit_window_ready_fn ready_callback = nullptr;
   plainroot_toolkit_window_resize_fn resize_callback = nullptr;
+  plainroot_toolkit_navigation_host *navigation_host = nullptr;
   std::unique_ptr<plainroot_toolkit_dialog_state> active_dialog;
   std::unique_ptr<plainroot_toolkit_sheet_state> active_sheet;
   void *user_data = nullptr;
@@ -153,6 +154,10 @@ void dismiss_active_sheet(plainroot_toolkit_window *window, bool notify);
 plainroot_ui_rect_v1 window_content_bounds(
     const plainroot_toolkit_window *window);
 void notify_window_resize(plainroot_toolkit_window *window);
+void navigation_host_on_resize(plainroot_toolkit_navigation_host *host,
+                               uint32_t width);
+void navigation_host_detach_window(plainroot_toolkit_navigation_host *host,
+                                   plainroot_toolkit_window *window);
 void finalize_deferred_closes(plainroot_toolkit_application *application);
 plainroot_toolkit_result_v1
 run_posted_tasks(plainroot_toolkit_application *application, char *error_buffer,

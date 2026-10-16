@@ -1650,6 +1650,10 @@ msgstr "Память: недоступна"
 msgid "unable to post system information update"
 msgstr "unable to post system information update"
 
+#: examples/showcase/main.cpp:134
+msgid "unable to attach the showcase navigation host"
+msgstr "Не удалось подключить навигацию примера к окну."
+
 #~ msgid "unable to close the dialog"
 #~ msgstr "Не удалось закрыть диалог."
 

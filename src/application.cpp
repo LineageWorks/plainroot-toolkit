@@ -24,6 +24,7 @@ bool on_owner_thread(const plainroot_toolkit_application *application) {
 } // namespace plainroot::toolkit
 
 plainroot_toolkit_window::~plainroot_toolkit_window() {
+  plainroot::toolkit::navigation_host_detach_window(navigation_host, this);
   plainroot::toolkit::dismiss_active_dialog(this, false);
   plainroot::toolkit::dismiss_active_sheet(this, false);
   plainroot::toolkit::close_window_backend(this);

@@ -1,4 +1,4 @@
-#include <plainroot/toolkit/toolkit.h>
+#include "internal.hpp"
 
 #include <algorithm>
 #include <memory>
@@ -19,6 +19,7 @@ struct plainroot_toolkit_navigation_host {
   plainroot_ui_widget *drawer_viewport = nullptr;
   plainroot_ui_widget *drawer = nullptr;
   plainroot_ui_widget *views = nullptr;
+  plainroot_toolkit_window *attached_window = nullptr;
   std::vector<Destination> destinations;
   uint32_t active_id = 0;
 };
@@ -119,6 +120,10 @@ plainroot_toolkit_navigation_host_create_v1(
 extern "C" void plainroot_toolkit_navigation_host_destroy(
     plainroot_toolkit_navigation_host *host) {
   if (host == nullptr) return;
+  if (host->attached_window != nullptr) {
+    host->attached_window->navigation_host = nullptr;
+    host->attached_window = nullptr;
+  }
   plainroot_toolkit_app_bar_destroy(host->app_bar);
   delete host;
 }
@@ -128,6 +133,44 @@ plainroot_toolkit_navigation_host_get_widget_v1(
     const plainroot_toolkit_navigation_host *host) {
   return host == nullptr ? nullptr : host->root;
 }
+
+extern "C" plainroot_toolkit_result_v1
+plainroot_toolkit_navigation_host_attach_window_v1(
+    plainroot_toolkit_navigation_host *host,
+    plainroot_toolkit_window *window) {
+  if (host == nullptr || window == nullptr || window->application == nullptr ||
+      window->closed || window->ui_context != host->context ||
+      !plainroot::toolkit::on_owner_thread(window->application) ||
+      (window->navigation_host != nullptr && window->navigation_host != host))
+    return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  if (host->attached_window != nullptr && host->attached_window != window)
+    host->attached_window->navigation_host = nullptr;
+  host->attached_window = window;
+  window->navigation_host = host;
+  if (window->configured)
+    plainroot::toolkit::navigation_host_on_resize(host, window->width);
+  return PLAINROOT_TOOLKIT_RESULT_OK;
+}
+
+namespace plainroot::toolkit {
+
+void navigation_host_on_resize(plainroot_toolkit_navigation_host *host,
+                               uint32_t width) {
+  if (host == nullptr) return;
+  const bool compact = width < 600;
+  (void)plainroot_ui_navigation_drawer_set_compact_v1(
+      host->drawer, compact ? 1u : 0u);
+  (void)plainroot_ui_scroll_area_set_viewport_width_v1(
+      host->drawer_viewport, compact ? 80.0F : 256.0F);
+}
+
+void navigation_host_detach_window(plainroot_toolkit_navigation_host *host,
+                                   plainroot_toolkit_window *window) {
+  if (host != nullptr && host->attached_window == window)
+    host->attached_window = nullptr;
+}
+
+} // namespace plainroot::toolkit
 
 namespace {
 

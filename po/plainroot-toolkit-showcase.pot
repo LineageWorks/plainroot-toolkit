@@ -1581,3 +1581,7 @@ msgstr ""
 #: examples/showcase/system_info_poller.cpp:71
 msgid "unable to post system information update"
 msgstr ""
+
+#: examples/showcase/main.cpp:134
+msgid "unable to attach the showcase navigation host"
+msgstr ""
