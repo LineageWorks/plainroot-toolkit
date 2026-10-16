@@ -346,7 +346,8 @@ void DateTimeShowcase::show_picker(ActivePicker picker) {
   options.dismiss_on_escape = 1;
   options.dismiss_on_backdrop = 1;
   options.width = 408.0F;
-  options.height = picker == ActivePicker::date ? 488.0F : 520.0F;
+  // Let the modal use its measured content height so the picker, title, and
+  // action row fit without failing layout on different font metrics/locales.
   if (plainroot_ui_context_show_modal_v1(
           context_, root, &options, modal_dismissed, this) !=
       PLAINROOT_UI_RESULT_OK) {
