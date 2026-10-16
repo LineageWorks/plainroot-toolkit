@@ -26,6 +26,7 @@ struct plainroot_toolkit_shortcut_entry {
 
 struct plainroot_toolkit_dialog_state {
   plainroot_toolkit_window *window = nullptr;
+  plainroot_ui_widget *root = nullptr;
   plainroot_ui_widget *primary_button = nullptr;
   plainroot_ui_widget *secondary_button = nullptr;
   plainroot_toolkit_dialog_action_fn primary_action = nullptr;

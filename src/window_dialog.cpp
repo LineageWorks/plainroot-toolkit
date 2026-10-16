@@ -9,6 +9,32 @@
 
 namespace {
 
+class dialog_widget_transaction {
+ public:
+  dialog_widget_transaction() = default;
+
+  ~dialog_widget_transaction() {
+    if (committed_) return;
+    while (count_ != 0) {
+      auto *widget = widgets_[--count_];
+      if (widget != nullptr)
+        (void)plainroot_ui_widget_destroy_subtree_v1(widget);
+    }
+  }
+
+  void track(plainroot_ui_widget *widget) noexcept {
+    if (widget != nullptr && count_ < widgets_.size())
+      widgets_[count_++] = widget;
+  }
+
+  void commit() noexcept { committed_ = true; }
+
+ private:
+  std::array<plainroot_ui_widget *, 8> widgets_{};
+  size_t count_ = 0;
+  bool committed_ = false;
+};
+
 bool add_child(plainroot_ui_widget *parent, plainroot_ui_widget *child) {
   return parent != nullptr && child != nullptr &&
          plainroot_ui_widget_add_child_v1(parent, child) ==
@@ -31,9 +57,12 @@ void dialog_dismissed(void *user_data, uint32_t reason) {
   auto *dialog = static_cast<plainroot_toolkit_dialog_state *>(user_data);
   if (dialog == nullptr || dialog->window == nullptr) return;
   auto *window = dialog->window;
+  auto *root = dialog->root;
   auto callback = dialog->dismissed;
   void *const callback_data = dialog->user_data;
   const bool notify = dialog->notify_dismissed;
+  if (root != nullptr && window->ui_context != nullptr)
+    (void)plainroot_ui_widget_destroy_subtree_v1(root);
   if (window->active_dialog.get() == dialog) window->active_dialog.reset();
   if (notify && callback != nullptr)
     callback(callback_data, window,
@@ -77,6 +106,7 @@ plainroot_toolkit_result_v1 show_dialog(
 
   try {
     auto dialog = std::make_unique<plainroot_toolkit_dialog_state>();
+    dialog_widget_transaction widget_transaction;
     dialog->window = window;
     dialog->primary_action = options->primary_action;
     dialog->secondary_action = options->secondary_action;
@@ -86,20 +116,27 @@ plainroot_toolkit_result_v1 show_dialog(
 
     auto *root = plainroot_ui_padding_create_v1(
         window->ui_context, 24.0F, 24.0F, 24.0F, 24.0F, 0.0F);
+    widget_transaction.track(root);
+    dialog->root = root;
     auto *content = plainroot_ui_box_create_v1(
         window->ui_context, PLAINROOT_UI_AXIS_VERTICAL, 16.0F, 0.0F);
+    widget_transaction.track(content);
     auto *title = plainroot_ui_label_create_v1(
         window->ui_context, options->title_utf8, options->title_length,
         PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
+    widget_transaction.track(title);
     auto *actions = plainroot_ui_wrap_create_v1(
         window->ui_context, 8.0F, 0.0F, 0.0F);
+    widget_transaction.track(actions);
     auto *action_alignment = plainroot_ui_alignment_create_v1(
         window->ui_context, PLAINROOT_UI_ALIGN_END,
         PLAINROOT_UI_ALIGN_CENTER, 0.0F);
+    widget_transaction.track(action_alignment);
     auto *primary = plainroot_ui_button_create_v1(
         window->ui_context, options->primary_action_utf8,
         options->primary_action_length, 0.0F, dialog_action_activated,
         dialog_state);
+    widget_transaction.track(primary);
     if (root == nullptr || content == nullptr || title == nullptr ||
         actions == nullptr || action_alignment == nullptr || primary == nullptr)
       return PLAINROOT_TOOLKIT_RESULT_OUT_OF_MEMORY;
@@ -118,6 +155,7 @@ plainroot_toolkit_result_v1 show_dialog(
     if (options->message_length > 0U) {
       auto *message = plainroot_ui_rich_text_create_v1(
           window->ui_context, 0.0F, 0.0F);
+      widget_transaction.track(message);
       if (message == nullptr ||
           plainroot_ui_rich_text_append_v1(
               message, options->message_utf8, options->message_length,
@@ -132,6 +170,7 @@ plainroot_toolkit_result_v1 show_dialog(
           window->ui_context, options->secondary_action_utf8,
           options->secondary_action_length, 0.0F, dialog_action_activated,
           dialog_state);
+      widget_transaction.track(secondary);
       if (secondary == nullptr ||
           plainroot_ui_button_set_style_v1(
               secondary, PLAINROOT_UI_BUTTON_STYLE_TEXT) !=
@@ -157,6 +196,7 @@ plainroot_toolkit_result_v1 show_dialog(
       return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
 
     window->active_dialog = std::move(dialog);
+    widget_transaction.commit();
     if (!window->configured) return PLAINROOT_TOOLKIT_RESULT_OK;
     std::array<char, 256> error{};
     const auto result = plainroot::toolkit::refresh_window_ui(
@@ -184,7 +224,11 @@ void dismiss_active_dialog(plainroot_toolkit_window *window, bool notify) {
   dialog->notify_dismissed = notify;
   if (window->ui_context != nullptr)
     (void)plainroot_ui_context_dismiss_modal_v1(window->ui_context);
-  if (window->active_dialog.get() == dialog) window->active_dialog.reset();
+  if (window->active_dialog.get() == dialog) {
+    if (dialog->root != nullptr && window->ui_context != nullptr)
+      (void)plainroot_ui_widget_destroy_subtree_v1(dialog->root);
+    window->active_dialog.reset();
+  }
 }
 
 } // namespace plainroot::toolkit
