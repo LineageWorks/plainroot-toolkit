@@ -49,7 +49,7 @@ plainroot_ui_widget *button(plainroot_ui_context *context, const char *text,
 }
 
 plainroot_ui_widget *make_sheet(plainroot_ui_context *context,
-                                bool rtl, const char *title_text,
+                                const char *title_text,
                                 const char *detail_text,
                                 const char *action_text,
                                 plainroot_ui_button_activated_fn action,
@@ -61,7 +61,7 @@ plainroot_ui_widget *make_sheet(plainroot_ui_context *context,
   auto *title = label(context, title_text, PLAINROOT_UI_COLOR_ON_SURFACE_V3);
   auto *detail = paragraph(context, detail_text);
   auto *actions = plainroot_ui_alignment_create_v1(
-      context, rtl ? PLAINROOT_UI_ALIGN_START : PLAINROOT_UI_ALIGN_END,
+      context, PLAINROOT_UI_ALIGN_END,
       PLAINROOT_UI_ALIGN_CENTER, 0.0F);
   auto *close = button(context, action_text, action, user_data);
   if (root == nullptr || sheet == nullptr || title == nullptr ||
@@ -108,7 +108,7 @@ bool append_card(plainroot_ui_context *context, plainroot_ui_widget *parent,
 } // namespace
 
 bool append_sheets_view(
-    plainroot_ui_context *context, plainroot_ui_widget *parent, bool rtl,
+    plainroot_ui_context *context, plainroot_ui_widget *parent,
     plainroot_ui_button_activated_fn show_bottom_sheet,
     plainroot_ui_button_activated_fn show_end_sheet,
     plainroot_ui_button_activated_fn bottom_action,
@@ -133,12 +133,12 @@ bool append_sheets_view(
   auto *status = label(context, _("Choose a sheet example."),
                        PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
   auto *bottom = make_sheet(
-      context, rtl, _("Share this item"),
+      context, _("Share this item"),
       _("Choose how you would like to share this item. This is a showcase "
         "example; no data will be sent."),
       _("Copy link"), bottom_action, user_data);
   auto *end = make_sheet(
-      context, rtl, _("Item details"),
+      context, _("Item details"),
       _("This side sheet keeps supplementary information close to the page "
         "while giving it room to breathe."),
       _("Done"), end_action, user_data);

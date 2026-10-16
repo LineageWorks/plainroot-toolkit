@@ -76,13 +76,12 @@ bool append_card(plainroot_ui_context* context, plainroot_ui_widget* parent,
          add_child(card, launch, error);
 }
 
-bool append_action_row(plainroot_ui_context* context, bool rtl,
-                       plainroot_ui_widget* root,
+bool append_action_row(plainroot_ui_context* context, plainroot_ui_widget* root,
                        plainroot_ui_button_activated_fn cancel_action,
                        plainroot_ui_button_activated_fn done_action,
                        void* user_data) {
   auto* alignment = plainroot_ui_alignment_create_v1(
-      context, rtl ? PLAINROOT_UI_ALIGN_START : PLAINROOT_UI_ALIGN_END,
+      context, PLAINROOT_UI_ALIGN_END,
       PLAINROOT_UI_ALIGN_CENTER, 0.0F);
   auto* actions = plainroot_ui_box_create_v1(
       context, PLAINROOT_UI_AXIS_HORIZONTAL, 8.0F, 0.0F);
@@ -158,14 +157,13 @@ std::string time_value(const plainroot_core_time_of_day_v1& time,
 
 bool DateTimeShowcase::append(plainroot_ui_context* context,
                               plainroot_ui_widget* parent,
-                              const std::string& language_tag, bool rtl,
+                              const std::string& language_tag,
                               std::string* error) {
   if (context == nullptr || parent == nullptr) {
     set_error(error);
     return false;
   }
   context_ = context;
-  rtl_ = rtl;
 
   auto* content = plainroot_ui_box_create_v1(
       context, PLAINROOT_UI_AXIS_VERTICAL, 16.0F, 0.0F);
@@ -262,9 +260,9 @@ bool DateTimeShowcase::append(plainroot_ui_context* context,
       !add_child(time_dialog_, time_title, error) ||
       !add_child(time_dialog_, time_picker_, error))
     return false;
-  if (!append_action_row(context, rtl_, date_dialog_, date_cancel_activated,
+  if (!append_action_row(context, date_dialog_, date_cancel_activated,
                          date_done_activated, this) ||
-      !append_action_row(context, rtl_, time_dialog_, time_cancel_activated,
+      !append_action_row(context, time_dialog_, time_cancel_activated,
                          time_done_activated, this)) {
     set_error(error);
     return false;

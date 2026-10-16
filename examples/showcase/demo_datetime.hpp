@@ -9,7 +9,7 @@ namespace showcase {
 class DateTimeShowcase final {
  public:
   bool append(plainroot_ui_context* context, plainroot_ui_widget* parent,
-              const std::string& language_tag, bool rtl, std::string* error);
+              const std::string& language_tag, std::string* error);
 
  private:
   enum class ActivePicker { none, date, time };
@@ -39,7 +39,6 @@ class DateTimeShowcase final {
   plainroot_ui_widget* time_summary_ = nullptr;
   plainroot_ui_widget* status_ = nullptr;
   ActivePicker active_picker_ = ActivePicker::none;
-  bool rtl_ = false;
   bool use_24_hour_time_ = true;
   std::string dismissal_message_;
 };

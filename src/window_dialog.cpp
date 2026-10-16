@@ -94,9 +94,7 @@ plainroot_toolkit_result_v1 show_dialog(
     auto *actions = plainroot_ui_wrap_create_v1(
         window->ui_context, 8.0F, 0.0F, 0.0F);
     auto *action_alignment = plainroot_ui_alignment_create_v1(
-        window->ui_context,
-        options->text_direction == PLAINROOT_UI_TEXT_RTL
-            ? PLAINROOT_UI_ALIGN_START : PLAINROOT_UI_ALIGN_END,
+        window->ui_context, PLAINROOT_UI_ALIGN_END,
         PLAINROOT_UI_ALIGN_CENTER, 0.0F);
     auto *primary = plainroot_ui_button_create_v1(
         window->ui_context, options->primary_action_utf8,

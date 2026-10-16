@@ -827,7 +827,7 @@ bool DemoUi::build_screen(std::string *error) {
           show_confirmation_activated, this, &dialogs_status_label_, error))
     return false;
   if (!showcase::append_sheets_view(
-          context_, sheets_page, rtl_, show_bottom_sheet_activated,
+          context_, sheets_page, show_bottom_sheet_activated,
           show_end_sheet_activated, copy_link_activated,
           close_sheet_activated, this, &bottom_sheet_root_, &end_sheet_root_,
           &sheets_status_label_, error))
@@ -839,8 +839,7 @@ bool DemoUi::build_screen(std::string *error) {
     set_error(error, _("unable to create the date and time showcase"));
     return false;
   }
-  if (!date_time_demo_->append(context_, date_time_page, language_tag_, rtl_,
-                               error))
+  if (!date_time_demo_->append(context_, date_time_page, language_tag_, error))
     return false;
 
   const auto add_navigation_option = [&](const char *label, int32_t value) {

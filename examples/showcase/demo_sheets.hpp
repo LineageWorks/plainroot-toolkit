@@ -7,7 +7,7 @@
 namespace showcase {
 
 bool append_sheets_view(
-    plainroot_ui_context *context, plainroot_ui_widget *parent, bool rtl,
+    plainroot_ui_context *context, plainroot_ui_widget *parent,
     plainroot_ui_button_activated_fn show_bottom_sheet,
     plainroot_ui_button_activated_fn show_end_sheet,
     plainroot_ui_button_activated_fn bottom_action,
