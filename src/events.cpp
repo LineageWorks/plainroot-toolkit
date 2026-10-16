@@ -176,6 +176,7 @@ process_event(plainroot_toolkit_application *application,
     return PLAINROOT_TOOLKIT_RESULT_OK;
   }
   case PLAINROOT_WAYLAND_EVENT_WINDOW_FRAME_READY:
+    window->frame_callback_armed = false;
     window->frame_pending = false;
     return PLAINROOT_TOOLKIT_RESULT_OK;
   case PLAINROOT_WAYLAND_EVENT_KEYBOARD_FOCUS_IN:

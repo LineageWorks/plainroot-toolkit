@@ -79,6 +79,10 @@ struct plainroot_toolkit_window {
   bool close_request_received = false;
   bool close_deferred = false;
   bool closed = false;
+  // Tracks the Wayland request independently of a successfully presented
+  // frame. On acquire/recreate retries, the request remains armed until the
+  // next surface commit can satisfy it.
+  bool frame_callback_armed = false;
   bool frame_pending = false;
   bool dirty = true;
   bool animation_tick_initialized = false;

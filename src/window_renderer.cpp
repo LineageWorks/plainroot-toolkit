@@ -269,12 +269,14 @@ plainroot_toolkit_result_v1 draw_window(plainroot_toolkit_window *window,
   if (window == nullptr || window->closed || window->renderer == nullptr ||
       window->commands == nullptr || !window->configured)
     return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
-  if (!plainroot_wayland_window_request_frame(window->wayland_window)) {
-    set_error(error_buffer, error_buffer_size,
-              "unable to request a compositor paced frame");
-    return PLAINROOT_TOOLKIT_RESULT_BACKEND_ERROR;
+  if (!window->frame_callback_armed) {
+    if (!plainroot_wayland_window_request_frame(window->wayland_window)) {
+      set_error(error_buffer, error_buffer_size,
+                "unable to request a compositor paced frame");
+      return PLAINROOT_TOOLKIT_RESULT_BACKEND_ERROR;
+    }
+    window->frame_callback_armed = true;
   }
-  window->frame_pending = true;
   plainroot_gfx_vulkan_frame_v2 frame{};
   frame.struct_size = sizeof(frame);
   frame.target_id = window->id;
@@ -283,19 +285,37 @@ plainroot_toolkit_result_v1 draw_window(plainroot_toolkit_window *window,
   frame.scale = window->scale;
   frame.commands = window->commands;
   std::array<char, 512> message{};
+  plainroot_gfx_vulkan_frame_result_v1 frame_result{};
+  frame_result.struct_size = sizeof(frame_result);
   auto stage_started = std::chrono::steady_clock::now();
   const bool submitted = plainroot_gfx_vulkan_renderer_submit_frame_v2(
       window->renderer, &frame, message.data(), message.size());
   record_profile(ProfileStage::submit, elapsed_ms(stage_started));
   stage_started = std::chrono::steady_clock::now();
-  const bool rendered = submitted && plainroot_gfx_vulkan_renderer_render_frame(
-      window->renderer, message.data(), message.size());
+  const bool rendered = submitted &&
+      plainroot_gfx_vulkan_renderer_render_frame_with_result_v1(
+          window->renderer, &frame_result, message.data(), message.size());
   record_profile(ProfileStage::render, elapsed_ms(stage_started));
   if (!submitted || !rendered) {
     set_error(error_buffer, error_buffer_size, message.data());
     return PLAINROOT_TOOLKIT_RESULT_GRAPHICS_ERROR;
   }
-  window->dirty = false;
+  const bool presented =
+      (frame_result.flags & PLAINROOT_GFX_VULKAN_FRAME_RESULT_PRESENTED) != 0;
+  const bool retry_required =
+      (frame_result.flags & PLAINROOT_GFX_VULKAN_FRAME_RESULT_RETRY_REQUIRED) != 0;
+  const bool recreate_required =
+      (frame_result.flags & PLAINROOT_GFX_VULKAN_FRAME_RESULT_RECREATE_REQUIRED) != 0;
+  window->frame_pending = presented;
+  window->dirty = retry_required || recreate_required;
+  if (recreate_required) {
+    message.fill('\0');
+    if (!plainroot_gfx_vulkan_renderer_reconcile(
+            window->renderer, message.data(), message.size())) {
+      set_error(error_buffer, error_buffer_size, message.data());
+      return PLAINROOT_TOOLKIT_RESULT_GRAPHICS_ERROR;
+    }
+  }
   return PLAINROOT_TOOLKIT_RESULT_OK;
 }
 
