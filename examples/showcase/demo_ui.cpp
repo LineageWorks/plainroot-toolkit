@@ -277,7 +277,7 @@ void DemoUi::set_download_progress(float value) {
     return;
   const auto percent = static_cast<unsigned int>(
       download_progress_ * 100.0F + 0.5F);
-  const auto text = std::to_string(percent) + "%";
+  const auto text = i18n::format_number(percent) + "%";
   if (progress_label_ != nullptr)
     (void)plainroot_ui_widget_set_text_v1(
         progress_label_, text.c_str(), static_cast<uint32_t>(text.size()));

@@ -1301,8 +1301,8 @@ msgstr ""
 
 #: examples/showcase/demo_media.cpp:204
 #, c-format
-msgid "%llu audio source available"
-msgid_plural "%llu audio sources available"
+msgid "%s audio source available"
+msgid_plural "%s audio sources available"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -1461,7 +1461,7 @@ msgstr ""
 
 #: examples/showcase/demo_system_info.cpp:62
 #, c-format
-msgid "CPU usage: %.1f%%"
+msgid "CPU usage: %s%%"
 msgstr ""
 
 #: examples/showcase/demo_system_info.cpp:64
@@ -1470,7 +1470,7 @@ msgstr ""
 
 #: examples/showcase/demo_system_info.cpp:71
 #, c-format
-msgid "Memory: %llu / %llu MiB used"
+msgid "Memory: %s / %s MiB used"
 msgstr ""
 
 #: examples/showcase/demo_system_info.cpp:75

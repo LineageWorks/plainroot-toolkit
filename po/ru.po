@@ -1357,11 +1357,11 @@ msgstr "Прослушивается: %s"
 
 #: examples/showcase/demo_media.cpp:204
 #, c-format
-msgid "%llu audio source available"
-msgid_plural "%llu audio sources available"
-msgstr[0] "Доступен %llu источник звука"
-msgstr[1] "Доступны %llu источника звука"
-msgstr[2] "Доступно %llu источников звука"
+msgid "%s audio source available"
+msgid_plural "%s audio sources available"
+msgstr[0] "Доступен %s источник звука"
+msgstr[1] "Доступны %s источника звука"
+msgstr[2] "Доступно %s источников звука"
 
 #: examples/showcase/demo_media_audio.cpp:81
 msgid "audio capture creation failed"
@@ -1524,8 +1524,8 @@ msgstr "Текущие показатели системы из Linux procfs, т
 
 #: examples/showcase/demo_system_info.cpp:62
 #, c-format
-msgid "CPU usage: %.1f%%"
-msgstr "Загрузка ЦП: %.1f%%"
+msgid "CPU usage: %s%%"
+msgstr "Загрузка ЦП: %s%%"
 
 #: examples/showcase/demo_system_info.cpp:64
 msgid "CPU usage: collecting sample…"
@@ -1533,8 +1533,8 @@ msgstr "Загрузка ЦП: сбор данных…"
 
 #: examples/showcase/demo_system_info.cpp:71
 #, c-format
-msgid "Memory: %llu / %llu MiB used"
-msgstr "Память: занято %llu из %llu МиБ"
+msgid "Memory: %s / %s MiB used"
+msgstr "Память: занято %s из %s МиБ"
 
 #: examples/showcase/demo_system_info.cpp:75
 msgid "Memory: unavailable"

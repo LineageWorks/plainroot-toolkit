@@ -201,11 +201,12 @@ bool MediaView::populate_sources(const std::vector<std::string> &labels) {
       return false;
   }
   const char *message = plainroot_i18n_ngettext_v1(
-      "plainroot-toolkit-showcase", "%llu audio source available",
-      "%llu audio sources available", labels.size());
+      "plainroot-toolkit-showcase", "%s audio source available",
+      "%s audio sources available", labels.size());
+  const std::string count =
+      i18n::format_number(static_cast<double>(labels.size()), 1, 0, 0, true);
   std::array<char, 256> formatted{};
-  std::snprintf(formatted.data(), formatted.size(), message,
-                static_cast<unsigned long long>(labels.size()));
+  std::snprintf(formatted.data(), formatted.size(), message, count.c_str());
   (void)plainroot_ui_widget_set_text_v1(
       source_status_, formatted.data(),
       static_cast<uint32_t>(std::string_view(formatted.data()).size()));

@@ -1358,10 +1358,10 @@ msgstr "Wiedergabe von: %s"
 
 #: examples/showcase/demo_media.cpp:204
 #, c-format
-msgid "%llu audio source available"
-msgid_plural "%llu audio sources available"
-msgstr[0] "%llu Audioquelle verfügbar"
-msgstr[1] "%llu Audioquellen verfügbar"
+msgid "%s audio source available"
+msgid_plural "%s audio sources available"
+msgstr[0] "%s Audioquelle verfügbar"
+msgstr[1] "%s Audioquellen verfügbar"
 
 #: examples/showcase/demo_media_audio.cpp:81
 msgid "audio capture creation failed"
@@ -1524,8 +1524,8 @@ msgstr "Live-Messwerte des Hosts aus procfs, nur zum Lesen."
 
 #: examples/showcase/demo_system_info.cpp:62
 #, c-format
-msgid "CPU usage: %.1f%%"
-msgstr "CPU-Auslastung: %.1f%%"
+msgid "CPU usage: %s%%"
+msgstr "CPU-Auslastung: %s%%"
 
 #: examples/showcase/demo_system_info.cpp:64
 msgid "CPU usage: collecting sample…"
@@ -1533,8 +1533,8 @@ msgstr "CPU-Auslastung: Messwert wird erfasst …"
 
 #: examples/showcase/demo_system_info.cpp:71
 #, c-format
-msgid "Memory: %llu / %llu MiB used"
-msgstr "Speicher: %llu / %llu MiB belegt"
+msgid "Memory: %s / %s MiB used"
+msgstr "Speicher: %s / %s MiB belegt"
 
 #: examples/showcase/demo_system_info.cpp:75
 msgid "Memory: unavailable"

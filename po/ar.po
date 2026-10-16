@@ -1331,14 +1331,14 @@ msgstr "يستمع إلى: %s"
 
 #: examples/showcase/demo_media.cpp:204
 #, c-format
-msgid "%llu audio source available"
-msgid_plural "%llu audio sources available"
+msgid "%s audio source available"
+msgid_plural "%s audio sources available"
 msgstr[0] "لا يتوفر أي مصدر صوت"
 msgstr[1] "يتوفر مصدر صوت واحد"
 msgstr[2] "يتوفر مصدران للصوت"
-msgstr[3] "تتوفر %llu مصادر صوت"
-msgstr[4] "يتوفر %llu مصدر صوت"
-msgstr[5] "يتوفر %llu مصدر صوت"
+msgstr[3] "تتوفر %s مصادر صوت"
+msgstr[4] "يتوفر %s مصدر صوت"
+msgstr[5] "يتوفر %s مصدر صوت"
 
 #: examples/showcase/demo_media_audio.cpp:81
 msgid "audio capture creation failed"
@@ -1498,8 +1498,8 @@ msgstr "مقاييس مباشرة للنظام من procfs في Linux للقرا
 
 #: examples/showcase/demo_system_info.cpp:62
 #, c-format
-msgid "CPU usage: %.1f%%"
-msgstr "استخدام المعالج: %.1f%%"
+msgid "CPU usage: %s%%"
+msgstr "استخدام المعالج: %s%%"
 
 #: examples/showcase/demo_system_info.cpp:64
 msgid "CPU usage: collecting sample…"
@@ -1507,8 +1507,8 @@ msgstr "استخدام المعالج: جارٍ جمع عينة…"
 
 #: examples/showcase/demo_system_info.cpp:71
 #, c-format
-msgid "Memory: %llu / %llu MiB used"
-msgstr "الذاكرة: المستخدم %llu من %llu ميبي بايت"
+msgid "Memory: %s / %s MiB used"
+msgstr "الذاكرة: المستخدم %s من %s ميبي بايت"
 
 #: examples/showcase/demo_system_info.cpp:75
 msgid "Memory: unavailable"

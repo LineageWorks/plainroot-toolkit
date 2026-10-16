@@ -5,7 +5,6 @@
 #include <plainroot/ui/content.h>
 
 #include <array>
-#include <cstdio>
 #include <string_view>
 
 namespace showcase {
@@ -138,19 +137,17 @@ void local_date_time(plainroot_core_civil_date_v1* date,
 }
 
 std::string date_value(const plainroot_core_civil_date_v1& date) {
-  char buffer[32]{};
-  std::snprintf(buffer, sizeof(buffer), "%04d-%02u-%02u",
-                date.year, date.month, date.day);
-  return buffer;
+  return i18n::format_number(date.year, 4) + "-" +
+      i18n::format_number(date.month, 2) + "-" +
+      i18n::format_number(date.day, 2);
 }
 
 std::string time_value(const plainroot_core_time_of_day_v1& time,
                        bool use_24_hour_time) {
-  char buffer[32]{};
   const uint32_t hour = use_24_hour_time
       ? time.hour : ((time.hour + 11U) % 12U) + 1U;
-  std::snprintf(buffer, sizeof(buffer), "%02u:%02u", hour, time.minute);
-  return buffer;
+  return i18n::format_number(hour, 2) + ":" +
+      i18n::format_number(time.minute, 2);
 }
 
 }  // namespace

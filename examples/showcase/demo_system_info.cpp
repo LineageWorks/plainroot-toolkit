@@ -59,7 +59,10 @@ void update_system_info_labels(plainroot_ui_widget *cpu_label,
                                uint64_t memory_total_bytes) {
   char text[128]{};
   if ((valid_fields & PLAINROOT_SYSTEM_INFO_CPU_VALID) != 0) {
-    std::snprintf(text, sizeof(text), _("CPU usage: %.1f%%"), cpu_percent);
+    const std::string formatted_percent =
+        i18n::format_number(cpu_percent, 1, 1, 1);
+    std::snprintf(text, sizeof(text), _("CPU usage: %s%%"),
+                  formatted_percent.c_str());
   } else {
     std::snprintf(text, sizeof(text), "%s", _("CPU usage: collecting sample…"));
   }
@@ -68,9 +71,12 @@ void update_system_info_labels(plainroot_ui_widget *cpu_label,
   if ((valid_fields & PLAINROOT_SYSTEM_INFO_MEMORY_VALID) != 0) {
     const auto used_mib = memory_used_bytes / (1024 * 1024);
     const auto total_mib = memory_total_bytes / (1024 * 1024);
-    std::snprintf(text, sizeof(text), _("Memory: %llu / %llu MiB used"),
-                  static_cast<unsigned long long>(used_mib),
-                  static_cast<unsigned long long>(total_mib));
+    const std::string formatted_used =
+        i18n::format_number(static_cast<double>(used_mib), 1, 0, 0, true);
+    const std::string formatted_total =
+        i18n::format_number(static_cast<double>(total_mib), 1, 0, 0, true);
+    std::snprintf(text, sizeof(text), _("Memory: %s / %s MiB used"),
+                  formatted_used.c_str(), formatted_total.c_str());
   } else {
     std::snprintf(text, sizeof(text), "%s", _("Memory: unavailable"));
   }

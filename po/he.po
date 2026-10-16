@@ -1326,10 +1326,10 @@ msgstr "מושמע: %s"
 
 #: examples/showcase/demo_media.cpp:204
 #, c-format
-msgid "%llu audio source available"
-msgid_plural "%llu audio sources available"
-msgstr[0] "%llu מקור שמע זמין"
-msgstr[1] "%llu מקורות שמע זמינים"
+msgid "%s audio source available"
+msgid_plural "%s audio sources available"
+msgstr[0] "%s מקור שמע זמין"
+msgstr[1] "%s מקורות שמע זמינים"
 
 #: examples/showcase/demo_media_audio.cpp:81
 msgid "audio capture creation failed"
@@ -1488,8 +1488,8 @@ msgstr "מדדי מערכת חיים לקריאה בלבד, שנאספים מ־p
 
 #: examples/showcase/demo_system_info.cpp:62
 #, c-format
-msgid "CPU usage: %.1f%%"
-msgstr "שימוש במעבד: %.1f%%"
+msgid "CPU usage: %s%%"
+msgstr "שימוש במעבד: %s%%"
 
 #: examples/showcase/demo_system_info.cpp:64
 msgid "CPU usage: collecting sample…"
@@ -1497,8 +1497,8 @@ msgstr "שימוש במעבד: אוסף דגימה…"
 
 #: examples/showcase/demo_system_info.cpp:71
 #, c-format
-msgid "Memory: %llu / %llu MiB used"
-msgstr "זיכרון: בשימוש %llu מתוך %llu MiB"
+msgid "Memory: %s / %s MiB used"
+msgstr "זיכרון: בשימוש %s מתוך %s MiB"
 
 #: examples/showcase/demo_system_info.cpp:75
 msgid "Memory: unavailable"
