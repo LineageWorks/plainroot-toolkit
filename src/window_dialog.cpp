@@ -51,7 +51,7 @@ plainroot_toolkit_result_v1 show_dialog(
       window->ui_context == nullptr || options == nullptr ||
       options->struct_size < sizeof(*options) ||
       !plainroot::toolkit::on_owner_thread(window->application) ||
-      window->active_dialog != nullptr ||
+      window->active_dialog != nullptr || window->active_sheet != nullptr ||
       !valid_string(options->title_utf8, options->title_length, true) ||
       !valid_string(options->message_utf8, options->message_length, false) ||
       !valid_string(options->primary_action_utf8,

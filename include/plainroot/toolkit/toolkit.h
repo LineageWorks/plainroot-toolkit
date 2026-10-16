@@ -83,6 +83,32 @@ typedef void (*plainroot_toolkit_dialog_dismissed_fn)(
     void *user_data, plainroot_toolkit_window *window,
     plainroot_toolkit_dialog_dismiss_reason_v1 reason);
 
+typedef enum plainroot_toolkit_sheet_dismiss_reason_v1 {
+  PLAINROOT_TOOLKIT_SHEET_DISMISS_PROGRAMMATIC = 1,
+  PLAINROOT_TOOLKIT_SHEET_DISMISS_ESCAPE = 2,
+  PLAINROOT_TOOLKIT_SHEET_DISMISS_BACKDROP = 3,
+} plainroot_toolkit_sheet_dismiss_reason_v1;
+typedef void (*plainroot_toolkit_sheet_dismissed_fn)(
+    void *user_data, plainroot_toolkit_window *window,
+    plainroot_toolkit_sheet_dismiss_reason_v1 reason);
+
+/* Sheet content is a detached container owned by the window's UI context.
+ * Escape and backdrop dismissal are optional. Zero width or height uses the
+ * UI layer's preferred size constrained to the window. The side sheet enters
+ * from logical inline-end, so its edge follows RTL automatically. The
+ * dismissed callback runs after exit motion settles; window teardown ends it
+ * synchronously with the programmatic reason. Callback user_data is borrowed
+ * while the sheet is active. */
+typedef struct plainroot_toolkit_sheet_options_v1 {
+  uint32_t struct_size;
+  uint32_t dismiss_on_escape;
+  uint32_t dismiss_on_backdrop;
+  float width;
+  float height;
+  plainroot_toolkit_sheet_dismissed_fn dismissed;
+  void *user_data;
+} plainroot_toolkit_sheet_options_v1;
+
 /* Text and labels are copied while the dialog is built. The consumer supplies
  * localized strings and the resolved layout direction. The primary action is
  * the sole action in an alert; confirmations also require a secondary label.
@@ -444,6 +470,20 @@ plainroot_toolkit_window_show_confirmation_dialog_v1(
     const plainroot_toolkit_dialog_options_v1 *options);
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_window_dismiss_dialog_v1(
+    plainroot_toolkit_window *window);
+/* Presents one modal sheet in the window. Only one dialog or sheet can be
+ * active at a time. The consumer owns the content composition; the toolkit
+ * manages presentation, modality, dismissal, and window lifecycle. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_window_show_bottom_sheet_v1(
+    plainroot_toolkit_window *window, plainroot_ui_widget *content,
+    const plainroot_toolkit_sheet_options_v1 *options);
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_window_show_side_sheet_v1(
+    plainroot_toolkit_window *window, plainroot_ui_widget *content,
+    const plainroot_toolkit_sheet_options_v1 *options);
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_window_dismiss_sheet_v1(
     plainroot_toolkit_window *window);
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_window_set_shortcuts_v1(

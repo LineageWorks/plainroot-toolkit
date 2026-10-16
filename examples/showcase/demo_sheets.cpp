@@ -54,6 +54,8 @@ plainroot_ui_widget *make_sheet(plainroot_ui_context *context,
                                 const char *action_text,
                                 plainroot_ui_button_activated_fn action,
                                 void *user_data) {
+  auto *root = plainroot_ui_padding_create_v1(
+      context, 24.0F, 24.0F, 24.0F, 24.0F, 0.0F);
   auto *sheet = plainroot_ui_box_create_v1(
       context, PLAINROOT_UI_AXIS_VERTICAL, 16.0F, 0.0F);
   auto *title = label(context, title_text, PLAINROOT_UI_COLOR_ON_SURFACE_V3);
@@ -62,7 +64,8 @@ plainroot_ui_widget *make_sheet(plainroot_ui_context *context,
       context, rtl ? PLAINROOT_UI_ALIGN_START : PLAINROOT_UI_ALIGN_END,
       PLAINROOT_UI_ALIGN_CENTER, 0.0F);
   auto *close = button(context, action_text, action, user_data);
-  if (sheet == nullptr || title == nullptr || detail == nullptr ||
+  if (root == nullptr || sheet == nullptr || title == nullptr ||
+      detail == nullptr ||
       actions == nullptr || close == nullptr ||
       plainroot_ui_button_set_style_v1(
           close, PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL) !=
@@ -76,7 +79,10 @@ plainroot_ui_widget *make_sheet(plainroot_ui_context *context,
       plainroot_ui_widget_add_child_v1(sheet, actions) !=
           PLAINROOT_UI_RESULT_OK)
     return nullptr;
-  return sheet;
+  if (plainroot_ui_widget_add_child_v1(root, sheet) !=
+      PLAINROOT_UI_RESULT_OK)
+    return nullptr;
+  return root;
 }
 
 bool append_card(plainroot_ui_context *context, plainroot_ui_widget *parent,

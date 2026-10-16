@@ -20,7 +20,8 @@ The initial API provides:
 - Vulkan-backed rendering with output scale, surface generations, and
   compositor-paced frame scheduling;
 - per-window runtime RGBA images, available from a renderer-ready callback;
-- in-window modal UI through the attached context;
+- reusable in-window modal alert and confirmation dialogs plus bottom and
+  logical-end side sheets through the attached context;
 - application, window, and modal-scope keyboard actions with runtime
   replacement/removal, conflict detection, and readable chord parsing.
 
@@ -61,6 +62,12 @@ the original v1 options size receive zero margins.
 Applications can create additional windows while the event loop is active.
 Window destruction is
 available outside callbacks and after the event loop returns.
+
+Bottom and side sheets accept consumer-composed, detached UI containers. The
+toolkit handles modal input, Escape and backdrop dismissal, animated dismissal,
+focus restoration, and synchronous cleanup when a window closes. Side sheets
+use logical inline-end placement and follow RTL automatically. A window can have
+only one active dialog or sheet at a time.
 
 Register shortcuts with stable action IDs and callbacks. Printable keys use
 the active keyboard layout and lowercase Unicode key identity; named keys use

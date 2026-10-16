@@ -90,7 +90,9 @@ private:
                                        plainroot_ui_widget* button);
   static void copy_link_activated(void* data, plainroot_ui_widget* button);
   static void close_sheet_activated(void* data, plainroot_ui_widget* button);
-  static void example_sheet_dismissed(void* data, uint32_t reason);
+  static void example_sheet_dismissed(
+      void* data, plainroot_toolkit_window* window,
+      plainroot_toolkit_sheet_dismiss_reason_v1 reason);
   void progress_simulation_loop(std::stop_token stop_token);
   void toggle_download_progress();
   void restart_download_progress();
@@ -99,7 +101,7 @@ private:
   void set_download_progress(float value);
   void set_progress_worker_running(bool running);
   void show_example_dialog(ExampleDialog kind, const char* failure_message);
-  void show_example_sheet(plainroot_ui_widget* root, uint32_t edge,
+  void show_example_sheet(plainroot_ui_widget* root, bool side_sheet,
                           const char* failure_message);
   void dismiss_example_sheet(const char* status_message);
   void set_dialog_status(const char* message);
