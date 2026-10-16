@@ -86,6 +86,7 @@ struct plainroot_toolkit_window {
   bool frame_callback_armed = false;
   bool frame_pending = false;
   bool dirty = true;
+  bool ui_refresh_pending = false;
   bool animation_tick_initialized = false;
   bool snackbar_deadline_active = false;
   std::chrono::steady_clock::time_point last_animation_tick{};
@@ -132,6 +133,9 @@ initialize_window_renderer(plainroot_toolkit_window *window, char *error_buffer,
 plainroot_toolkit_result_v1 refresh_window_ui(plainroot_toolkit_window *window,
                                             char *error_buffer,
                                             size_t error_buffer_size);
+plainroot_toolkit_result_v1 request_window_ui_refresh(
+    plainroot_toolkit_window *window, char *error_buffer,
+    size_t error_buffer_size);
 plainroot_toolkit_result_v1 draw_window(plainroot_toolkit_window *window,
                                       char *error_buffer,
                                       size_t error_buffer_size);

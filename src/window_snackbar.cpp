@@ -24,7 +24,7 @@ plainroot_toolkit_window_show_snackbar_v1(
     return PLAINROOT_TOOLKIT_RESULT_OK;
 
   std::array<char, 256> error{};
-  return plainroot::toolkit::refresh_window_ui(window, error.data(),
+  return plainroot::toolkit::request_window_ui_refresh(window, error.data(),
                                                error.size());
 }
 
@@ -44,6 +44,6 @@ plainroot_toolkit_window_dismiss_snackbar_v1(
     return PLAINROOT_TOOLKIT_RESULT_OK;
 
   std::array<char, 256> error{};
-  return plainroot::toolkit::refresh_window_ui(window, error.data(),
+  return plainroot::toolkit::request_window_ui_refresh(window, error.data(),
                                                error.size());
 }

@@ -6,8 +6,7 @@
 namespace plainroot::toolkit {
 
 plainroot_toolkit_result_v1 run_posted_tasks(
-    plainroot_toolkit_application *application, char *error_buffer,
-    size_t error_buffer_size) noexcept {
+    plainroot_toolkit_application *application, char *, size_t) noexcept {
   std::deque<plainroot_toolkit_posted_task> tasks;
   {
     std::lock_guard lock(application->posted_tasks_mutex);
@@ -34,9 +33,7 @@ plainroot_toolkit_result_v1 run_posted_tasks(
   for (const auto &window : application->windows) {
     if (window->closed || !window->configured || window->ui_context == nullptr)
       continue;
-    const auto result = refresh_window_ui(window.get(), error_buffer,
-                                          error_buffer_size);
-    if (result != PLAINROOT_TOOLKIT_RESULT_OK) return result;
+    window->ui_refresh_pending = true;
   }
   return PLAINROOT_TOOLKIT_RESULT_OK;
 }

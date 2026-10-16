@@ -199,11 +199,11 @@ plainroot_toolkit_result_v1 show_dialog(
     widget_transaction.commit();
     if (!window->configured) return PLAINROOT_TOOLKIT_RESULT_OK;
     std::array<char, 256> error{};
-    const auto result = plainroot::toolkit::refresh_window_ui(
+    const auto result = plainroot::toolkit::request_window_ui_refresh(
         window, error.data(), error.size());
     if (result != PLAINROOT_TOOLKIT_RESULT_OK) {
       plainroot::toolkit::dismiss_active_dialog(window, false);
-      (void)plainroot::toolkit::refresh_window_ui(window, error.data(),
+      (void)plainroot::toolkit::request_window_ui_refresh(window, error.data(),
                                                   error.size());
     }
     return result;
@@ -259,6 +259,6 @@ plainroot_toolkit_window_dismiss_dialog_v1(
     return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
   if (!window->configured) return PLAINROOT_TOOLKIT_RESULT_OK;
   std::array<char, 256> error{};
-  return plainroot::toolkit::refresh_window_ui(window, error.data(),
+  return plainroot::toolkit::request_window_ui_refresh(window, error.data(),
                                                error.size());
 }

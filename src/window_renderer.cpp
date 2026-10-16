@@ -263,6 +263,19 @@ plainroot_toolkit_result_v1 refresh_window_ui(plainroot_toolkit_window *window,
   return PLAINROOT_TOOLKIT_RESULT_OK;
 }
 
+plainroot_toolkit_result_v1 request_window_ui_refresh(
+    plainroot_toolkit_window *window, char *error_buffer,
+    size_t error_buffer_size) {
+  if (window == nullptr)
+    return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  if (window->closed) return PLAINROOT_TOOLKIT_RESULT_OK;
+  if (window->application != nullptr && window->application->dispatching) {
+    window->ui_refresh_pending = true;
+    return PLAINROOT_TOOLKIT_RESULT_OK;
+  }
+  return refresh_window_ui(window, error_buffer, error_buffer_size);
+}
+
 plainroot_toolkit_result_v1 draw_window(plainroot_toolkit_window *window,
                                       char *error_buffer,
                                       size_t error_buffer_size) {

@@ -183,7 +183,7 @@ plainroot_toolkit_window_request_redraw(plainroot_toolkit_window *window) {
     return PLAINROOT_TOOLKIT_RESULT_OK;
   }
   std::array<char, 512> message{};
-  return plainroot::toolkit::refresh_window_ui(window, message.data(),
+  return plainroot::toolkit::request_window_ui_refresh(window, message.data(),
                                              message.size());
 }
 

@@ -49,8 +49,8 @@ plainroot_toolkit_result_v1 send_ui_key(plainroot_toolkit_window *window,
                                 "the UI context rejected a key event");
     return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
   }
-  return plainroot::toolkit::refresh_window_ui(window, error_buffer,
-                                             error_buffer_size);
+  return plainroot::toolkit::request_window_ui_refresh(
+      window, error_buffer, error_buffer_size);
 }
 
 plainroot_toolkit_result_v1 send_ui_event(plainroot_toolkit_window *window,
@@ -73,8 +73,8 @@ plainroot_toolkit_result_v1 send_ui_event(plainroot_toolkit_window *window,
                                 "the UI context rejected an input event");
     return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
   }
-  return plainroot::toolkit::refresh_window_ui(window, error_buffer,
-                                             error_buffer_size);
+  return plainroot::toolkit::request_window_ui_refresh(
+      window, error_buffer, error_buffer_size);
 }
 
 plainroot_toolkit_result_v1 send_ui_scroll(plainroot_toolkit_window *window,
@@ -90,8 +90,8 @@ plainroot_toolkit_result_v1 send_ui_scroll(plainroot_toolkit_window *window,
                                 "the UI context rejected pointer scrolling");
     return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
   }
-  return plainroot::toolkit::refresh_window_ui(window, error_buffer,
-                                              error_buffer_size);
+  return plainroot::toolkit::request_window_ui_refresh(
+      window, error_buffer, error_buffer_size);
 }
 
 } // namespace
@@ -145,7 +145,7 @@ process_event(plainroot_toolkit_application *application,
         return PLAINROOT_TOOLKIT_RESULT_GRAPHICS_ERROR;
       }
       if (size_changed) notify_window_resize(window);
-      return refresh_window_ui(window, error_buffer, error_buffer_size);
+      return request_window_ui_refresh(window, error_buffer, error_buffer_size);
     }
     if (window->configured) {
       const auto result =
@@ -156,7 +156,7 @@ process_event(plainroot_toolkit_application *application,
       if (window->ready_callback != nullptr)
         window->ready_callback(window->ready_user_data, window);
       notify_window_resize(window);
-      return refresh_window_ui(window, error_buffer, error_buffer_size);
+      return request_window_ui_refresh(window, error_buffer, error_buffer_size);
     }
     window->dirty = true;
     return PLAINROOT_TOOLKIT_RESULT_OK;
@@ -269,7 +269,7 @@ process_event(plainroot_toolkit_application *application,
             return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
           }
         }
-        return refresh_window_ui(window, error_buffer, error_buffer_size);
+        return request_window_ui_refresh(window, error_buffer, error_buffer_size);
       }
     }
 
@@ -284,8 +284,8 @@ process_event(plainroot_toolkit_application *application,
                                       "the UI context rejected text input");
           return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
         }
-        return plainroot::toolkit::refresh_window_ui(window, error_buffer,
-                                                    error_buffer_size);
+        return request_window_ui_refresh(window, error_buffer,
+                                         error_buffer_size);
       }
     }
 
@@ -305,7 +305,7 @@ process_event(plainroot_toolkit_application *application,
                         shortcut_modifiers, repeated)) {
       window->dirty = true;
       if (window->closed) return PLAINROOT_TOOLKIT_RESULT_OK;
-      return refresh_window_ui(window, error_buffer, error_buffer_size);
+      return request_window_ui_refresh(window, error_buffer, error_buffer_size);
     }
     return PLAINROOT_TOOLKIT_RESULT_OK;
   }
@@ -379,7 +379,18 @@ dispatch_events(plainroot_toolkit_application *application,
     if (result != PLAINROOT_TOOLKIT_RESULT_OK)
       return result;
   }
-  return run_posted_tasks(application, error_buffer, error_buffer_size);
+  const auto tasks_result =
+      run_posted_tasks(application, error_buffer, error_buffer_size);
+  if (tasks_result != PLAINROOT_TOOLKIT_RESULT_OK) return tasks_result;
+  for (const auto &window : application->windows) {
+    if (!window->ui_refresh_pending || window->closed) continue;
+    window->ui_refresh_pending = false;
+    if (!window->configured || window->ui_context == nullptr) continue;
+    const auto refresh_result =
+        refresh_window_ui(window.get(), error_buffer, error_buffer_size);
+    if (refresh_result != PLAINROOT_TOOLKIT_RESULT_OK) return refresh_result;
+  }
+  return PLAINROOT_TOOLKIT_RESULT_OK;
 }
 
 } // namespace plainroot::toolkit
