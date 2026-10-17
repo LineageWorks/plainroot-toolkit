@@ -50,8 +50,7 @@ bool append_icons_buttons_view(plainroot_ui_context *context,
       PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
   auto *button_heading =
       label(context, _("Button styles"), PLAINROOT_UI_COLOR_ON_SURFACE_V3);
-  auto *button_row = plainroot_ui_box_create_v1(
-      context, PLAINROOT_UI_AXIS_HORIZONTAL, 8.0F, 0.0F);
+  auto *button_row = plainroot_ui_wrap_create_v1(context, 8.0F, 8.0F, 0.0F);
   auto *filled = plainroot_ui_button_create_v1(
       context, _("Filled"),
       static_cast<uint32_t>(std::string_view(_("Filled")).size()), 0.0F,
@@ -74,20 +73,18 @@ bool append_icons_buttons_view(plainroot_ui_context *context,
       nullptr);
   auto *icon_heading = label(context, _("Material Symbols Outlined"),
                              PLAINROOT_UI_COLOR_ON_SURFACE_V3);
-  auto *icon_row = plainroot_ui_box_create_v1(
-      context, PLAINROOT_UI_AXIS_HORIZONTAL, 20.0F, 0.0F);
+  auto *icon_row = plainroot_ui_wrap_create_v1(context, 20.0F, 12.0F, 0.0F);
   auto *icon_buttons_heading =
       label(context, _("Icon buttons"), PLAINROOT_UI_COLOR_ON_SURFACE_V3);
-  auto *icon_buttons_row = plainroot_ui_box_create_v1(
-      context, PLAINROOT_UI_AXIS_HORIZONTAL, 8.0F, 0.0F);
+  auto *icon_buttons_row =
+      plainroot_ui_wrap_create_v1(context, 8.0F, 8.0F, 0.0F);
   auto *fab_heading =
       label(context, _("Floating action buttons"), PLAINROOT_UI_COLOR_ON_SURFACE_V3);
   auto *fab_detail = label(
       context,
       _("FABs highlight a screen's primary action. Use Tab, then Enter or Space."),
       PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
-  auto *fab_row = plainroot_ui_box_create_v1(
-      context, PLAINROOT_UI_AXIS_HORIZONTAL, 12.0F, 0.0F);
+  auto *fab_row = plainroot_ui_wrap_create_v1(context, 12.0F, 12.0F, 0.0F);
   auto *fab_status = label(context, _("Try a floating action button."),
                            PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
   auto *more_button = plainroot_ui_icon_button_create_v1(
