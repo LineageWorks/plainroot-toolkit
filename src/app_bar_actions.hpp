@@ -8,6 +8,10 @@
 
 namespace plainroot::toolkit {
 
+void focus_app_bar_action_internal(plainroot_toolkit_app_bar* bar, uint32_t id);
+bool app_bar_action_focused_internal(plainroot_toolkit_app_bar* bar,
+                                     uint32_t action_id);
+
 plainroot_toolkit_result_v1 configure_app_bar_internal(
     plainroot_toolkit_app_bar* bar, const char* title, uint32_t length,
     const plainroot_toolkit_app_bar_action_v2* leading,

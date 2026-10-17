@@ -161,6 +161,7 @@ void navigation_host_on_resize(plainroot_toolkit_navigation_host *host,
                                uint32_t width);
 void navigation_host_detach_window(plainroot_toolkit_navigation_host *host,
                                    plainroot_toolkit_window *window);
+void close_navigation_drawer(plainroot_toolkit_navigation_host *host);
 void finalize_deferred_closes(plainroot_toolkit_application *application);
 plainroot_toolkit_result_v1
 run_posted_tasks(plainroot_toolkit_application *application, char *error_buffer,

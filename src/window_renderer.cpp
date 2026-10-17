@@ -121,6 +121,7 @@ namespace plainroot::toolkit {
 void close_window_backend(plainroot_toolkit_window *window) {
   if (window == nullptr)
     return;
+  close_navigation_drawer(window->navigation_host);
   dismiss_active_dialog(window, true);
   dismiss_active_sheet(window, true);
   if (window->renderer != nullptr) {

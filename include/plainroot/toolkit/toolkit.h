@@ -91,6 +91,21 @@ typedef struct plainroot_toolkit_navigation_host_options_v1 {
   uint32_t application_title_length;
 } plainroot_toolkit_navigation_host_options_v1;
 
+typedef enum plainroot_toolkit_navigation_presentation_v1 {
+  PLAINROOT_TOOLKIT_NAVIGATION_DRAWER = 1,
+  PLAINROOT_TOOLKIT_NAVIGATION_RAIL = 2,
+  PLAINROOT_TOOLKIT_NAVIGATION_MODAL = 3,
+} plainroot_toolkit_navigation_presentation_v1;
+
+/* Opt-in adaptive navigation. Labels are required, localized, and copied. */
+typedef struct plainroot_toolkit_navigation_adaptive_options_v1 {
+  uint32_t struct_size;
+  const char *open_navigation_utf8;
+  uint32_t open_navigation_length;
+  const char *close_navigation_utf8;
+  uint32_t close_navigation_length;
+} plainroot_toolkit_navigation_adaptive_options_v1;
+
 /* Tightly packed or row-strided straight-alpha RGBA8 pixels. The toolkit
  * copies pixel data synchronously when the image is created or updated. */
 typedef struct plainroot_toolkit_image_data_v1 {
@@ -259,6 +274,30 @@ PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_navigation_host_attach_window_v1(
     plainroot_toolkit_navigation_host *host,
     plainroot_toolkit_window *window);
+/* Enables adaptive navigation once per host, before or after attachment:
+ * modal navigation below 600 logical units, an 80-unit rail from
+ * 600 through 839, and a 256-unit persistent drawer at 840 or wider. Before
+ * attachment the host uses the persistent drawer. Narrow windows reserve the
+ * app bar's leading slot for the toolkit menu action; a custom leading action
+ * is retained and restored in wider layouts. UINT32_MAX is reserved for that
+ * menu action in all host action descriptors. Call on the UI thread. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_navigation_host_set_adaptive_v1(
+    plainroot_toolkit_navigation_host *host,
+    const plainroot_toolkit_navigation_adaptive_options_v1 *options);
+PLAINROOT_TOOLKIT_API uint32_t
+plainroot_toolkit_navigation_host_get_presentation_v1(
+    const plainroot_toolkit_navigation_host *host);
+/* Requires an attached, open window in MODAL presentation. Escape, backdrop,
+ * close action, and destination selection dismiss the drawer. Programmatic
+ * close is synchronous. These calls schedule a refresh on the attached window.
+ * Other active modals prevent opening; closing only dismisses this host's drawer. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_navigation_host_set_drawer_open_v1(
+    plainroot_toolkit_navigation_host *host, uint32_t open);
+PLAINROOT_TOOLKIT_API uint32_t
+plainroot_toolkit_navigation_host_is_drawer_open_v1(
+    const plainroot_toolkit_navigation_host *host);
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_navigation_host_add_destination_v1(
     plainroot_toolkit_navigation_host *host, uint32_t destination_id,

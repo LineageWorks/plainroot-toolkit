@@ -23,7 +23,8 @@ plainroot_ui_rect_v1 window_content_bounds(
 
 void notify_window_resize(plainroot_toolkit_window *window) {
   if (window == nullptr) return;
-  navigation_host_on_resize(window->navigation_host, window->width);
+  navigation_host_on_resize(window->navigation_host,
+      static_cast<uint32_t>(window_content_bounds(window).width));
   if (window->resize_callback == nullptr) return;
 
   plainroot_toolkit_window_state_v1 state{};

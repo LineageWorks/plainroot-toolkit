@@ -77,7 +77,8 @@ available outside callbacks and after the event loop returns.
 
 ## Shared app bar and navigation actions
 
-Toolkit 0.13 adds runtime actions to the shared small app bar. The existing
+Toolkit 0.14 adds an MD3 small app bar with a 64-unit minimum height, title-large
+typography, semantic surface color, and runtime actions. The existing
 v1 creation API and its two-trailing-action policy remain supported. This limit
 is Toolkit policy, not a claim that Material 3 mandates exactly two actions.
 The bar uses semantic UI colors, shared spacing tokens, and the existing icon
@@ -110,12 +111,25 @@ outside toolkit-dispatched UI callbacks. The standalone app-bar handle remains
 an operations handle: its widgets stay context-owned, and callback user data
 must remain alive while those widgets or stored destination actions exist.
 
+The showcase opts into adaptive navigation: a modal START drawer below 600
+logical units, an 80-unit labeled rail from 600 through 839, and a 256-unit
+persistent drawer at 840 or wider. The compact menu action is toolkit-owned and
+uses copied, consumer-localized open/close labels. It temporarily occupies the
+leading slot; an application leading action is restored in wider layouts.
+Without the adaptive API, the existing behavior remains a labeled rail below
+600 and a persistent drawer at or above 600.
+
+Configure adaptive navigation once per host, before or after attaching it to a
+window. Opening the modal drawer requires an attached, configured window with
+no other active modal. Escape, backdrop, close action, and destination selection
+dismiss it. Programmatic close and window teardown are synchronous. Keyboard
+arrows move focus through drawer destinations; Enter or Space activates the
+focused destination. The selected page and its state survive responsive changes.
+
 The showcase's Icons & buttons page changes its real top-bar actions at runtime:
 one/two actions, a disabled theme action, clearing actions, and Home/Back icon
 replacement. Other destinations retain their own Info action. Labels ship in
-English, German, Russian, Arabic, and Hebrew. The navigation host still chooses
-a persistent drawer at 600 logical units or wider and a labeled rail below it;
-a narrow-window modal drawer remains the next shell milestone.
+English, German, Russian, Arabic, and Hebrew.
 
 Bottom and side sheets accept consumer-composed, detached UI containers. The
 toolkit handles modal input, Escape and backdrop dismissal, animated dismissal,

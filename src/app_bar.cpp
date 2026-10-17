@@ -64,6 +64,9 @@ plainroot_toolkit_result_v1 replace_actions(
       bar->context, bar->title_text.data(), static_cast<uint32_t>(bar->title_text.size()),
       PLAINROOT_UI_COLOR_ON_SURFACE_V3, 1.0F));
   auto* title_widget = title.get();
+  if (!title || plainroot_ui_label_set_typography_v1(title.get(), PLAINROOT_UI_LABEL_TITLE_LARGE) !=
+                    PLAINROOT_UI_RESULT_OK)
+    return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
   if (!add_child(row.get(), title)) return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
   for (uint32_t index = 0; index < count; ++index)
     if (!add_action(actions[index])) return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
@@ -97,6 +100,27 @@ plainroot_toolkit_result_v1 replace_actions(
 } // namespace
 
 namespace plainroot::toolkit {
+void focus_app_bar_action_internal(plainroot_toolkit_app_bar* bar, uint32_t id) {
+  for (const auto& action : bar->actions)
+    if (action.id == id && action.widget != nullptr)
+      (void)plainroot_ui_widget_accessibility_perform_action_v1(
+          action.widget, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
+}
+
+bool app_bar_action_focused_internal(plainroot_toolkit_app_bar* bar,
+                                     uint32_t id) {
+  if (bar == nullptr) return false;
+  for (const auto& action : bar->actions) {
+    if (action.id != id || action.widget == nullptr) continue;
+    plainroot_ui_accessibility_info_v1 info{};
+    info.struct_size = sizeof(info);
+    return plainroot_ui_widget_accessibility_v1(action.widget, &info) ==
+               PLAINROOT_UI_RESULT_OK &&
+           (info.state & PLAINROOT_UI_WIDGET_STATE_FOCUSED) != 0;
+  }
+  return false;
+}
+
 plainroot_toolkit_result_v1 configure_app_bar_internal(
     plainroot_toolkit_app_bar* bar, const char* title, uint32_t length,
     const plainroot_toolkit_app_bar_action_v2* leading,
@@ -145,6 +169,12 @@ extern "C" plainroot_toolkit_result_v1 plainroot_toolkit_app_bar_create_v1(
     auto root = own(plainroot_ui_padding_create_v1(
         context, horizontal, vertical, horizontal, vertical, 0));
     if (!root) return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
+    if (plainroot_ui_widget_set_minimum_size_v1(root.get(), 0, 64) != PLAINROOT_UI_RESULT_OK ||
+        plainroot_ui_widget_set_surface_color_role_v1(root.get(), PLAINROOT_UI_COLOR_SURFACE_V3) !=
+            PLAINROOT_UI_RESULT_OK ||
+        plainroot_ui_widget_set_corner_radius_v1(root.get(), 0) != PLAINROOT_UI_RESULT_OK ||
+        plainroot_ui_widget_set_style_classes_v1(root.get(), "app-bar", 7) != PLAINROOT_UI_RESULT_OK)
+      return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
     bar->root = root.get();
     const auto result = replace_actions(bar.get(), nullptr, actions.data(), options->action_count);
     if (result != PLAINROOT_TOOLKIT_RESULT_OK) return result;
