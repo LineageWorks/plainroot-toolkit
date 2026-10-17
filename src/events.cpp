@@ -1,12 +1,16 @@
 #include "internal.hpp"
 
 #include <array>
+#include <algorithm>
 #include <cmath>
+#include <limits>
 
 #include <linux/input-event-codes.h>
 #include <xkbcommon/xkbcommon.h>
 
 namespace {
+
+constexpr uint32_t kSyntheticKeyRepeat = 1u << 31;
 
 plainroot_toolkit_window *find_window(plainroot_toolkit_application *application,
                                     uint64_t id) {
@@ -102,6 +106,15 @@ plainroot_toolkit_result_v1
 process_event(plainroot_toolkit_application *application,
               const plainroot_wayland_event_v1 &event, char *error_buffer,
               size_t error_buffer_size) {
+  if (event.type == PLAINROOT_WAYLAND_EVENT_KEYBOARD_REPEAT_INFO) {
+    application->key_repeat_rate = std::max(0, event.width);
+    application->key_repeat_delay = std::max(0, event.height);
+    if (application->key_repeat_rate == 0) {
+      for (const auto &candidate : application->windows)
+        candidate->key_repeat_active = false;
+    }
+    return PLAINROOT_TOOLKIT_RESULT_OK;
+  }
   auto *window = find_window(application, event.window_id);
   if (window == nullptr || window->closed)
     return PLAINROOT_TOOLKIT_RESULT_OK;
@@ -187,12 +200,16 @@ process_event(plainroot_toolkit_application *application,
   case PLAINROOT_WAYLAND_EVENT_KEYBOARD_FOCUS_OUT:
     window->keyboard_focused = false;
     window->held_key_codes.clear();
+    window->key_repeat_active = false;
     return send_ui_event(window, PLAINROOT_UI_EVENT_FOCUS_LOST, 0, 0, 0.0F, 0.0F,
                          error_buffer, error_buffer_size);
   case PLAINROOT_WAYLAND_EVENT_KEY: {
     const uint32_t ui_key = ui_key_from_wayland(event);
     if ((event.flags & PLAINROOT_WAYLAND_EVENT_FLAG_PRESSED) == 0) {
       window->held_key_codes.erase(event.code);
+      if (window->key_repeat_active &&
+          window->repeating_key.code == event.code)
+        window->key_repeat_active = false;
       if (ui_key == PLAINROOT_UI_KEY_TAB ||
           ui_key == PLAINROOT_UI_KEY_ENTER ||
           ui_key == PLAINROOT_UI_KEY_SPACE) {
@@ -204,6 +221,14 @@ process_event(plainroot_toolkit_application *application,
       return PLAINROOT_TOOLKIT_RESULT_OK;
     }
     const bool repeated = !window->held_key_codes.insert(event.code).second;
+    if ((event.flags & kSyntheticKeyRepeat) == 0 &&
+        application->key_repeat_rate > 0) {
+      window->repeating_key = event;
+      window->key_repeat_active = true;
+      window->key_repeat_deadline =
+          std::chrono::steady_clock::now() +
+          std::chrono::milliseconds(application->key_repeat_delay);
+    }
     const uint32_t shortcut_key = shortcut_key_from_wayland(event);
     const uint32_t shortcut_modifiers =
         shortcut_modifiers_from_wayland(event.modifiers);
@@ -367,9 +392,23 @@ dispatch_events(plainroot_toolkit_application *application,
     }
   } guard{application};
 
+  auto now = std::chrono::steady_clock::now();
+  auto effective_timeout = timeout_milliseconds;
+  for (const auto &window : application->windows) {
+    if (!window->key_repeat_active || window->closed) continue;
+    const auto remaining = std::chrono::duration_cast<std::chrono::milliseconds>(
+        window->key_repeat_deadline - now).count();
+    const int until_repeat = remaining <= 0 ? 0 :
+        remaining > std::numeric_limits<int>::max()
+            ? std::numeric_limits<int>::max()
+            : static_cast<int>(remaining);
+    if (effective_timeout < 0 || until_repeat < effective_timeout)
+      effective_timeout = until_repeat;
+  }
+
   std::array<char, 512> message{};
   if (!plainroot_wayland_display_dispatch(application->display,
-                                        timeout_milliseconds, message.data(),
+                                        effective_timeout, message.data(),
                                         message.size())) {
     set_error(error_buffer, error_buffer_size, message.data());
     return PLAINROOT_TOOLKIT_RESULT_BACKEND_ERROR;
@@ -381,6 +420,21 @@ dispatch_events(plainroot_toolkit_application *application,
         process_event(application, event, error_buffer, error_buffer_size);
     if (result != PLAINROOT_TOOLKIT_RESULT_OK)
       return result;
+  }
+  now = std::chrono::steady_clock::now();
+  const auto repeat_interval = application->key_repeat_rate > 0
+      ? std::chrono::milliseconds(std::max(1, 1000 / application->key_repeat_rate))
+      : std::chrono::milliseconds(0);
+  for (const auto &window : application->windows) {
+    if (!window->key_repeat_active || window->closed ||
+        now < window->key_repeat_deadline)
+      continue;
+    auto repeated_event = window->repeating_key;
+    repeated_event.flags |= kSyntheticKeyRepeat;
+    window->key_repeat_deadline += repeat_interval;
+    const auto repeat_result = process_event(
+        application, repeated_event, error_buffer, error_buffer_size);
+    if (repeat_result != PLAINROOT_TOOLKIT_RESULT_OK) return repeat_result;
   }
   const auto tasks_result =
       run_posted_tasks(application, error_buffer, error_buffer_size);

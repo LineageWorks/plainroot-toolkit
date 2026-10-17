@@ -63,6 +63,9 @@ struct plainroot_toolkit_window {
   std::vector<plainroot_toolkit_shortcut_entry> shortcuts;
   std::vector<plainroot_toolkit_shortcut_entry> modal_shortcuts;
   std::unordered_set<uint32_t> held_key_codes;
+  plainroot_wayland_event_v1 repeating_key{};
+  std::chrono::steady_clock::time_point key_repeat_deadline{};
+  bool key_repeat_active = false;
   uint64_t id = 0;
   uint64_t generation = 0;
   uint32_t width = 0;
@@ -111,6 +114,8 @@ struct plainroot_toolkit_application {
   std::vector<plainroot_toolkit_shortcut_entry> shortcuts;
   bool running = false;
   bool dispatching = false;
+  int32_t key_repeat_rate = 0;
+  int32_t key_repeat_delay = 0;
   bool quit_requested = false;
   std::thread::id owner_thread;
   std::mutex posted_tasks_mutex;
