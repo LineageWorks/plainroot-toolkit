@@ -133,16 +133,18 @@ process_event(plainroot_toolkit_application *application,
                               previous_width != window->width ||
                               previous_height != window->height;
     if (window->renderer != nullptr && window->configured) {
-      std::array<char, 512> message{};
-      const bool target_changed = previous_generation != window->generation ||
+      const bool target_changed = !previously_configured ||
+                                  previous_generation != window->generation ||
                                   previous_width != window->width ||
                                   previous_height != window->height ||
                                   previous_scale != window->scale;
-      if (previous_generation != 0 && target_changed &&
-          !plainroot_gfx_vulkan_renderer_reconcile(
-              window->renderer, message.data(), message.size())) {
-        set_error(error_buffer, error_buffer_size, message.data());
-        return renderer_failure_result(window);
+      if (target_changed) {
+        // UI commands can stay identical across scale/generation changes.
+        // The replacement target still needs a commit. Keep the existing
+        // callback armed, but allow drawing without waiting for the old frame.
+        window->dirty = true;
+        window->frame_pending = false;
+        window->renderer_reconcile_pending = true;
       }
       if (size_changed) notify_window_resize(window);
       return request_window_ui_refresh(window, error_buffer, error_buffer_size);

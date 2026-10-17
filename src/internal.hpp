@@ -86,6 +86,9 @@ struct plainroot_toolkit_window {
   // next surface commit can satisfy it.
   bool frame_callback_armed = false;
   bool frame_pending = false;
+  // Target snapshots may change while graphics waits for presentation fences.
+  // Reconcile the latest snapshot before submitting its generation or scale.
+  bool renderer_reconcile_pending = false;
   bool dirty = true;
   bool ui_refresh_pending = false;
   bool animation_tick_initialized = false;

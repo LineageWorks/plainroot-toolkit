@@ -56,6 +56,18 @@ configure and on later logical width or height changes, before UI layout; its
 state and content-bound snapshots are borrowed for the callback duration.
 Register it before the window's first configure, including immediately after
 creating a window while the event loop is running.
+
+Configure/scale changes schedule target reconciliation before the next frame
+submission. If the renderer is still waiting for old draw or presentation
+fences, toolkit keeps the latest scene dirty and retries through the event
+loop before submitting its new generation. A replacement target can commit
+without waiting for the old target's compositor callback; an existing callback
+request stays armed across retries. Scale/generation changes and explicit
+`plainroot_toolkit_window_request_redraw()` calls schedule a frame even when
+emitted UI commands compare equal. Ordinary input refreshes still skip frames
+whose commands are unchanged. Graphics device loss remains a distinct fatal
+result rather than a temporary rendering delay.
+
 Layer windows can omit a UI context when they only need a rendered background.
 They accept logical-unit margins in top/right/bottom/left order; callers using
 the original v1 options size receive zero margins.

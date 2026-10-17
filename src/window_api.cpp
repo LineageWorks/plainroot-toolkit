@@ -178,10 +178,11 @@ plainroot_toolkit_window_request_redraw(plainroot_toolkit_window *window) {
   if (window == nullptr || window->closed || window->application == nullptr ||
       !plainroot::toolkit::on_owner_thread(window->application))
     return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
-  if (!window->configured || window->commands == nullptr) {
-    window->dirty = true;
+  // An explicit redraw must reach the renderer even if emission compares
+  // equal (for example after exposing a window or updating external content).
+  window->dirty = true;
+  if (!window->configured || window->commands == nullptr)
     return PLAINROOT_TOOLKIT_RESULT_OK;
-  }
   std::array<char, 512> message{};
   return plainroot::toolkit::request_window_ui_refresh(window, message.data(),
                                              message.size());

@@ -533,7 +533,8 @@ PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_window_destroy_image_v1(
     plainroot_toolkit_window *window, plainroot_render_image_id image_id,
     char *error_buffer, size_t error_buffer_size);
-/* Call after changing UI state outside a toolkit-dispatched input callback. */
+/* Call after changing UI state outside a toolkit-dispatched input callback.
+ * Schedules a frame even if the emitted command list is unchanged. */
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_window_request_redraw(plainroot_toolkit_window *window);
 /* Shows a snackbar on this window. A positive duration must be 1000..60000 ms;

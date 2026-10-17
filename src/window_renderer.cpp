@@ -82,8 +82,6 @@ int get_target(void *data, size_t index, plainroot_gfx_vulkan_target_v1 *target)
       target->struct_size < sizeof(*target))
     return 0;
   const auto &window = *static_cast<plainroot_toolkit_window *>(data);
-  if (!window.configured || window.closed)
-    return 0;
   target->target_id = window.id;
   target->user_tag = const_cast<plainroot_toolkit_window *>(&window);
   target->target_name = window.app_id.c_str();
@@ -92,8 +90,10 @@ int get_target(void *data, size_t index, plainroot_gfx_vulkan_target_v1 *target)
   target->height =
       static_cast<uint32_t>(std::lround(window.height * window.scale));
   target->generation = window.generation;
-  target->flags = PLAINROOT_GFX_VULKAN_TARGET_CONFIGURED;
-  return target->width > 0 && target->height > 0;
+  target->flags = window.closed ? PLAINROOT_GFX_VULKAN_TARGET_CLOSED : 0;
+  if (window.configured && target->width > 0 && target->height > 0)
+    target->flags |= PLAINROOT_GFX_VULKAN_TARGET_CONFIGURED;
+  return 1;
 }
 
 int create_surface(void *data, VkInstance instance,
@@ -136,7 +136,9 @@ void close_window_backend(plainroot_toolkit_window *window) {
     plainroot_wayland_window_destroy(window->wayland_window);
     window->wayland_window = nullptr;
   }
+  window->frame_callback_armed = false;
   window->frame_pending = false;
+  window->renderer_reconcile_pending = false;
 }
 
 void finalize_deferred_closes(plainroot_toolkit_application *application) {
@@ -253,6 +255,22 @@ plainroot_toolkit_result_v1 draw_window(plainroot_toolkit_window *window,
   if (window == nullptr || window->closed || window->renderer == nullptr ||
       window->commands == nullptr || !window->configured)
     return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  if (window->renderer_reconcile_pending ||
+      plainroot_gfx_vulkan_renderer_needs_recreate(window->renderer)) {
+    std::array<char, 512> message{};
+    if (!plainroot_gfx_vulkan_renderer_reconcile(
+            window->renderer, message.data(), message.size())) {
+      set_error(error_buffer, error_buffer_size, message.data());
+      return renderer_failure_result(window);
+    }
+    window->renderer_reconcile_pending =
+        plainroot_gfx_vulkan_renderer_needs_recreate(window->renderer) != 0;
+    window->dirty = true;
+    // Success can mean that old draw/present fences are still pending.
+    // Retry through the event loop before submitting a new target generation.
+    if (window->renderer_reconcile_pending)
+      return PLAINROOT_TOOLKIT_RESULT_OK;
+  }
   if (!window->frame_callback_armed) {
     if (!plainroot_wayland_window_request_frame(window->wayland_window)) {
       set_error(error_buffer, error_buffer_size,
@@ -291,15 +309,9 @@ plainroot_toolkit_result_v1 draw_window(plainroot_toolkit_window *window,
   const bool recreate_required =
       (frame_result.flags & PLAINROOT_GFX_VULKAN_FRAME_RESULT_RECREATE_REQUIRED) != 0;
   window->frame_pending = presented;
-  window->dirty = retry_required || recreate_required;
-  if (recreate_required) {
-    message.fill('\0');
-    if (!plainroot_gfx_vulkan_renderer_reconcile(
-            window->renderer, message.data(), message.size())) {
-      set_error(error_buffer, error_buffer_size, message.data());
-      return renderer_failure_result(window);
-    }
-  }
+  window->renderer_reconcile_pending = recreate_required ||
+      plainroot_gfx_vulkan_renderer_needs_recreate(window->renderer) != 0;
+  window->dirty = retry_required || window->renderer_reconcile_pending;
   return PLAINROOT_TOOLKIT_RESULT_OK;
 }
 
