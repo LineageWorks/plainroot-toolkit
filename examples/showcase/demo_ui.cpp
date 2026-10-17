@@ -521,7 +521,8 @@ void DemoUi::show_example_sheet(plainroot_ui_widget* root, bool side_sheet,
   options.struct_size = sizeof(options);
   options.dismiss_on_escape = 1;
   options.dismiss_on_backdrop = 1;
-  options.width = side_sheet ? 420.0F : 560.0F;
+  /* Let the shared UI layout select its responsive default width. */
+  options.width = 0.0F;
   options.dismissed = example_sheet_dismissed;
   options.user_data = this;
   const auto result = side_sheet
