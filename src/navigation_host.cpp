@@ -127,16 +127,17 @@ plainroot_toolkit_navigation_host_create_v1(
   auto* drawer_viewport_widget = drawer_viewport.get();
   auto* drawer_widget = drawer.get();
   auto* content_widget = content.get();
+  auto* content_padding_widget = content_padding.get();
   auto* views_widget = views.get();
   if (!root || !body || !drawer_viewport || !drawer || !content ||
       !content_padding || !views || !app_bar_widget ||
       !append_child(root.get(), app_bar_widget) ||
       !append_child(root.get(), body) ||
-      !append_child(body.get(), drawer_viewport) ||
-      !append_child(drawer_viewport.get(), drawer) ||
-      !append_child(body.get(), content) ||
-      !append_child(content.get(), content_padding) ||
-      !append_child(content_padding.get(), views)) {
+      !append_child(body_widget, drawer_viewport) ||
+      !append_child(drawer_viewport_widget, drawer) ||
+      !append_child(body_widget, content) ||
+      !append_child(content_widget, content_padding) ||
+      !append_child(content_padding_widget, views)) {
     // Destroy the partial tree while its borrowed selection callback still
     // points at the live host. Remaining unattached widgets are owned locally.
     root.reset();
