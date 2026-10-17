@@ -34,6 +34,8 @@ struct plainroot_toolkit_navigation_host {
   std::string open_navigation_label;
   std::string close_navigation_label;
   bool changing_selection = false;
+  bool has_navigation_transition = false;
+  plainroot_ui_transition_options_v1 navigation_transition{};
   std::optional<plainroot::toolkit::OwnedAppBarAction> navigation_action;
 };
 

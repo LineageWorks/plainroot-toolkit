@@ -2,6 +2,7 @@
 #define PLAINROOT_TOOLKIT_TOOLKIT_H
 
 #include <plainroot/ui/widgets.h>
+#include <plainroot/ui/motion.h>
 
 #include <stddef.h>
 #include <stdint.h>
@@ -311,6 +312,12 @@ plainroot_toolkit_navigation_host_add_destination_v2(
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_navigation_host_set_active_v1(
     plainroot_toolkit_navigation_host *host, uint32_t destination_id);
+/* Navigation transitions are opt-in. Passing null restores immediate
+ * destination changes. The options are copied by the host. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_navigation_host_set_transition_v1(
+    plainroot_toolkit_navigation_host *host,
+    const plainroot_ui_transition_options_v1 *options);
 PLAINROOT_TOOLKIT_API uint32_t
 plainroot_toolkit_navigation_host_get_active_v1(
     const plainroot_toolkit_navigation_host *host);

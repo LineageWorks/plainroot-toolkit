@@ -41,8 +41,14 @@ plainroot_toolkit_result_v1 apply_destination(
       host, destination.label.data(), static_cast<uint32_t>(destination.label.size()),
       descriptors.data(), static_cast<uint32_t>(destination.actions.size()), host->presentation);
   if (result != PLAINROOT_TOOLKIT_RESULT_OK) return result;
-  if (plainroot_ui_view_switcher_set_active_v1(host->views, static_cast<uint32_t>(index)) !=
-      PLAINROOT_UI_RESULT_OK) return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
+  const auto view_result = host->has_navigation_transition
+      ? plainroot_ui_view_switcher_set_active_transition_v1(
+            host->views, static_cast<uint32_t>(index),
+            &host->navigation_transition)
+      : plainroot_ui_view_switcher_set_active_v1(
+            host->views, static_cast<uint32_t>(index));
+  if (view_result != PLAINROOT_UI_RESULT_OK)
+    return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
   host->changing_selection = true;
   const auto selected = plainroot_ui_navigation_drawer_set_value_v1(host->drawer, destination.value);
   host->changing_selection = false;
@@ -290,6 +296,31 @@ plainroot_toolkit_navigation_host_set_active_v1(
   plainroot::toolkit::close_navigation_drawer(host);
   if (host->active_id == destination_id) return PLAINROOT_TOOLKIT_RESULT_OK;
   return apply_destination(host, static_cast<size_t>(found - host->destinations.begin()));
+}
+
+extern "C" plainroot_toolkit_result_v1
+plainroot_toolkit_navigation_host_set_transition_v1(
+    plainroot_toolkit_navigation_host* host,
+    const plainroot_ui_transition_options_v1* options) {
+  if (host == nullptr) return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  if (options != nullptr) {
+    auto initial_state = plainroot_ui_transition_state_v1{};
+    initial_state.struct_size = sizeof(initial_state);
+    plainroot_ui_motion_policy_v1 policy{};
+    policy.struct_size = sizeof(policy);
+    // Validate the versioned descriptor and enum combination without changing
+    // any live transition state.
+    policy.motion_scale = 1.0F;
+    if (plainroot_ui_transition_begin_v1(options, &policy, &initial_state) !=
+        PLAINROOT_UI_RESULT_OK)
+      return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+    host->navigation_transition = *options;
+    host->navigation_transition.struct_size = sizeof(host->navigation_transition);
+    host->has_navigation_transition = true;
+  } else {
+    host->has_navigation_transition = false;
+  }
+  return PLAINROOT_TOOLKIT_RESULT_OK;
 }
 
 extern "C" uint32_t plainroot_toolkit_navigation_host_get_active_v1(

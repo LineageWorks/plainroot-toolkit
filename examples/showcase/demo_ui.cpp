@@ -657,6 +657,20 @@ bool DemoUi::build_screen(std::string *error) {
     set_error(error, _("unable to create the showcase navigation layout"));
     return false;
   }
+  const plainroot_ui_transition_options_v1 navigation_transition{
+      sizeof(plainroot_ui_transition_options_v1),
+      PLAINROOT_UI_TRANSITION_FADE_THROUGH,
+      PLAINROOT_UI_TRANSITION_AXIS_NONE,
+      PLAINROOT_UI_TRANSITION_FORWARD,
+      1U,
+      PLAINROOT_UI_TRANSITION_EASING_STANDARD,
+      0.0F};
+  if (plainroot_toolkit_navigation_host_set_transition_v1(
+          navigation_host_, &navigation_transition) !=
+      PLAINROOT_TOOLKIT_RESULT_OK) {
+    set_error(error, _("unable to create the showcase navigation layout"));
+    return false;
+  }
   const char* open_navigation = _("Open navigation");
   const char* close_navigation = _("Close navigation");
   const plainroot_toolkit_navigation_adaptive_options_v1 adaptive{
