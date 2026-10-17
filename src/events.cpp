@@ -193,7 +193,8 @@ process_event(plainroot_toolkit_application *application,
     const uint32_t ui_key = ui_key_from_wayland(event);
     if ((event.flags & PLAINROOT_WAYLAND_EVENT_FLAG_PRESSED) == 0) {
       window->held_key_codes.erase(event.code);
-      if (ui_key == PLAINROOT_UI_KEY_ENTER ||
+      if (ui_key == PLAINROOT_UI_KEY_TAB ||
+          ui_key == PLAINROOT_UI_KEY_ENTER ||
           ui_key == PLAINROOT_UI_KEY_SPACE) {
         uint8_t ui_handled = 0;
         return send_ui_key(window, ui_key, event.modifiers,
