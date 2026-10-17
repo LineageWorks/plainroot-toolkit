@@ -53,6 +53,17 @@ private:
     Action action;
   };
 
+  bool configure_app_bar_demo(plainroot_ui_widget* parent, std::string* error);
+  void update_app_bar_demo(uint32_t mode);
+  bool app_bar_back_navigation_ = false;
+  static void app_bar_home_activated(void* data, plainroot_ui_widget* button);
+  static void app_bar_info_activated(void* data, plainroot_ui_widget* button);
+  static void app_bar_theme_activated(void* data, plainroot_ui_widget* button);
+  static void app_bar_one_action(void* data, plainroot_ui_widget* button);
+  static void app_bar_two_actions(void* data, plainroot_ui_widget* button);
+  static void app_bar_disabled_action(void* data, plainroot_ui_widget* button);
+  static void app_bar_clear_actions(void* data, plainroot_ui_widget* button);
+  static void app_bar_toggle_navigation(void* data, plainroot_ui_widget* button);
   static void button_activated(void* data, plainroot_ui_widget* button);
   static void show_action_snackbar_activated(void* data,
                                              plainroot_ui_widget* button);

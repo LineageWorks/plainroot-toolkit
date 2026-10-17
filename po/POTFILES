@@ -1,5 +1,6 @@
 examples/showcase/main.cpp
 examples/showcase/demo_ui.cpp
+examples/showcase/demo_app_bar.cpp
 examples/showcase/demo_datetime.cpp
 examples/showcase/demo_cards.cpp
 examples/showcase/demo_dialogs.cpp

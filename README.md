@@ -75,6 +75,48 @@ Applications can create additional windows while the event loop is active.
 Window destruction is
 available outside callbacks and after the event loop returns.
 
+## Shared app bar and navigation actions
+
+Toolkit 0.13 adds runtime actions to the shared small app bar. The existing
+v1 creation API and its two-trailing-action policy remain supported. This limit
+is Toolkit policy, not a claim that Material 3 mandates exactly two actions.
+The bar uses semantic UI colors, shared spacing tokens, and the existing icon
+buttons for hover, press, focus, disabled states, Enter/Space activation, and
+localized tooltips. Leading/trailing placement follows layout direction;
+semantic back arrows mirror through the UI icon implementation.
+
+`plainroot_toolkit_app_bar_set_actions_v2` replaces an optional leading action
+and up to two trailing actions together. Each v2 action has a unique nonzero
+numeric ID, icon, copied accessible label, explicit enabled state, callback,
+and borrowed user data. Invalid descriptors or widget construction failure
+leave the visible bar unchanged. Replacement keeps focus when the same enabled
+ID remains; removing or disabling the focused action clears its focus. Legacy
+v1 actions initially receive IDs 1 and 2 in their supplied order.
+
+For a navigation host, use:
+
+- `plainroot_toolkit_navigation_host_set_navigation_action_v2` for the shared
+  leading action, or pass null to clear it.
+- `plainroot_toolkit_navigation_host_set_destination_actions_v2` for a page's
+  trailing actions. Inactive destinations keep copied descriptors; selecting
+  them updates the title, displayed page, and matching actions.
+
+Action IDs must not collide with the leading action within any destination.
+Callbacks execute on the UI thread and may replace the current action set;
+old button handles follow UI's deferred subtree destruction rules. Applications
+own the menu/back behavior and navigation history. These APIs do not open the
+host's drawer automatically. Call `window_request_redraw` after updates made
+outside toolkit-dispatched UI callbacks. The standalone app-bar handle remains
+an operations handle: its widgets stay context-owned, and callback user data
+must remain alive while those widgets or stored destination actions exist.
+
+The showcase's Icons & buttons page changes its real top-bar actions at runtime:
+one/two actions, a disabled theme action, clearing actions, and Home/Back icon
+replacement. Other destinations retain their own Info action. Labels ship in
+English, German, Russian, Arabic, and Hebrew. The navigation host still chooses
+a persistent drawer at 600 logical units or wider and a labeled rail below it;
+a narrow-window modal drawer remains the next shell milestone.
+
 Bottom and side sheets accept consumer-composed, detached UI containers. The
 toolkit handles modal input, Escape and backdrop dismissal, animated dismissal,
 focus restoration, and synchronous cleanup when a window closes. Side sheets

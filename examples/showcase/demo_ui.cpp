@@ -767,7 +767,8 @@ bool DemoUi::build_screen(std::string *error) {
   }
   if (!showcase::append_styling_view(context_, styling_page, error))
     return false;
-  if (!showcase::append_icons_buttons_view(context_, icons_buttons_page, error))
+  if (!configure_app_bar_demo(icons_buttons_page, error) ||
+      !showcase::append_icons_buttons_view(context_, icons_buttons_page, error))
     return false;
   if (!showcase::append_cards_view(context_, cards_page, error))
     return false;

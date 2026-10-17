@@ -63,12 +63,26 @@ typedef struct plainroot_toolkit_app_bar_action_v1 {
   void *user_data; /* Borrowed for the lifetime of the action widget. */
 } plainroot_toolkit_app_bar_action_v1;
 
+/* Runtime action descriptor. IDs are unique, nonzero identities within one
+ * app bar, including its leading action; preserve them when updating actions.
+ * Labels are copied. Callbacks and user_data remain application-owned. */
+typedef struct plainroot_toolkit_app_bar_action_v2 {
+  uint32_t struct_size;
+  uint32_t action_id;
+  uint32_t icon;
+  const char *accessible_name_utf8;
+  uint32_t accessible_name_length;
+  uint32_t enabled;
+  plainroot_toolkit_app_bar_action_fn activated;
+  void *user_data;
+} plainroot_toolkit_app_bar_action_v2;
+
 typedef struct plainroot_toolkit_app_bar_options_v1 {
   uint32_t struct_size;
   const char *title_utf8; /* Required; copied by the app bar. */
   uint32_t title_length;
   const plainroot_toolkit_app_bar_action_v1 *actions;
-  uint32_t action_count; /* MD3 app bars expose at most two essential actions. */
+  uint32_t action_count; /* Toolkit policy: up to two trailing actions. */
 } plainroot_toolkit_app_bar_options_v1;
 
 typedef struct plainroot_toolkit_navigation_host_options_v1 {
@@ -209,6 +223,20 @@ plainroot_toolkit_app_bar_set_title_v1(
     plainroot_toolkit_app_bar *app_bar, const char *title_utf8,
     uint32_t title_length);
 
+/* Replaces the optional logical-leading navigation action and up to two
+ * logical-trailing actions together. A null navigation_action clears it;
+ * action_count == 0 clears trailing actions. Invalid input or construction
+ * failure preserves the current bar. Enabled matching IDs retain keyboard
+ * focus across replacement. A removed focused action leaves focus unset.
+ * Call on the UI thread; callbacks may replace actions. Old action widget
+ * handles follow UI's deferred subtree-destruction rules. This does not
+ * navigate automatically: the application owns menu/back action behavior. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_app_bar_set_actions_v2(
+    plainroot_toolkit_app_bar *app_bar,
+    const plainroot_toolkit_app_bar_action_v2 *navigation_action,
+    const plainroot_toolkit_app_bar_action_v2 *actions, uint32_t action_count);
+
 /* Toolkit-owned desktop scaffold: standardized small app bar, permanent
  * navigation drawer, and a scrollable destination view. Destination IDs must
  * be unique and nonzero. Labels are copied; page widgets remain owned by the
@@ -247,6 +275,21 @@ plainroot_toolkit_navigation_host_set_active_v1(
 PLAINROOT_TOOLKIT_API uint32_t
 plainroot_toolkit_navigation_host_get_active_v1(
     const plainroot_toolkit_navigation_host *host);
+
+/* Sets the shared leading menu/back action; null clears it. Its ID must not
+ * collide with any destination action. Label and action data are copied;
+ * user_data remains borrowed. Neither function requests a window redraw. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_navigation_host_set_navigation_action_v2(
+    plainroot_toolkit_navigation_host *host,
+    const plainroot_toolkit_app_bar_action_v2 *action);
+/* Replaces a destination's trailing actions, immediately if active. Inactive
+ * destinations retain their copied descriptors until selected. Zero clears.
+ * Call on the UI thread, before destroying the host/context. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_navigation_host_set_destination_actions_v2(
+    plainroot_toolkit_navigation_host *host, uint32_t destination_id,
+    const plainroot_toolkit_app_bar_action_v2 *actions, uint32_t action_count);
 
 enum plainroot_toolkit_shortcut_modifiers_v1 {
   PLAINROOT_TOOLKIT_SHORTCUT_SHIFT = 1u << 0,

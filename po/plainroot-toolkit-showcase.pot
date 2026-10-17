@@ -6,9 +6,9 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: plainroot-toolkit-showcase\n"
+"Project-Id-Version: plainroot-toolkit-showcase 0.13.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-16 14:09+0300\n"
+"POT-Creation-Date: 2026-10-17 20:28+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -26,43 +26,47 @@ msgstr ""
 msgid "Usage: plainroot-toolkit-showcase [FONT_PATH]"
 msgstr ""
 
-#: examples/showcase/main.cpp:106 examples/showcase/demo_ui.cpp:682
+#: examples/showcase/main.cpp:106 examples/showcase/demo_ui.cpp:648
 msgid "PlainrootDE Toolkit Showcase"
 msgstr ""
 
 #: examples/showcase/main.cpp:130
+msgid "unable to attach the showcase navigation host"
+msgstr ""
+
+#: examples/showcase/main.cpp:138
 msgid "unable to register window ready callback"
 msgstr ""
 
-#: examples/showcase/main.cpp:140
+#: examples/showcase/main.cpp:148
 msgid "invalid Help shortcut"
 msgstr ""
 
-#: examples/showcase/main.cpp:148
+#: examples/showcase/main.cpp:156
 msgid "Show help and About information"
 msgstr ""
 
-#: examples/showcase/main.cpp:156
+#: examples/showcase/main.cpp:164
 msgid "unable to register Help shortcut"
 msgstr ""
 
-#: examples/showcase/main.cpp:163
+#: examples/showcase/main.cpp:171
 msgid "Close the help dialog"
 msgstr ""
 
-#: examples/showcase/main.cpp:168
+#: examples/showcase/main.cpp:176
 msgid "unable to register modal Help shortcut"
 msgstr ""
 
-#: examples/showcase/main.cpp:177
+#: examples/showcase/main.cpp:185
 msgid "system information polling is unavailable"
 msgstr ""
 
-#: examples/showcase/main.cpp:180
+#: examples/showcase/main.cpp:188
 msgid "audio source discovery is unavailable"
 msgstr ""
 
-#: examples/showcase/main.cpp:183
+#: examples/showcase/main.cpp:191
 msgid "progress simulator is unavailable"
 msgstr ""
 
@@ -70,241 +74,237 @@ msgstr ""
 msgid "unable to add a widget to the showcase window"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:109 examples/showcase/demo_status.cpp:129
+#: examples/showcase/demo_ui.cpp:88 examples/showcase/demo_status.cpp:129
 msgid "Pause"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:109
+#: examples/showcase/demo_ui.cpp:88
 msgid "Start"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:186
+#: examples/showcase/demo_ui.cpp:165
 msgid "unable to create the default UI theme"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:217
+#: examples/showcase/demo_ui.cpp:196
 msgid "unable to resolve system fonts for the active language"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:227
+#: examples/showcase/demo_ui.cpp:206
 msgid "unable to create the UI context"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:235
+#: examples/showcase/demo_ui.cpp:214
 msgid "unable to build the showcase UI screen"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:295 examples/showcase/demo_ui.cpp:331
+#: examples/showcase/demo_ui.cpp:274 examples/showcase/demo_ui.cpp:310
 #: examples/showcase/demo_status.cpp:145
 msgid "Start progress"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:305 examples/showcase/demo_ui.cpp:317
+#: examples/showcase/demo_ui.cpp:284 examples/showcase/demo_ui.cpp:296
 msgid "Pause progress"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:344
+#: examples/showcase/demo_ui.cpp:323
 msgid "Unable to show the snackbar."
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:354
+#: examples/showcase/demo_ui.cpp:333
 msgid "Unable to dismiss the snackbar."
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:357
+#: examples/showcase/demo_ui.cpp:336
 msgid "Snackbar dismissed."
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:364 examples/showcase/demo_status.cpp:166
+#: examples/showcase/demo_ui.cpp:343 examples/showcase/demo_status.cpp:166
 #: examples/showcase/demo_status.cpp:167
 msgid "File saved"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:372 examples/showcase/demo_status.cpp:171
+#: examples/showcase/demo_ui.cpp:351 examples/showcase/demo_status.cpp:171
 #: examples/showcase/demo_status.cpp:173
 msgid "Synchronization complete"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:384
+#: examples/showcase/demo_ui.cpp:363
 msgid "Last save undone."
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:434
+#: examples/showcase/demo_ui.cpp:413
 msgid "unable to show the alert dialog"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:441
+#: examples/showcase/demo_ui.cpp:420
 msgid "unable to show the confirmation dialog"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:448
+#: examples/showcase/demo_ui.cpp:427
 msgid "Alert acknowledged."
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:455 examples/showcase/demo_ui.cpp:478
+#: examples/showcase/demo_ui.cpp:434 examples/showcase/demo_ui.cpp:457
 msgid "Draft kept."
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:462
+#: examples/showcase/demo_ui.cpp:441
 msgid "Draft discarded in this demo."
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:476
+#: examples/showcase/demo_ui.cpp:455
 msgid "Alert dismissed."
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:503
+#: examples/showcase/demo_ui.cpp:482
 msgid "unable to open the bottom sheet"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:510
+#: examples/showcase/demo_ui.cpp:489
 msgid "unable to open the side sheet"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:516
+#: examples/showcase/demo_ui.cpp:495
 msgid "Link copied in this demo."
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:522
+#: examples/showcase/demo_ui.cpp:501
 msgid "Details closed."
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:532
+#: examples/showcase/demo_ui.cpp:511
 msgid "Sheet dismissed."
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:560
+#: examples/showcase/demo_ui.cpp:539
 msgid "unable to close the sheet"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:583
+#: examples/showcase/demo_ui.cpp:562
 msgid "Connection restored"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:584
+#: examples/showcase/demo_ui.cpp:563
 msgid "You're back online. Your changes are syncing."
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:585
+#: examples/showcase/demo_ui.cpp:564
 msgid "Got it"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:597
+#: examples/showcase/demo_ui.cpp:576
 msgid "Discard this draft?"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:598
+#: examples/showcase/demo_ui.cpp:577
 msgid "Your unsaved changes will be permanently discarded."
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:599
+#: examples/showcase/demo_ui.cpp:578
 msgid "Discard"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:600
+#: examples/showcase/demo_ui.cpp:579
 msgid "Keep editing"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:639
+#: examples/showcase/demo_ui.cpp:620
 msgid "unable to clear the previous UI screen"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:677
-msgid "unable to create the showcase window layout"
+#: examples/showcase/demo_ui.cpp:657
+msgid "unable to create the showcase navigation layout"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:683
-msgid ""
-"Choose a section from the sidebar to browse widgets and toolkit features."
-msgstr ""
-
-#: examples/showcase/demo_ui.cpp:701 examples/showcase/demo_ui.cpp:702
-msgid "Sections"
-msgstr ""
-
-#: examples/showcase/demo_ui.cpp:839
-msgid "unable to create the date and time showcase"
-msgstr ""
-
-#: examples/showcase/demo_ui.cpp:851
+#: examples/showcase/demo_ui.cpp:739 examples/showcase/demo_app_bar.cpp:48
+#: examples/showcase/demo_app_bar.cpp:67
 msgid "Text & forms"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:852
+#: examples/showcase/demo_ui.cpp:741
 msgid "Choices"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:853
+#: examples/showcase/demo_ui.cpp:743
 msgid "Range & media"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:854
+#: examples/showcase/demo_ui.cpp:745
 msgid "Markdown"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:855
+#: examples/showcase/demo_ui.cpp:747
 msgid "System info"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:856
+#: examples/showcase/demo_ui.cpp:749
 msgid "Styling"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:857
+#: examples/showcase/demo_ui.cpp:751
 msgid "Icons & buttons"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:858
+#: examples/showcase/demo_ui.cpp:753
 msgid "Cards and chips"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:859
+#: examples/showcase/demo_ui.cpp:755
 msgid "Menus & tooltips"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:860
+#: examples/showcase/demo_ui.cpp:757
 msgid "Progress & feedback"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:861 examples/showcase/demo_dialogs.cpp:90
+#: examples/showcase/demo_ui.cpp:759 examples/showcase/demo_dialogs.cpp:90
 msgid "Dialogs"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:862 examples/showcase/demo_sheets.cpp:128
+#: examples/showcase/demo_ui.cpp:761 examples/showcase/demo_sheets.cpp:128
 msgid "Sheets"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:863
+#: examples/showcase/demo_ui.cpp:763
 msgid "Date & time"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:868
+#: examples/showcase/demo_ui.cpp:765
+msgid "unable to add a showcase destination"
+msgstr ""
+
+#: examples/showcase/demo_ui.cpp:810
+msgid "unable to create the date and time showcase"
+msgstr ""
+
+#: examples/showcase/demo_ui.cpp:816
 msgid "Display name"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:869
+#: examples/showcase/demo_ui.cpp:817
 msgid "Enter a name for this device."
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:870
+#: examples/showcase/demo_ui.cpp:818
 msgid "e.g. Workstation"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:883
+#: examples/showcase/demo_ui.cpp:831
 msgid "Notes"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:885
+#: examples/showcase/demo_ui.cpp:833
 msgid ""
 "Scroll to browse all lines. Double-click a word or triple-click a line, then "
 "drag to extend the selection."
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:887
+#: examples/showcase/demo_ui.cpp:835
 msgid "Write a few lines..."
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:889
+#: examples/showcase/demo_ui.cpp:837
 msgid ""
 "First line\n"
 "Second line\n"
@@ -316,141 +316,185 @@ msgid ""
 "Eighth line"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:904
+#: examples/showcase/demo_ui.cpp:852
 msgid "Start with the desktop"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:912
+#: examples/showcase/demo_ui.cpp:860
 msgid "Enable notifications"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:920
+#: examples/showcase/demo_ui.cpp:868
 msgid "Volume"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:928
+#: examples/showcase/demo_ui.cpp:876
 msgid "Scale"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:936
+#: examples/showcase/demo_ui.cpp:884
 msgid "Startup behavior"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:944 examples/showcase/demo_ui.cpp:945
+#: examples/showcase/demo_ui.cpp:892 examples/showcase/demo_ui.cpp:893
 msgid "Restore last session"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:948 examples/showcase/demo_ui.cpp:949
+#: examples/showcase/demo_ui.cpp:896 examples/showcase/demo_ui.cpp:897
 msgid "Open a clean session"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:957
+#: examples/showcase/demo_ui.cpp:905
 msgid "unable to create the list box example"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:961
+#: examples/showcase/demo_ui.cpp:909
 msgid "Appearance preset"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:967 examples/showcase/demo_ui.cpp:968
+#: examples/showcase/demo_ui.cpp:915 examples/showcase/demo_ui.cpp:916
 msgid "Choose a preset"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:970
+#: examples/showcase/demo_ui.cpp:918
 msgid "Wallpaper colors"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:970 examples/showcase/demo_ui.cpp:1029
+#: examples/showcase/demo_ui.cpp:918 examples/showcase/demo_ui.cpp:977
 msgid "Dark"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:970 examples/showcase/demo_ui.cpp:1029
+#: examples/showcase/demo_ui.cpp:918 examples/showcase/demo_ui.cpp:977
 msgid "Light"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:984
+#: examples/showcase/demo_ui.cpp:932
 msgid "unable to select the initial dropdown option"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:988
+#: examples/showcase/demo_ui.cpp:936
 msgid "Password"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:989
+#: examples/showcase/demo_ui.cpp:937
 msgid "The value is masked while editing."
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:997 examples/showcase/demo_ui.cpp:998
+#: examples/showcase/demo_ui.cpp:945 examples/showcase/demo_ui.cpp:946
 msgid "Enter a password"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:1004
+#: examples/showcase/demo_ui.cpp:952
 #: examples/showcase/demo_icons_buttons.cpp:115
 msgid "Search"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:1006
+#: examples/showcase/demo_ui.cpp:954
 msgid "Search fields use the same UTF-8 editing contract."
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:1008 examples/showcase/demo_ui.cpp:1009
+#: examples/showcase/demo_ui.cpp:956 examples/showcase/demo_ui.cpp:957
 msgid "Search settings"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:1019
+#: examples/showcase/demo_ui.cpp:967
 msgid "Color preference"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:1029
+#: examples/showcase/demo_ui.cpp:977
 msgid "System"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:1040
+#: examples/showcase/demo_ui.cpp:988
 msgid "unable to select the initial color preference"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:1044
+#: examples/showcase/demo_ui.cpp:992
 msgid "Image widget"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:1049
+#: examples/showcase/demo_ui.cpp:997
 msgid "Color gradient preview"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:1059
+#: examples/showcase/demo_ui.cpp:1007 examples/showcase/demo_app_bar.cpp:57
+#: examples/showcase/demo_app_bar.cpp:81
 msgid "Change theme"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:1065
+#: examples/showcase/demo_ui.cpp:1015
 msgid "unable to set the showcase window content"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:1077
+#: examples/showcase/demo_ui.cpp:1027
 msgid "unable to create the showcase modal dialog"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:1080
+#: examples/showcase/demo_ui.cpp:1030 examples/showcase/demo_app_bar.cpp:56
+#: examples/showcase/demo_app_bar.cpp:69
 msgid "About this demo"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:1082
+#: examples/showcase/demo_ui.cpp:1032
 msgid "This in-window modal keeps focus here until you close it."
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:1093
+#: examples/showcase/demo_ui.cpp:1043
 msgid "Close dialog"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:1112
+#: examples/showcase/demo_ui.cpp:1062
 msgid "unable to show the showcase modal dialog"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:1120
+#: examples/showcase/demo_ui.cpp:1070
 msgid "unable to close the showcase modal dialog"
 msgstr ""
 
-#: examples/showcase/demo_ui.cpp:1136
+#: examples/showcase/demo_ui.cpp:1086
 msgid "unable to apply the selected theme"
+msgstr ""
+
+#: examples/showcase/demo_app_bar.cpp:48
+msgid "Back to Text & forms"
+msgstr ""
+
+#: examples/showcase/demo_app_bar.cpp:62
+msgid "Unable to update app bar actions."
+msgstr ""
+
+#: examples/showcase/demo_app_bar.cpp:72
+msgid "Unable to configure the app bar."
+msgstr ""
+
+#: examples/showcase/demo_app_bar.cpp:87
+msgid "App bar actions"
+msgstr ""
+
+#: examples/showcase/demo_app_bar.cpp:89
+msgid ""
+"Change this page's top bar actions. Other destinations keep their own "
+"actions. The leading navigation action returns to Text & forms."
+msgstr ""
+
+#: examples/showcase/demo_app_bar.cpp:98
+msgid "Toggle Home/Back action"
+msgstr ""
+
+#: examples/showcase/demo_app_bar.cpp:99
+msgid "One action"
+msgstr ""
+
+#: examples/showcase/demo_app_bar.cpp:100
+msgid "Two actions"
+msgstr ""
+
+#: examples/showcase/demo_app_bar.cpp:101
+msgid "Disable theme action"
+msgstr ""
+
+#: examples/showcase/demo_app_bar.cpp:102
+msgid "Clear actions"
 msgstr ""
 
 #: examples/showcase/demo_datetime.cpp:14
@@ -1580,8 +1624,4 @@ msgstr ""
 
 #: examples/showcase/system_info_poller.cpp:71
 msgid "unable to post system information update"
-msgstr ""
-
-#: examples/showcase/main.cpp:134
-msgid "unable to attach the showcase navigation host"
 msgstr ""
