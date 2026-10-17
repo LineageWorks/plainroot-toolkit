@@ -1,6 +1,8 @@
 #include "demo_icons_buttons.hpp"
 #include "i18n.hpp"
 
+#include <plainroot/ui/style.h>
+
 #include <algorithm>
 #include <array>
 #include <string_view>
@@ -71,6 +73,10 @@ bool append_icons_buttons_view(plainroot_ui_context *context,
       context, _("Text"),
       static_cast<uint32_t>(std::string_view(_("Text")).size()), 0.0F, nullptr,
       nullptr);
+  auto *disabled = plainroot_ui_button_create_v1(
+      context, _("Text"),
+      static_cast<uint32_t>(std::string_view(_("Text")).size()), 0.0F,
+      nullptr, nullptr);
   auto *icon_heading = label(context, _("Material Symbols Outlined"),
                              PLAINROOT_UI_COLOR_ON_SURFACE_V3);
   auto *icon_row = plainroot_ui_wrap_create_v1(context, 20.0F, 12.0F, 0.0F);
@@ -130,7 +136,7 @@ bool append_icons_buttons_view(plainroot_ui_context *context,
   if (content == nullptr || title == nullptr || detail == nullptr ||
       button_heading == nullptr || button_row == nullptr || filled == nullptr ||
       tonal == nullptr || elevated == nullptr || outlined == nullptr ||
-      text == nullptr || icon_heading == nullptr || icon_row == nullptr ||
+      text == nullptr || disabled == nullptr || icon_heading == nullptr || icon_row == nullptr ||
       icon_buttons_heading == nullptr || icon_buttons_row == nullptr ||
       fab_heading == nullptr || fab_detail == nullptr || fab_row == nullptr ||
       fab_status == nullptr || more_button == nullptr ||
@@ -138,6 +144,8 @@ bool append_icons_buttons_view(plainroot_ui_context *context,
       large_fab == nullptr || extended_fab == nullptr ||
       std::any_of(icon_widgets.begin(), icon_widgets.end(),
                   [](const auto *widget) { return widget == nullptr; }) ||
+      plainroot_ui_label_set_typography_v1(
+          title, PLAINROOT_UI_LABEL_TITLE_LARGE) != PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_button_set_style_v1(
           filled, PLAINROOT_UI_BUTTON_STYLE_FILLED) != PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_button_set_style_v1(
@@ -150,6 +158,11 @@ bool append_icons_buttons_view(plainroot_ui_context *context,
                                        PLAINROOT_UI_BUTTON_STYLE_OUTLINED) !=
           PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_button_set_style_v1(text, PLAINROOT_UI_BUTTON_STYLE_TEXT) !=
+          PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_button_set_style_v1(
+          disabled, PLAINROOT_UI_BUTTON_STYLE_OUTLINED) !=
+          PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_set_enabled_v1(disabled, 0) !=
           PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_badge_v1(
           icon_widgets[0], PLAINROOT_UI_BADGE_LABEL, "3", 1,
@@ -170,6 +183,7 @@ bool append_icons_buttons_view(plainroot_ui_context *context,
       !add_child(button_row, elevated, error) ||
       !add_child(button_row, outlined, error) ||
       !add_child(button_row, text, error) ||
+      !add_child(button_row, disabled, error) ||
       !add_child(content, icon_heading, error) ||
       !add_child(content, icon_row, error) ||
       !std::all_of(icon_widgets.begin(), icon_widgets.end(),
