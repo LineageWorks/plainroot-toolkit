@@ -147,6 +147,7 @@ typedef enum plainroot_toolkit_sheet_dismiss_reason_v1 {
   PLAINROOT_TOOLKIT_SHEET_DISMISS_PROGRAMMATIC = 1,
   PLAINROOT_TOOLKIT_SHEET_DISMISS_ESCAPE = 2,
   PLAINROOT_TOOLKIT_SHEET_DISMISS_BACKDROP = 3,
+  PLAINROOT_TOOLKIT_SHEET_DISMISS_DRAG = 4,
 } plainroot_toolkit_sheet_dismiss_reason_v1;
 typedef void (*plainroot_toolkit_sheet_dismissed_fn)(
     void *user_data, plainroot_toolkit_window *window,
@@ -168,6 +169,13 @@ typedef struct plainroot_toolkit_sheet_options_v1 {
   plainroot_toolkit_sheet_dismissed_fn dismissed;
   void *user_data;
 } plainroot_toolkit_sheet_options_v1;
+typedef struct plainroot_toolkit_sheet_options_v2 {
+  uint32_t struct_size;
+  plainroot_toolkit_sheet_options_v1 base;
+  /* Enables dismissal only when the pointer gesture starts on the visible
+   * grab handle. Content-area pointer gestures remain available to widgets. */
+  uint32_t dismiss_on_drag;
+} plainroot_toolkit_sheet_options_v2;
 
 /* Text and labels are copied while the dialog is built. The consumer supplies
  * localized strings and the resolved layout direction. The primary action is
@@ -663,6 +671,16 @@ PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_window_show_side_sheet_v1(
     plainroot_toolkit_window *window, plainroot_ui_widget *content,
     const plainroot_toolkit_sheet_options_v1 *options);
+/* V2 adds optional grab-handle drag dismissal. Drag dismissal is reported as
+ * PLAINROOT_TOOLKIT_SHEET_DISMISS_DRAG. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_window_show_bottom_sheet_v2(
+    plainroot_toolkit_window *window, plainroot_ui_widget *content,
+    const plainroot_toolkit_sheet_options_v2 *options);
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_window_show_side_sheet_v2(
+    plainroot_toolkit_window *window, plainroot_ui_widget *content,
+    const plainroot_toolkit_sheet_options_v2 *options);
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_window_dismiss_sheet_v1(
     plainroot_toolkit_window *window);

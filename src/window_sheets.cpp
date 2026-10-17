@@ -21,7 +21,8 @@ void sheet_dismissed(void *user_data, uint32_t reason) {
 
 plainroot_toolkit_result_v1 show_sheet(
     plainroot_toolkit_window *window, plainroot_ui_widget *content,
-    const plainroot_toolkit_sheet_options_v1 *options, uint32_t edge) {
+    const plainroot_toolkit_sheet_options_v1 *options, uint32_t edge,
+    uint32_t dismiss_on_drag) {
   if (window == nullptr || window->application == nullptr || window->closed ||
       window->ui_context == nullptr || content == nullptr || options == nullptr ||
       options->struct_size < sizeof(*options) ||
@@ -48,9 +49,14 @@ plainroot_toolkit_result_v1 show_sheet(
     modal.dismiss_on_backdrop = options->dismiss_on_backdrop;
     modal.width = options->width;
     modal.height = options->height;
-    if (plainroot_ui_context_show_sheet_v1(
-            window->ui_context, content, edge, &modal, sheet_dismissed,
-            sheet_state) != PLAINROOT_UI_RESULT_OK)
+    const auto ui_result = dismiss_on_drag != 0U
+        ? plainroot_ui_context_show_sheet_v2(
+              window->ui_context, content, edge, &modal, dismiss_on_drag,
+              sheet_dismissed, sheet_state)
+        : plainroot_ui_context_show_sheet_v1(
+              window->ui_context, content, edge, &modal, sheet_dismissed,
+              sheet_state);
+    if (ui_result != PLAINROOT_UI_RESULT_OK)
       return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
 
     window->active_sheet = std::move(sheet);
@@ -91,14 +97,41 @@ extern "C" plainroot_toolkit_result_v1
 plainroot_toolkit_window_show_bottom_sheet_v1(
     plainroot_toolkit_window *window, plainroot_ui_widget *content,
     const plainroot_toolkit_sheet_options_v1 *options) {
-  return show_sheet(window, content, options, PLAINROOT_UI_SHEET_BOTTOM);
+  return show_sheet(window, content, options, PLAINROOT_UI_SHEET_BOTTOM, 0U);
 }
 
 extern "C" plainroot_toolkit_result_v1
 plainroot_toolkit_window_show_side_sheet_v1(
     plainroot_toolkit_window *window, plainroot_ui_widget *content,
     const plainroot_toolkit_sheet_options_v1 *options) {
-  return show_sheet(window, content, options, PLAINROOT_UI_SHEET_END);
+  return show_sheet(window, content, options, PLAINROOT_UI_SHEET_END, 0U);
+}
+
+namespace {
+plainroot_toolkit_result_v1 show_sheet_v2(
+    plainroot_toolkit_window *window, plainroot_ui_widget *content,
+    const plainroot_toolkit_sheet_options_v2 *options, uint32_t edge) {
+  if (options == nullptr || options->struct_size < sizeof(*options) ||
+      options->base.struct_size < sizeof(options->base) ||
+      options->dismiss_on_drag > 1U)
+    return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  return show_sheet(window, content, &options->base, edge,
+                    options->dismiss_on_drag);
+}
+}  // namespace
+
+extern "C" plainroot_toolkit_result_v1
+plainroot_toolkit_window_show_bottom_sheet_v2(
+    plainroot_toolkit_window *window, plainroot_ui_widget *content,
+    const plainroot_toolkit_sheet_options_v2 *options) {
+  return show_sheet_v2(window, content, options, PLAINROOT_UI_SHEET_BOTTOM);
+}
+
+extern "C" plainroot_toolkit_result_v1
+plainroot_toolkit_window_show_side_sheet_v2(
+    plainroot_toolkit_window *window, plainroot_ui_widget *content,
+    const plainroot_toolkit_sheet_options_v2 *options) {
+  return show_sheet_v2(window, content, options, PLAINROOT_UI_SHEET_END);
 }
 
 extern "C" plainroot_toolkit_result_v1

@@ -517,17 +517,19 @@ void DemoUi::show_example_sheet(plainroot_ui_widget* root, bool side_sheet,
     set_sheet_status(failure_message);
     return;
   }
-  plainroot_toolkit_sheet_options_v1 options{};
+  plainroot_toolkit_sheet_options_v2 options{};
   options.struct_size = sizeof(options);
-  options.dismiss_on_escape = 1;
-  options.dismiss_on_backdrop = 1;
+  options.base.struct_size = sizeof(options.base);
+  options.base.dismiss_on_escape = 1;
+  options.base.dismiss_on_backdrop = 1;
   /* Let the shared UI layout select its responsive default width. */
-  options.width = 0.0F;
-  options.dismissed = example_sheet_dismissed;
-  options.user_data = this;
+  options.base.width = 0.0F;
+  options.base.dismissed = example_sheet_dismissed;
+  options.base.user_data = this;
+  options.dismiss_on_drag = 1;
   const auto result = side_sheet
-      ? plainroot_toolkit_window_show_side_sheet_v1(window_, root, &options)
-      : plainroot_toolkit_window_show_bottom_sheet_v1(window_, root, &options);
+      ? plainroot_toolkit_window_show_side_sheet_v2(window_, root, &options)
+      : plainroot_toolkit_window_show_bottom_sheet_v2(window_, root, &options);
   if (result != PLAINROOT_TOOLKIT_RESULT_OK) {
     set_sheet_status(failure_message);
   }
