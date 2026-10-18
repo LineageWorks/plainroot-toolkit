@@ -287,7 +287,7 @@ plainroot_toolkit_navigation_host_attach_window_v1(
     plainroot_toolkit_navigation_host *host,
     plainroot_toolkit_window *window);
 /* Enables adaptive navigation once per host, before or after attachment:
- * modal navigation below 600 logical units, an 80-unit rail from
+ * modal navigation below 600 logical units, a 144-unit labeled rail from
  * 600 through 839, and a 256-unit persistent drawer at 840 or wider. Before
  * attachment the host uses the persistent drawer. Narrow windows reserve the
  * app bar's leading slot for the toolkit menu action; a custom leading action

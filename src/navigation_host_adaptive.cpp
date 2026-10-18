@@ -5,6 +5,8 @@
 #include <new>
 
 namespace {
+constexpr uint32_t kNavigationRailWidth = 144;
+
 using Tree = std::unique_ptr<plainroot_ui_widget,
     decltype(&plainroot_ui_widget_destroy_subtree_v1)>;
 Tree own(plainroot_ui_widget* widget) {
@@ -131,6 +133,10 @@ plainroot_toolkit_result_v1 update_navigation_presentation(
   if (result != PLAINROOT_TOOLKIT_RESULT_OK) return result;
   const bool was_modal = host->presentation == PLAINROOT_TOOLKIT_NAVIGATION_MODAL;
   const bool modal = next == PLAINROOT_TOOLKIT_NAVIGATION_MODAL;
+  const uint32_t drawer_width = modal ? 0
+      : next == PLAINROOT_TOOLKIT_NAVIGATION_RAIL
+          ? (host->adaptive ? kNavigationRailWidth : 80)
+          : 256;
   if (modal != was_modal) {
     auto* from = was_modal ? host->modal_panel : host->body;
     auto* to = modal ? host->modal_panel : host->body;
@@ -150,7 +156,7 @@ plainroot_toolkit_result_v1 update_navigation_presentation(
   }
   (void)plainroot_ui_widget_set_flex_v1(host->drawer_viewport, modal ? 1 : 0);
   (void)plainroot_ui_scroll_area_set_viewport_width_v1(host->drawer_viewport,
-      next == PLAINROOT_TOOLKIT_NAVIGATION_RAIL ? 80 : modal ? 0 : 256);
+                                                       drawer_width);
   (void)plainroot_ui_navigation_drawer_set_compact_v1(host->drawer,
       next == PLAINROOT_TOOLKIT_NAVIGATION_RAIL ? 1 : 0);
   host->presentation = next;
