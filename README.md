@@ -27,10 +27,11 @@ The initial API provides:
 
 Toolkit windows follow the selected desktop theme by default. The toolkit reads
 the generated theme snapshot from the Plainroot appearance data directory,
-applies its semantic roles and surface color, and follows later `ActiveTheme`
-changes through `plainroot-settingsd`. Applications that own their theme can
-set `PLAINROOT_TOOLKIT_APPLICATION_MANUAL_THEME` in application options. Generated
-appearance bundles include paired light and dark snapshots for the same palette;
+applies its semantic roles and surface color, and follows later `ActiveTheme` and
+`ColorScheme` changes through `plainroot-settingsd`. Applications that own their
+theme can set `PLAINROOT_TOOLKIT_APPLICATION_MANUAL_THEME` in application
+options. Generated appearance bundles include paired light and dark snapshots
+for the same palette;
 consumers can switch between them with
 `plainroot_toolkit_application_toggle_theme_variant_v1` or select a specific
 variant with `plainroot_toolkit_application_set_theme_variant_v1`. UI contexts

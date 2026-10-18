@@ -110,10 +110,41 @@ bool parse_selected_theme(std::string_view id, uint32_t variant,
   return parse_theme_variant(bundle, variant, theme);
 }
 
+uint32_t selected_color_scheme_variant(
+    plainroot_toolkit_application *application) {
+  if (application == nullptr || application->settings_client == nullptr)
+    return PLAINROOT_TOOLKIT_THEME_VARIANT_FOLLOW_ACTIVE;
+  std::array<char, 64> color_scheme{};
+  std::array<char, 256> message{};
+  if (plainroot_settings_client_get_color_scheme_v1(
+          application->settings_client, color_scheme.data(),
+          color_scheme.size(), message.data(), message.size()) !=
+      PLAINROOT_SETTINGS_RESULT_OK)
+    return PLAINROOT_TOOLKIT_THEME_VARIANT_FOLLOW_ACTIVE;
+  if (std::string_view(color_scheme.data()) == "prefer-dark")
+    return PLAINROOT_TOOLKIT_THEME_VARIANT_DARK;
+  if (std::string_view(color_scheme.data()) == "prefer-light")
+    return PLAINROOT_TOOLKIT_THEME_VARIANT_LIGHT;
+  return PLAINROOT_TOOLKIT_THEME_VARIANT_FOLLOW_ACTIVE;
+}
+
+bool parse_current_theme(plainroot_toolkit_application *application,
+                         std::string_view id, plainroot_ui_theme_v3 *theme) {
+  const auto variant = application->active_theme_variant ==
+                               PLAINROOT_TOOLKIT_THEME_VARIANT_FOLLOW_ACTIVE
+                           ? selected_color_scheme_variant(application)
+                           : static_cast<uint32_t>(
+                                 application->active_theme_variant);
+  if (variant != PLAINROOT_TOOLKIT_THEME_VARIANT_FOLLOW_ACTIVE &&
+      parse_selected_theme(id, variant, theme))
+    return true;
+  return parse_theme(id, theme);
+}
+
 void apply_theme(plainroot_toolkit_application *application,
                  std::string_view id) {
   plainroot_ui_theme_v3 theme{};
-  if (!parse_selected_theme(id, application->active_theme_variant, &theme))
+  if (!parse_current_theme(application, id, &theme))
     return;
   application->active_theme_loaded = true;
   for (auto *context : application->active_theme_contexts) {
@@ -140,11 +171,21 @@ void apply_theme(plainroot_toolkit_application *application,
 void active_theme_changed(void *data, plainroot_settings_key_v1 key,
                           const char *value) {
   auto *application = static_cast<plainroot_toolkit_application *>(data);
-  if (application == nullptr || key != PLAINROOT_SETTINGS_KEY_ACTIVE_THEME ||
-      value == nullptr)
+  if (application == nullptr || value == nullptr ||
+      (key != PLAINROOT_SETTINGS_KEY_ACTIVE_THEME &&
+       key != PLAINROOT_SETTINGS_KEY_COLOR_SCHEME))
     return;
   try {
-    apply_theme(application, value);
+    if (key == PLAINROOT_SETTINGS_KEY_ACTIVE_THEME) {
+      apply_theme(application, value);
+    } else {
+      std::array<char, 256> id{};
+      std::array<char, 512> message{};
+      if (plainroot_settings_client_get_active_theme_v1(
+              application->settings_client, id.data(), id.size(),
+              message.data(), message.size()) == PLAINROOT_SETTINGS_RESULT_OK)
+        apply_theme(application, id.data());
+    }
   } catch (...) {
   }
 }
