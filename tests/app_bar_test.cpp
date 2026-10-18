@@ -5,6 +5,7 @@
 #include <plainroot/render/text.h>
 
 #include <array>
+#include <cmath>
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
@@ -120,6 +121,39 @@ bool title_is_ellipsized(plainroot_ui_context* context,
       found = true;
       break;
     }
+  }
+  plainroot_render_command_list_v2_destroy(commands);
+  return valid && found;
+}
+
+bool app_bar_uses_surface_color(plainroot_ui_context* context,
+                               plainroot_ui_widget* app_bar,
+                               const plainroot_ui_theme_v3& theme) {
+  plainroot_ui_rect_v1 rect{};
+  rect.struct_size = sizeof(rect);
+  if (plainroot_ui_widget_bounds_v1(app_bar, &rect) != PLAINROOT_UI_RESULT_OK)
+    return false;
+  auto* commands = plainroot_render_command_list_v2_create();
+  if (commands == nullptr) return false;
+  bool valid = plainroot_ui_context_emit_v1(context, commands) ==
+               PLAINROOT_UI_RESULT_OK;
+  bool found = false;
+  for (size_t index = 0; valid &&
+       index < plainroot_render_command_list_v2_count(commands); ++index) {
+    plainroot_render_command_v2 command{};
+    command.struct_size = sizeof(command);
+    if (!plainroot_render_command_list_v2_get(commands, index, &command) ||
+        command.base.type != PLAINROOT_RENDER_COMMAND_RECTANGLE ||
+        std::abs(command.base.x - rect.x) > 0.01F ||
+        std::abs(command.base.y - rect.y) > 0.01F ||
+        std::abs(command.base.width - rect.width) > 0.01F ||
+        std::abs(command.base.height - rect.height) > 0.01F)
+      continue;
+    found = true;
+    for (size_t channel = 0; channel < 4; ++channel)
+      found = found && std::abs(command.base.color[channel] -
+          theme.colors[PLAINROOT_UI_COLOR_SURFACE_V3][channel]) < 0.01F;
+    break;
   }
   plainroot_render_command_list_v2_destroy(commands);
   return valid && found;
@@ -476,6 +510,34 @@ bool action_interaction_states() {
                  "Space release activates once and clears pressed state");
 }
 
+bool theme_adaptation() {
+  Fixture fixture(PLAINROOT_UI_TEXT_LTR);
+  if (!require(fixture.valid(), "creates app-bar theme fixture")) return false;
+  auto* app_bar = plainroot_toolkit_app_bar_get_widget_v1(fixture.app_bar);
+  plainroot_ui_rect_v1 viewport{};
+  viewport.struct_size = sizeof(viewport);
+  viewport.width = 800.0F;
+  viewport.height = 100.0F;
+  for (const auto mode : {PLAINROOT_UI_THEME_LIGHT, PLAINROOT_UI_THEME_DARK,
+                          PLAINROOT_UI_THEME_HIGH_CONTRAST}) {
+    plainroot_ui_theme_v3 theme{};
+    theme.struct_size = sizeof(theme);
+    if (!require(plainroot_ui_theme_default_v3(mode, &theme) ==
+                     PLAINROOT_UI_RESULT_OK &&
+                     plainroot_ui_context_set_theme_v3(fixture.context,
+                                                       &theme) ==
+                     PLAINROOT_UI_RESULT_OK &&
+                     plainroot_ui_context_layout_v1(fixture.context,
+                                                    &viewport) ==
+                     PLAINROOT_UI_RESULT_OK &&
+                     app_bar_uses_surface_color(fixture.context, app_bar,
+                                                theme),
+                 "app-bar surface follows each active semantic theme"))
+      return false;
+  }
+  return true;
+}
+
 bool reentrant_update() {
   Fixture fixture(PLAINROOT_UI_TEXT_LTR);
   if (!require(fixture.valid(), "creates reentrancy test fixture")) return false;
@@ -520,7 +582,7 @@ int main() {
   }
   if (!layout_direction(PLAINROOT_UI_TEXT_LTR) ||
       !layout_direction(PLAINROOT_UI_TEXT_RTL) || !update_and_focus() ||
-      !action_interaction_states() ||
+      !action_interaction_states() || !theme_adaptation() ||
       !reentrant_update())
     return 1;
   std::cout << "Toolkit app bar tests passed\n";
