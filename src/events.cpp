@@ -301,6 +301,16 @@ process_event(plainroot_toolkit_application *application,
       }
     }
 
+    if (printable && !has_shortcut_modifier &&
+        invoke_shortcut(
+            application, window, shortcut_key, shortcut_modifiers, repeated,
+            PLAINROOT_TOOLKIT_SHORTCUT_CAPTURE_PRINTABLE)) {
+      window->dirty = true;
+      if (window->closed) return PLAINROOT_TOOLKIT_RESULT_OK;
+      return request_window_ui_refresh(window, error_buffer,
+                                       error_buffer_size);
+    }
+
     if (window->ui_context != nullptr && printable && !has_shortcut_modifier) {
       std::array<char, 8> utf8{};
       const int length = xkb_keysym_to_utf8(event.keysym, utf8.data(), utf8.size());

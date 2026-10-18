@@ -177,6 +177,7 @@ uint32_t shortcut_key_from_wayland(const plainroot_wayland_event_v1 &event);
 uint32_t shortcut_modifiers_from_wayland(uint32_t modifiers);
 bool invoke_shortcut(plainroot_toolkit_application *application,
                      plainroot_toolkit_window *window, uint32_t key,
-                     uint32_t modifiers, bool repeated);
+                     uint32_t modifiers, bool repeated,
+                     uint32_t required_flags = 0);
 
 } // namespace plainroot::toolkit

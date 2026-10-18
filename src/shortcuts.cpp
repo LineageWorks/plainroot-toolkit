@@ -7,6 +7,8 @@ namespace {
 constexpr uint32_t kModifierMask = PLAINROOT_TOOLKIT_SHORTCUT_SHIFT |
     PLAINROOT_TOOLKIT_SHORTCUT_CONTROL | PLAINROOT_TOOLKIT_SHORTCUT_ALT |
     PLAINROOT_TOOLKIT_SHORTCUT_SUPER;
+constexpr uint32_t kFlagMask = PLAINROOT_TOOLKIT_SHORTCUT_ALLOW_REPEAT |
+    PLAINROOT_TOOLKIT_SHORTCUT_CAPTURE_PRINTABLE;
 constexpr size_t kMaxShortcuts = 128;
 
 plainroot_toolkit_result_v1 build_shortcuts(
@@ -18,12 +20,20 @@ plainroot_toolkit_result_v1 build_shortcuts(
   candidate.reserve(count);
   for (size_t i = 0; i < count; ++i) {
     const auto &item = source[i];
+    const bool printable_key = item.key <= 0x10ffff;
+    const bool capture_printable =
+        (item.flags & PLAINROOT_TOOLKIT_SHORTCUT_CAPTURE_PRINTABLE) != 0;
     if (item.struct_size < sizeof(item) || item.action_id == nullptr ||
         item.action_id[0] == '\0' || std::strlen(item.action_id) > 127 ||
         item.callback == nullptr || !plainroot::toolkit::valid_shortcut_key(item.key) ||
         (item.modifiers & ~kModifierMask) != 0 ||
-        (item.flags & ~PLAINROOT_TOOLKIT_SHORTCUT_ALLOW_REPEAT) != 0 ||
-        (item.key <= 0x10ffff && item.modifiers == 0))
+        (item.flags & ~kFlagMask) != 0 ||
+        (printable_key && item.modifiers == 0 && !capture_printable) ||
+        (capture_printable &&
+         (!printable_key ||
+          (item.modifiers & (PLAINROOT_TOOLKIT_SHORTCUT_CONTROL |
+                             PLAINROOT_TOOLKIT_SHORTCUT_ALT |
+                             PLAINROOT_TOOLKIT_SHORTCUT_SUPER)) != 0)))
       return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
     if (item.description != nullptr && std::strlen(item.description) > 512)
       return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
@@ -52,10 +62,12 @@ bool remove_action(Entries *entries, const char *action_id) {
 
 const plainroot_toolkit_shortcut_entry *find_chord(
     const std::vector<plainroot_toolkit_shortcut_entry> &entries,
-    uint32_t key, uint32_t modifiers, bool repeated) {
+    uint32_t key, uint32_t modifiers, bool repeated,
+    uint32_t required_flags) {
   const auto found = std::find_if(entries.begin(), entries.end(),
       [=](const auto &entry) {
         return entry.key == key && entry.modifiers == modifiers &&
+               (entry.flags & required_flags) == required_flags &&
                (!repeated || (entry.flags & PLAINROOT_TOOLKIT_SHORTCUT_ALLOW_REPEAT));
       });
   return found == entries.end() ? nullptr : &*found;
@@ -66,27 +78,38 @@ const plainroot_toolkit_shortcut_entry *find_chord(
 namespace plainroot::toolkit {
 bool invoke_shortcut(plainroot_toolkit_application *application,
                      plainroot_toolkit_window *window, uint32_t key,
-                     uint32_t modifiers, bool repeated) {
+                     uint32_t modifiers, bool repeated,
+                     uint32_t required_flags) {
   if (application == nullptr || window == nullptr) return false;
+  const bool repeated_for_match = repeated && required_flags == 0;
   uint8_t modal = 0;
   if (plainroot_ui_context_has_modal_v1(window->ui_context, &modal) ==
           PLAINROOT_UI_RESULT_OK && modal != 0) {
     if (const auto *entry = find_chord(window->modal_shortcuts, key,
-                                       modifiers, repeated)) {
+                                       modifiers, repeated_for_match,
+                                       required_flags)) {
+      if (repeated && !(entry->flags & PLAINROOT_TOOLKIT_SHORTCUT_ALLOW_REPEAT))
+        return true;
       const auto action = *entry;
       try { action.callback(action.user_data, application, window, action.action_id.c_str()); }
       catch (...) {}
       return true;
     }
   }
-  if (const auto *entry = find_chord(window->shortcuts, key, modifiers, repeated)) {
+  if (const auto *entry = find_chord(window->shortcuts, key, modifiers,
+                                     repeated_for_match, required_flags)) {
+    if (repeated && !(entry->flags & PLAINROOT_TOOLKIT_SHORTCUT_ALLOW_REPEAT))
+      return true;
     const auto action = *entry;
     try { action.callback(action.user_data, application, window, action.action_id.c_str()); }
     catch (...) {}
     return true;
   }
   if (const auto *entry = find_chord(application->shortcuts, key,
-                                     modifiers, repeated)) {
+                                     modifiers, repeated_for_match,
+                                     required_flags)) {
+    if (repeated && !(entry->flags & PLAINROOT_TOOLKIT_SHORTCUT_ALLOW_REPEAT))
+      return true;
     const auto action = *entry;
     try { action.callback(action.user_data, application, window, action.action_id.c_str()); }
     catch (...) {}

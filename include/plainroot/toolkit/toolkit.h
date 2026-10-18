@@ -357,6 +357,9 @@ enum plainroot_toolkit_shortcut_modifiers_v1 {
 
 enum plainroot_toolkit_shortcut_flags_v1 {
   PLAINROOT_TOOLKIT_SHORTCUT_ALLOW_REPEAT = 1u << 0,
+  /* Captures a printable key before it is sent to a focused text control.
+   * Use only for windows that intentionally handle those characters. */
+  PLAINROOT_TOOLKIT_SHORTCUT_CAPTURE_PRINTABLE = 1u << 1,
 };
 
 /* Printable keys use their lowercase Unicode scalar value as the key. Space

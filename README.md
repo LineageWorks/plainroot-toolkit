@@ -149,6 +149,13 @@ controls reserve Ctrl+C, Ctrl+X, and Ctrl+V so application shortcuts cannot
 intercept text editing. The toolkit transfers UTF-8 text through the Wayland
 data-device clipboard.
 
+Printable shortcuts normally run after focused text controls handle input.
+Windows that intentionally use printable keys as direct commands can set
+`PLAINROOT_TOOLKIT_SHORTCUT_CAPTURE_PRINTABLE`; a matching key is then handled
+before text insertion. Keep these bindings window-scoped and avoid them in
+windows where users edit text. Repeated key events are consumed but only invoke
+the action when `PLAINROOT_TOOLKIT_SHORTCUT_ALLOW_REPEAT` is also set.
+
 ```c
 uint32_t key = 0;
 uint32_t modifiers = 0;
