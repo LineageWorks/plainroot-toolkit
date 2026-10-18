@@ -1,6 +1,8 @@
 #include <plainroot/toolkit/toolkit.h>
 
 #include <plainroot/ui/widgets.h>
+#include <plainroot/render/render.h>
+#include <plainroot/render/text.h>
 
 #include <array>
 #include <cstdlib>
@@ -67,6 +69,60 @@ bool is_focused(const plainroot_ui_widget* widget) {
   return plainroot_ui_widget_accessibility_v1(widget, &info) ==
              PLAINROOT_UI_RESULT_OK &&
          (info.state & PLAINROOT_UI_WIDGET_STATE_FOCUSED) != 0;
+}
+
+bool title_rendered_as(plainroot_ui_context* context,
+                       const std::string& expected) {
+  auto* commands = plainroot_render_command_list_v2_create();
+  if (commands == nullptr) return false;
+  bool valid = plainroot_ui_context_emit_v1(context, commands) ==
+               PLAINROOT_UI_RESULT_OK;
+  bool found = false;
+  for (size_t index = 0; valid &&
+       index < plainroot_render_command_list_v2_count(commands); ++index) {
+    plainroot_render_command_v2 command{};
+    command.struct_size = sizeof(command);
+    if (!plainroot_render_command_list_v2_get(commands, index, &command) ||
+        command.base.type != PLAINROOT_RENDER_COMMAND_TEXT_LAYOUT ||
+        command.layout == nullptr)
+      continue;
+    uint32_t length = 0;
+    const char* text = plainroot_render_text_layout_utf8(command.layout, &length);
+    if (text != nullptr && std::string(text, length) == expected) {
+      found = true;
+      break;
+    }
+  }
+  plainroot_render_command_list_v2_destroy(commands);
+  return valid && found;
+}
+
+bool title_is_ellipsized(plainroot_ui_context* context,
+                         const std::string& complete_title) {
+  auto* commands = plainroot_render_command_list_v2_create();
+  if (commands == nullptr) return false;
+  bool valid = plainroot_ui_context_emit_v1(context, commands) ==
+               PLAINROOT_UI_RESULT_OK;
+  bool found = false;
+  for (size_t index = 0; valid &&
+       index < plainroot_render_command_list_v2_count(commands); ++index) {
+    plainroot_render_command_v2 command{};
+    command.struct_size = sizeof(command);
+    if (!plainroot_render_command_list_v2_get(commands, index, &command) ||
+        command.base.type != PLAINROOT_RENDER_COMMAND_TEXT_LAYOUT ||
+        command.layout == nullptr)
+      continue;
+    uint32_t length = 0;
+    const char* text = plainroot_render_text_layout_utf8(command.layout, &length);
+    if (text == nullptr) continue;
+    const std::string rendered(text, length);
+    if (rendered != complete_title && rendered.ends_with("…")) {
+      found = true;
+      break;
+    }
+  }
+  plainroot_render_command_list_v2_destroy(commands);
+  return valid && found;
 }
 
 bool has_state(const plainroot_ui_widget* widget, uint32_t state) {
@@ -196,7 +252,7 @@ bool layout_direction(uint32_t direction) {
   auto* root = plainroot_toolkit_app_bar_get_widget_v1(fixture.app_bar);
   const bool rtl = direction == PLAINROOT_UI_TEXT_RTL;
 
-  for (const float width : {500.0F, 208.0F}) {
+  for (const float width : {800.0F, 320.0F}) {
     plainroot_ui_rect_v1 viewport{};
     viewport.struct_size = sizeof(viewport);
     viewport.x = 10.0F;
@@ -222,6 +278,15 @@ bool layout_direction(uint32_t direction) {
                  "small app bar measures to its 64-unit minimum height") ||
         !require(row_bounds.width > 0.0F && title.width > 0.0F,
                  "bar row fills available width and title keeps a visible allocation"))
+      return false;
+    static const std::string full_title =
+        "A long application title for truncation";
+    const bool title_ok = width > 400.0F
+        ? title_rendered_as(fixture.context, full_title)
+        : title_is_ellipsized(fixture.context, full_title);
+    if (!require(title_ok, width > 300.0F
+                               ? "wide app bar renders the complete title"
+                               : "constrained app bar renders an ellipsized title"))
       return false;
     plainroot_ui_accessibility_info_v1 action_info{};
     action_info.struct_size = sizeof(action_info);

@@ -13,6 +13,7 @@ project(
 )
 
 ui_dep = dependency('plainroot-ui', version: '>= 0.21.0')
+render_dep = dependency('plainroot-render', version: '>= 0.6.0')
 wayland_dep = dependency('plainroot-wayland', version: '>= 0.5.0')
 gfx_vulkan_dep = dependency('plainroot-gfx-vulkan', version: '>= 0.4.0')
 vulkan_dep = dependency('vulkan', version: '>= 1.2')
@@ -157,7 +158,7 @@ test('Toolkit posted tasks', task_tests)
 app_bar_tests = executable(
   'plainroot-toolkit-app-bar-tests',
   'tests/app_bar_test.cpp',
-  dependencies: [ui_dep],
+  dependencies: [ui_dep, render_dep],
   include_directories: include_directories('include'),
   link_with: toolkit_library,
 )
