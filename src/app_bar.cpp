@@ -165,7 +165,7 @@ extern "C" plainroot_toolkit_result_v1 plainroot_toolkit_app_bar_create_v1(
     bar->context = context;
     bar->title_text.assign(options->title_utf8, options->title_length);
     const float horizontal = spacing(context, PLAINROOT_UI_SPACE_4, 16);
-    const float vertical = spacing(context, PLAINROOT_UI_SPACE_3, 12);
+    const float vertical = spacing(context, PLAINROOT_UI_SPACE_2, 8);
     auto root = own(plainroot_ui_padding_create_v1(
         context, horizontal, vertical, horizontal, vertical, 0));
     if (!root) return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;

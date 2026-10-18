@@ -1,0 +1,383 @@
+#include <plainroot/toolkit/toolkit.h>
+
+#include <plainroot/ui/widgets.h>
+
+#include <array>
+#include <cstdlib>
+#include <fstream>
+#include <iostream>
+#include <iterator>
+#include <string>
+#include <vector>
+
+namespace {
+
+bool require(bool condition, const char* message) {
+  if (condition) return true;
+  std::cerr << "FAIL: " << message << '\n';
+  return false;
+}
+
+std::vector<char> load_font() {
+  std::vector<std::string> paths;
+  if (const char* configured = std::getenv("PLAINROOT_UI_TEST_FONT"))
+    paths.emplace_back(configured);
+  paths.insert(paths.end(), {
+      "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+      "/usr/share/fonts/TTF/DejaVuSans.ttf",
+      "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
+  });
+  for (const auto& path : paths) {
+    std::ifstream input(path, std::ios::binary);
+    if (!input) continue;
+    std::vector<char> bytes{std::istreambuf_iterator<char>(input),
+                            std::istreambuf_iterator<char>()};
+    if (!bytes.empty()) return bytes;
+  }
+  return {};
+}
+
+plainroot_ui_widget* child(const plainroot_ui_widget* parent, size_t index) {
+  const plainroot_ui_widget* result = nullptr;
+  if (plainroot_ui_widget_accessibility_child_at_v1(parent, index, &result) !=
+      PLAINROOT_UI_RESULT_OK)
+    return nullptr;
+  return const_cast<plainroot_ui_widget*>(result);
+}
+
+size_t child_count(const plainroot_ui_widget* parent) {
+  size_t count = 0;
+  if (plainroot_ui_widget_accessibility_child_count_v1(parent, &count) !=
+      PLAINROOT_UI_RESULT_OK)
+    return 0;
+  return count;
+}
+
+plainroot_ui_rect_v1 bounds(const plainroot_ui_widget* widget) {
+  plainroot_ui_rect_v1 result{};
+  result.struct_size = sizeof(result);
+  if (plainroot_ui_widget_bounds_v1(widget, &result) != PLAINROOT_UI_RESULT_OK)
+    result.width = -1.0F;
+  return result;
+}
+
+bool is_focused(const plainroot_ui_widget* widget) {
+  plainroot_ui_accessibility_info_v1 info{};
+  info.struct_size = sizeof(info);
+  return plainroot_ui_widget_accessibility_v1(widget, &info) ==
+             PLAINROOT_UI_RESULT_OK &&
+         (info.state & PLAINROOT_UI_WIDGET_STATE_FOCUSED) != 0;
+}
+
+struct CallbackState {
+  plainroot_toolkit_app_bar* app_bar = nullptr;
+  plainroot_toolkit_result_v1 update_result = PLAINROOT_TOOLKIT_RESULT_INTERNAL_ERROR;
+  uint32_t calls = 0;
+};
+
+void replace_from_callback(void* user_data, plainroot_ui_widget*) {
+  auto& state = *static_cast<CallbackState*>(user_data);
+  ++state.calls;
+  const char label[] = "Replacement action";
+  plainroot_toolkit_app_bar_action_v2 replacement{
+      sizeof(plainroot_toolkit_app_bar_action_v2), 20,
+      PLAINROOT_UI_ICON_SETTINGS, label, sizeof(label) - 1, 1,
+      replace_from_callback, &state};
+  state.update_result = plainroot_toolkit_app_bar_set_actions_v2(
+      state.app_bar, nullptr, &replacement, 1);
+}
+
+struct Fixture {
+  std::vector<char> font = load_font();
+  plainroot_ui_context* context = nullptr;
+  plainroot_toolkit_app_bar* app_bar = nullptr;
+
+  explicit Fixture(uint32_t direction) {
+    if (font.empty()) return;
+    plainroot_ui_context_options_v1 ui_options{};
+    ui_options.struct_size = sizeof(ui_options);
+    ui_options.font_data = font.data();
+    ui_options.font_data_size = font.size();
+    ui_options.text_direction = direction;
+    ui_options.language = direction == PLAINROOT_UI_TEXT_RTL ? "ar" : "en";
+    context = plainroot_ui_context_create_v1(&ui_options);
+    if (context == nullptr) return;
+
+    static const char info_name[] = "Information";
+    static const char settings_name[] = "Settings";
+    std::array actions{
+        plainroot_toolkit_app_bar_action_v1{
+            sizeof(plainroot_toolkit_app_bar_action_v1), PLAINROOT_UI_ICON_INFO,
+            info_name, sizeof(info_name) - 1, replace_from_callback, nullptr},
+        plainroot_toolkit_app_bar_action_v1{
+            sizeof(plainroot_toolkit_app_bar_action_v1), PLAINROOT_UI_ICON_SETTINGS,
+            settings_name, sizeof(settings_name) - 1, replace_from_callback, nullptr},
+    };
+    static const char title[] = "A long application title for truncation";
+    plainroot_toolkit_app_bar_options_v1 options{};
+    options.struct_size = sizeof(options);
+    options.title_utf8 = title;
+    options.title_length = sizeof(title) - 1;
+    options.actions = actions.data();
+    options.action_count = actions.size();
+    if (plainroot_toolkit_app_bar_create_v1(context, &options, &app_bar) !=
+        PLAINROOT_TOOLKIT_RESULT_OK)
+      return;
+    static const char back_name[] = "Back";
+    std::array runtime_actions{
+        plainroot_toolkit_app_bar_action_v2{
+            sizeof(plainroot_toolkit_app_bar_action_v2), 11,
+            PLAINROOT_UI_ICON_INFO, info_name, sizeof(info_name) - 1, 1,
+            replace_from_callback, nullptr},
+        plainroot_toolkit_app_bar_action_v2{
+            sizeof(plainroot_toolkit_app_bar_action_v2), 12,
+            PLAINROOT_UI_ICON_SETTINGS, settings_name, sizeof(settings_name) - 1,
+            1, replace_from_callback, nullptr},
+    };
+    plainroot_toolkit_app_bar_action_v2 leading{
+        sizeof(plainroot_toolkit_app_bar_action_v2), 10,
+        PLAINROOT_UI_ICON_ARROW_BACK, back_name, sizeof(back_name) - 1, 1,
+        replace_from_callback, nullptr};
+    if (plainroot_toolkit_app_bar_set_actions_v2(
+            app_bar, &leading, runtime_actions.data(), runtime_actions.size()) !=
+        PLAINROOT_TOOLKIT_RESULT_OK)
+      return;
+    app_bar_widget = plainroot_toolkit_app_bar_get_widget_v1(app_bar);
+    layout_root = plainroot_ui_box_create_v1(
+        context, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 1.0F);
+    if (layout_root == nullptr ||
+        plainroot_ui_widget_add_child_v1(layout_root, app_bar_widget) !=
+            PLAINROOT_UI_RESULT_OK ||
+        plainroot_ui_context_set_root_v1(context, layout_root) !=
+            PLAINROOT_UI_RESULT_OK)
+      return;
+  }
+
+  ~Fixture() {
+    plainroot_toolkit_app_bar_destroy(app_bar);
+    plainroot_ui_context_destroy(context);
+  }
+
+  bool valid() const {
+    return context != nullptr && app_bar != nullptr && layout_root != nullptr;
+  }
+
+  plainroot_ui_widget* app_bar_widget = nullptr;
+  plainroot_ui_widget* layout_root = nullptr;
+};
+
+bool layout_direction(uint32_t direction) {
+  Fixture fixture(direction);
+  if (!require(fixture.valid(), "creates app bar fixture")) return false;
+  auto* root = plainroot_toolkit_app_bar_get_widget_v1(fixture.app_bar);
+  const bool rtl = direction == PLAINROOT_UI_TEXT_RTL;
+
+  for (const float width : {500.0F, 208.0F}) {
+    plainroot_ui_rect_v1 viewport{};
+    viewport.struct_size = sizeof(viewport);
+    viewport.x = 10.0F;
+    viewport.y = 20.0F;
+    viewport.width = width;
+    viewport.height = 100.0F;
+    if (!require(plainroot_ui_context_layout_v1(fixture.context, &viewport) ==
+                     PLAINROOT_UI_RESULT_OK,
+                 "lays out the app bar at wide and constrained widths"))
+      return false;
+    auto* row = child(root, 0);
+    if (!require(row != nullptr && child_count(row) == 4,
+                 "bar row contains leading action, title, and two trailing actions"))
+      return false;
+    const auto bar_bounds = bounds(root);
+    const auto row_bounds = bounds(row);
+    const auto leading = bounds(child(row, 0));
+    const auto title = bounds(child(row, 1));
+    const auto trailing_first = bounds(child(row, 2));
+    const auto trailing_last = bounds(child(row, 3));
+    auto* leading_widget = child(row, 0);
+    if (!require(bar_bounds.height >= 64.0F && bar_bounds.height <= 64.1F,
+                 "small app bar measures to its 64-unit minimum height") ||
+        !require(row_bounds.width > 0.0F && title.width > 0.0F,
+                 "bar row fills available width and title keeps a visible allocation"))
+      return false;
+    plainroot_ui_accessibility_info_v1 action_info{};
+    action_info.struct_size = sizeof(action_info);
+    if (!require(plainroot_ui_widget_accessibility_v1(leading_widget,
+                                                       &action_info) ==
+                     PLAINROOT_UI_RESULT_OK &&
+                     action_info.role == PLAINROOT_UI_WIDGET_BUTTON &&
+                     std::string(action_info.name_utf8,
+                                 action_info.name_length) == "Back",
+                 "icon action exposes its localized accessible name and button role"))
+      return false;
+    if (!rtl) {
+      if (!require(leading.x < title.x && title.x < trailing_first.x &&
+                       trailing_first.x < trailing_last.x,
+                   "LTR places leading action, title, and trailing actions in order"))
+        return false;
+    } else if (!require(leading.x > title.x && title.x > trailing_first.x &&
+                            trailing_first.x > trailing_last.x,
+                        "RTL mirrors logical leading and trailing actions")) {
+      return false;
+    }
+  }
+  auto* row = child(root, 0);
+  auto* leading_widget = child(row, 0);
+  auto* trailing_widget = child(row, 2);
+  plainroot_ui_event_v1 tab{};
+  tab.struct_size = sizeof(tab);
+  tab.type = PLAINROOT_UI_EVENT_KEY_DOWN;
+  tab.key = PLAINROOT_UI_KEY_TAB;
+  if (plainroot_ui_context_handle_event_v1(fixture.context, &tab) !=
+      PLAINROOT_UI_RESULT_OK)
+    return false;
+  tab.type = PLAINROOT_UI_EVENT_KEY_UP;
+  if (!require(plainroot_ui_context_handle_event_v1(fixture.context, &tab) ==
+                   PLAINROOT_UI_RESULT_OK && is_focused(leading_widget),
+               rtl ? "Tab focuses logical-leading action in RTL" :
+                     "Tab focuses logical-leading action in LTR"))
+    return false;
+  tab.type = PLAINROOT_UI_EVENT_KEY_DOWN;
+  if (plainroot_ui_context_handle_event_v1(fixture.context, &tab) !=
+      PLAINROOT_UI_RESULT_OK)
+    return false;
+  tab.type = PLAINROOT_UI_EVENT_KEY_UP;
+  if (!require(plainroot_ui_context_handle_event_v1(fixture.context, &tab) ==
+                   PLAINROOT_UI_RESULT_OK && is_focused(trailing_widget),
+               "next Tab focuses the first logical-trailing action"))
+    return false;
+  return true;
+}
+
+bool update_and_focus() {
+  Fixture fixture(PLAINROOT_UI_TEXT_LTR);
+  if (!require(fixture.valid(), "creates focus test fixture")) return false;
+  auto* root = plainroot_toolkit_app_bar_get_widget_v1(fixture.app_bar);
+  plainroot_ui_rect_v1 viewport{};
+  viewport.struct_size = sizeof(viewport);
+  viewport.width = 500.0F;
+  viewport.height = 100.0F;
+  if (plainroot_ui_context_layout_v1(fixture.context, &viewport) !=
+      PLAINROOT_UI_RESULT_OK)
+    return false;
+  auto* row = child(root, 0);
+  auto* focused = child(row, 2);
+  if (!require(plainroot_ui_widget_accessibility_perform_action_v1(
+                   focused, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS) ==
+                   PLAINROOT_UI_RESULT_OK,
+               "focuses a trailing action"))
+    return false;
+
+  static const char leading_name[] = "Go back";
+  static const char first_name[] = "Information updated";
+  static const char second_name[] = "Settings updated";
+  std::array actions{
+      plainroot_toolkit_app_bar_action_v2{
+          sizeof(plainroot_toolkit_app_bar_action_v2), 11,
+          PLAINROOT_UI_ICON_INFO, first_name, sizeof(first_name) - 1, 1,
+          replace_from_callback, nullptr},
+      plainroot_toolkit_app_bar_action_v2{
+          sizeof(plainroot_toolkit_app_bar_action_v2), 12,
+          PLAINROOT_UI_ICON_SETTINGS, second_name, sizeof(second_name) - 1, 1,
+          replace_from_callback, nullptr},
+  };
+  plainroot_toolkit_app_bar_action_v2 leading{
+      sizeof(plainroot_toolkit_app_bar_action_v2), 10,
+      PLAINROOT_UI_ICON_ARROW_BACK, leading_name, sizeof(leading_name) - 1, 1,
+      replace_from_callback, nullptr};
+  if (!require(plainroot_toolkit_app_bar_set_actions_v2(
+                   fixture.app_bar, &leading, actions.data(), actions.size()) ==
+                   PLAINROOT_TOOLKIT_RESULT_OK,
+               "replaces the action row atomically"))
+    return false;
+  row = child(root, 0);
+  focused = child(row, 2);
+  plainroot_ui_accessibility_info_v1 info{};
+  info.struct_size = sizeof(info);
+  if (!require(plainroot_ui_widget_accessibility_v1(focused, &info) ==
+                   PLAINROOT_UI_RESULT_OK &&
+                   (info.state & PLAINROOT_UI_WIDGET_STATE_FOCUSED) != 0,
+               "preserves focus for an enabled action with a matching ID"))
+    return false;
+
+  static const char updated_title[] = "Updated destination";
+  if (!require(plainroot_toolkit_app_bar_set_title_v1(
+                   fixture.app_bar, updated_title,
+                   sizeof(updated_title) - 1) == PLAINROOT_TOOLKIT_RESULT_OK,
+               "updates the title without rebuilding the action API"))
+    return false;
+  row = child(root, 0);
+  plainroot_ui_accessibility_info_v1 title_info{};
+  title_info.struct_size = sizeof(title_info);
+  if (!require(plainroot_ui_widget_accessibility_v1(child(row, 1), &title_info) ==
+                   PLAINROOT_UI_RESULT_OK &&
+                   std::string(title_info.name_utf8, title_info.name_length) ==
+                       updated_title,
+               "updated title is reflected in the accessible tree"))
+    return false;
+
+  actions[0].enabled = 0;
+  if (!require(plainroot_toolkit_app_bar_set_actions_v2(
+                   fixture.app_bar, &leading, actions.data(), actions.size()) ==
+                   PLAINROOT_TOOLKIT_RESULT_OK,
+               "disables a focused action by stable ID"))
+    return false;
+  row = child(root, 0);
+  focused = child(row, 2);
+  info = {};
+  info.struct_size = sizeof(info);
+  return require(plainroot_ui_widget_accessibility_v1(focused, &info) ==
+                     PLAINROOT_UI_RESULT_OK &&
+                     (info.state & PLAINROOT_UI_WIDGET_STATE_DISABLED) != 0 &&
+                     (info.state & PLAINROOT_UI_WIDGET_STATE_FOCUSED) == 0,
+                 "disabled replacement action is not focused");
+}
+
+bool reentrant_update() {
+  Fixture fixture(PLAINROOT_UI_TEXT_LTR);
+  if (!require(fixture.valid(), "creates reentrancy test fixture")) return false;
+  CallbackState state{fixture.app_bar};
+  static const char leading_name[] = "Back";
+  plainroot_toolkit_app_bar_action_v2 leading{
+      sizeof(plainroot_toolkit_app_bar_action_v2), 10,
+      PLAINROOT_UI_ICON_ARROW_BACK, leading_name, sizeof(leading_name) - 1, 1,
+      replace_from_callback, &state};
+  if (!require(plainroot_toolkit_app_bar_set_actions_v2(
+                   fixture.app_bar, &leading, nullptr, 0) ==
+                   PLAINROOT_TOOLKIT_RESULT_OK,
+               "sets callback action"))
+    return false;
+  auto* root = plainroot_toolkit_app_bar_get_widget_v1(fixture.app_bar);
+  auto* row = child(root, 0);
+  auto* button = child(row, 0);
+  plainroot_ui_rect_v1 viewport{};
+  viewport.struct_size = sizeof(viewport);
+  viewport.width = 500.0F;
+  viewport.height = 100.0F;
+  if (plainroot_ui_context_layout_v1(fixture.context, &viewport) !=
+      PLAINROOT_UI_RESULT_OK)
+    return false;
+  if (!require(plainroot_ui_widget_accessibility_perform_action_v1(
+                   button, PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT) ==
+                   PLAINROOT_UI_RESULT_OK && state.calls == 1 &&
+                   state.update_result == PLAINROOT_TOOLKIT_RESULT_OK,
+               "callback can replace app-bar actions synchronously"))
+    return false;
+  row = child(root, 0);
+  return require(child_count(row) == 2,
+                 "reentrant replacement leaves a valid single-action row");
+}
+
+}  // namespace
+
+int main() {
+  if (load_font().empty()) {
+    std::cerr << "No test font found. Set PLAINROOT_UI_TEST_FONT to a TTF/OTF file.\n";
+    return 77;
+  }
+  if (!layout_direction(PLAINROOT_UI_TEXT_LTR) ||
+      !layout_direction(PLAINROOT_UI_TEXT_RTL) || !update_and_focus() ||
+      !reentrant_update())
+    return 1;
+  std::cout << "Toolkit app bar tests passed\n";
+  return 0;
+}

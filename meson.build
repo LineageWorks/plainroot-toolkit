@@ -153,3 +153,12 @@ task_tests = executable(
                         include_directories('src')],
 )
 test('Toolkit posted tasks', task_tests)
+
+app_bar_tests = executable(
+  'plainroot-toolkit-app-bar-tests',
+  'tests/app_bar_test.cpp',
+  dependencies: [ui_dep],
+  include_directories: include_directories('include'),
+  link_with: toolkit_library,
+)
+test('Toolkit app bar', app_bar_tests)

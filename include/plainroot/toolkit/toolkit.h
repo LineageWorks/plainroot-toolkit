@@ -225,13 +225,15 @@ plainroot_toolkit_ui_context_create_with_fonts_v1(
     const plainroot_toolkit_font_set *font_set,
     const plainroot_ui_context_options_v5 *options);
 
-/* Creates the standardized Plainroot Toolkit small app bar. The app bar owns
- * its widget subtree through the supplied UI context; the returned handle only
- * provides app-bar operations and must be destroyed before that context.
- * Attach the borrowed widget to the consumer's UI tree. Title and action
- * labels are UTF-8 and copied. Actions run synchronously on the UI thread and
- * their user_data remains borrowed while the action widget exists. Horizontal
- * placement follows the UI context's LTR/RTL direction. */
+/* Creates the standardized Plainroot Toolkit small app bar. The UI context
+ * owns its widget subtree; the returned handle controls the generated widgets
+ * and must be destroyed before that context. Destroying the handle does not
+ * detach or destroy the widget subtree. Attach the borrowed root widget to the
+ * consumer's UI tree. The default-theme bar measures 64 logical units tall;
+ * the title ellipsizes to the available width. Title and action labels are
+ * UTF-8 and copied. Actions run synchronously on the UI thread and their
+ * user_data remains borrowed until the action widget is destroyed. Horizontal
+ * placement and focus traversal follow the UI context's LTR/RTL direction. */
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_app_bar_create_v1(
     plainroot_ui_context *context,
@@ -242,6 +244,7 @@ plainroot_toolkit_app_bar_destroy(plainroot_toolkit_app_bar *app_bar);
 PLAINROOT_TOOLKIT_API plainroot_ui_widget *
 plainroot_toolkit_app_bar_get_widget_v1(
     const plainroot_toolkit_app_bar *app_bar);
+/* Replaces the copied, non-empty UTF-8 title on the UI thread. */
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_app_bar_set_title_v1(
     plainroot_toolkit_app_bar *app_bar, const char *title_utf8,
