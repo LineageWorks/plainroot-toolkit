@@ -449,6 +449,7 @@ dispatch_events(plainroot_toolkit_application *application,
   const auto tasks_result =
       run_posted_tasks(application, error_buffer, error_buffer_size);
   if (tasks_result != PLAINROOT_TOOLKIT_RESULT_OK) return tasks_result;
+  dispatch_settings(application);
   for (const auto &window : application->windows) {
     if (!window->ui_refresh_pending || window->closed) continue;
     window->ui_refresh_pending = false;

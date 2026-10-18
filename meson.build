@@ -19,11 +19,13 @@ gfx_vulkan_dep = dependency('plainroot-gfx-vulkan', version: '>= 0.4.0')
 vulkan_dep = dependency('vulkan', version: '>= 1.2')
 xkbcommon_dep = dependency('xkbcommon')
 fontconfig_dep = dependency('fontconfig', version: '>= 2.13.0')
+settings_client_dep = dependency('plainroot-settings-client', version: '>= 0.1.0')
 
 toolkit_library = library(
   'plainroot-toolkit',
   [
     'src/application.cpp',
+    'src/application_theme.cpp',
     'src/application_outputs.cpp',
     'src/application_tasks.cpp',
     'src/app_bar.cpp',
@@ -43,6 +45,7 @@ toolkit_library = library(
     'src/window_renderer.cpp',
   ],
   dependencies: [ui_dep, wayland_dep, gfx_vulkan_dep, vulkan_dep,
+                 settings_client_dep,
                  xkbcommon_dep, fontconfig_dep],
   include_directories: include_directories('include'),
   cpp_args: ['-DPLAINROOT_TOOLKIT_BUILD', '-fvisibility-inlines-hidden'],
@@ -76,6 +79,7 @@ pkg.generate(
     'vulkan >= 1.2',
     'xkbcommon',
     'fontconfig >= 2.13.0',
+    'plainroot-settings-client >= 0.1.0',
   ],
 )
 

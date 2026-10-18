@@ -90,7 +90,6 @@ int main(int argc, char **argv) {
     std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n", error.c_str());
     return 1;
   }
-
   std::array<char, 512> message{};
   plainroot_toolkit_application_options_v1 application_options{};
   application_options.struct_size = sizeof(application_options);
@@ -100,6 +99,10 @@ int main(int argc, char **argv) {
     std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n", message.data());
     return 1;
   }
+  if (plainroot_toolkit_application_follow_active_theme_v1(
+          application, ui.context(), message.data(), message.size()) !=
+      PLAINROOT_TOOLKIT_RESULT_OK)
+    std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n", message.data());
 
   plainroot_toolkit_window_options_v1 window_options{};
   window_options.struct_size = sizeof(window_options);

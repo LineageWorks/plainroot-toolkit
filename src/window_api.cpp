@@ -67,6 +67,13 @@ extern "C" plainroot_toolkit_result_v1 plainroot_toolkit_window_create_v1(
     window->user_data = user_data;
     std::copy(options->clear_color, options->clear_color + 4,
               window->clear_color);
+    if (application->active_theme_loaded &&
+        std::find(application->active_theme_contexts.begin(),
+                  application->active_theme_contexts.end(),
+                  options->ui_context) !=
+            application->active_theme_contexts.end())
+      std::copy_n(application->active_theme_surface, 4,
+                  window->clear_color);
 
     plainroot_wayland_window_options_v1 wayland_options{};
     wayland_options.struct_size = sizeof(wayland_options);

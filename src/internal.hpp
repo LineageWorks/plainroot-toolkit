@@ -14,6 +14,8 @@
 #include <unordered_set>
 #include <vector>
 
+struct plainroot_settings_client;
+
 struct plainroot_toolkit_shortcut_entry {
   std::string action_id;
   std::string description;
@@ -111,6 +113,10 @@ struct plainroot_toolkit_posted_task {
 struct plainroot_toolkit_application {
   plainroot_wayland_display *display = nullptr;
   std::vector<std::unique_ptr<plainroot_toolkit_window>> windows;
+  plainroot_settings_client *settings_client = nullptr;
+  std::vector<plainroot_ui_context *> active_theme_contexts;
+  float active_theme_surface[4]{};
+  bool active_theme_loaded = false;
   std::vector<plainroot_toolkit_shortcut_entry> shortcuts;
   bool running = false;
   bool dispatching = false;
@@ -136,6 +142,7 @@ inline plainroot_toolkit_result_v1 renderer_failure_result(
 
 void set_error(char *buffer, size_t size, const char *message);
 bool on_owner_thread(const plainroot_toolkit_application *application);
+void dispatch_settings(plainroot_toolkit_application *application);
 plainroot_toolkit_result_v1
 dispatch_events(plainroot_toolkit_application *application,
                 int timeout_milliseconds, char *error_buffer,

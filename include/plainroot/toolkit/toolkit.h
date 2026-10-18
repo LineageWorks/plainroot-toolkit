@@ -534,6 +534,19 @@ plainroot_toolkit_application_create_v1(
     char *error_buffer, size_t error_buffer_size);
 PLAINROOT_TOOLKIT_API void plainroot_toolkit_application_destroy(
     plainroot_toolkit_application *application);
+/* Opt a UI context into the desktop's selected generated PlainrootDE theme.
+ * The toolkit loads the ActiveTheme snapshot from
+ * $XDG_DATA_HOME/plainroot/appearance/themes/ (or ~/.local/share/...), applies
+ * it to this context, and follows later ActiveTheme changes during the event
+ * loop. An empty selection uses the built-in dark theme. The context remains
+ * caller-owned and must outlive the application. This API requires
+ * plainroot-settingsd to be available and is called on the application
+ * thread. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_application_follow_active_theme_v1(
+    plainroot_toolkit_application *application,
+    plainroot_ui_context *context, char *error_buffer,
+    size_t error_buffer_size);
 /* Output snapshots are read on the application's owner thread. IDs remain
  * stable for the lifetime of the Wayland connection. */
 PLAINROOT_TOOLKIT_API size_t plainroot_toolkit_application_output_count_v1(

@@ -1,5 +1,7 @@
 #include "internal.hpp"
 
+#include <plainroot/settings/client.h>
+
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -31,6 +33,10 @@ plainroot_toolkit_window::~plainroot_toolkit_window() {
 }
 
 plainroot_toolkit_application::~plainroot_toolkit_application() {
+  if (settings_client != nullptr) {
+    plainroot_settings_client_destroy(settings_client);
+    settings_client = nullptr;
+  }
   std::deque<plainroot_toolkit_posted_task> pending;
   {
     std::lock_guard lock(posted_tasks_mutex);
