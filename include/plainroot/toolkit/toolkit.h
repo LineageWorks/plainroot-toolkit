@@ -409,7 +409,13 @@ typedef struct plainroot_toolkit_application_options_v1 {
   uint32_t struct_size;
   /* Null selects the display from WAYLAND_DISPLAY and XDG_RUNTIME_DIR. */
   const char *display_name;
+  /* Optional flags; zero follows the selected appearance theme by default. */
+  uint32_t flags;
 } plainroot_toolkit_application_options_v1;
+enum {
+  /* Keep UI contexts on their application-provided themes. */
+  PLAINROOT_TOOLKIT_APPLICATION_MANUAL_THEME = 1U << 0
+};
 
 typedef struct plainroot_toolkit_window_options_v1 {
   uint32_t struct_size;

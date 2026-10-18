@@ -55,6 +55,15 @@ extern "C" plainroot_toolkit_result_v1 plainroot_toolkit_window_create_v1(
       return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
 
   try {
+    if (application->follows_active_theme &&
+        std::find(application->active_theme_contexts.begin(),
+                  application->active_theme_contexts.end(), options->ui_context) ==
+            application->active_theme_contexts.end()) {
+      std::array<char, 512> theme_message{};
+      (void)plainroot_toolkit_application_follow_active_theme_v1(
+          application, options->ui_context, theme_message.data(),
+          theme_message.size());
+    }
     auto window = std::make_unique<plainroot_toolkit_window>();
     window->application = application;
     window->title = options->title;

@@ -25,17 +25,16 @@ The initial API provides:
 - application, window, and modal-scope keyboard actions with runtime
   replacement/removal, conflict detection, and readable chord parsing.
 
-Applications can opt UI contexts into the desktop theme with
-`plainroot_toolkit_application_follow_active_theme_v1`. The toolkit reads the
-selected generated theme snapshot from the Plainroot appearance data directory,
+Toolkit windows follow the selected desktop theme by default. The toolkit reads
+the generated theme snapshot from the Plainroot appearance data directory,
 applies its semantic roles and surface color, and follows later `ActiveTheme`
-changes through `plainroot-settingsd`. Generated appearance bundles include
-paired light and dark snapshots for the same palette; consumers can switch
-between them with `plainroot_toolkit_application_toggle_theme_variant_v1` or
-select a specific variant with `plainroot_toolkit_application_set_theme_variant_v1`.
-The application owns the UI context and must keep it alive until the toolkit
-application is destroyed. Consumers that do not call the follow API keep their
-own theme policy.
+changes through `plainroot-settingsd`. Applications that own their theme can
+set `PLAINROOT_TOOLKIT_APPLICATION_MANUAL_THEME` in application options. Generated
+appearance bundles include paired light and dark snapshots for the same palette;
+consumers can switch between them with
+`plainroot_toolkit_application_toggle_theme_variant_v1` or select a specific
+variant with `plainroot_toolkit_application_set_theme_variant_v1`. UI contexts
+remain application-owned and must outlive the toolkit application.
 
 The toolkit resolves an ordered system font set through Fontconfig using an
 optional family and active language tag. An optional font file can be placed

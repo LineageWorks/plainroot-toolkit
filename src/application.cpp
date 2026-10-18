@@ -63,7 +63,9 @@ extern "C" uint32_t plainroot_toolkit_abi_version(void) {
 extern "C" plainroot_toolkit_application *plainroot_toolkit_application_create_v1(
     const plainroot_toolkit_application_options_v1 *options, char *error_buffer,
     size_t error_buffer_size) {
-  if (options == nullptr || options->struct_size < sizeof(*options)) {
+  constexpr auto legacy_options_size =
+      offsetof(plainroot_toolkit_application_options_v1, flags);
+  if (options == nullptr || options->struct_size < legacy_options_size) {
     plainroot::toolkit::set_error(error_buffer, error_buffer_size,
                                 "invalid application options");
     return nullptr;
@@ -71,6 +73,15 @@ extern "C" plainroot_toolkit_application *plainroot_toolkit_application_create_v
   try {
     auto application = std::make_unique<plainroot_toolkit_application>();
     application->owner_thread = std::this_thread::get_id();
+    if (options->struct_size >= sizeof(*options)) {
+      if ((options->flags & ~PLAINROOT_TOOLKIT_APPLICATION_MANUAL_THEME) != 0) {
+        plainroot::toolkit::set_error(error_buffer, error_buffer_size,
+                                      "invalid application flags");
+        return nullptr;
+      }
+      application->follows_active_theme =
+          (options->flags & PLAINROOT_TOOLKIT_APPLICATION_MANUAL_THEME) == 0;
+    }
     plainroot_wayland_display_options_v1 display_options{};
     display_options.struct_size = sizeof(display_options);
     display_options.display_name = options->display_name;

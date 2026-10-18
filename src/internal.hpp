@@ -118,6 +118,7 @@ struct plainroot_toolkit_application {
   float active_theme_surface[4]{};
   bool active_theme_loaded = false;
   int32_t active_theme_variant = 0; // 0 follows bundle, 1 light, 2 dark
+  bool follows_active_theme = true;
   std::vector<plainroot_toolkit_shortcut_entry> shortcuts;
   bool running = false;
   bool dispatching = false;
