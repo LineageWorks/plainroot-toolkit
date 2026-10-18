@@ -69,6 +69,29 @@ bool is_focused(const plainroot_ui_widget* widget) {
          (info.state & PLAINROOT_UI_WIDGET_STATE_FOCUSED) != 0;
 }
 
+bool has_state(const plainroot_ui_widget* widget, uint32_t state) {
+  plainroot_ui_accessibility_info_v1 info{};
+  info.struct_size = sizeof(info);
+  return plainroot_ui_widget_accessibility_v1(widget, &info) ==
+             PLAINROOT_UI_RESULT_OK &&
+         (info.state & state) != 0;
+}
+
+plainroot_ui_event_v1 event(uint32_t type, float x = 0.0F,
+                            float y = 0.0F, uint32_t key = 0) {
+  plainroot_ui_event_v1 result{};
+  result.struct_size = sizeof(result);
+  result.type = type;
+  result.x = x;
+  result.y = y;
+  result.key = key;
+  return result;
+}
+
+void record_activation(void* user_data, plainroot_ui_widget*) {
+  ++*static_cast<uint32_t*>(user_data);
+}
+
 struct CallbackState {
   plainroot_toolkit_app_bar* app_bar = nullptr;
   plainroot_toolkit_result_v1 update_result = PLAINROOT_TOOLKIT_RESULT_INTERNAL_ERROR;
@@ -91,6 +114,7 @@ struct Fixture {
   std::vector<char> font = load_font();
   plainroot_ui_context* context = nullptr;
   plainroot_toolkit_app_bar* app_bar = nullptr;
+  uint32_t activations = 0;
 
   explicit Fixture(uint32_t direction) {
     if (font.empty()) return;
@@ -108,10 +132,10 @@ struct Fixture {
     std::array actions{
         plainroot_toolkit_app_bar_action_v1{
             sizeof(plainroot_toolkit_app_bar_action_v1), PLAINROOT_UI_ICON_INFO,
-            info_name, sizeof(info_name) - 1, replace_from_callback, nullptr},
+            info_name, sizeof(info_name) - 1, record_activation, &activations},
         plainroot_toolkit_app_bar_action_v1{
             sizeof(plainroot_toolkit_app_bar_action_v1), PLAINROOT_UI_ICON_SETTINGS,
-            settings_name, sizeof(settings_name) - 1, replace_from_callback, nullptr},
+            settings_name, sizeof(settings_name) - 1, record_activation, &activations},
     };
     static const char title[] = "A long application title for truncation";
     plainroot_toolkit_app_bar_options_v1 options{};
@@ -128,16 +152,16 @@ struct Fixture {
         plainroot_toolkit_app_bar_action_v2{
             sizeof(plainroot_toolkit_app_bar_action_v2), 11,
             PLAINROOT_UI_ICON_INFO, info_name, sizeof(info_name) - 1, 1,
-            replace_from_callback, nullptr},
+            record_activation, &activations},
         plainroot_toolkit_app_bar_action_v2{
             sizeof(plainroot_toolkit_app_bar_action_v2), 12,
             PLAINROOT_UI_ICON_SETTINGS, settings_name, sizeof(settings_name) - 1,
-            1, replace_from_callback, nullptr},
+            1, record_activation, &activations},
     };
     plainroot_toolkit_app_bar_action_v2 leading{
         sizeof(plainroot_toolkit_app_bar_action_v2), 10,
         PLAINROOT_UI_ICON_ARROW_BACK, back_name, sizeof(back_name) - 1, 1,
-        replace_from_callback, nullptr};
+        record_activation, &activations};
     if (plainroot_toolkit_app_bar_set_actions_v2(
             app_bar, &leading, runtime_actions.data(), runtime_actions.size()) !=
         PLAINROOT_TOOLKIT_RESULT_OK)
@@ -332,6 +356,61 @@ bool update_and_focus() {
                  "disabled replacement action is not focused");
 }
 
+bool action_interaction_states() {
+  Fixture fixture(PLAINROOT_UI_TEXT_LTR);
+  if (!require(fixture.valid(), "creates app-bar interaction fixture"))
+    return false;
+  plainroot_ui_rect_v1 viewport{};
+  viewport.struct_size = sizeof(viewport);
+  viewport.width = 500.0F;
+  viewport.height = 100.0F;
+  if (!require(plainroot_ui_context_layout_v1(fixture.context, &viewport) ==
+                   PLAINROOT_UI_RESULT_OK,
+               "lays out app-bar interaction fixture"))
+    return false;
+
+  auto* row = child(plainroot_toolkit_app_bar_get_widget_v1(fixture.app_bar), 0);
+  auto* action = child(row, 2);
+  const auto rect = bounds(action);
+  const float x = rect.x + rect.width * 0.5F;
+  const float y = rect.y + rect.height * 0.5F;
+  auto pointer_move = event(PLAINROOT_UI_EVENT_POINTER_MOVE, x, y);
+  auto pointer_down = event(PLAINROOT_UI_EVENT_POINTER_DOWN, x, y);
+  auto pointer_up = event(PLAINROOT_UI_EVENT_POINTER_UP, x, y);
+  if (!require(plainroot_ui_context_handle_event_v1(fixture.context,
+                                                   &pointer_move) ==
+                   PLAINROOT_UI_RESULT_OK &&
+                   has_state(action, PLAINROOT_UI_WIDGET_STATE_HOVERED),
+               "app-bar action exposes pointer hover state") ||
+      !require(plainroot_ui_context_handle_event_v1(fixture.context,
+                                                   &pointer_down) ==
+                   PLAINROOT_UI_RESULT_OK &&
+                   has_state(action, PLAINROOT_UI_WIDGET_STATE_PRESSED) &&
+                   is_focused(action),
+               "pointer press focuses and presses the app-bar action") ||
+      !require(plainroot_ui_context_handle_event_v1(fixture.context,
+                                                   &pointer_up) ==
+                   PLAINROOT_UI_RESULT_OK && fixture.activations == 1 &&
+                   !has_state(action, PLAINROOT_UI_WIDGET_STATE_PRESSED),
+               "pointer release activates once and clears pressed state"))
+    return false;
+
+  auto key_down = event(PLAINROOT_UI_EVENT_KEY_DOWN, 0.0F, 0.0F,
+                        PLAINROOT_UI_KEY_SPACE);
+  auto key_up = event(PLAINROOT_UI_EVENT_KEY_UP, 0.0F, 0.0F,
+                      PLAINROOT_UI_KEY_SPACE);
+  return require(plainroot_ui_context_handle_event_v1(fixture.context,
+                                                       &key_down) ==
+                     PLAINROOT_UI_RESULT_OK &&
+                     has_state(action, PLAINROOT_UI_WIDGET_STATE_PRESSED),
+                 "Space press shows the app-bar action pressed state") &&
+         require(plainroot_ui_context_handle_event_v1(fixture.context,
+                                                       &key_up) ==
+                     PLAINROOT_UI_RESULT_OK && fixture.activations == 2 &&
+                     !has_state(action, PLAINROOT_UI_WIDGET_STATE_PRESSED),
+                 "Space release activates once and clears pressed state");
+}
+
 bool reentrant_update() {
   Fixture fixture(PLAINROOT_UI_TEXT_LTR);
   if (!require(fixture.valid(), "creates reentrancy test fixture")) return false;
@@ -376,6 +455,7 @@ int main() {
   }
   if (!layout_direction(PLAINROOT_UI_TEXT_LTR) ||
       !layout_direction(PLAINROOT_UI_TEXT_RTL) || !update_and_focus() ||
+      !action_interaction_states() ||
       !reentrant_update())
     return 1;
   std::cout << "Toolkit app bar tests passed\n";
