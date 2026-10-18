@@ -66,10 +66,54 @@ bool parse_theme(std::string_view id, plainroot_ui_theme_v3 *theme) {
                                           theme) == PLAINROOT_UI_RESULT_OK;
 }
 
+bool parse_theme_variant(std::string_view bundle, uint32_t variant,
+                         plainroot_ui_theme_v3 *theme) {
+  if (variant == PLAINROOT_TOOLKIT_THEME_VARIANT_FOLLOW_ACTIVE)
+    return plainroot_ui_theme_parse_json_v1(bundle.data(), bundle.size(),
+                                             theme) == PLAINROOT_UI_RESULT_OK;
+  const std::string_view key = variant == PLAINROOT_TOOLKIT_THEME_VARIANT_LIGHT
+                                   ? "\"ui_theme_light\""
+                                   : "\"ui_theme_dark\"";
+  const auto key_position = bundle.find(key);
+  if (key_position == std::string_view::npos) return false;
+  const auto begin = bundle.find('{', key_position + key.size());
+  if (begin == std::string_view::npos) return false;
+  size_t depth = 0;
+  bool in_string = false;
+  bool escaped = false;
+  for (size_t index = begin; index < bundle.size(); ++index) {
+    const char value = bundle[index];
+    if (in_string) {
+      if (escaped) escaped = false;
+      else if (value == '\\') escaped = true;
+      else if (value == '"') in_string = false;
+      continue;
+    }
+    if (value == '"') in_string = true;
+    else if (value == '{') ++depth;
+    else if (value == '}' && --depth == 0) {
+      theme->struct_size = sizeof(*theme);
+      return plainroot_ui_theme_parse_json_v1(
+                 bundle.data() + begin, index - begin + 1, theme) ==
+             PLAINROOT_UI_RESULT_OK;
+    }
+  }
+  return false;
+}
+
+bool parse_selected_theme(std::string_view id, uint32_t variant,
+                          plainroot_ui_theme_v3 *theme) {
+  if (variant == PLAINROOT_TOOLKIT_THEME_VARIANT_FOLLOW_ACTIVE)
+    return parse_theme(id, theme);
+  std::string bundle;
+  if (!read_bundle(id, &bundle)) return false;
+  return parse_theme_variant(bundle, variant, theme);
+}
+
 void apply_theme(plainroot_toolkit_application *application,
                  std::string_view id) {
   plainroot_ui_theme_v3 theme{};
-  if (!parse_theme(id, &theme))
+  if (!parse_selected_theme(id, application->active_theme_variant, &theme))
     return;
   application->active_theme_loaded = true;
   for (auto *context : application->active_theme_contexts) {
@@ -173,4 +217,78 @@ plainroot_toolkit_application_follow_active_theme_v1(
               "unexpected error loading the selected theme");
     return PLAINROOT_TOOLKIT_RESULT_INTERNAL_ERROR;
   }
+}
+
+extern "C" plainroot_toolkit_result_v1
+plainroot_toolkit_application_set_theme_variant_v1(
+    plainroot_toolkit_application *application, uint32_t variant,
+    char *error_buffer, size_t error_buffer_size) {
+  using plainroot::toolkit::set_error;
+  if (application == nullptr || !plainroot::toolkit::on_owner_thread(application) ||
+      variant > PLAINROOT_TOOLKIT_THEME_VARIANT_DARK)
+    return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  if (!application->active_theme_loaded || application->settings_client == nullptr) {
+    set_error(error_buffer, error_buffer_size,
+              "follow an active appearance theme before selecting its variant");
+    return PLAINROOT_TOOLKIT_RESULT_BACKEND_ERROR;
+  }
+  std::array<char, 256> id{};
+  std::array<char, 512> message{};
+  if (plainroot_settings_client_get_active_theme_v1(
+          application->settings_client, id.data(), id.size(), message.data(),
+          message.size()) != PLAINROOT_SETTINGS_RESULT_OK) {
+    set_error(error_buffer, error_buffer_size, message.data());
+    return PLAINROOT_TOOLKIT_RESULT_BACKEND_ERROR;
+  }
+  plainroot_ui_theme_v3 theme{};
+  if (!parse_selected_theme(id.data(), variant, &theme)) {
+    set_error(error_buffer, error_buffer_size,
+              "the selected appearance theme has no requested variant snapshot");
+    return PLAINROOT_TOOLKIT_RESULT_BACKEND_ERROR;
+  }
+  application->active_theme_variant = static_cast<int32_t>(variant);
+  apply_theme(application, id.data());
+  return PLAINROOT_TOOLKIT_RESULT_OK;
+}
+
+extern "C" plainroot_toolkit_result_v1
+plainroot_toolkit_application_toggle_theme_variant_v1(
+    plainroot_toolkit_application *application, char *error_buffer,
+    size_t error_buffer_size) {
+  if (application == nullptr || !plainroot::toolkit::on_owner_thread(application))
+    return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  if (application->settings_client == nullptr ||
+      application->active_theme_contexts.empty())
+    return PLAINROOT_TOOLKIT_RESULT_BACKEND_ERROR;
+  std::array<char, 256> id{};
+  std::array<char, 512> message{};
+  if (plainroot_settings_client_get_active_theme_v1(
+          application->settings_client, id.data(), id.size(), message.data(),
+          message.size()) != PLAINROOT_SETTINGS_RESULT_OK) {
+    plainroot::toolkit::set_error(error_buffer, error_buffer_size,
+                                  message.data());
+    return PLAINROOT_TOOLKIT_RESULT_BACKEND_ERROR;
+  }
+  uint32_t current = static_cast<uint32_t>(application->active_theme_variant);
+  if (current == PLAINROOT_TOOLKIT_THEME_VARIANT_FOLLOW_ACTIVE) {
+    std::string bundle;
+    if (!read_bundle(id.data(), &bundle)) {
+      plainroot::toolkit::set_error(error_buffer, error_buffer_size,
+                                    "unable to read selected theme variant");
+      return PLAINROOT_TOOLKIT_RESULT_BACKEND_ERROR;
+    }
+    const auto field = bundle.find("\"variant\"");
+    const auto light = field == std::string::npos
+                           ? std::string::npos
+                           : bundle.find("\"light\"", field);
+    current = light != std::string::npos
+                  ? PLAINROOT_TOOLKIT_THEME_VARIANT_LIGHT
+                  : PLAINROOT_TOOLKIT_THEME_VARIANT_DARK;
+  }
+  return plainroot_toolkit_application_set_theme_variant_v1(
+      application,
+      current == PLAINROOT_TOOLKIT_THEME_VARIANT_LIGHT
+          ? PLAINROOT_TOOLKIT_THEME_VARIANT_DARK
+          : PLAINROOT_TOOLKIT_THEME_VARIANT_LIGHT,
+      error_buffer, error_buffer_size);
 }

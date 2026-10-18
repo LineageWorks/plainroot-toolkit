@@ -33,6 +33,9 @@ public:
   void show_snackbar(plainroot_ui_widget* snackbar, uint32_t duration_ms,
                      const char* success_message);
   void dismiss_snackbar();
+  void set_application(plainroot_toolkit_application* application) noexcept {
+    progress_application_ = application;
+  }
   bool start_progress_simulator(
       plainroot_toolkit_application* application);
   void stop_progress_simulator();

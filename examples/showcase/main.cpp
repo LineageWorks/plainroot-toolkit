@@ -99,6 +99,7 @@ int main(int argc, char **argv) {
     std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n", message.data());
     return 1;
   }
+  ui.set_application(application);
   if (plainroot_toolkit_application_follow_active_theme_v1(
           application, ui.context(), message.data(), message.size()) !=
       PLAINROOT_TOOLKIT_RESULT_OK)

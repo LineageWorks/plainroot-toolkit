@@ -13,6 +13,7 @@
 #include <plainroot/i18n/i18n.h>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cstdio>
 #include <new>
@@ -1100,17 +1101,10 @@ bool DemoUi::apply_action(Action action, std::string *error) {
     }
     return true;
   case Action::change_theme: {
-    theme_preset_ = theme_preset_ == PLAINROOT_UI_THEME_DARK
-                        ? PLAINROOT_UI_THEME_LIGHT
-                    : theme_preset_ == PLAINROOT_UI_THEME_LIGHT
-                        ? PLAINROOT_UI_THEME_HIGH_CONTRAST
-                        : PLAINROOT_UI_THEME_DARK;
-    plainroot_ui_theme_v3 theme{};
-    theme.struct_size = sizeof(theme);
-    if (plainroot_ui_theme_default_v3(theme_preset_, &theme) !=
-            PLAINROOT_UI_RESULT_OK ||
-        plainroot_ui_context_set_theme_v3(context_, &theme) !=
-            PLAINROOT_UI_RESULT_OK) {
+    std::array<char, 512> message{};
+    if (plainroot_toolkit_application_toggle_theme_variant_v1(
+            progress_application_, message.data(), message.size()) !=
+        PLAINROOT_TOOLKIT_RESULT_OK) {
       set_error(error, _("unable to apply the selected theme"));
       return false;
     }

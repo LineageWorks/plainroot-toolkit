@@ -547,6 +547,21 @@ plainroot_toolkit_application_follow_active_theme_v1(
     plainroot_toolkit_application *application,
     plainroot_ui_context *context, char *error_buffer,
     size_t error_buffer_size);
+/* Select a light/dark snapshot from the currently active generated theme,
+ * preserving its palette. `variant` is PLAINROOT_TOOLKIT_THEME_VARIANT_*. */
+enum {
+  PLAINROOT_TOOLKIT_THEME_VARIANT_FOLLOW_ACTIVE = 0,
+  PLAINROOT_TOOLKIT_THEME_VARIANT_LIGHT = 1,
+  PLAINROOT_TOOLKIT_THEME_VARIANT_DARK = 2
+};
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_application_set_theme_variant_v1(
+    plainroot_toolkit_application *application, uint32_t variant,
+    char *error_buffer, size_t error_buffer_size);
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_application_toggle_theme_variant_v1(
+    plainroot_toolkit_application *application, char *error_buffer,
+    size_t error_buffer_size);
 /* Output snapshots are read on the application's owner thread. IDs remain
  * stable for the lifetime of the Wayland connection. */
 PLAINROOT_TOOLKIT_API size_t plainroot_toolkit_application_output_count_v1(

@@ -117,6 +117,7 @@ struct plainroot_toolkit_application {
   std::vector<plainroot_ui_context *> active_theme_contexts;
   float active_theme_surface[4]{};
   bool active_theme_loaded = false;
+  int32_t active_theme_variant = 0; // 0 follows bundle, 1 light, 2 dark
   std::vector<plainroot_toolkit_shortcut_entry> shortcuts;
   bool running = false;
   bool dispatching = false;
