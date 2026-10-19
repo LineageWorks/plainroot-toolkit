@@ -164,6 +164,8 @@ bool DateTimeShowcase::append(plainroot_ui_context* context,
 
   auto* content = plainroot_ui_box_create_v1(
       context, PLAINROOT_UI_AXIS_VERTICAL, 16.0F, 0.0F);
+  auto* picker_cards = plainroot_ui_adaptive_grid_create_v1(
+      context, 260.0F, 2, 16.0F, 16.0F, 0.0F);
   auto* heading = label(context, _("Date and time"),
                         PLAINROOT_UI_COLOR_ON_SURFACE_V3);
   auto* introduction = paragraph(
@@ -174,10 +176,13 @@ bool DateTimeShowcase::append(plainroot_ui_context* context,
                   PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
   date_summary_ = label(context, "", PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
   time_summary_ = label(context, "", PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
-  if (content == nullptr || heading == nullptr || introduction == nullptr ||
+  if (content == nullptr || picker_cards == nullptr || heading == nullptr ||
+      introduction == nullptr ||
       status_ == nullptr || date_summary_ == nullptr || time_summary_ == nullptr ||
       !add_child(parent, content, error) || !add_child(content, heading, error) ||
-      !add_child(content, introduction, error) || !add_child(content, status_, error))
+      !add_child(content, introduction, error) ||
+      !add_child(content, status_, error) ||
+      !add_child(content, picker_cards, error))
     return false;
 
   plainroot_core_civil_date_v1 initial_date{};
@@ -314,10 +319,10 @@ bool DateTimeShowcase::append(plainroot_ui_context* context,
     set_error(error);
     return false;
   }
-  if (!append_card(context, content, _("Date picker"),
+  if (!append_card(context, picker_cards, _("Date picker"),
                    _("Select a date from a localized calendar."), date_summary_,
                    _("Choose date"), show_date_activated, this, error) ||
-      !append_card(context, content, _("Time picker"),
+      !append_card(context, picker_cards, _("Time picker"),
                    _("Choose a wall-clock time with a clock dial or text input."),
                    time_summary_, _("Choose time"), show_time_activated, this,
                    error))
