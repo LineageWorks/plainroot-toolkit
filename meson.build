@@ -12,7 +12,7 @@ project(
   ],
 )
 
-ui_dep = dependency('plainroot-ui', version: '>= 0.21.0')
+ui_dep = dependency('plainroot-ui', version: '>= 0.22.0')
 render_dep = dependency('plainroot-render', version: '>= 0.6.0')
 wayland_dep = dependency('plainroot-wayland', version: '>= 0.5.0')
 gfx_vulkan_dep = dependency('plainroot-gfx-vulkan', version: '>= 0.4.0')

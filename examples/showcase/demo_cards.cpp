@@ -98,9 +98,8 @@ bool append_cards_view(plainroot_ui_context *context,
   auto *heading = label(context, _("Cards"), PLAINROOT_UI_COLOR_ON_SURFACE_V3);
   auto *introduction = ::showcase::detail::make_paragraph(
       context, introduction_text, PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
-  auto *examples = plainroot_ui_adaptive_box_create_v1(
-      context, PLAINROOT_UI_AXIS_VERTICAL, PLAINROOT_UI_AXIS_HORIZONTAL,
-      720.0F, 16.0F, 0.0F);
+  auto *examples = plainroot_ui_adaptive_grid_create_v1(
+      context, 240.0F, 3, 16.0F, 16.0F, 0.0F);
   auto *chips_heading =
       label(context, _("Chips"), PLAINROOT_UI_COLOR_ON_SURFACE_V3);
   const char *chips_introduction_text =
