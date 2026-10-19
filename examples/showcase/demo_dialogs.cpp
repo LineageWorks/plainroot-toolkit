@@ -87,6 +87,8 @@ bool append_dialogs_view(
 
   auto *content = plainroot_ui_box_create_v1(
       context, PLAINROOT_UI_AXIS_VERTICAL, 16.0F, 0.0F);
+  auto *dialog_cards = plainroot_ui_adaptive_grid_create_v1(
+      context, 280.0F, 2, 16.0F, 16.0F, 0.0F);
   auto *heading = label(context, _("Dialogs"), PLAINROOT_UI_COLOR_ON_SURFACE_V3);
   auto *introduction = paragraph(
       context,
@@ -95,16 +97,17 @@ bool append_dialogs_view(
   auto *status = label(context, _("Choose a dialog example."),
                        PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
 
-  if (content == nullptr || heading == nullptr || introduction == nullptr ||
-      status == nullptr ||
+  if (content == nullptr || dialog_cards == nullptr || heading == nullptr ||
+      introduction == nullptr || status == nullptr ||
       !add_child(parent, content, error) || !add_child(content, heading, error) ||
       !add_child(content, introduction, error) ||
       !add_child(content, status, error) ||
-      !append_dialog_card(context, content, _("Alert dialog"),
+      !add_child(content, dialog_cards, error) ||
+      !append_dialog_card(context, dialog_cards, _("Alert dialog"),
                           _("An alert explains important information and gives "
                             "the user one clear way to acknowledge it."),
                           _("Show alert"), show_alert, user_data, error) ||
-      !append_dialog_card(context, content, _("Confirmation dialog"),
+      !append_dialog_card(context, dialog_cards, _("Confirmation dialog"),
                           _("A confirmation describes the outcome and lets the "
                             "user continue or cancel."),
                           _("Discard draft"), show_confirmation, user_data,
