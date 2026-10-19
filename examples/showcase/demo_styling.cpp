@@ -193,8 +193,8 @@ bool append_styling_view(plainroot_ui_context *context,
   auto *button_hint = label(context, _("Tab to focus the button"),
                             PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
 
-  auto *spacing_preview = plainroot_ui_box_create_v1(
-      context, PLAINROOT_UI_AXIS_HORIZONTAL, 0.0F, 0.0F);
+  auto *spacing_preview = plainroot_ui_wrap_create_v1(
+      context, 0.0F, 0.0F, 0.0F);
   auto *spacing_one = plainroot_ui_button_create_v1(
       context, _("First"),
       static_cast<uint32_t>(std::string_view(_("First")).size()), 0.0F, nullptr,

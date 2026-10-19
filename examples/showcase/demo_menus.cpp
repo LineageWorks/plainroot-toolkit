@@ -94,8 +94,7 @@ bool append_menus_view(plainroot_ui_context *context,
       PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
   auto *menu_heading =
       label(context, _("Action menu"), PLAINROOT_UI_COLOR_ON_SURFACE_V3);
-  auto *menu_row = plainroot_ui_box_create_v1(
-      context, PLAINROOT_UI_AXIS_HORIZONTAL, 12.0F, 0.0F);
+  auto *menu_row = plainroot_ui_wrap_create_v1(context, 12.0F, 8.0F, 0.0F);
   auto *status = label(context, _("Choose a menu item."),
                        PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
   auto *menu = plainroot_ui_menu_create_v1(context, nullptr, 0.0F);
@@ -141,8 +140,7 @@ bool append_menus_view(plainroot_ui_context *context,
       context, PLAINROOT_UI_AXIS_HORIZONTAL, 12.0F, 0.0F);
   auto *tooltip_heading =
       label(context, _("Tooltips"), PLAINROOT_UI_COLOR_ON_SURFACE_V3);
-  auto *tooltip_row = plainroot_ui_box_create_v1(
-      context, PLAINROOT_UI_AXIS_HORIZONTAL, 12.0F, 0.0F);
+  auto *tooltip_row = plainroot_ui_wrap_create_v1(context, 12.0F, 8.0F, 0.0F);
   auto *search = plainroot_ui_icon_button_create_v1(
       context, PLAINROOT_UI_ICON_SEARCH, _("Search files"),
       static_cast<uint32_t>(std::string_view(_("Search files")).size()), 0.0F,
