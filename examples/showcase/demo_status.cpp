@@ -123,8 +123,8 @@ bool append_status_view(
                                           PLAINROOT_UI_COLOR_PRIMARY_V3);
   auto *determinate_wavy_circular = plainroot_ui_progress_indicator_create_v1(
       context, PLAINROOT_UI_PROGRESS_CIRCULAR, 1U, 0.35F, 0.0F);
-  auto *indeterminate_actions = plainroot_ui_box_create_v1(
-      context, PLAINROOT_UI_AXIS_HORIZONTAL, 12.0F, 0.0F);
+  auto *indeterminate_actions =
+      plainroot_ui_wrap_create_v1(context, 12.0F, 8.0F, 0.0F);
   auto *toggle_indeterminate_button = button(
       context, _("Pause"), toggle_indeterminate_progress, user_data);
   auto *stop_indeterminate_button = button(context, _("Stop"),
@@ -140,8 +140,8 @@ bool append_status_view(
                                      PLAINROOT_UI_COLOR_PRIMARY_V3);
   auto *determinate_row = plainroot_ui_box_create_v1(
       context, PLAINROOT_UI_AXIS_HORIZONTAL, 12.0F, 0.0F);
-  auto *progress_actions = plainroot_ui_box_create_v1(
-      context, PLAINROOT_UI_AXIS_HORIZONTAL, 12.0F, 0.0F);
+  auto *progress_actions = plainroot_ui_wrap_create_v1(
+      context, 12.0F, 8.0F, 0.0F);
   auto *toggle_progress_button = button(context, _("Start progress"),
                                         toggle_progress, user_data);
   auto *restart_progress_button = button(context, _("Restart progress"),
@@ -154,8 +154,7 @@ bool append_status_view(
       context,
       _("Snackbars provide brief updates and allow a single optional action."),
       PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
-  auto *actions = plainroot_ui_box_create_v1(
-      context, PLAINROOT_UI_AXIS_HORIZONTAL, 12.0F, 0.0F);
+  auto *actions = plainroot_ui_wrap_create_v1(context, 12.0F, 8.0F, 0.0F);
   auto *show_action_button = button(context, _("Show snackbar with action"),
                                     show_action, user_data);
   auto *show_persistent_button = button(

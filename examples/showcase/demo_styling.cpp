@@ -183,8 +183,8 @@ bool append_styling_view(plainroot_ui_context *context,
   auto *card_preview_content = plainroot_ui_box_create_v1(
       context, PLAINROOT_UI_AXIS_VERTICAL, 8.0F, 0.0F);
 
-  auto *button_preview = plainroot_ui_box_create_v1(
-      context, PLAINROOT_UI_AXIS_HORIZONTAL, 12.0F, 0.0F);
+  auto *button_preview = plainroot_ui_wrap_create_v1(
+      context, 12.0F, 8.0F, 0.0F);
   auto *action = plainroot_ui_button_create_v1(
       context, _("Try hover, focus, or press"),
       static_cast<uint32_t>(
