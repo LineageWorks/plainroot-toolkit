@@ -712,20 +712,23 @@ bool DemoUi::build_screen(std::string *error) {
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
   auto *date_time_page = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
-  auto *forms_columns = plainroot_ui_box_create_v1(
-      context_, PLAINROOT_UI_AXIS_HORIZONTAL, 24.0F, 0.0F);
+  auto *forms_columns = plainroot_ui_adaptive_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, PLAINROOT_UI_AXIS_HORIZONTAL,
+      600.0F, 24.0F, 0.0F);
   auto *forms_left = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 1.0F);
   auto *forms_right = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 10.0F, 1.0F);
-  auto *choices_columns = plainroot_ui_box_create_v1(
-      context_, PLAINROOT_UI_AXIS_HORIZONTAL, 24.0F, 0.0F);
+  auto *choices_columns = plainroot_ui_adaptive_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, PLAINROOT_UI_AXIS_HORIZONTAL,
+      600.0F, 24.0F, 0.0F);
   auto *choices_left = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 1.0F);
   auto *choices_right = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 10.0F, 1.0F);
-  auto *range_columns = plainroot_ui_box_create_v1(
-      context_, PLAINROOT_UI_AXIS_HORIZONTAL, 24.0F, 0.0F);
+  auto *range_columns = plainroot_ui_adaptive_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, PLAINROOT_UI_AXIS_HORIZONTAL,
+      600.0F, 24.0F, 0.0F);
   auto *range_left = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 1.0F);
   auto *range_right = plainroot_ui_box_create_v1(
