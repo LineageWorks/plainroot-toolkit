@@ -37,6 +37,8 @@ class DateTimeShowcase final {
   plainroot_ui_widget* time_picker_ = nullptr;
   plainroot_ui_widget* date_dialog_ = nullptr;
   plainroot_ui_widget* time_dialog_ = nullptr;
+  plainroot_ui_widget* date_scroll_ = nullptr;
+  plainroot_ui_widget* time_scroll_ = nullptr;
   plainroot_ui_widget* date_summary_ = nullptr;
   plainroot_ui_widget* time_summary_ = nullptr;
   plainroot_ui_widget* status_ = nullptr;

@@ -245,6 +245,16 @@ bool DateTimeShowcase::append(plainroot_ui_context* context,
       context, PLAINROOT_UI_AXIS_VERTICAL, 16.0F, 0.0F);
   time_dialog_ = plainroot_ui_box_create_v1(
       context, PLAINROOT_UI_AXIS_VERTICAL, 16.0F, 0.0F);
+  auto* date_content = plainroot_ui_box_create_v1(
+      context, PLAINROOT_UI_AXIS_VERTICAL, 16.0F, 0.0F);
+  auto* time_content = plainroot_ui_box_create_v1(
+      context, PLAINROOT_UI_AXIS_VERTICAL, 16.0F, 0.0F);
+  // Keep each modal's actions fixed while its picker content scrolls when
+  // the available window height is shorter than the full calendar or dial.
+  date_scroll_ = plainroot_ui_scroll_area_create_v1(
+      context, 0.0F, 468.0F, 1.0F);
+  time_scroll_ = plainroot_ui_scroll_area_create_v1(
+      context, 0.0F, 408.0F, 1.0F);
   auto* date_title = label(context, _("Select date"),
                            PLAINROOT_UI_COLOR_ON_SURFACE_V3);
   auto* time_title = label(context, _("Select time"),
@@ -284,12 +294,18 @@ bool DateTimeShowcase::append(plainroot_ui_context* context,
       date_dialog_ == nullptr || time_dialog_ == nullptr ||
       date_title == nullptr || time_title == nullptr ||
       calendar_heading == nullptr || calendar_dropdown_ == nullptr ||
+      date_content == nullptr || time_content == nullptr ||
+      date_scroll_ == nullptr || time_scroll_ == nullptr ||
+      !add_child(date_content, calendar_heading, error) ||
+      !add_child(date_content, calendar_dropdown_, error) ||
+      !add_child(date_content, date_picker_, error) ||
+      !add_child(time_content, time_picker_, error) ||
+      !add_child(date_scroll_, date_content, error) ||
+      !add_child(time_scroll_, time_content, error) ||
       !add_child(date_dialog_, date_title, error) ||
-      !add_child(date_dialog_, calendar_heading, error) ||
-      !add_child(date_dialog_, calendar_dropdown_, error) ||
-      !add_child(date_dialog_, date_picker_, error) ||
+      !add_child(date_dialog_, date_scroll_, error) ||
       !add_child(time_dialog_, time_title, error) ||
-      !add_child(time_dialog_, time_picker_, error))
+      !add_child(time_dialog_, time_scroll_, error))
     return false;
   if (!append_action_row(context, date_dialog_, date_cancel_activated,
                          date_done_activated, this) ||
