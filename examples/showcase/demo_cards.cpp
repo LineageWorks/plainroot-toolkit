@@ -1,4 +1,5 @@
 #include "demo_cards.hpp"
+#include "demo_text.hpp"
 #include "i18n.hpp"
 
 #include <string_view>
@@ -76,11 +77,13 @@ bool append_input_chip(plainroot_ui_context *context,
 bool append_card(plainroot_ui_context *context, plainroot_ui_widget *parent,
                  uint32_t variant, const char *title_text,
                  const char *description_text, std::string *error) {
-  auto *card = plainroot_ui_card_create_v1(context, variant, 0.0F);
+  auto *card = plainroot_ui_card_create_v1(context, variant, 1.0F);
   auto *title = label(context, title_text, PLAINROOT_UI_COLOR_ON_SURFACE_V3);
-  auto *description = label(context, description_text,
-                            PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
+  auto *description = ::showcase::detail::make_paragraph(
+      context, description_text, PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
   return card != nullptr && title != nullptr && description != nullptr &&
+         plainroot_ui_widget_set_minimum_size_v1(card, 220.0F, 0.0F) ==
+             PLAINROOT_UI_RESULT_OK &&
          add_child(parent, card, error) && add_child(card, title, error) &&
          add_child(card, description, error);
 }
@@ -93,21 +96,19 @@ bool append_cards_view(plainroot_ui_context *context,
       _("Cards group related content. These non-interactive examples show the "
         "three Material 3 surface treatments.");
   auto *heading = label(context, _("Cards"), PLAINROOT_UI_COLOR_ON_SURFACE_V3);
-  auto *introduction = plainroot_ui_label_create_v1(
-      context, introduction_text,
-      static_cast<uint32_t>(std::string_view(introduction_text).size()),
-      PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
-  auto *examples = plainroot_ui_box_create_v1(
-      context, PLAINROOT_UI_AXIS_VERTICAL, 16.0F, 0.0F);
+  auto *introduction = ::showcase::detail::make_paragraph(
+      context, introduction_text, PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
+  auto *examples = plainroot_ui_adaptive_box_create_v1(
+      context, PLAINROOT_UI_AXIS_VERTICAL, PLAINROOT_UI_AXIS_HORIZONTAL,
+      720.0F, 16.0F, 0.0F);
   auto *chips_heading =
       label(context, _("Chips"), PLAINROOT_UI_COLOR_ON_SURFACE_V3);
   const char *chips_introduction_text =
       _("Assist and suggestion chips perform actions. Filter chips toggle "
         "criteria on or off.");
-  auto *chips_introduction = plainroot_ui_label_create_v1(
+  auto *chips_introduction = ::showcase::detail::make_paragraph(
       context, chips_introduction_text,
-      static_cast<uint32_t>(std::string_view(chips_introduction_text).size()),
-      PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
+      PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
   auto *assist_heading =
       label(context, _("Assist"), PLAINROOT_UI_COLOR_ON_SURFACE_V3);
   auto *assist_chips = plainroot_ui_wrap_create_v1(context, 8.0F, 8.0F, 0.0F);
@@ -123,10 +124,9 @@ bool append_cards_view(plainroot_ui_context *context,
   const char *input_introduction_text =
       _("Click the close icon, or focus a token and press Enter, Space, "
         "Backspace, or Delete to remove it.");
-  auto *input_introduction = plainroot_ui_label_create_v1(
+  auto *input_introduction = ::showcase::detail::make_paragraph(
       context, input_introduction_text,
-      static_cast<uint32_t>(std::string_view(input_introduction_text).size()),
-      PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
+      PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
   auto *input_chips = plainroot_ui_wrap_create_v1(context, 8.0F, 8.0F, 0.0F);
   const char *initial_feedback =
       _("Activate a chip to see its action or filter state here.");

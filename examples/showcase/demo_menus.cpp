@@ -1,4 +1,5 @@
 #include "demo_menus.hpp"
+#include "demo_text.hpp"
 #include "i18n.hpp"
 
 #include <array>
@@ -87,7 +88,7 @@ bool append_menus_view(plainroot_ui_context *context,
       context, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
   auto *title =
       label(context, _("Menus and tooltips"), PLAINROOT_UI_COLOR_ON_SURFACE_V3);
-  auto *detail = label(
+  auto *detail = ::showcase::detail::make_paragraph(
       context,
       _("Menus group related actions on a temporary surface. Hover an icon or "
         "move keyboard focus to reveal its tooltip."),
@@ -107,13 +108,13 @@ bool append_menus_view(plainroot_ui_context *context,
       context, _("Open positioned menu"),
       static_cast<uint32_t>(std::string_view(_("Open positioned menu")).size()),
       0.0F, show_positioned_menu, positioned_menu);
-  auto *positioned_detail = label(context,
-                                  _("Menus can also open at logical pointer "
-                                    "coordinates for context actions."),
-                                  PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
+  auto *positioned_detail = ::showcase::detail::make_paragraph(
+      context,
+      _("Menus can also open at logical pointer coordinates for context actions."),
+      PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
   auto *nested_heading = label(context, _("Nested menu"),
                                PLAINROOT_UI_COLOR_ON_SURFACE_V3);
-  auto *nested_detail = label(
+  auto *nested_detail = ::showcase::detail::make_paragraph(
       context,
       _("Hover a menu item or focus it and press the arrow key toward its submenu."),
       PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
@@ -127,7 +128,7 @@ bool append_menus_view(plainroot_ui_context *context,
       context, PLAINROOT_UI_AXIS_HORIZONTAL, 12.0F, 0.0F);
   auto *scroll_heading = label(context, _("Scrollable menu"),
                                PLAINROOT_UI_COLOR_ON_SURFACE_V3);
-  auto *scroll_detail = label(
+  auto *scroll_detail = ::showcase::detail::make_paragraph(
       context,
       _("Scroll with the wheel or use Up and Down; keyboard focus stays visible."),
       PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
@@ -153,10 +154,10 @@ bool append_menus_view(plainroot_ui_context *context,
       context, _("Export report"),
       static_cast<uint32_t>(std::string_view(_("Export report")).size()),
       0.0F, nullptr, nullptr);
-  auto *tooltip_detail = label(context,
-                               _("Tooltips add a brief hint; each control "
-                                 "still has its own accessible name."),
-                               PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
+  auto *tooltip_detail = ::showcase::detail::make_paragraph(
+      context,
+      _("Tooltips add a brief hint; each control still has its own accessible name."),
+      PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
 
   if (content == nullptr || title == nullptr || detail == nullptr ||
       menu_heading == nullptr || menu_row == nullptr || status == nullptr ||
