@@ -4,6 +4,7 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <cstdio>
 #include <new>
 
 namespace {
@@ -60,9 +61,14 @@ extern "C" plainroot_toolkit_result_v1 plainroot_toolkit_window_create_v1(
                   application->active_theme_contexts.end(), options->ui_context) ==
             application->active_theme_contexts.end()) {
       std::array<char, 512> theme_message{};
-      (void)plainroot_toolkit_application_follow_active_theme_v1(
+      const auto theme_result = plainroot_toolkit_application_follow_active_theme_v1(
           application, options->ui_context, theme_message.data(),
           theme_message.size());
+      if (theme_result != PLAINROOT_TOOLKIT_RESULT_OK)
+        std::fprintf(stderr,
+                     "plainroot-toolkit: unable to apply the selected desktop theme: %s\n",
+                     theme_message[0] == '\0' ? "unknown theme error"
+                                               : theme_message.data());
     }
     auto window = std::make_unique<plainroot_toolkit_window>();
     window->application = application;

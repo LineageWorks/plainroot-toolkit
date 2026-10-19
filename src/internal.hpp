@@ -115,6 +115,8 @@ struct plainroot_toolkit_application {
   std::vector<std::unique_ptr<plainroot_toolkit_window>> windows;
   plainroot_settings_client *settings_client = nullptr;
   std::vector<plainroot_ui_context *> active_theme_contexts;
+  std::string active_theme_id;
+  std::string active_color_scheme;
   float active_theme_surface[4]{};
   bool active_theme_loaded = false;
   int32_t active_theme_variant = 0; // 0 follows bundle, 1 light, 2 dark

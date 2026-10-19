@@ -4,6 +4,7 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <cstdio>
 #include <memory>
 #include <new>
 
@@ -29,6 +30,20 @@ plainroot_toolkit_window_create_layer_v1(
 
   std::unique_ptr<plainroot_toolkit_window> window;
   try {
+    if (application->follows_active_theme && options->ui_context != nullptr &&
+        std::find(application->active_theme_contexts.begin(),
+                  application->active_theme_contexts.end(), options->ui_context) ==
+            application->active_theme_contexts.end()) {
+      std::array<char, 512> theme_message{};
+      const auto theme_result = plainroot_toolkit_application_follow_active_theme_v1(
+          application, options->ui_context, theme_message.data(),
+          theme_message.size());
+      if (theme_result != PLAINROOT_TOOLKIT_RESULT_OK)
+        std::fprintf(stderr,
+                     "plainroot-toolkit: unable to apply the selected desktop theme: %s\n",
+                     theme_message[0] == '\0' ? "unknown theme error"
+                                               : theme_message.data());
+    }
     const char *surface_name = options->namespace_name;
     if (surface_name == nullptr || surface_name[0] == '\0')
       surface_name = "org.plainroot.Panel";
@@ -42,6 +57,11 @@ plainroot_toolkit_window_create_layer_v1(
     window->user_data = user_data;
     std::copy(options->clear_color, options->clear_color + 4,
               window->clear_color);
+    if (application->active_theme_loaded && options->ui_context != nullptr &&
+        std::find(application->active_theme_contexts.begin(),
+                  application->active_theme_contexts.end(), options->ui_context) !=
+            application->active_theme_contexts.end())
+      std::copy_n(application->active_theme_surface, 4, window->clear_color);
 
     plainroot_wayland_layer_surface_options_v1 wayland_options{};
     wayland_options.struct_size = sizeof(wayland_options);
