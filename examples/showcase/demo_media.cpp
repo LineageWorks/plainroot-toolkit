@@ -50,11 +50,17 @@ bool MediaView::append(plainroot_ui_context *context,
       context, source_title,
       static_cast<uint32_t>(std::string_view(source_title).size()),
       PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
+  auto *source_controls = plainroot_ui_adaptive_box_create_v1(
+      context, PLAINROOT_UI_AXIS_VERTICAL, PLAINROOT_UI_AXIS_HORIZONTAL,
+      480.0F, 8.0F, 0.0F);
   source_dropdown_ = plainroot_ui_dropdown_create_v1(
       context, _("Discovering PipeWire sources…"),
       static_cast<uint32_t>(
           std::string_view(_("Discovering PipeWire sources…")).size()),
       0.0F, source_changed, this);
+  const bool dropdown_fills_row = source_dropdown_ != nullptr &&
+      plainroot_ui_widget_set_flex_v1(source_dropdown_, 1.0F) ==
+          PLAINROOT_UI_RESULT_OK;
   const char *waiting_status = _("Waiting for PipeWire");
   source_status_ = plainroot_ui_label_create_v1(
       context, waiting_status,
@@ -73,11 +79,13 @@ bool MediaView::append(plainroot_ui_context *context,
       context, help, static_cast<uint32_t>(std::string_view(help).size()),
       PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
   return title != nullptr && source_label != nullptr &&
-         source_dropdown_ != nullptr && source_status_ != nullptr &&
+         source_controls != nullptr && dropdown_fills_row &&
+         source_status_ != nullptr &&
          visualizer_widget_ != nullptr && description != nullptr &&
          add_child(parent, title, error) &&
-         add_child(parent, source_label, error) &&
-         add_child(parent, source_dropdown_, error) &&
+         add_child(parent, source_controls, error) &&
+         add_child(source_controls, source_label, error) &&
+         add_child(source_controls, source_dropdown_, error) &&
          add_child(parent, source_status_, error) &&
          add_child(parent, visualizer_widget_, error) &&
          add_child(parent, description, error);
