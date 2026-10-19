@@ -5,7 +5,13 @@
 #include <new>
 
 namespace {
+constexpr uint32_t kCompactBreakpoint = 600;
+constexpr uint32_t kExpandedBreakpoint = 840;
 constexpr uint32_t kNavigationRailWidth = 144;
+constexpr uint32_t kNavigationDrawerWidth = 256;
+constexpr uint32_t kModalNavigationPreferredWidth = 360;
+constexpr float kCompactContentInset = 16.0F;
+constexpr float kWideContentInset = 24.0F;
 
 using Tree = std::unique_ptr<plainroot_ui_widget,
     decltype(&plainroot_ui_widget_destroy_subtree_v1)>;
@@ -55,6 +61,47 @@ bool create_modal_panel(plainroot_toolkit_navigation_host* host) {
     return false;
   }
   host->modal_panel = panel.release();
+  return true;
+}
+
+bool update_content_padding(plainroot_toolkit_navigation_host* host,
+                            bool compact) {
+  if (host == nullptr || host->content == nullptr ||
+      host->content_padding == nullptr || host->views == nullptr)
+    return false;
+  if (host->compact_content_padding == compact) return true;
+
+  const float horizontal = compact ? kCompactContentInset : kWideContentInset;
+  auto replacement = own(plainroot_ui_padding_create_v1(
+      host->context, horizontal, 16.0F, horizontal, 16.0F, 1.0F));
+  if (!replacement) return false;
+
+  auto* const previous = host->content_padding;
+  if (plainroot_ui_widget_remove_child_v1(previous, host->views) !=
+      PLAINROOT_UI_RESULT_OK)
+    return false;
+  if (plainroot_ui_widget_remove_child_v1(host->content, previous) !=
+      PLAINROOT_UI_RESULT_OK) {
+    (void)plainroot_ui_widget_add_child_v1(previous, host->views);
+    return false;
+  }
+  if (plainroot_ui_widget_add_child_v1(host->content, replacement.get()) !=
+      PLAINROOT_UI_RESULT_OK) {
+    (void)plainroot_ui_widget_add_child_v1(host->content, previous);
+    (void)plainroot_ui_widget_add_child_v1(previous, host->views);
+    return false;
+  }
+  if (plainroot_ui_widget_add_child_v1(replacement.get(), host->views) !=
+      PLAINROOT_UI_RESULT_OK) {
+    (void)plainroot_ui_widget_remove_child_v1(host->content, replacement.get());
+    (void)plainroot_ui_widget_add_child_v1(host->content, previous);
+    (void)plainroot_ui_widget_add_child_v1(previous, host->views);
+    return false;
+  }
+
+  host->content_padding = replacement.release();
+  host->compact_content_padding = compact;
+  (void)plainroot_ui_widget_destroy_subtree_v1(previous);
   return true;
 }
 } // namespace
@@ -108,9 +155,14 @@ void destroy_navigation_presentation(plainroot_toolkit_navigation_host* host) {
 plainroot_toolkit_result_v1 update_navigation_presentation(
     plainroot_toolkit_navigation_host* host, uint32_t width) {
   const uint32_t next = !host->adaptive
-      ? (width < 600 ? PLAINROOT_TOOLKIT_NAVIGATION_RAIL : PLAINROOT_TOOLKIT_NAVIGATION_DRAWER)
-      : width < 600 ? PLAINROOT_TOOLKIT_NAVIGATION_MODAL
-      : width < 840 ? PLAINROOT_TOOLKIT_NAVIGATION_RAIL : PLAINROOT_TOOLKIT_NAVIGATION_DRAWER;
+      ? (width < kCompactBreakpoint ? PLAINROOT_TOOLKIT_NAVIGATION_RAIL
+                                    : PLAINROOT_TOOLKIT_NAVIGATION_DRAWER)
+      : width < kCompactBreakpoint ? PLAINROOT_TOOLKIT_NAVIGATION_MODAL
+      : width < kExpandedBreakpoint ? PLAINROOT_TOOLKIT_NAVIGATION_RAIL
+                                    : PLAINROOT_TOOLKIT_NAVIGATION_DRAWER;
+  const bool previous_compact_padding = host->compact_content_padding;
+  if (!update_content_padding(host, width < kCompactBreakpoint))
+    return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
   if (next == host->presentation) return PLAINROOT_TOOLKIT_RESULT_OK;
   const bool was_modal_open = host->modal_open;
   bool drawer_item_focused = false;
@@ -140,19 +192,23 @@ plainroot_toolkit_result_v1 update_navigation_presentation(
       count = static_cast<uint32_t>(destination.actions.size());
     }
   const auto result = configure_navigation_bar(host, nullptr, 0, descriptors.data(), count, next);
-  if (result != PLAINROOT_TOOLKIT_RESULT_OK) return result;
+  if (result != PLAINROOT_TOOLKIT_RESULT_OK) {
+    (void)update_content_padding(host, previous_compact_padding);
+    return result;
+  }
   const bool was_modal = host->presentation == PLAINROOT_TOOLKIT_NAVIGATION_MODAL;
   const bool modal = next == PLAINROOT_TOOLKIT_NAVIGATION_MODAL;
   const uint32_t drawer_width = modal ? 0
       : next == PLAINROOT_TOOLKIT_NAVIGATION_RAIL
           ? (host->adaptive ? kNavigationRailWidth : 80)
-          : 256;
+          : kNavigationDrawerWidth;
   if (modal != was_modal) {
     auto* from = was_modal ? host->modal_panel : host->body;
     auto* to = modal ? host->modal_panel : host->body;
     if (plainroot_ui_widget_remove_child_v1(from, host->drawer_viewport) != PLAINROOT_UI_RESULT_OK) {
       (void)configure_navigation_bar(host, nullptr, 0, descriptors.data(), count,
                                      host->presentation);
+      (void)update_content_padding(host, previous_compact_padding);
       return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
     }
     if (!modal) (void)plainroot_ui_widget_remove_child_v1(host->body, host->content);
@@ -160,6 +216,7 @@ plainroot_toolkit_result_v1 update_navigation_presentation(
       (void)plainroot_ui_widget_add_child_v1(from, host->drawer_viewport);
       if (!modal) (void)plainroot_ui_widget_add_child_v1(host->body, host->content);
       (void)configure_navigation_bar(host, nullptr, 0, descriptors.data(), count, host->presentation);
+      (void)update_content_padding(host, previous_compact_padding);
       return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
     }
     if (!modal) (void)plainroot_ui_widget_add_child_v1(host->body, host->content);
@@ -238,7 +295,7 @@ extern "C" plainroot_toolkit_result_v1 plainroot_toolkit_navigation_host_set_dra
   plainroot_ui_modal_options_v1 options{};
   options.struct_size = sizeof(options);
   options.dismiss_on_escape = options.dismiss_on_backdrop = 1;
-  options.width = 360;
+  options.width = kModalNavigationPreferredWidth;
   if (plainroot_ui_context_show_sheet_v1(host->context, host->modal_panel, PLAINROOT_UI_SHEET_START,
           &options, drawer_dismissed, host) != PLAINROOT_UI_RESULT_OK)
     return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;

@@ -20,6 +20,7 @@ struct plainroot_toolkit_navigation_host {
   plainroot_ui_widget *root = nullptr;
   plainroot_ui_widget *body = nullptr;
   plainroot_ui_widget *content = nullptr;
+  plainroot_ui_widget *content_padding = nullptr;
   plainroot_ui_widget *modal_panel = nullptr;
   plainroot_ui_widget *drawer_viewport = nullptr;
   plainroot_ui_widget *drawer = nullptr;
@@ -29,6 +30,7 @@ struct plainroot_toolkit_navigation_host {
   uint32_t active_id = 0;
   uint32_t presentation = PLAINROOT_TOOLKIT_NAVIGATION_DRAWER;
   bool adaptive = false;
+  bool compact_content_padding = false;
   bool modal_open = false;
   std::string application_title;
   std::string open_navigation_label;

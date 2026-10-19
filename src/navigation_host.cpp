@@ -155,6 +155,7 @@ plainroot_toolkit_navigation_host_create_v1(
   host->drawer_viewport = drawer_viewport_widget;
   host->drawer = drawer_widget;
   host->content = content_widget;
+  host->content_padding = content_padding_widget;
   host->views = views_widget;
   *out_host = host.release();
   return PLAINROOT_TOOLKIT_RESULT_OK;

@@ -111,7 +111,7 @@ int main(int argc, char **argv) {
   window_options.app_id = "org.plainroot.ToolkitShowcase";
   window_options.initial_width = 1024;
   window_options.initial_height = 720;
-  window_options.minimum_width = 480;
+  window_options.minimum_width = 320;
   window_options.minimum_height = 320;
   window_options.maximum_width = 1600;
   window_options.maximum_height = 1200;
