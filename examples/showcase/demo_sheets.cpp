@@ -125,6 +125,8 @@ bool append_sheets_view(
 
   auto *content = plainroot_ui_box_create_v1(
       context, PLAINROOT_UI_AXIS_VERTICAL, 16.0F, 0.0F);
+  auto *sheet_cards = plainroot_ui_adaptive_grid_create_v1(
+      context, 280.0F, 2, 16.0F, 16.0F, 0.0F);
   auto *heading = label(context, _("Sheets"), PLAINROOT_UI_COLOR_ON_SURFACE_V3);
   auto *introduction = paragraph(
       context, _("Sheets present supplementary content in a focused surface. "
@@ -142,18 +144,20 @@ bool append_sheets_view(
       _("This side sheet keeps supplementary information close to the page "
         "while giving it room to breathe."),
       _("Done"), end_action, user_data);
-  if (content == nullptr || heading == nullptr || introduction == nullptr ||
-      status == nullptr || bottom == nullptr || end == nullptr ||
+  if (content == nullptr || sheet_cards == nullptr || heading == nullptr ||
+      introduction == nullptr || status == nullptr || bottom == nullptr ||
+      end == nullptr ||
       !add_child(parent, content, error) ||
       !add_child(content, heading, error) ||
       !add_child(content, introduction, error) ||
       !add_child(content, status, error) ||
-      !append_card(context, content, _("Bottom sheet"),
+      !add_child(content, sheet_cards, error) ||
+      !append_card(context, sheet_cards, _("Bottom sheet"),
                    _("A modal sheet rises from the bottom for a focused, "
                      "short task."),
                    _("Show bottom sheet"), show_bottom_sheet, user_data,
                    error) ||
-      !append_card(context, content, _("Side sheet"),
+      !append_card(context, sheet_cards, _("Side sheet"),
                    _("A modal sheet enters from the logical end edge for "
                      "supplementary details."),
                    _("Show side sheet"), show_end_sheet, user_data, error))
