@@ -334,15 +334,25 @@ plainroot_toolkit_navigation_host_get_active_v1(
     const plainroot_toolkit_navigation_host *host);
 
 /* Sets the shared leading menu/back action; null clears it. Its ID must not
- * collide with any destination action. Label and action data are copied;
- * user_data remains borrowed. Neither function requests a window redraw. */
+ * collide with the global action or any destination action. Label and action
+ * data are copied; user_data remains borrowed. Call on the UI thread. */
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_navigation_host_set_navigation_action_v2(
     plainroot_toolkit_navigation_host *host,
     const plainroot_toolkit_app_bar_action_v2 *action);
+/* Sets one app-wide trailing action shown on every destination. A global
+ * action uses one of the app bar's two trailing slots, leaving one slot for
+ * the active destination. Its ID must be unique across the host's actions.
+ * Passing null clears it. Labels and action data are copied; user_data remains
+ * borrowed. Call on the UI thread. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_navigation_host_set_global_action_v2(
+    plainroot_toolkit_navigation_host *host,
+    const plainroot_toolkit_app_bar_action_v2 *action);
 /* Replaces a destination's trailing actions, immediately if active. Inactive
  * destinations retain their copied descriptors until selected. Zero clears.
- * Call on the UI thread, before destroying the host/context. */
+ * With a global action, at most one destination action is allowed. Call on
+ * the UI thread, before destroying the host/context. */
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_navigation_host_set_destination_actions_v2(
     plainroot_toolkit_navigation_host *host, uint32_t destination_id,

@@ -37,6 +37,7 @@ struct plainroot_toolkit_navigation_host {
   bool has_navigation_transition = false;
   plainroot_ui_transition_options_v1 navigation_transition{};
   std::optional<plainroot::toolkit::OwnedAppBarAction> navigation_action;
+  std::optional<plainroot::toolkit::OwnedAppBarAction> global_action;
 };
 
 

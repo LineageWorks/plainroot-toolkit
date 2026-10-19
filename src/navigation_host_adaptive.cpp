@@ -64,6 +64,8 @@ plainroot_toolkit_result_v1 configure_navigation_bar(
     plainroot_toolkit_navigation_host* host, const char* title, uint32_t length,
     const plainroot_toolkit_app_bar_action_v2* actions, uint32_t count,
     uint32_t presentation) {
+  if (host->global_action.has_value() && count > 1)
+    return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
   const bool menu = host->adaptive && presentation == PLAINROOT_TOOLKIT_NAVIGATION_MODAL;
   const auto leading = menu
       ? plainroot_toolkit_app_bar_action_v2{sizeof(plainroot_toolkit_app_bar_action_v2),
@@ -72,9 +74,17 @@ plainroot_toolkit_result_v1 configure_navigation_bar(
       : host->navigation_action.has_value() ? host->navigation_action->descriptor()
                                             : plainroot_toolkit_app_bar_action_v2{};
   const auto* action = menu || host->navigation_action.has_value() ? &leading : nullptr;
+  std::array<plainroot_toolkit_app_bar_action_v2, 2> trailing{};
+  uint32_t trailing_count = 0;
+  if (host->global_action.has_value())
+    trailing[trailing_count++] = host->global_action->descriptor();
+  for (uint32_t index = 0; index < count; ++index)
+    trailing[trailing_count++] = actions[index];
   return title != nullptr
-      ? configure_app_bar_internal(host->app_bar, title, length, action, actions, count)
-      : plainroot_toolkit_app_bar_set_actions_v2(host->app_bar, action, actions, count);
+      ? configure_app_bar_internal(host->app_bar, title, length, action,
+                                   trailing.data(), trailing_count)
+      : plainroot_toolkit_app_bar_set_actions_v2(host->app_bar, action,
+                                                trailing.data(), trailing_count);
 }
 
 void close_navigation_drawer(plainroot_toolkit_navigation_host* host) {
