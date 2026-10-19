@@ -128,6 +128,7 @@ int main(int argc, char **argv) {
     plainroot_toolkit_application_destroy(application);
     return 1;
   }
+  ui.set_window(window);
   if (plainroot_toolkit_navigation_host_attach_window_v1(
           ui.navigation_host(), window) != PLAINROOT_TOOLKIT_RESULT_OK) {
     std::fprintf(stderr, "%s\n",

@@ -36,6 +36,9 @@ public:
   void set_application(plainroot_toolkit_application* application) noexcept {
     progress_application_ = application;
   }
+  void set_window(plainroot_toolkit_window* window) noexcept {
+    window_ = window;
+  }
   bool start_progress_simulator(
       plainroot_toolkit_application* application);
   void stop_progress_simulator();
