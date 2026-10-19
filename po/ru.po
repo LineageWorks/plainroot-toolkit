@@ -235,10 +235,6 @@ msgstr "Текст и формы"
 msgid "Choices"
 msgstr "Выбор"
 
-#: examples/showcase/demo_ui.cpp:754
-msgid "Range & media"
-msgstr "Диапазон и медиа"
-
 #: examples/showcase/demo_ui.cpp:756
 msgid "Markdown"
 msgstr "Markdown"
@@ -1462,114 +1458,6 @@ msgstr ""
 msgid "Markdown viewer"
 msgstr "Просмотр Markdown"
 
-#: examples/showcase/demo_media.cpp:18
-msgid "unable to create the media showcase view"
-msgstr "unable to create the media showcase view"
-
-#: examples/showcase/demo_media.cpp:44
-msgid "Audio visualizer"
-msgstr "Визуализатор звука"
-
-#: examples/showcase/demo_media.cpp:48
-msgid "Audio source"
-msgstr "Источник звука"
-
-#: examples/showcase/demo_media.cpp:54 examples/showcase/demo_media.cpp:56
-msgid "Discovering PipeWire sources…"
-msgstr "Поиск источников PipeWire…"
-
-#: examples/showcase/demo_media.cpp:58
-msgid "Waiting for PipeWire"
-msgstr "Ожидание PipeWire"
-
-#: examples/showcase/demo_media.cpp:71
-msgid "Select an input or output monitor to view its live frequency spectrum."
-msgstr ""
-"Выберите вход или монитор выхода, чтобы увидеть спектр частот в реальном "
-"времени."
-
-#: examples/showcase/demo_media.cpp:95
-msgid "PipeWire source discovery failed"
-msgstr "Не удалось найти источники PipeWire"
-
-#: examples/showcase/demo_media.cpp:105
-msgid "No audio sources are available"
-msgstr "Нет доступных источников звука"
-
-#: examples/showcase/demo_media.cpp:108
-msgid "No sources available"
-msgstr "Нет доступных источников"
-
-#: examples/showcase/demo_media.cpp:120
-#, c-format
-msgid "Selected: %s"
-msgstr "Выбран источник: %s"
-
-#: examples/showcase/demo_media.cpp:151
-msgid "Unable to connect to the selected source"
-msgstr "Не удалось подключиться к выбранному источнику"
-
-#: examples/showcase/demo_media.cpp:161
-#, c-format
-msgid "Listening to: %s"
-msgstr "Прослушивается: %s"
-
-#: examples/showcase/demo_media.cpp:204
-#, c-format
-msgid "%s audio source available"
-msgid_plural "%s audio sources available"
-msgstr[0] "Доступен %s источник звука"
-msgstr[1] "Доступны %s источника звука"
-msgstr[2] "Доступно %s источников звука"
-
-#: examples/showcase/demo_media_audio.cpp:81
-msgid "audio capture creation failed"
-msgstr "audio capture creation failed"
-
-#: examples/showcase/demo_media_audio.cpp:87
-msgid "audio capture startup failed"
-msgstr "audio capture startup failed"
-
-#: examples/showcase/demo_media_audio.cpp:127
-msgid "Output monitor — "
-msgstr "Монитор выхода — "
-
-#: examples/showcase/demo_media_audio.cpp:127
-msgid "Input — "
-msgstr "Вход — "
-
-#: examples/showcase/demo_media_audio.cpp:153
-msgid "unable to create PipeWire thread loop"
-msgstr "unable to create PipeWire thread loop"
-
-#: examples/showcase/demo_media_audio.cpp:159
-msgid "unable to create PipeWire context"
-msgstr "unable to create PipeWire context"
-
-#: examples/showcase/demo_media_audio.cpp:165
-msgid "unable to connect to PipeWire"
-msgstr "unable to connect to PipeWire"
-
-#: examples/showcase/demo_media_audio.cpp:172
-msgid "unable to enumerate PipeWire sources"
-msgstr "unable to enumerate PipeWire sources"
-
-#: examples/showcase/demo_media_audio.cpp:179
-msgid "unable to start PipeWire thread loop"
-msgstr "unable to start PipeWire thread loop"
-
-#: examples/showcase/demo_media_audio.cpp:188
-msgid "unable to enumerate PipeWire nodes"
-msgstr "unable to enumerate PipeWire nodes"
-
-#: examples/showcase/demo_media_spectrum.cpp:21
-msgid "unable to initialize visualizer options"
-msgstr "unable to initialize visualizer options"
-
-#: examples/showcase/demo_media_spectrum.cpp:28
-msgid "unable to create audio visualizer"
-msgstr "unable to create audio visualizer"
-
 #: examples/showcase/demo_styling.cpp:70
 msgid "unable to open showcase stylesheet: "
 msgstr "unable to open showcase stylesheet: "
@@ -1702,6 +1590,102 @@ msgstr "Память: недоступна"
 #: examples/showcase/system_info_poller.cpp:71
 msgid "unable to post system information update"
 msgstr "unable to post system information update"
+
+#: examples/showcase/demo_ui.cpp
+msgid "Range"
+msgstr "Диапазон"
+
+#: examples/showcase/demo_ui.cpp
+msgid "Media"
+msgstr "Медиа"
+
+#: examples/showcase/demo_range_media.cpp
+msgid "unable to build the Range and Media showcase"
+msgstr "Не удалось создать разделы диапазона и медиа в демонстрации"
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Range controls"
+msgstr "Настройка диапазона"
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Adjust these controls with a pointer or keyboard."
+msgstr "Настраивайте элементы управления мышью или клавиатурой."
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Output level"
+msgstr "Уровень вывода"
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Zoom"
+msgstr "Масштаб"
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Media controls"
+msgstr "Управление медиа"
+
+#: examples/showcase/demo_range_media.cpp
+msgid "This player is an interactive demo. It does not play audio."
+msgstr "Это интерактивный макет плеера; звук не воспроизводится."
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Sample track artwork"
+msgstr "Обложка демонстрационного трека"
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Quiet orbit"
+msgstr "Тихая орбита"
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Track position"
+msgstr "Позиция трека"
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Previous"
+msgstr "Назад"
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Play"
+msgstr "Воспроизвести"
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Playback paused"
+msgstr "Воспроизведение приостановлено"
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Continuous slider"
+msgstr "Непрерывный ползунок"
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Values move freely between the limits."
+msgstr "Значения свободно перемещаются между пределами."
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Stepped slider"
+msgstr "Ступенчатый ползунок"
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Values snap to fixed increments."
+msgstr "Значения фиксируются на заданных шагах."
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Number stepper"
+msgstr "Числовой шаговый регулятор"
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Change the value with arrow keys or the buttons."
+msgstr "Изменяйте значение стрелками или кнопками."
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Playing demo"
+msgstr "Демонстрация активна"
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Night ambience"
+msgstr "Ночная атмосфера"
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Morning light"
+msgstr "Утренний свет"
 
 #~ msgid "unable to create the showcase window layout"
 #~ msgstr "unable to create the showcase window layout"

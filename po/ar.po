@@ -234,10 +234,6 @@ msgstr "النص والنماذج"
 msgid "Choices"
 msgstr "الاختيارات"
 
-#: examples/showcase/demo_ui.cpp:754
-msgid "Range & media"
-msgstr "النطاق والوسائط"
-
 #: examples/showcase/demo_ui.cpp:756
 msgid "Markdown"
 msgstr "Markdown"
@@ -1436,115 +1432,6 @@ msgstr "استعرض ملف README لمجموعة الأدوات كمصدر Mark
 msgid "Markdown viewer"
 msgstr "عارض Markdown"
 
-#: examples/showcase/demo_media.cpp:18
-msgid "unable to create the media showcase view"
-msgstr "unable to create the media showcase view"
-
-#: examples/showcase/demo_media.cpp:44
-msgid "Audio visualizer"
-msgstr "عارض الصوت"
-
-#: examples/showcase/demo_media.cpp:48
-msgid "Audio source"
-msgstr "مصدر الصوت"
-
-#: examples/showcase/demo_media.cpp:54 examples/showcase/demo_media.cpp:56
-msgid "Discovering PipeWire sources…"
-msgstr "جارٍ البحث عن مصادر PipeWire…"
-
-#: examples/showcase/demo_media.cpp:58
-msgid "Waiting for PipeWire"
-msgstr "بانتظار PipeWire"
-
-#: examples/showcase/demo_media.cpp:71
-msgid "Select an input or output monitor to view its live frequency spectrum."
-msgstr "اختر إدخالًا أو مراقب خرج لعرض طيف الترددات مباشرةً."
-
-#: examples/showcase/demo_media.cpp:95
-msgid "PipeWire source discovery failed"
-msgstr "تعذر العثور على مصادر PipeWire"
-
-#: examples/showcase/demo_media.cpp:105
-msgid "No audio sources are available"
-msgstr "لا تتوفر مصادر صوت"
-
-#: examples/showcase/demo_media.cpp:108
-msgid "No sources available"
-msgstr "لا تتوفر مصادر"
-
-#: examples/showcase/demo_media.cpp:120
-#, c-format
-msgid "Selected: %s"
-msgstr "المحدد: %s"
-
-#: examples/showcase/demo_media.cpp:151
-msgid "Unable to connect to the selected source"
-msgstr "تعذر الاتصال بالمصدر المحدد"
-
-#: examples/showcase/demo_media.cpp:161
-#, c-format
-msgid "Listening to: %s"
-msgstr "يستمع إلى: %s"
-
-#: examples/showcase/demo_media.cpp:204
-#, c-format
-msgid "%s audio source available"
-msgid_plural "%s audio sources available"
-msgstr[0] "لا يتوفر أي مصدر صوت"
-msgstr[1] "يتوفر مصدر صوت واحد"
-msgstr[2] "يتوفر مصدران للصوت"
-msgstr[3] "تتوفر %s مصادر صوت"
-msgstr[4] "يتوفر %s مصدر صوت"
-msgstr[5] "يتوفر %s مصدر صوت"
-
-#: examples/showcase/demo_media_audio.cpp:81
-msgid "audio capture creation failed"
-msgstr "audio capture creation failed"
-
-#: examples/showcase/demo_media_audio.cpp:87
-msgid "audio capture startup failed"
-msgstr "audio capture startup failed"
-
-#: examples/showcase/demo_media_audio.cpp:127
-msgid "Output monitor — "
-msgstr "مراقب الخرج — "
-
-#: examples/showcase/demo_media_audio.cpp:127
-msgid "Input — "
-msgstr "إدخال — "
-
-#: examples/showcase/demo_media_audio.cpp:153
-msgid "unable to create PipeWire thread loop"
-msgstr "unable to create PipeWire thread loop"
-
-#: examples/showcase/demo_media_audio.cpp:159
-msgid "unable to create PipeWire context"
-msgstr "unable to create PipeWire context"
-
-#: examples/showcase/demo_media_audio.cpp:165
-msgid "unable to connect to PipeWire"
-msgstr "unable to connect to PipeWire"
-
-#: examples/showcase/demo_media_audio.cpp:172
-msgid "unable to enumerate PipeWire sources"
-msgstr "unable to enumerate PipeWire sources"
-
-#: examples/showcase/demo_media_audio.cpp:179
-msgid "unable to start PipeWire thread loop"
-msgstr "unable to start PipeWire thread loop"
-
-#: examples/showcase/demo_media_audio.cpp:188
-msgid "unable to enumerate PipeWire nodes"
-msgstr "unable to enumerate PipeWire nodes"
-
-#: examples/showcase/demo_media_spectrum.cpp:21
-msgid "unable to initialize visualizer options"
-msgstr "unable to initialize visualizer options"
-
-#: examples/showcase/demo_media_spectrum.cpp:28
-msgid "unable to create audio visualizer"
-msgstr "unable to create audio visualizer"
-
 #: examples/showcase/demo_styling.cpp:70
 msgid "unable to open showcase stylesheet: "
 msgstr "unable to open showcase stylesheet: "
@@ -1674,6 +1561,102 @@ msgstr "الذاكرة: غير متاحة"
 #: examples/showcase/system_info_poller.cpp:71
 msgid "unable to post system information update"
 msgstr "unable to post system information update"
+
+#: examples/showcase/demo_ui.cpp
+msgid "Range"
+msgstr "النطاق"
+
+#: examples/showcase/demo_ui.cpp
+msgid "Media"
+msgstr "الوسائط"
+
+#: examples/showcase/demo_range_media.cpp
+msgid "unable to build the Range and Media showcase"
+msgstr "تعذر إنشاء صفحة النطاق والوسائط في العرض التوضيحي"
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Range controls"
+msgstr "عناصر التحكم في النطاق"
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Adjust these controls with a pointer or keyboard."
+msgstr "استخدم المؤشر أو لوحة المفاتيح لضبط عناصر التحكم هذه."
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Output level"
+msgstr "مستوى الإخراج"
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Zoom"
+msgstr "التكبير"
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Media controls"
+msgstr "عناصر التحكم في الوسائط"
+
+#: examples/showcase/demo_range_media.cpp
+msgid "This player is an interactive demo. It does not play audio."
+msgstr "هذا مشغل تفاعلي للتجربة، ولا يشغّل الصوت."
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Sample track artwork"
+msgstr "صورة المقطع التجريبي"
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Quiet orbit"
+msgstr "مدار هادئ"
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Track position"
+msgstr "موضع المقطع"
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Previous"
+msgstr "السابق"
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Play"
+msgstr "تشغيل"
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Playback paused"
+msgstr "التشغيل متوقف مؤقتًا"
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Continuous slider"
+msgstr "منزلق مستمر"
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Values move freely between the limits."
+msgstr "تتحرك القيم بحرية بين الحدين."
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Stepped slider"
+msgstr "منزلق بخطوات"
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Values snap to fixed increments."
+msgstr "تنتقل القيم إلى زيادات ثابتة."
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Number stepper"
+msgstr "مغيّر رقمي"
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Change the value with arrow keys or the buttons."
+msgstr "غيّر القيمة باستخدام مفاتيح الأسهم أو الأزرار."
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Playing demo"
+msgstr "وضع العرض التجريبي نشط"
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Night ambience"
+msgstr "أجواء ليلية"
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Morning light"
+msgstr "ضوء الصباح"
 
 #~ msgid "unable to create the showcase window layout"
 #~ msgstr "unable to create the showcase window layout"

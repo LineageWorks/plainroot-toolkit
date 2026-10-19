@@ -116,17 +116,15 @@ Renderer-Callback hoch. UI-Bildsteuerelemente unterstützen die Anpassung „con
 Die optionale Showcase-Anwendung unter `examples/showcase` demonstriert Anwendungsstart,
 Fenster, Eingaberouting, Rendering und UI-Komposition mit
 `plainroot-ui`-Steuerelementen. Dazu gehören umschaltbare Ansichten, per Zeiger und
-Tastatur bedienbare Tabs in den Seiten „Text & forms“, „Choices“ und „Range & media“,
+Tastatur bedienbare Tabs in den Seiten „Text & forms“, „Choices“, „Range“ und „Media“,
 eine Seitenleistenansicht mit listenbasierter Ansichtsumschaltung sowie eine
 Systeminformationsseite mit aktuellen, schreibgeschützten CPU- und Speichermesswerten
 aus `plainroot-system-info`. Die Showcase-Anwendung fragt Messwerte außerhalb des
-UI-Threads ab und übernimmt Aktualisierungen im Toolkit-Thread. Auf der Seite „Range &
-media“ werden PipeWire-Eingabequellen und Ausgabemonitore beim Start ermittelt. Dort
-kann eine Quelle ausgewählt werden; anschließend wird ein 12-Balken-Spektrum angezeigt,
-das über `plainroot-audio` und `plainroot-audio-visualizer` verarbeitet wird. Zum
-Erstellen der optionalen Showcase-Anwendung sind PipeWire-Entwicklungsdateien und die
-Build-Metadaten von `plainroot-audio` und `plainroot-audio-visualizer` nötig. Sie sind
-keine Abhängigkeiten der Toolkit-Bibliothek. Vorübergehende modale Toplevel-Fenster sind
+UI-Threads ab und übernimmt Aktualisierungen im Toolkit-Thread. Die Range-Seite zeigt
+kontinuierliche und abgestufte Schieberegler sowie einen Zahlenschrittregler. Die
+Media-Seite bietet eine interaktive Wiedergabe-Demo mit Positions-, Lautstärke- und
+Artwork-Steuerung; sie spielt keinen Ton ab. Die Showcase-Anwendung benötigt weder
+PipeWire noch Audio- oder Visualizer-Bibliotheken. Vorübergehende modale Toplevel-Fenster sind
 eine spätere Darstellungsoption; der anfängliche Modalpfad wird im bestehenden Fenster
 gezeichnet und filtert dort die Eingabe. Drücken Sie F1, um die Hilfeaktion der
 Anwendung aufzurufen und den Showcase-Dialog zu öffnen.
@@ -142,12 +140,11 @@ meson compile -C ../plainroot-render/build
 meson compile -C ../plainroot-wayland/builddir
 meson compile -C ../plainroot-gfx-vulkan/build
 meson compile -C ../plainroot-system-info/builddir
-meson compile -C ../plainroot-audio-visualizer/builddir
 meson setup ../plainroot-ui/builddir --prefix=/usr \
   -Dpkg_config_path="$(realpath ../plainroot-render/build/meson-uninstalled)"
 meson compile -C ../plainroot-ui/builddir
 meson setup builddir --prefix=/usr \
-  -Dpkg_config_path="$(realpath ../plainroot-ui/builddir/meson-uninstalled),$(realpath ../plainroot-wayland/builddir/meson-uninstalled),$(realpath ../plainroot-gfx-vulkan/build/meson-uninstalled),$(realpath ../plainroot-render/build/meson-uninstalled),$(realpath ../plainroot-system-info/builddir/meson-uninstalled),$(realpath ../plainroot-audio-visualizer/builddir/meson-uninstalled)"
+  -Dpkg_config_path="$(realpath ../plainroot-ui/builddir/meson-uninstalled),$(realpath ../plainroot-wayland/builddir/meson-uninstalled),$(realpath ../plainroot-gfx-vulkan/build/meson-uninstalled),$(realpath ../plainroot-render/build/meson-uninstalled),$(realpath ../plainroot-system-info/builddir/meson-uninstalled)"
 meson compile -C builddir
 ```
 

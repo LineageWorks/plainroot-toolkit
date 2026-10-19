@@ -111,15 +111,14 @@ plainroot_toolkit_application_set_shortcuts_v1(application, &help, 1);
 Необязательная демонстрационная программа в `examples/showcase` показывает запуск
 приложения toolkit, окна, маршрутизацию ввода, отрисовку и композицию виджетов
 `plainroot-ui`. В ней есть переключаемые представления и вкладки, доступные мышью и
-клавиатурой, в разделах Text & forms, Choices и Range & media; боковая панель со списком
+клавиатурой, в разделах Text & forms, Choices, Range и Media; боковая панель со списком
 для переключения представлений; а также страница System info с актуальными данными о
 загрузке CPU и памяти из `plainroot-system-info` только для чтения. Демонстрация
 получает показатели вне потока UI и применяет обновления в потоке toolkit. На странице
-Range & media при запуске обнаруживаются входы PipeWire и выходные мониторы, можно
-выбрать источник и посмотреть спектр из 12 столбцов, обработанный `plainroot-audio` и
-`plainroot-audio-visualizer`. Для сборки демонстрации нужны файлы разработки PipeWire и
-метаданные сборки `plainroot-audio` и `plainroot-audio-visualizer`; библиотеке toolkit
-они не требуются. Временные отдельные окна для модальных диалогов остаются возможностью
+Range показаны непрерывные и дискретные ползунки, а также числовой регулятор. На странице
+Media находится интерактивная демонстрация управления воспроизведением: позиция дорожки,
+громкость и обложка. Звук не воспроизводится; PipeWire, аудиобиблиотеки и visualizer для
+сборки showcase не нужны. Временные отдельные окна для модальных диалогов остаются возможностью
 на будущее; текущий модальный интерфейс отображается и фильтрует ввод внутри
 существующего окна. Нажмите F1, чтобы вызвать действие Help приложения и открыть диалог
 демонстрации.
@@ -134,12 +133,11 @@ meson compile -C ../plainroot-render/build
 meson compile -C ../plainroot-wayland/builddir
 meson compile -C ../plainroot-gfx-vulkan/build
 meson compile -C ../plainroot-system-info/builddir
-meson compile -C ../plainroot-audio-visualizer/builddir
 meson setup ../plainroot-ui/builddir --prefix=/usr \
   -Dpkg_config_path="$(realpath ../plainroot-render/build/meson-uninstalled)"
 meson compile -C ../plainroot-ui/builddir
 meson setup builddir --prefix=/usr \
-  -Dpkg_config_path="$(realpath ../plainroot-ui/builddir/meson-uninstalled),$(realpath ../plainroot-wayland/builddir/meson-uninstalled),$(realpath ../plainroot-gfx-vulkan/build/meson-uninstalled),$(realpath ../plainroot-render/build/meson-uninstalled),$(realpath ../plainroot-system-info/builddir/meson-uninstalled),$(realpath ../plainroot-audio-visualizer/builddir/meson-uninstalled)"
+  -Dpkg_config_path="$(realpath ../plainroot-ui/builddir/meson-uninstalled),$(realpath ../plainroot-wayland/builddir/meson-uninstalled),$(realpath ../plainroot-gfx-vulkan/build/meson-uninstalled),$(realpath ../plainroot-render/build/meson-uninstalled),$(realpath ../plainroot-system-info/builddir/meson-uninstalled)"
 meson compile -C builddir
 ```
 

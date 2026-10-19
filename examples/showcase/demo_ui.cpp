@@ -49,10 +49,7 @@ DemoUi::~DemoUi() {
 
 plainroot_ui_result_v1
 DemoUi::set_image_resource(plainroot_render_image_id image_id) {
-  image_id_ = image_id;
-  return image_widget_ == nullptr ? PLAINROOT_UI_RESULT_OK
-                                  : plainroot_ui_image_set_resource_v1(
-                                        image_widget_, image_id_, 96, 64);
+  return range_media_showcase_.set_artwork_resource(image_id);
 }
 
 void DemoUi::update_system_info(
@@ -62,14 +59,6 @@ void DemoUi::update_system_info(
       snapshot.cpu_usage_percent, snapshot.memory_used_bytes,
       snapshot.memory_total_bytes);
 }
-
-bool DemoUi::start_media(plainroot_toolkit_application *application,
-                         plainroot_toolkit_window *window) {
-  window_ = window;
-  return media_view_.start(application, window);
-}
-
-void DemoUi::stop_media() { media_view_.stop(); }
 
 void DemoUi::set_indeterminate_progress_running(bool running) {
   const auto set_running = [running](plainroot_ui_widget* indicator) {
@@ -625,7 +614,6 @@ bool DemoUi::build_screen(std::string *error) {
     return false;
   }
   button_bindings_.clear();
-  image_widget_ = nullptr;
   cpu_info_label_ = nullptr;
   memory_info_label_ = nullptr;
   action_snackbar_ = nullptr;
@@ -692,6 +680,8 @@ bool DemoUi::build_screen(std::string *error) {
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
   auto *range_page = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
+  auto *media_page = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
   auto *markdown_page = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
   auto *system_info_page = plainroot_ui_box_create_v1(
@@ -726,15 +716,8 @@ bool DemoUi::build_screen(std::string *error) {
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 1.0F);
   auto *choices_right = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 10.0F, 1.0F);
-  auto *range_columns = plainroot_ui_adaptive_box_create_v1(
-      context_, PLAINROOT_UI_AXIS_VERTICAL, PLAINROOT_UI_AXIS_HORIZONTAL,
-      600.0F, 24.0F, 0.0F);
-  auto *range_left = plainroot_ui_box_create_v1(
-      context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 1.0F);
-  auto *range_right = plainroot_ui_box_create_v1(
-      context_, PLAINROOT_UI_AXIS_VERTICAL, 10.0F, 1.0F);
   if (forms_page == nullptr || choices_page == nullptr ||
-      range_page == nullptr || markdown_page == nullptr ||
+      range_page == nullptr || media_page == nullptr || markdown_page == nullptr ||
       system_info_page == nullptr || styling_page == nullptr ||
       icons_buttons_page == nullptr || cards_page == nullptr ||
       menus_page == nullptr ||
@@ -743,22 +726,17 @@ bool DemoUi::build_screen(std::string *error) {
       forms_columns == nullptr || forms_left == nullptr ||
       forms_right == nullptr || choices_columns == nullptr ||
       choices_left == nullptr || choices_right == nullptr ||
-      range_columns == nullptr || range_left == nullptr ||
-      range_right == nullptr ||
       !add_child(forms_page, forms_columns, error) ||
       !add_child(forms_columns, forms_left, error) ||
       !add_child(forms_columns, forms_right, error) ||
       !add_child(choices_page, choices_columns, error) ||
       !add_child(choices_columns, choices_left, error) ||
       !add_child(choices_columns, choices_right, error) ||
-      !add_child(range_page, range_columns, error) ||
-      !add_child(range_columns, range_left, error) ||
-      !add_child(range_columns, range_right, error) ||
       !showcase::append_markdown_view(context_, markdown_page, error) ||
       !showcase::append_system_info_view(context_, system_info_page,
                                          &cpu_info_label_, &memory_info_label_,
                                          error) ||
-      !media_view_.append(context_, range_right, error))
+      !range_media_showcase_.append(context_, range_page, media_page, error))
     return false;
   const auto add_destination = [&](uint32_t id, const char *label,
                                    uint32_t icon,
@@ -772,27 +750,29 @@ bool DemoUi::build_screen(std::string *error) {
                        forms_page) ||
       !add_destination(2, _("Choices"), PLAINROOT_UI_ICON_CHECK,
                        choices_page) ||
-      !add_destination(3, _("Range & media"), PLAINROOT_UI_ICON_FAVORITE,
+      !add_destination(3, _("Range"), PLAINROOT_UI_ICON_SETTINGS,
                        range_page) ||
-      !add_destination(4, _("Markdown"), PLAINROOT_UI_ICON_INFO,
+      !add_destination(4, _("Media"), PLAINROOT_UI_ICON_FAVORITE,
+                       media_page) ||
+      !add_destination(5, _("Markdown"), PLAINROOT_UI_ICON_INFO,
                        markdown_page) ||
-      !add_destination(5, _("System info"), PLAINROOT_UI_ICON_INFO,
+      !add_destination(6, _("System info"), PLAINROOT_UI_ICON_INFO,
                        system_info_page) ||
-      !add_destination(6, _("Styling"), PLAINROOT_UI_ICON_EDIT,
+      !add_destination(7, _("Styling"), PLAINROOT_UI_ICON_EDIT,
                        styling_page) ||
-      !add_destination(7, _("Icons & buttons"), PLAINROOT_UI_ICON_ADD,
+      !add_destination(8, _("Icons & buttons"), PLAINROOT_UI_ICON_ADD,
                        icons_buttons_page) ||
-      !add_destination(8, _("Cards and chips"), PLAINROOT_UI_ICON_FAVORITE,
+      !add_destination(9, _("Cards and chips"), PLAINROOT_UI_ICON_FAVORITE,
                        cards_page) ||
-      !add_destination(9, _("Menus & tooltips"), PLAINROOT_UI_ICON_MORE,
+      !add_destination(10, _("Menus & tooltips"), PLAINROOT_UI_ICON_MORE,
                        menus_page) ||
-      !add_destination(10, _("Progress & feedback"), PLAINROOT_UI_ICON_CHECK,
+      !add_destination(11, _("Progress & feedback"), PLAINROOT_UI_ICON_CHECK,
                        status_page) ||
-      !add_destination(11, _("Dialogs"), PLAINROOT_UI_ICON_INFO,
+      !add_destination(12, _("Dialogs"), PLAINROOT_UI_ICON_INFO,
                        dialogs_page) ||
-      !add_destination(12, _("Sheets"), PLAINROOT_UI_ICON_MENU,
+      !add_destination(13, _("Sheets"), PLAINROOT_UI_ICON_MENU,
                        sheets_page) ||
-      !add_destination(13, _("Date & time"), PLAINROOT_UI_ICON_SETTINGS,
+      !add_destination(14, _("Date & time"), PLAINROOT_UI_ICON_SETTINGS,
                        date_time_page)) {
     set_error(error, _("unable to add a showcase destination"));
     return false;
@@ -895,22 +875,6 @@ bool DemoUi::build_screen(std::string *error) {
       static_cast<uint32_t>(std::string_view(switch_label).size()), 1, 0.0F,
       nullptr, nullptr);
   if (!add_child(forms_right, toggle, error))
-    return false;
-
-  const char *volume_label = _("Volume");
-  auto *volume = plainroot_ui_slider_create_v1(
-      context_, volume_label,
-      static_cast<uint32_t>(std::string_view(volume_label).size()), 0.0, 100.0,
-      1.0, 65.0, 0.0F, nullptr, nullptr);
-  if (!add_child(range_left, volume, error))
-    return false;
-
-  const char *scale_label = _("Scale");
-  auto *scale = plainroot_ui_number_stepper_create_v1(
-      context_, scale_label,
-      static_cast<uint32_t>(std::string_view(scale_label).size()), 0.5, 3.0,
-      0.1, 1.0, 0.0F, nullptr, nullptr);
-  if (!add_child(range_left, scale, error))
     return false;
 
   const char *list_heading = _("Startup behavior");
@@ -1021,25 +985,6 @@ bool DemoUi::build_screen(std::string *error) {
     return false;
   }
 
-  const char *preview_label = _("Image widget");
-  auto *preview_heading = plainroot_ui_label_create_v1(
-      context_, preview_label,
-      static_cast<uint32_t>(std::string_view(preview_label).size()),
-      PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
-  const char *preview_accessible_name = _("Color gradient preview");
-  image_widget_ = plainroot_ui_image_create_v1(
-      context_, image_id_, 96, 64, 180.0F, 120.0F,
-      PLAINROOT_UI_IMAGE_FIT_CONTAIN, preview_accessible_name,
-      static_cast<uint32_t>(std::string_view(preview_accessible_name).size()),
-      0.0F);
-  if (!add_child(range_right, preview_heading, error) ||
-      !add_child(range_right, image_widget_, error))
-    return false;
-
-  if (!create_button(range_right, _("Change theme"), Action::change_theme,
-                     error)) {
-    return false;
-  }
   if (plainroot_ui_context_set_root_v1(
           context_, plainroot_toolkit_navigation_host_get_widget_v1(
                         navigation_host_)) !=

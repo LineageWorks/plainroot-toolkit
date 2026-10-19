@@ -187,9 +187,6 @@ int main(int argc, char **argv) {
   if (!system_info_poller.start(application, &ui))
     std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n",
                  _("system information polling is unavailable"));
-  if (!ui.start_media(application, window))
-    std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n",
-                 _("audio source discovery is unavailable"));
   if (!ui.start_progress_simulator(application))
     std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n",
                  _("progress simulator is unavailable"));
@@ -197,7 +194,6 @@ int main(int argc, char **argv) {
   const auto result = plainroot_toolkit_application_run_v1(
       application, message.data(), message.size());
   system_info_poller.stop();
-  ui.stop_media();
   ui.stop_progress_simulator();
   if (result != PLAINROOT_TOOLKIT_RESULT_OK)
     std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n", message.data());

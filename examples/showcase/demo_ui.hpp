@@ -1,7 +1,7 @@
 #pragma once
 
-#include "demo_media.hpp"
 #include "demo_datetime.hpp"
+#include "demo_range_media.hpp"
 
 #include <plainroot/ui/widgets.h>
 #include <plainroot/system_info/system_info.h>
@@ -39,9 +39,6 @@ public:
   bool start_progress_simulator(
       plainroot_toolkit_application* application);
   void stop_progress_simulator();
-  bool start_media(plainroot_toolkit_application* application,
-                   plainroot_toolkit_window* window);
-  void stop_media();
   plainroot_ui_context* context() const noexcept { return context_; }
   plainroot_toolkit_navigation_host* navigation_host() const noexcept {
     return navigation_host_;
@@ -134,10 +131,8 @@ private:
   bool rtl_ = false;
   std::string language_tag_ = "en";
   std::unique_ptr<DateTimeShowcase> date_time_demo_;
-  plainroot_ui_widget* image_widget_ = nullptr;
   plainroot_ui_widget* cpu_info_label_ = nullptr;
   plainroot_ui_widget* memory_info_label_ = nullptr;
-  plainroot_render_image_id image_id_ = 0;
   plainroot_ui_widget* modal_root_ = nullptr;
   plainroot_ui_widget* dialogs_status_label_ = nullptr;
   ExampleDialog active_example_dialog_ = ExampleDialog::none;
@@ -168,7 +163,7 @@ private:
   bool progress_worker_running_ = false;
   std::jthread progress_thread_;
   plainroot_ui_theme_preset_v1 theme_preset_ = PLAINROOT_UI_THEME_DARK;
-  MediaView media_view_;
+  RangeMediaShowcase range_media_showcase_;
 };
 
 } // namespace showcase
