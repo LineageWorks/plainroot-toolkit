@@ -137,11 +137,23 @@ bool append_example(plainroot_ui_context *context, plainroot_ui_widget *parent,
   auto *title = label(context, title_text, PLAINROOT_UI_COLOR_ON_SURFACE_V3);
   auto *description = label(context, description_text,
                             PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
+  auto *preview_code = plainroot_ui_adaptive_box_create_v1(
+      context, PLAINROOT_UI_AXIS_VERTICAL, PLAINROOT_UI_AXIS_HORIZONTAL,
+      900.0F, 12.0F, 0.0F);
+  auto *preview_column = plainroot_ui_box_create_v1(
+      context, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 1.0F);
+  auto *code_column = plainroot_ui_box_create_v1(
+      context, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 1.0F);
   auto *snippet_widget = code(context, snippet);
-  if (!add_child(parent, card, error) || !add_child(card, body, error) ||
+  if (preview_code == nullptr || preview_column == nullptr ||
+      code_column == nullptr || snippet_widget == nullptr ||
+      !add_child(parent, card, error) || !add_child(card, body, error) ||
       !add_child(body, title, error) || !add_child(body, description, error) ||
-      !add_child(body, preview, error) ||
-      !add_child(body, snippet_widget, error))
+      !add_child(body, preview_code, error) ||
+      !add_child(preview_code, preview_column, error) ||
+      !add_child(preview_code, code_column, error) ||
+      !add_child(preview_column, preview, error) ||
+      !add_child(code_column, snippet_widget, error))
     return false;
   return true;
 }
