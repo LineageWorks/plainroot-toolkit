@@ -124,7 +124,7 @@ an operations handle: its widgets stay context-owned, and callback user data
 must remain alive while those widgets or stored destination actions exist.
 
 The showcase opts into adaptive navigation: a modal START drawer below 600
-logical units, an 80-unit labeled rail from 600 through 839, and a 256-unit
+logical units, a 144-unit labeled rail from 600 through 839, and a 256-unit
 persistent drawer at 840 or wider. The compact menu action is toolkit-owned and
 uses copied, consumer-localized open/close labels. It temporarily occupies the
 leading slot; an application leading action is restored in wider layouts.
