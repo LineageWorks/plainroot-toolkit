@@ -30,7 +30,7 @@ class dialog_widget_transaction {
   void commit() noexcept { committed_ = true; }
 
  private:
-  std::array<plainroot_ui_widget *, 8> widgets_{};
+  std::array<plainroot_ui_widget *, 10> widgets_{};
   size_t count_ = 0;
   bool committed_ = false;
 };
@@ -114,12 +114,15 @@ plainroot_toolkit_result_v1 show_dialog(
     dialog->user_data = options->user_data;
     auto *const dialog_state = dialog.get();
 
-    auto *root = plainroot_ui_padding_create_v1(
-        window->ui_context, 24.0F, 24.0F, 24.0F, 24.0F, 0.0F);
+    // The UI modal layout applies the shared surface inset. Keep the toolkit
+    // dialog content flush with that inset rather than adding a second 24 px
+    // layer, which leaves too little message width on compact windows.
+    auto *root = plainroot_ui_box_create_v1(
+        window->ui_context, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 0.0F);
     widget_transaction.track(root);
     dialog->root = root;
     auto *content = plainroot_ui_box_create_v1(
-        window->ui_context, PLAINROOT_UI_AXIS_VERTICAL, 16.0F, 0.0F);
+        window->ui_context, PLAINROOT_UI_AXIS_VERTICAL, 16.0F, 1.0F);
     widget_transaction.track(content);
     auto *title = plainroot_ui_label_create_v1(
         window->ui_context, options->title_utf8, options->title_length,
@@ -153,15 +156,20 @@ plainroot_toolkit_result_v1 show_dialog(
       return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
 
     if (options->message_length > 0U) {
+      constexpr float kMessageViewportHeight = 120.0F;
+      auto *message_viewport = plainroot_ui_scroll_area_create_v1(
+          window->ui_context, 0.0F, kMessageViewportHeight, 1.0F);
+      widget_transaction.track(message_viewport);
       auto *message = plainroot_ui_rich_text_create_v1(
           window->ui_context, 0.0F, 0.0F);
       widget_transaction.track(message);
-      if (message == nullptr ||
+      if (message_viewport == nullptr || message == nullptr ||
           plainroot_ui_rich_text_append_v1(
               message, options->message_utf8, options->message_length,
               PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0U, nullptr, 0U,
               nullptr, nullptr) != PLAINROOT_UI_RESULT_OK ||
-          !add_child(content, message))
+          !add_child(message_viewport, message) ||
+          !add_child(content, message_viewport))
         return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
     }
 
