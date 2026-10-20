@@ -200,19 +200,18 @@ accept an accessible name.
 
 The optional showcase in `examples/showcase` exercises toolkit application
 bootstrap, windowing, input routing, rendering, and composition with
-`plainroot-ui` widgets, including switchable views and pointer- and
-keyboard-navigable tabs grouped into Text & forms, Choices, Range, and Media
-pages, a Side panel page showing list-driven view
-switching, and a System info page with live read-only CPU and memory metrics
-from `plainroot-system-info`.
-The showcase polls metrics off the UI thread and applies updates on the toolkit
-thread. The Range page demonstrates continuous and stepped sliders and a
-number stepper. The Media page presents an interactive playback mock with
-track-position, volume, and artwork controls; it does not play audio. The
-showcase has no PipeWire, audio, or visualizer dependency. Transient modal
-toplevels remain a later presentation option; the initial modal path is drawn
-and input-filtered inside the existing window. Press F1 to invoke the
-application-level Help action and open the showcase dialog.
+`plainroot-ui` widgets. Its responsive navigation host provides Text & forms,
+Choices, Range, Media, Markdown, System info, Styling, Icons & buttons, Cards
+and chips, Menus & tooltips, Progress & feedback, Dialogs, Sheets, and Date &
+time destinations. It polls system metrics off the UI thread and applies
+updates on the toolkit thread. The Range destination demonstrates continuous
+and stepped sliders and a number stepper. The Media destination presents an
+interactive playback mock with track-position, volume, and artwork controls;
+it does not play audio. The showcase has no PipeWire, audio, or visualizer
+dependency. Transient modal toplevels remain a later presentation option; the
+initial modal path is drawn and input-filtered inside the existing window.
+Press F1 to invoke the application-level Help action and open the showcase
+dialog.
 
 ## Build from the project-family checkout
 

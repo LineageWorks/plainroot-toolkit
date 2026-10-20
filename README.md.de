@@ -115,15 +115,15 @@ Renderer-Callback hoch. UI-Bildsteuerelemente unterstützen die Anpassung „con
 
 Die optionale Showcase-Anwendung unter `examples/showcase` demonstriert Anwendungsstart,
 Fenster, Eingaberouting, Rendering und UI-Komposition mit
-`plainroot-ui`-Steuerelementen. Dazu gehören umschaltbare Ansichten, per Zeiger und
-Tastatur bedienbare Tabs in den Seiten „Text & forms“, „Choices“, „Range“ und „Media“,
-eine Seitenleistenansicht mit listenbasierter Ansichtsumschaltung sowie eine
-Systeminformationsseite mit aktuellen, schreibgeschützten CPU- und Speichermesswerten
-aus `plainroot-system-info`. Die Showcase-Anwendung fragt Messwerte außerhalb des
-UI-Threads ab und übernimmt Aktualisierungen im Toolkit-Thread. Die Range-Seite zeigt
-kontinuierliche und abgestufte Schieberegler sowie einen Zahlenschrittregler. Die
-Media-Seite bietet eine interaktive Wiedergabe-Demo mit Positions-, Lautstärke- und
-Artwork-Steuerung; sie spielt keinen Ton ab. Die Showcase-Anwendung benötigt weder
+`plainroot-ui`-Steuerelementen. Die responsive Navigation bietet die Bereiche „Text und
+Formulare“, „Auswahl“, „Werte“, „Medien“, „Markdown“, „Systeminformationen“,
+„Stilgestaltung“, „Symbole und Schaltflächen“, „Karten und Chips“, „Menüs und Kurzinfos“,
+„Fortschritt & Feedback“, „Dialoge“, „Sheets“ und „Datum & Uhrzeit“. Messwerte werden
+außerhalb des UI-Threads abgefragt und im Toolkit-Thread angewendet. Der Bereich Werte
+zeigt kontinuierliche und abgestufte Schieberegler sowie einen Zahlenschrittregler. Der
+Bereich Medien bietet eine interaktive
+Wiedergabe-Demo mit Positions-, Lautstärke- und Artwork-Steuerung; sie spielt keinen Ton
+ab. Die Showcase-Anwendung benötigt weder
 PipeWire noch Audio- oder Visualizer-Bibliotheken. Vorübergehende modale Toplevel-Fenster sind
 eine spätere Darstellungsoption; der anfängliche Modalpfad wird im bestehenden Fenster
 gezeichnet und filtert dort die Eingabe. Drücken Sie F1, um die Hilfeaktion der
