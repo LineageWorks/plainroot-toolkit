@@ -12,7 +12,7 @@ project(
   ],
 )
 
-ui_dep = dependency('plainroot-ui', version: '>= 0.22.0')
+ui_dep = dependency('plainroot-ui', version: '>= 0.23.0')
 render_dep = dependency('plainroot-render', version: '>= 0.6.0')
 wayland_dep = dependency('plainroot-wayland', version: '>= 0.5.0')
 gfx_vulkan_dep = dependency('plainroot-gfx-vulkan', version: '>= 0.4.0')
@@ -73,7 +73,7 @@ pkg.generate(
   # Propagate Wayland at link time as toolkit's versioned Wayland references
   # must resolve for consumers using --no-undefined, including uninstalled
   # workspace builds.
-  requires: ['plainroot-ui >= 0.21.0', 'plainroot-wayland >= 0.5.0'],
+  requires: ['plainroot-ui >= 0.23.0', 'plainroot-wayland >= 0.5.0'],
   requires_private: [
     'plainroot-gfx-vulkan >= 0.4.0',
     'vulkan >= 1.2',
