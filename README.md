@@ -48,6 +48,35 @@ coverage. Only TrueType and OpenType files (`.ttf`, `.ttc`, `.otf`, `.otc`)
 supported by HarfBuzz are passed through; other Fontconfig results are skipped.
 The font set can then be destroyed.
 
+## Optional declarative Lua views
+
+The optional `plainroot-toolkit-lua` library loads data-only Lua view documents
+through `plainroot-config` and creates ordinary `plainroot-ui` widgets. It is a
+separate Meson/pkg-config target; native applications do not gain a Lua
+dependency unless they use this adapter. Enable it with `-Dtoolkit_lua=enabled`
+or leave the default `auto` setting to build it when `plainroot-config` is
+available.
+
+The first view format supports `column`, `row`, `padding`, `label`, and `button`
+nodes. Buttons dispatch named actions to the native host. Text can be a literal
+string or a `{ message = "...", context = "..." }` record localized by a host
+callback. `classes` attaches CSS classes to the native widget. Layout, theme,
+focus, accessibility roles, RTL behavior, and input remain the responsibility
+of the shared UI widgets.
+
+The loader validates the complete document before creating widgets, applies
+bounded tree depth and node counts, and uses the existing restricted Lua
+configuration loader. The files are application UI code and should be treated
+as trusted content. The adapter does not retain Lua callbacks or expose native
+widget pointers to Lua. Host actions remain application-owned. The view handle
+must outlive its widgets and is destroyed on the UI thread after event
+dispatch stops and before its UI context is destroyed.
+
+The initial example is in [`examples/lua_ui/settings.ui.lua`](examples/lua_ui/settings.ui.lua),
+with the embedding contract in [`examples/lua_ui/README.md`](examples/lua_ui/README.md).
+Observable state, reusable components, callback execution, and development
+reload remain future stages.
+
 The application owns its windows. A window borrows its UI context, which must
 remain alive until that window is destroyed. Calls and callbacks run on the
 thread that created the application. Destroy windows after `application_run`

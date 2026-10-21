@@ -41,6 +41,16 @@ bool add_child(plainroot_ui_widget *parent, plainroot_ui_widget *child,
 
 DemoUi::~DemoUi() {
   stop_progress_simulator();
+#ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
+  if (lua_view_ != nullptr) {
+    std::array<char, 512> error{};
+    const auto result = plainroot_toolkit_lua_view_destroy_v1(
+        lua_view_, error.data(), error.size());
+    if (result != PLAINROOT_TOOLKIT_LUA_RESULT_OK)
+      std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n", error.data());
+    lua_view_ = nullptr;
+  }
+#endif
   plainroot_toolkit_navigation_host_destroy(navigation_host_);
   navigation_host_ = nullptr;
   if (context_ != nullptr)
@@ -211,6 +221,44 @@ void DemoUi::button_activated(void *data, plainroot_ui_widget *) {
   if (!binding->owner->apply_action(binding->action, &error))
     std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n", error.c_str());
 }
+
+#ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
+const char* DemoUi::translate_lua_message(
+    void*, const char* message_utf8, uint32_t message_length,
+    const char* context_utf8, uint32_t context_length,
+    uint32_t* translated_length) {
+  if (message_utf8 == nullptr || context_utf8 == nullptr ||
+      translated_length == nullptr)
+    return nullptr;
+  try {
+    thread_local std::string translated_storage;
+    const std::string message(message_utf8, message_length);
+    const std::string context(context_utf8, context_length);
+    const char* translated = plainroot_i18n_pgettext_v1(
+        "plainroot-toolkit-showcase", context.c_str(), message.c_str());
+    if (translated == nullptr) return nullptr;
+    translated_storage.assign(translated);
+    const size_t length = translated_storage.size();
+    if (length > UINT32_MAX) return nullptr;
+    *translated_length = static_cast<uint32_t>(length);
+    return translated_storage.c_str();
+  } catch (...) {
+    return nullptr;
+  }
+}
+
+void DemoUi::dispatch_lua_action(void* data, const char* action_id_utf8,
+                                 uint32_t action_id_length) {
+  auto* self = static_cast<DemoUi*>(data);
+  if (self == nullptr || action_id_utf8 == nullptr) return;
+  const std::string_view action(action_id_utf8, action_id_length);
+  if (action == "settings.save")
+    self->show_snackbar(self->action_snackbar_, 4000U, _("Settings saved"));
+  else if (action == "settings.cancel")
+    self->show_snackbar(self->action_snackbar_, 4000U,
+                        _("Changes discarded"));
+}
+#endif
 
 void DemoUi::set_snackbar_status(const char* message) {
   if (snackbar_status_label_ == nullptr || message == nullptr)
@@ -606,6 +654,18 @@ bool DemoUi::create_button(plainroot_ui_widget *parent, const char *text,
 }
 
 bool DemoUi::build_screen(std::string *error) {
+#ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
+  if (lua_view_ != nullptr) {
+    std::array<char, 512> destroy_error{};
+    if (plainroot_toolkit_lua_view_destroy_v1(
+            lua_view_, destroy_error.data(), destroy_error.size()) !=
+        PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
+      set_error(error, destroy_error.data());
+      return false;
+    }
+    lua_view_ = nullptr;
+  }
+#endif
   date_time_demo_.reset();
   plainroot_toolkit_navigation_host_destroy(navigation_host_);
   navigation_host_ = nullptr;
@@ -702,6 +762,10 @@ bool DemoUi::build_screen(std::string *error) {
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
   auto *date_time_page = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
+#ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
+  auto *lua_page = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
+#endif
   auto *forms_columns = plainroot_ui_adaptive_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, PLAINROOT_UI_AXIS_HORIZONTAL,
       600.0F, 24.0F, 0.0F);
@@ -723,6 +787,9 @@ bool DemoUi::build_screen(std::string *error) {
       menus_page == nullptr ||
       status_page == nullptr || dialogs_page == nullptr ||
       sheets_page == nullptr || date_time_page == nullptr ||
+#ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
+      lua_page == nullptr ||
+#endif
       forms_columns == nullptr || forms_left == nullptr ||
       forms_right == nullptr || choices_columns == nullptr ||
       choices_left == nullptr || choices_right == nullptr ||
@@ -777,6 +844,12 @@ bool DemoUi::build_screen(std::string *error) {
     set_error(error, _("unable to add a showcase destination"));
     return false;
   }
+#ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
+  if (!add_destination(15, _("Lua UI"), PLAINROOT_UI_ICON_EDIT, lua_page)) {
+    set_error(error, _("unable to add a showcase destination"));
+    return false;
+  }
+#endif
   if (!showcase::append_styling_view(context_, styling_page, error))
     return false;
   if (!configure_app_bar_demo(icons_buttons_page, error) ||
@@ -824,6 +897,22 @@ bool DemoUi::build_screen(std::string *error) {
   }
   if (!date_time_demo_->append(context_, date_time_page, language_tag_, error))
     return false;
+
+#ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
+  plainroot_toolkit_lua_view_options_v1 lua_options{};
+  lua_options.struct_size = sizeof(lua_options);
+  lua_options.translate = translate_lua_message;
+  lua_options.action = dispatch_lua_action;
+  lua_options.user_data = this;
+  std::array<char, 512> lua_error{};
+  if (plainroot_toolkit_lua_view_create_v1(
+          context_, lua_page, SHOWCASE_LUA_VIEW_PATH, &lua_options,
+          &lua_view_, lua_error.data(), lua_error.size()) !=
+      PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
+    set_error(error, lua_error.data());
+    return false;
+  }
+#endif
 
   const char *name_label = _("Display name");
   const char *name_help = _("Enter a name for this device.");

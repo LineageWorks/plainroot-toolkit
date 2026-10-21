@@ -1620,3 +1620,31 @@ msgstr ""
 #: examples/showcase/system_info_poller.cpp:71
 msgid "unable to post system information update"
 msgstr ""
+
+#: examples/showcase/demo_ui.cpp
+msgid "Lua UI"
+msgstr ""
+
+msgctxt "sample Lua view heading"
+msgid "Account settings"
+msgstr ""
+
+msgctxt "sample Lua view description"
+msgid "This view is described in Lua and uses native toolkit widgets."
+msgstr ""
+
+msgctxt "sample Lua view action"
+msgid "Save"
+msgstr ""
+
+msgctxt "sample Lua view action"
+msgid "Cancel"
+msgstr ""
+
+#: examples/showcase/demo_ui.cpp
+msgid "Settings saved"
+msgstr ""
+
+#: examples/showcase/demo_ui.cpp
+msgid "Changes discarded"
+msgstr ""

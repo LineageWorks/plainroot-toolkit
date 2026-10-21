@@ -1,0 +1,669 @@
+#include <plainroot/toolkit_lua/toolkit_lua.h>
+
+#include <plainroot/config/config.hpp>
+#include <plainroot/ui/style.h>
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstring>
+#include <exception>
+#include <initializer_list>
+#include <memory>
+#include <new>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+struct plainroot_toolkit_lua_view;
+
+struct plainroot_toolkit_lua_action_binding {
+  plainroot_toolkit_lua_view *view = nullptr;
+  std::string action_id;
+};
+
+struct plainroot_toolkit_lua_view {
+  plainroot_ui_context *context = nullptr;
+  plainroot_ui_widget *root = nullptr;
+  plainroot_toolkit_lua_action_fn action = nullptr;
+  void *user_data = nullptr;
+  std::vector<std::unique_ptr<plainroot_toolkit_lua_action_binding>> actions;
+};
+
+namespace {
+
+constexpr uint32_t kDefaultMaximumNodes = 1024;
+constexpr uint32_t kHardMaximumNodes = 4096;
+constexpr uint32_t kDefaultMaximumDepth = 24;
+constexpr uint32_t kHardMaximumDepth = 32;
+constexpr size_t kMaximumTextBytes = 4096;
+constexpr size_t kMaximumClassBytes = 256;
+constexpr size_t kMaximumActionBytes = 128;
+
+using Value = plainroot::config::ValueView;
+
+enum class NodeType { column, row, padding, label, button };
+
+struct Node {
+  NodeType type = NodeType::column;
+  std::string text;
+  std::string accessible_name;
+  std::string action;
+  std::string classes;
+  float flex = 0.0F;
+  float spacing = 0.0F;
+  uint32_t style = PLAINROOT_UI_BUTTON_STYLE_FILLED;
+  uint32_t typography = PLAINROOT_UI_LABEL_BODY;
+  std::vector<Node> children;
+};
+
+void set_error(char *buffer, size_t capacity, std::string_view message) noexcept {
+  if (buffer == nullptr || capacity == 0) return;
+  const size_t count = std::min(capacity - 1, message.size());
+  if (count != 0) std::memcpy(buffer, message.data(), count);
+  buffer[count] = '\0';
+}
+
+bool valid_utf8(std::string_view text) noexcept {
+  size_t index = 0;
+  while (index < text.size()) {
+    const auto first = static_cast<unsigned char>(text[index]);
+    if (first <= 0x7f) {
+      if (first == 0) return false;
+      ++index;
+      continue;
+    }
+    uint32_t codepoint = 0;
+    size_t continuation_count = 0;
+    if (first >= 0xc2 && first <= 0xdf) {
+      codepoint = first & 0x1fU;
+      continuation_count = 1;
+    } else if (first >= 0xe0 && first <= 0xef) {
+      codepoint = first & 0x0fU;
+      continuation_count = 2;
+    } else if (first >= 0xf0 && first <= 0xf4) {
+      codepoint = first & 0x07U;
+      continuation_count = 3;
+    } else {
+      return false;
+    }
+    if (continuation_count > text.size() - index - 1) return false;
+    for (size_t offset = 1; offset <= continuation_count; ++offset) {
+      const auto next = static_cast<unsigned char>(text[index + offset]);
+      if ((next & 0xc0U) != 0x80U) return false;
+      codepoint = (codepoint << 6U) | (next & 0x3fU);
+    }
+    if ((continuation_count == 1 && codepoint < 0x80U) ||
+        (continuation_count == 2 && codepoint < 0x800U) ||
+        (continuation_count == 3 && codepoint < 0x10000U) ||
+        (codepoint >= 0xd800U && codepoint <= 0xdfffU) ||
+        codepoint > 0x10ffffU)
+      return false;
+    index += continuation_count + 1;
+  }
+  return true;
+}
+
+bool object_has(Value object, std::string_view key) noexcept {
+  if (object.type() != PLAINROOT_CONFIG_VALUE_OBJECT) return false;
+  for (size_t index = 0; index < object.size(); ++index)
+    if (object.key_at(index) == key) return true;
+  return false;
+}
+
+bool object_keys_are(Value object, std::initializer_list<std::string_view> allowed,
+                     std::string_view path, std::string *error) {
+  if (object.type() != PLAINROOT_CONFIG_VALUE_OBJECT) {
+    *error = std::string(path) + " must be an object";
+    return false;
+  }
+  for (size_t index = 0; index < object.size(); ++index) {
+    const auto key = object.key_at(index);
+    if (std::find(allowed.begin(), allowed.end(), key) == allowed.end()) {
+      *error = std::string(path) + " has unknown property '" +
+               std::string(key) + "'";
+      return false;
+    }
+  }
+  return true;
+}
+
+bool read_string(Value value, std::string *output, std::string_view path,
+                 size_t maximum_bytes, std::string *error,
+                 bool allow_empty = true) {
+  if (value.type() != PLAINROOT_CONFIG_VALUE_STRING) {
+    *error = std::string(path) + " must be a string";
+    return false;
+  }
+  const auto source = value.string();
+  if ((!allow_empty && source.empty()) || source.size() > maximum_bytes ||
+      !valid_utf8(source)) {
+    *error = std::string(path) + " must be valid UTF-8 within its size limit";
+    return false;
+  }
+  output->assign(source);
+  return true;
+}
+
+bool read_number(Value value, float *output, std::string_view path,
+                 float minimum, float maximum, std::string *error) {
+  double number = 0.0;
+  if (!value.number(&number)) {
+    int64_t integer = 0;
+    if (!value.integer(&integer)) {
+      *error = std::string(path) + " must be a number";
+      return false;
+    }
+    number = static_cast<double>(integer);
+  }
+  if (!std::isfinite(number) || number < minimum || number > maximum) {
+    *error = std::string(path) + " is outside its allowed range";
+    return false;
+  }
+  *output = static_cast<float>(number);
+  return true;
+}
+
+bool resolve_text(Value value, const plainroot_toolkit_lua_view_options_v1 *options,
+                  std::string *output, std::string_view path,
+                  std::string *error) {
+  if (value.type() == PLAINROOT_CONFIG_VALUE_STRING)
+    return read_string(value, output, path, kMaximumTextBytes, error);
+
+  if (!object_keys_are(value, {"message", "context"}, path, error))
+    return false;
+  if (!object_has(value, "message") || !object_has(value, "context")) {
+    *error = std::string(path) + " requires message and context";
+    return false;
+  }
+  std::string message;
+  std::string context;
+  if (!read_string(value.get("message"), &message,
+                   std::string(path) + ".message", kMaximumTextBytes, error,
+                   false) ||
+      !read_string(value.get("context"), &context,
+                   std::string(path) + ".context", kMaximumTextBytes, error))
+    return false;
+
+  if (options != nullptr && options->translate != nullptr) {
+    uint32_t translated_length = 0;
+    const char *translated = options->translate(
+        options->user_data, message.data(),
+        static_cast<uint32_t>(message.size()), context.data(),
+        static_cast<uint32_t>(context.size()), &translated_length);
+    if (translated != nullptr) {
+      const std::string_view result(translated, translated_length);
+      if (result.size() > kMaximumTextBytes || !valid_utf8(result)) {
+        *error = std::string(path) + " translated to invalid UTF-8 text";
+        return false;
+      }
+      output->assign(result);
+      return true;
+    }
+  }
+  *output = std::move(message);
+  return true;
+}
+
+bool parse_typography(std::string_view name, uint32_t *typography) {
+  constexpr std::array values{
+      std::pair{"body", PLAINROOT_UI_LABEL_BODY},
+      std::pair{"display_large", PLAINROOT_UI_LABEL_DISPLAY_LARGE},
+      std::pair{"display_medium", PLAINROOT_UI_LABEL_DISPLAY_MEDIUM},
+      std::pair{"display_small", PLAINROOT_UI_LABEL_DISPLAY_SMALL},
+      std::pair{"headline_large", PLAINROOT_UI_LABEL_HEADLINE_LARGE},
+      std::pair{"headline_medium", PLAINROOT_UI_LABEL_HEADLINE_MEDIUM},
+      std::pair{"headline_small", PLAINROOT_UI_LABEL_HEADLINE_SMALL},
+      std::pair{"title_large", PLAINROOT_UI_LABEL_TITLE_LARGE},
+      std::pair{"title_medium", PLAINROOT_UI_LABEL_TITLE_MEDIUM},
+      std::pair{"title_small", PLAINROOT_UI_LABEL_TITLE_SMALL},
+      std::pair{"body_medium", PLAINROOT_UI_LABEL_BODY_MEDIUM},
+      std::pair{"body_small", PLAINROOT_UI_LABEL_BODY_SMALL},
+      std::pair{"label_large", PLAINROOT_UI_LABEL_LABEL_LARGE},
+      std::pair{"label_medium", PLAINROOT_UI_LABEL_LABEL_MEDIUM},
+      std::pair{"label_small", PLAINROOT_UI_LABEL_LABEL_SMALL},
+  };
+  for (const auto &[candidate, value] : values) {
+    if (name == candidate) {
+      *typography = value;
+      return true;
+    }
+  }
+  return false;
+}
+
+bool parse_button_style(std::string_view name, uint32_t *style) {
+  constexpr std::array values{
+      std::pair{"filled", PLAINROOT_UI_BUTTON_STYLE_FILLED},
+      std::pair{"text", PLAINROOT_UI_BUTTON_STYLE_TEXT},
+      std::pair{"outlined", PLAINROOT_UI_BUTTON_STYLE_OUTLINED},
+      std::pair{"elevated", PLAINROOT_UI_BUTTON_STYLE_ELEVATED},
+      std::pair{"tonal", PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL},
+  };
+  for (const auto &[candidate, value] : values) {
+    if (name == candidate) {
+      *style = value;
+      return true;
+    }
+  }
+  return false;
+}
+
+bool parse_node(Value value, std::string_view path, uint32_t depth,
+                uint32_t maximum_depth, uint32_t maximum_nodes,
+                uint32_t *node_count,
+                const plainroot_toolkit_lua_view_options_v1 *options,
+                Node *output, std::string *error) {
+  if (depth > maximum_depth) {
+    *error = std::string(path) + " exceeds the maximum widget depth";
+    return false;
+  }
+  if (++*node_count > maximum_nodes) {
+    *error = std::string(path) + " exceeds the maximum widget count";
+    return false;
+  }
+  if (value.type() != PLAINROOT_CONFIG_VALUE_OBJECT) {
+    *error = std::string(path) + " must be an object";
+    return false;
+  }
+  if (!object_has(value, "type")) {
+    *error = std::string(path) + ".type is required";
+    return false;
+  }
+
+  std::string type;
+  if (!read_string(value.get("type"), &type, std::string(path) + ".type",
+                   32, error, false))
+    return false;
+  if (type == "column") output->type = NodeType::column;
+  else if (type == "row") output->type = NodeType::row;
+  else if (type == "padding") output->type = NodeType::padding;
+  else if (type == "label") output->type = NodeType::label;
+  else if (type == "button") output->type = NodeType::button;
+  else {
+    *error = std::string(path) + ".type has unsupported value '" + type + "'";
+    return false;
+  }
+
+  switch (output->type) {
+    case NodeType::column:
+    case NodeType::row:
+      if (!object_keys_are(value,
+                           {"type", "children", "spacing", "flex", "classes"},
+                           path, error))
+        return false;
+      break;
+    case NodeType::padding:
+      if (!object_keys_are(value,
+                           {"type", "children", "padding", "flex", "classes"},
+                           path, error))
+        return false;
+      break;
+    case NodeType::label:
+      if (!object_keys_are(value,
+                           {"type", "text", "typography", "flex", "classes"},
+                           path, error))
+        return false;
+      break;
+    case NodeType::button:
+      if (!object_keys_are(value,
+                           {"type", "text", "action", "style",
+                            "accessible_name", "flex", "classes"},
+                           path, error))
+        return false;
+      break;
+  }
+
+  if (object_has(value, "flex") &&
+      !read_number(value.get("flex"), &output->flex,
+                   std::string(path) + ".flex", 0.0F, 100.0F, error))
+    return false;
+  if (object_has(value, "classes") &&
+      !read_string(value.get("classes"), &output->classes,
+                   std::string(path) + ".classes", kMaximumClassBytes, error))
+    return false;
+
+  if (output->type == NodeType::column || output->type == NodeType::row) {
+    if (object_has(value, "spacing") &&
+        !read_number(value.get("spacing"), &output->spacing,
+                     std::string(path) + ".spacing", 0.0F, 256.0F, error))
+      return false;
+    if (object_has(value, "children")) {
+      const Value children = value.get("children");
+      if (children.type() != PLAINROOT_CONFIG_VALUE_ARRAY &&
+          children.type() != PLAINROOT_CONFIG_VALUE_EMPTY_TABLE) {
+        *error = std::string(path) + ".children must be an array";
+        return false;
+      }
+      output->children.reserve(children.size());
+      for (size_t index = 0; index < children.size(); ++index) {
+        output->children.emplace_back();
+        const std::string child_path = std::string(path) + ".children[" +
+                                       std::to_string(index + 1) + "]";
+        if (!parse_node(children.at(index), child_path, depth + 1,
+                        maximum_depth, maximum_nodes, node_count, options,
+                        &output->children.back(), error))
+          return false;
+      }
+    }
+  } else if (output->type == NodeType::padding) {
+    if (!object_has(value, "padding") || !object_has(value, "children")) {
+      *error = std::string(path) + " padding requires padding and one child";
+      return false;
+    }
+    if (!read_number(value.get("padding"), &output->spacing,
+                     std::string(path) + ".padding", 0.0F, 256.0F, error))
+      return false;
+    const Value children = value.get("children");
+    if ((children.type() != PLAINROOT_CONFIG_VALUE_ARRAY &&
+         children.type() != PLAINROOT_CONFIG_VALUE_EMPTY_TABLE) ||
+        children.size() != 1) {
+      *error = std::string(path) + ".children must contain exactly one child";
+      return false;
+    }
+    output->children.emplace_back();
+    if (!parse_node(children.at(0), std::string(path) + ".children[1]",
+                    depth + 1, maximum_depth, maximum_nodes, node_count,
+                    options, &output->children.back(), error))
+      return false;
+  } else {
+    if (object_has(value, "children") || object_has(value, "spacing") ||
+        object_has(value, "padding")) {
+      *error = std::string(path) + " does not accept children or spacing";
+      return false;
+    }
+    if (!object_has(value, "text") ||
+        !resolve_text(value.get("text"), options, &output->text,
+                      std::string(path) + ".text", error))
+      return false;
+    if (output->type == NodeType::label) {
+      if (object_has(value, "action") || object_has(value, "style") ||
+          object_has(value, "accessible_name")) {
+        *error = std::string(path) + " label has a button-only property";
+        return false;
+      }
+      if (object_has(value, "typography")) {
+        std::string name;
+        if (!read_string(value.get("typography"), &name,
+                         std::string(path) + ".typography", 32, error, false) ||
+            !parse_typography(name, &output->typography)) {
+          if (error->empty())
+            *error = std::string(path) + ".typography is unsupported";
+          return false;
+        }
+      }
+    } else {
+      if (object_has(value, "typography") || !object_has(value, "action")) {
+        *error = std::string(path) + " button requires action and has no typography";
+        return false;
+      }
+      if (!read_string(value.get("action"), &output->action,
+                       std::string(path) + ".action", kMaximumActionBytes,
+                       error, false))
+        return false;
+      if (object_has(value, "style")) {
+        std::string style;
+        if (!read_string(value.get("style"), &style,
+                         std::string(path) + ".style", 32, error, false) ||
+            !parse_button_style(style, &output->style)) {
+          if (error->empty())
+            *error = std::string(path) + ".style is unsupported";
+          return false;
+        }
+      }
+      if (object_has(value, "accessible_name") &&
+          !resolve_text(value.get("accessible_name"), options,
+                        &output->accessible_name,
+                        std::string(path) + ".accessible_name", error))
+        return false;
+      if (output->accessible_name.empty())
+        output->accessible_name = output->text;
+    }
+  }
+  return true;
+}
+
+struct WidgetGuard {
+  plainroot_ui_widget *widget = nullptr;
+  ~WidgetGuard() {
+    if (widget != nullptr)
+      (void)plainroot_ui_widget_destroy_subtree_v1(widget);
+  }
+  plainroot_ui_widget *release() noexcept {
+    return std::exchange(widget, nullptr);
+  }
+};
+
+void dispatch_action(void *user_data, plainroot_ui_widget *) {
+  auto *binding = static_cast<plainroot_toolkit_lua_action_binding *>(user_data);
+  if (binding == nullptr || binding->view == nullptr ||
+      binding->view->action == nullptr)
+    return;
+  binding->view->action(binding->view->user_data, binding->action_id.data(),
+                        static_cast<uint32_t>(binding->action_id.size()));
+}
+
+plainroot_ui_widget *build_node(
+    plainroot_toolkit_lua_view *view, const Node &node, std::string_view path,
+    std::string *error) {
+  WidgetGuard guard;
+  switch (node.type) {
+    case NodeType::column:
+    case NodeType::row:
+      guard.widget = plainroot_ui_box_create_v1(
+          view->context,
+          node.type == NodeType::column ? PLAINROOT_UI_AXIS_VERTICAL
+                                        : PLAINROOT_UI_AXIS_HORIZONTAL,
+          node.spacing, node.flex);
+      break;
+    case NodeType::padding:
+      guard.widget = plainroot_ui_padding_create_v1(
+          view->context, node.spacing, node.spacing, node.spacing,
+          node.spacing, node.flex);
+      break;
+    case NodeType::label:
+      guard.widget = plainroot_ui_label_create_v1(
+          view->context, node.text.data(),
+          static_cast<uint32_t>(node.text.size()),
+          PLAINROOT_UI_COLOR_ON_SURFACE_V3, node.flex);
+      if (guard.widget != nullptr &&
+          plainroot_ui_label_set_typography_v1(guard.widget,
+                                               node.typography) !=
+              PLAINROOT_UI_RESULT_OK) {
+        *error = std::string(path) + " could not set label typography";
+        return nullptr;
+      }
+      break;
+    case NodeType::button: {
+      auto binding = std::make_unique<plainroot_toolkit_lua_action_binding>();
+      binding->view = view;
+      binding->action_id = node.action;
+      auto *binding_pointer = binding.get();
+      view->actions.push_back(std::move(binding));
+      guard.widget = plainroot_ui_button_create_v1(
+          view->context, node.text.data(),
+          static_cast<uint32_t>(node.text.size()), node.flex,
+          dispatch_action, binding_pointer);
+      if (guard.widget != nullptr &&
+          plainroot_ui_button_set_style_v1(guard.widget, node.style) !=
+              PLAINROOT_UI_RESULT_OK) {
+        *error = std::string(path) + " could not set button style";
+        return nullptr;
+      }
+      if (guard.widget != nullptr &&
+          plainroot_ui_widget_set_accessible_name_v1(
+              guard.widget, node.accessible_name.data(),
+              static_cast<uint32_t>(node.accessible_name.size())) !=
+              PLAINROOT_UI_RESULT_OK) {
+        *error = std::string(path) + " could not set button accessible name";
+        return nullptr;
+      }
+      break;
+    }
+  }
+
+  if (guard.widget == nullptr) {
+    *error = std::string(path) + " could not create its UI widget";
+    return nullptr;
+  }
+  if (!node.classes.empty() &&
+      plainroot_ui_widget_set_style_classes_v1(
+          guard.widget, node.classes.data(),
+          static_cast<uint32_t>(node.classes.size())) != PLAINROOT_UI_RESULT_OK) {
+    *error = std::string(path) + " has invalid CSS classes";
+    return nullptr;
+  }
+
+  for (size_t index = 0; index < node.children.size(); ++index) {
+    const std::string child_path = std::string(path) + ".children[" +
+                                   std::to_string(index + 1) + "]";
+    WidgetGuard child{build_node(view, node.children[index], child_path, error)};
+    if (child.widget == nullptr) return nullptr;
+    if (plainroot_ui_widget_add_child_v1(guard.widget, child.widget) !=
+        PLAINROOT_UI_RESULT_OK) {
+      *error = child_path + " cannot be attached to its parent";
+      return nullptr;
+    }
+    (void)child.release();
+  }
+  return guard.release();
+}
+
+}  // namespace
+
+extern "C" uint32_t plainroot_toolkit_lua_abi_version(void) {
+  return PLAINROOT_TOOLKIT_LUA_ABI_VERSION;
+}
+
+extern "C" plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_create_v1(
+    plainroot_ui_context *context, plainroot_ui_widget *parent,
+    const char *path_utf8,
+    const plainroot_toolkit_lua_view_options_v1 *options,
+    plainroot_toolkit_lua_view **output, char *error_buffer,
+    size_t error_buffer_size) {
+  if (output != nullptr) *output = nullptr;
+  if (context == nullptr || parent == nullptr || path_utf8 == nullptr ||
+      path_utf8[0] == '\0' || output == nullptr ||
+      (options != nullptr && options->struct_size < sizeof(*options))) {
+    set_error(error_buffer, error_buffer_size,
+              "invalid toolkit Lua view arguments");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
+  }
+
+  try {
+    uint32_t maximum_nodes = options == nullptr || options->maximum_nodes == 0
+        ? kDefaultMaximumNodes : options->maximum_nodes;
+    uint32_t maximum_depth = options == nullptr || options->maximum_depth == 0
+        ? kDefaultMaximumDepth : options->maximum_depth;
+    if (maximum_nodes > kHardMaximumNodes || maximum_nodes == 0 ||
+        maximum_depth > kHardMaximumDepth || maximum_depth == 0) {
+      set_error(error_buffer, error_buffer_size,
+                "toolkit Lua view limits exceed their hard maximum");
+      return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
+    }
+
+    plainroot::config::Document document;
+    std::string load_error;
+    if (!plainroot::config::Document::load_lua(path_utf8, &document,
+                                                &load_error)) {
+      set_error(error_buffer, error_buffer_size, load_error);
+      return PLAINROOT_TOOLKIT_LUA_RESULT_LOAD_ERROR;
+    }
+
+    const Value root = document.root();
+    std::string error;
+    if (!object_keys_are(root, {"api_version", "root"}, "document", &error) ||
+        !object_has(root, "api_version") || !object_has(root, "root")) {
+      if (error.empty()) error = "document requires api_version and root";
+      set_error(error_buffer, error_buffer_size, error);
+      return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT;
+    }
+    int64_t api_version = 0;
+    if (!root.get("api_version").integer(&api_version) || api_version != 1) {
+      set_error(error_buffer, error_buffer_size,
+                "document.api_version must be the integer 1");
+      return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT;
+    }
+
+    Node descriptor;
+    uint32_t node_count = 0;
+    if (!parse_node(root.get("root"), "root", 1, maximum_depth,
+                    maximum_nodes, &node_count, options, &descriptor, &error)) {
+      set_error(error_buffer, error_buffer_size, error);
+      return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT;
+    }
+
+    bool has_action = false;
+    const auto inspect_actions = [&](const auto &self, const Node &node) -> void {
+      if (node.type == NodeType::button) has_action = true;
+      for (const auto &child : node.children) self(self, child);
+    };
+    inspect_actions(inspect_actions, descriptor);
+    if (has_action && (options == nullptr || options->action == nullptr)) {
+      set_error(error_buffer, error_buffer_size,
+                "view contains buttons but no host action callback was provided");
+      return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
+    }
+
+    auto view = std::make_unique<plainroot_toolkit_lua_view>();
+    view->context = context;
+    view->action = options == nullptr ? nullptr : options->action;
+    view->user_data = options == nullptr ? nullptr : options->user_data;
+    WidgetGuard built_root{build_node(view.get(), descriptor, "root", &error)};
+    if (built_root.widget == nullptr) {
+      set_error(error_buffer, error_buffer_size, error);
+      return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
+    }
+    if (plainroot_ui_widget_add_child_v1(parent, built_root.widget) !=
+        PLAINROOT_UI_RESULT_OK) {
+      set_error(error_buffer, error_buffer_size,
+                "view root cannot be attached to the supplied parent");
+      return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
+    }
+    view->root = built_root.release();
+    *output = view.release();
+    set_error(error_buffer, error_buffer_size, "");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
+  } catch (const std::bad_alloc &) {
+    set_error(error_buffer, error_buffer_size,
+              "out of memory while creating toolkit Lua view");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_OUT_OF_MEMORY;
+  } catch (const std::exception &exception) {
+    set_error(error_buffer, error_buffer_size, exception.what());
+    return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT;
+  } catch (...) {
+    set_error(error_buffer, error_buffer_size,
+              "unexpected error while creating toolkit Lua view");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT;
+  }
+}
+
+extern "C" plainroot_ui_widget *plainroot_toolkit_lua_view_get_root_v1(
+    const plainroot_toolkit_lua_view *view) {
+  return view == nullptr ? nullptr : view->root;
+}
+
+extern "C" plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_destroy_v1(
+    plainroot_toolkit_lua_view *view, char *error_buffer,
+    size_t error_buffer_size) {
+  if (view == nullptr) {
+    set_error(error_buffer, error_buffer_size,
+              "toolkit Lua view is null");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
+  }
+  // The UI API detaches an attached subtree as part of destruction. Keeping
+  // this as one operation avoids leaving a live view detached if destruction
+  // is refused (for example, while a modal intersects the subtree).
+  if (plainroot_ui_widget_destroy_subtree_v1(view->root) !=
+      PLAINROOT_UI_RESULT_OK) {
+    set_error(error_buffer, error_buffer_size,
+              "unable to destroy toolkit Lua view widgets");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
+  }
+  delete view;
+  set_error(error_buffer, error_buffer_size, "");
+  return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
+}

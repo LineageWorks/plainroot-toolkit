@@ -1658,6 +1658,34 @@ msgstr "أجواء ليلية"
 msgid "Morning light"
 msgstr "ضوء الصباح"
 
+#: examples/showcase/demo_ui.cpp
+msgid "Lua UI"
+msgstr "واجهة Lua"
+
+msgctxt "sample Lua view heading"
+msgid "Account settings"
+msgstr "إعدادات الحساب"
+
+msgctxt "sample Lua view description"
+msgid "This view is described in Lua and uses native toolkit widgets."
+msgstr "وُصف هذا العرض بلغة Lua ويستخدم عناصر واجهة أصلية من مجموعة الأدوات."
+
+msgctxt "sample Lua view action"
+msgid "Save"
+msgstr "حفظ"
+
+msgctxt "sample Lua view action"
+msgid "Cancel"
+msgstr "إلغاء"
+
+#: examples/showcase/demo_ui.cpp
+msgid "Settings saved"
+msgstr "حُفظت الإعدادات"
+
+#: examples/showcase/demo_ui.cpp
+msgid "Changes discarded"
+msgstr "أُلغيت التغييرات"
+
 #~ msgid "unable to create the showcase window layout"
 #~ msgstr "unable to create the showcase window layout"
 

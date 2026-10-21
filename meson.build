@@ -83,6 +83,61 @@ pkg.generate(
   ],
 )
 
+toolkit_lua_feature = get_option('toolkit_lua')
+toolkit_lua_showcase_link_with = []
+toolkit_lua_showcase_cpp_args = []
+if not toolkit_lua_feature.disabled()
+  config_dep = dependency(
+    'plainroot-config', version: '>= 0.2.0', required: toolkit_lua_feature)
+  if config_dep.found()
+    toolkit_lua_library = shared_library(
+      'plainroot-toolkit-lua',
+      'src/lua_view.cpp',
+      dependencies: [ui_dep, config_dep],
+      link_with: toolkit_library,
+      include_directories: include_directories('include'),
+      cpp_args: ['-DPLAINROOT_TOOLKIT_LUA_BUILD', '-fvisibility-inlines-hidden'],
+      version: '0.1.0',
+      soversion: '0',
+      gnu_symbol_visibility: 'hidden',
+      link_args: ['-Wl,--version-script=' +
+        (meson.current_source_dir() / 'plainroot-toolkit-lua.map')],
+      link_depends: files('plainroot-toolkit-lua.map'),
+      install: true,
+    )
+
+    install_headers(
+      'include/plainroot/toolkit_lua/toolkit_lua.h',
+      subdir: 'plainroot/toolkit_lua',
+    )
+
+    pkg.generate(
+      toolkit_lua_library,
+      name: 'plainroot-toolkit-lua',
+      description: 'Declarative Lua views for PlainrootDE toolkit applications',
+      version: '0.1.0',
+      subdirs: '.',
+      requires: [
+        'plainroot-toolkit >= 0.15.0',
+        'plainroot-ui >= 0.23.0',
+      ],
+      requires_private: ['plainroot-config >= 0.2.0'],
+    )
+
+    toolkit_lua_showcase_link_with += [toolkit_lua_library]
+    showcase_lua_view_path = meson.current_source_dir() / \
+      'examples/lua_ui/settings.ui.lua'
+    toolkit_lua_showcase_cpp_args += [
+      '-DPLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI',
+      '-DSHOWCASE_LUA_VIEW_PATH="' + showcase_lua_view_path + '"',
+    ]
+    install_data(
+      'examples/lua_ui/settings.ui.lua',
+      install_dir: get_option('datadir') / 'plainroot-toolkit/examples/lua_ui',
+    )
+  endif
+endif
+
 if get_option('build_showcase')
   subdir('po')
   system_info_dep = dependency('plainroot-system-info', version: '>= 0.1.0')
@@ -116,8 +171,9 @@ if get_option('build_showcase')
       'examples/showcase/system_info_poller.cpp',
     ],
     include_directories: [include_directories('include')],
-    cpp_args: [showcase_readme_define, showcase_stylesheet_define],
-    link_with: toolkit_library,
+    cpp_args: [showcase_readme_define, showcase_stylesheet_define] +
+      toolkit_lua_showcase_cpp_args,
+    link_with: [toolkit_library] + toolkit_lua_showcase_link_with,
     dependencies: [ui_dep, mdviewer_dep, system_info_dep, core_dep, i18n_dep,
                    threads_dep],
     install: false,

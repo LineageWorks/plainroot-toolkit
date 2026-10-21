@@ -6,6 +6,9 @@
 #include <plainroot/ui/widgets.h>
 #include <plainroot/system_info/system_info.h>
 #include <plainroot/toolkit/toolkit.h>
+#ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
+#include <plainroot/toolkit_lua/toolkit_lua.h>
+#endif
 
 #include <condition_variable>
 #include <cstdint>
@@ -68,6 +71,14 @@ private:
   static void app_bar_clear_actions(void* data, plainroot_ui_widget* button);
   static void app_bar_toggle_navigation(void* data, plainroot_ui_widget* button);
   static void button_activated(void* data, plainroot_ui_widget* button);
+#ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
+  static const char* translate_lua_message(
+      void* data, const char* message_utf8, uint32_t message_length,
+      const char* context_utf8, uint32_t context_length,
+      uint32_t* translated_length);
+  static void dispatch_lua_action(void* data, const char* action_id_utf8,
+                                  uint32_t action_id_length);
+#endif
   static void show_action_snackbar_activated(void* data,
                                              plainroot_ui_widget* button);
   static void show_persistent_snackbar_activated(void* data,
@@ -128,6 +139,9 @@ private:
   bool apply_action(Action action, std::string* error);
 
   std::vector<std::unique_ptr<ButtonBinding>> button_bindings_;
+#ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
+  plainroot_toolkit_lua_view* lua_view_ = nullptr;
+#endif
   plainroot_ui_context* context_ = nullptr;
   plainroot_toolkit_navigation_host* navigation_host_ = nullptr;
   plainroot_toolkit_window* window_ = nullptr;
