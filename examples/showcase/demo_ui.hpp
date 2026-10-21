@@ -78,6 +78,9 @@ private:
       uint32_t* translated_length);
   static void dispatch_lua_action(void* data, const char* action_id_utf8,
                                   uint32_t action_id_length);
+  static void dispatch_lua_string_changed(
+      void* data, const char* binding_id_utf8, uint32_t binding_id_length,
+      const char* value_utf8, uint32_t value_length);
 #endif
   static void show_action_snackbar_activated(void* data,
                                              plainroot_ui_widget* button);
@@ -141,6 +144,7 @@ private:
   std::vector<std::unique_ptr<ButtonBinding>> button_bindings_;
 #ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
   plainroot_toolkit_lua_view* lua_view_ = nullptr;
+  std::string lua_display_name_ = "Plainroot user";
 #endif
   plainroot_ui_context* context_ = nullptr;
   plainroot_toolkit_navigation_host* navigation_host_ = nullptr;

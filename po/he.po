@@ -1700,3 +1700,19 @@ msgstr "השינויים בוטלו"
 
 #~ msgid "Wavy progress"
 #~ msgstr "מחוון התקדמות גלי"
+
+msgctxt "Lua binding example text field"
+msgid "Type a display name"
+msgstr "הקלידו שם תצוגה"
+
+msgctxt "Lua binding example text field"
+msgid "Display name"
+msgstr "שם לתצוגה"
+
+msgctxt "Lua binding example preview label"
+msgid "Preview"
+msgstr "תצוגה מקדימה"
+
+#, c-format
+msgid "Settings saved for %s"
+msgstr "ההגדרות עבור %s נשמרו"

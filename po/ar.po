@@ -1705,3 +1705,19 @@ msgstr "أُلغيت التغييرات"
 
 #~ msgid "Wavy progress"
 #~ msgstr "مؤشر تقدم متموج"
+
+msgctxt "Lua binding example text field"
+msgid "Type a display name"
+msgstr "أدخل اسم العرض"
+
+msgctxt "Lua binding example text field"
+msgid "Display name"
+msgstr "الاسم المعروض"
+
+msgctxt "Lua binding example preview label"
+msgid "Preview"
+msgstr "معاينة"
+
+#, c-format
+msgid "Settings saved for %s"
+msgstr "تم حفظ الإعدادات لـ %s"

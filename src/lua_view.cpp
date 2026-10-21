@@ -13,10 +13,19 @@
 #include <new>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
 struct plainroot_toolkit_lua_view;
+
+struct plainroot_toolkit_lua_binding {
+  plainroot_toolkit_lua_view *view = nullptr;
+  std::string id;
+  std::string value;
+  bool value_from_field = false;
+  std::vector<plainroot_ui_widget *> widgets;
+};
 
 struct plainroot_toolkit_lua_action_binding {
   plainroot_toolkit_lua_view *view = nullptr;
@@ -28,7 +37,11 @@ struct plainroot_toolkit_lua_view {
   plainroot_ui_widget *root = nullptr;
   plainroot_toolkit_lua_action_fn action = nullptr;
   void *user_data = nullptr;
+  plainroot_toolkit_lua_string_changed_fn string_changed = nullptr;
+  void *string_changed_user_data = nullptr;
   std::vector<std::unique_ptr<plainroot_toolkit_lua_action_binding>> actions;
+  std::unordered_map<std::string,
+                     std::unique_ptr<plainroot_toolkit_lua_binding>> bindings;
 };
 
 namespace {
@@ -40,19 +53,23 @@ constexpr uint32_t kHardMaximumDepth = 32;
 constexpr size_t kMaximumTextBytes = 4096;
 constexpr size_t kMaximumClassBytes = 256;
 constexpr size_t kMaximumActionBytes = 128;
+constexpr size_t kMaximumBindingBytes = 128;
 
 using Value = plainroot::config::ValueView;
 
-enum class NodeType { column, row, padding, label, button };
+enum class NodeType { column, row, padding, label, text_field, button };
 
 struct Node {
   NodeType type = NodeType::column;
   std::string text;
+  std::string placeholder;
   std::string accessible_name;
   std::string action;
+  std::string binding;
   std::string classes;
   float flex = 0.0F;
   float spacing = 0.0F;
+  bool has_text = false;
   uint32_t style = PLAINROOT_UI_BUTTON_STYLE_FILLED;
   uint32_t typography = PLAINROOT_UI_LABEL_BODY;
   std::vector<Node> children;
@@ -280,6 +297,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   else if (type == "row") output->type = NodeType::row;
   else if (type == "padding") output->type = NodeType::padding;
   else if (type == "label") output->type = NodeType::label;
+  else if (type == "text_field") output->type = NodeType::text_field;
   else if (type == "button") output->type = NodeType::button;
   else {
     *error = std::string(path) + ".type has unsupported value '" + type + "'";
@@ -302,7 +320,15 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       break;
     case NodeType::label:
       if (!object_keys_are(value,
-                           {"type", "text", "typography", "flex", "classes"},
+                           {"type", "text", "typography", "flex", "classes",
+                            "binding"},
+                           path, error))
+        return false;
+      break;
+    case NodeType::text_field:
+      if (!object_keys_are(value,
+                           {"type", "value", "placeholder", "binding",
+                            "accessible_name", "flex", "classes"},
                            path, error))
         return false;
       break;
@@ -367,59 +393,94 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
                     depth + 1, maximum_depth, maximum_nodes, node_count,
                     options, &output->children.back(), error))
       return false;
-  } else {
+  } else if (output->type == NodeType::label) {
     if (object_has(value, "children") || object_has(value, "spacing") ||
         object_has(value, "padding")) {
       *error = std::string(path) + " does not accept children or spacing";
       return false;
     }
-    if (!object_has(value, "text") ||
-        !resolve_text(value.get("text"), options, &output->text,
-                      std::string(path) + ".text", error))
+    output->has_text = object_has(value, "text");
+    if ((!output->has_text && !object_has(value, "binding")) ||
+        (output->has_text &&
+         !resolve_text(value.get("text"), options, &output->text,
+                       std::string(path) + ".text", error))) {
+      if (error->empty())
+        *error = std::string(path) + " label requires text or a binding";
       return false;
-    if (output->type == NodeType::label) {
-      if (object_has(value, "action") || object_has(value, "style") ||
-          object_has(value, "accessible_name")) {
-        *error = std::string(path) + " label has a button-only property";
-        return false;
-      }
-      if (object_has(value, "typography")) {
-        std::string name;
-        if (!read_string(value.get("typography"), &name,
-                         std::string(path) + ".typography", 32, error, false) ||
-            !parse_typography(name, &output->typography)) {
-          if (error->empty())
-            *error = std::string(path) + ".typography is unsupported";
-          return false;
-        }
-      }
-    } else {
-      if (object_has(value, "typography") || !object_has(value, "action")) {
-        *error = std::string(path) + " button requires action and has no typography";
-        return false;
-      }
-      if (!read_string(value.get("action"), &output->action,
-                       std::string(path) + ".action", kMaximumActionBytes,
-                       error, false))
-        return false;
-      if (object_has(value, "style")) {
-        std::string style;
-        if (!read_string(value.get("style"), &style,
-                         std::string(path) + ".style", 32, error, false) ||
-            !parse_button_style(style, &output->style)) {
-          if (error->empty())
-            *error = std::string(path) + ".style is unsupported";
-          return false;
-        }
-      }
-      if (object_has(value, "accessible_name") &&
-          !resolve_text(value.get("accessible_name"), options,
-                        &output->accessible_name,
-                        std::string(path) + ".accessible_name", error))
-        return false;
-      if (output->accessible_name.empty())
-        output->accessible_name = output->text;
     }
+    if (object_has(value, "action") || object_has(value, "style") ||
+        object_has(value, "accessible_name")) {
+      *error = std::string(path) + " label has a button-only property";
+      return false;
+    }
+    if (object_has(value, "typography")) {
+      std::string name;
+      if (!read_string(value.get("typography"), &name,
+                       std::string(path) + ".typography", 32, error, false) ||
+          !parse_typography(name, &output->typography)) {
+        if (error->empty())
+          *error = std::string(path) + ".typography is unsupported";
+        return false;
+      }
+    }
+    if (object_has(value, "binding") &&
+        !read_string(value.get("binding"), &output->binding,
+                     std::string(path) + ".binding", kMaximumBindingBytes,
+                     error, false))
+      return false;
+  } else if (output->type == NodeType::text_field) {
+    if (object_has(value, "children") || object_has(value, "spacing") ||
+        object_has(value, "padding") || !object_has(value, "value") ||
+        !object_has(value, "binding") || !object_has(value, "accessible_name")) {
+      *error = std::string(path) +
+               " text_field requires value, binding, and accessible_name";
+      return false;
+    }
+    if (!read_string(value.get("value"), &output->text,
+                     std::string(path) + ".value", kMaximumTextBytes, error) ||
+        !read_string(value.get("binding"), &output->binding,
+                     std::string(path) + ".binding", kMaximumBindingBytes,
+                     error, false) ||
+        !resolve_text(value.get("accessible_name"), options,
+                      &output->accessible_name,
+                      std::string(path) + ".accessible_name", error))
+      return false;
+    if (object_has(value, "placeholder") &&
+        !resolve_text(value.get("placeholder"), options,
+                      &output->placeholder,
+                      std::string(path) + ".placeholder", error))
+      return false;
+  } else {
+    if (object_has(value, "children") || object_has(value, "spacing") ||
+        object_has(value, "padding") || object_has(value, "typography") ||
+        !object_has(value, "action")) {
+      *error = std::string(path) +
+               " button requires action and has no typography";
+      return false;
+    }
+    if (!resolve_text(value.get("text"), options, &output->text,
+                      std::string(path) + ".text", error) ||
+        !read_string(value.get("action"), &output->action,
+                     std::string(path) + ".action", kMaximumActionBytes,
+                     error, false))
+      return false;
+    if (object_has(value, "style")) {
+      std::string style;
+      if (!read_string(value.get("style"), &style,
+                       std::string(path) + ".style", 32, error, false) ||
+          !parse_button_style(style, &output->style)) {
+        if (error->empty())
+          *error = std::string(path) + ".style is unsupported";
+        return false;
+      }
+    }
+    if (object_has(value, "accessible_name") &&
+        !resolve_text(value.get("accessible_name"), options,
+                      &output->accessible_name,
+                      std::string(path) + ".accessible_name", error))
+      return false;
+    if (output->accessible_name.empty())
+      output->accessible_name = output->text;
   }
   return true;
 }
@@ -444,6 +505,104 @@ void dispatch_action(void *user_data, plainroot_ui_widget *) {
                         static_cast<uint32_t>(binding->action_id.size()));
 }
 
+plainroot_toolkit_lua_binding *find_binding(
+    plainroot_toolkit_lua_view *view, std::string_view id) {
+  const auto found = view->bindings.find(std::string(id));
+  return found == view->bindings.end() ? nullptr : found->second.get();
+}
+
+bool collect_field_bindings(plainroot_toolkit_lua_view *view, const Node &node,
+                            std::string_view path, std::string *error) {
+  if (node.type == NodeType::text_field) {
+    auto found = view->bindings.find(node.binding);
+    if (found == view->bindings.end()) {
+      auto binding = std::make_unique<plainroot_toolkit_lua_binding>();
+      binding->view = view;
+      binding->id = node.binding;
+      binding->value = node.text;
+      binding->value_from_field = true;
+      const std::string binding_id = binding->id;
+      view->bindings.emplace(binding_id, std::move(binding));
+    } else if (found->second->value != node.text) {
+      *error = std::string(path) +
+               " has a text field whose initial value conflicts with its binding";
+      return false;
+    }
+  }
+  for (size_t index = 0; index < node.children.size(); ++index) {
+    const std::string child_path = std::string(path) + ".children[" +
+                                   std::to_string(index + 1) + "]";
+    if (!collect_field_bindings(view, node.children[index], child_path, error))
+      return false;
+  }
+  return true;
+}
+
+bool collect_label_bindings(plainroot_toolkit_lua_view *view, const Node &node,
+                            std::string_view path, std::string *error) {
+  if (node.type == NodeType::label && !node.binding.empty()) {
+    auto found = view->bindings.find(node.binding);
+    if (found == view->bindings.end()) {
+      if (!node.has_text) {
+        *error = std::string(path) +
+                 " label binding has no initial text or text field";
+        return false;
+      }
+      auto binding = std::make_unique<plainroot_toolkit_lua_binding>();
+      binding->view = view;
+      binding->id = node.binding;
+      binding->value = node.text;
+      const std::string binding_id = binding->id;
+      view->bindings.emplace(binding_id, std::move(binding));
+    } else if (!found->second->value_from_field && node.has_text &&
+               found->second->value != node.text) {
+      *error = std::string(path) +
+               " has a binding whose initial label text does not match";
+      return false;
+    }
+  }
+
+  for (size_t index = 0; index < node.children.size(); ++index) {
+    const std::string child_path = std::string(path) + ".children[" +
+                                   std::to_string(index + 1) + "]";
+    if (!collect_label_bindings(view, node.children[index], child_path, error))
+      return false;
+  }
+  return true;
+}
+
+void dispatch_string_changed(void *user_data, plainroot_ui_widget *source) {
+  auto *binding = static_cast<plainroot_toolkit_lua_binding *>(user_data);
+  if (binding == nullptr || binding->view == nullptr || source == nullptr)
+    return;
+  const char *value_utf8 = nullptr;
+  uint32_t value_length = 0;
+  if (plainroot_ui_text_field_get_text_v1(source, &value_utf8, &value_length) !=
+          PLAINROOT_UI_RESULT_OK ||
+      (value_length != 0 && value_utf8 == nullptr))
+    return;
+
+  try {
+    std::string value(value_utf8 == nullptr ? "" : value_utf8, value_length);
+    binding->value.swap(value);
+    for (auto *widget : binding->widgets) {
+      if (widget != source)
+        (void)plainroot_ui_widget_set_text_v1(
+            widget, binding->value.data(),
+            static_cast<uint32_t>(binding->value.size()));
+    }
+    auto *view = binding->view;
+    if (view->string_changed != nullptr) {
+      view->string_changed(
+          view->string_changed_user_data, binding->id.data(),
+          static_cast<uint32_t>(binding->id.size()), binding->value.data(),
+          static_cast<uint32_t>(binding->value.size()));
+    }
+  } catch (...) {
+    // Never propagate exceptions across this C callback boundary.
+  }
+}
+
 plainroot_ui_widget *build_node(
     plainroot_toolkit_lua_view *view, const Node &node, std::string_view path,
     std::string *error) {
@@ -462,10 +621,16 @@ plainroot_ui_widget *build_node(
           view->context, node.spacing, node.spacing, node.spacing,
           node.spacing, node.flex);
       break;
-    case NodeType::label:
+    case NodeType::label: {
+      auto *binding = node.binding.empty()
+          ? nullptr : find_binding(view, node.binding);
+      if (!node.binding.empty() && binding == nullptr) {
+        *error = std::string(path) + " refers to a missing string binding";
+        return nullptr;
+      }
+      const std::string &text = binding == nullptr ? node.text : binding->value;
       guard.widget = plainroot_ui_label_create_v1(
-          view->context, node.text.data(),
-          static_cast<uint32_t>(node.text.size()),
+          view->context, text.data(), static_cast<uint32_t>(text.size()),
           PLAINROOT_UI_COLOR_ON_SURFACE_V3, node.flex);
       if (guard.widget != nullptr &&
           plainroot_ui_label_set_typography_v1(guard.widget,
@@ -474,7 +639,35 @@ plainroot_ui_widget *build_node(
         *error = std::string(path) + " could not set label typography";
         return nullptr;
       }
+      if (guard.widget != nullptr && binding != nullptr)
+        binding->widgets.push_back(guard.widget);
       break;
+    }
+    case NodeType::text_field: {
+      auto *binding = find_binding(view, node.binding);
+      if (binding == nullptr) {
+        *error = std::string(path) + " refers to a missing string binding";
+        return nullptr;
+      }
+      guard.widget = plainroot_ui_text_field_create_v1(
+          view->context, binding->value.data(),
+          static_cast<uint32_t>(binding->value.size()),
+          node.placeholder.data(),
+          static_cast<uint32_t>(node.placeholder.size()),
+          static_cast<uint32_t>(kMaximumTextBytes), node.flex,
+          dispatch_string_changed, binding);
+      if (guard.widget != nullptr &&
+          plainroot_ui_widget_set_accessible_name_v1(
+              guard.widget, node.accessible_name.data(),
+              static_cast<uint32_t>(node.accessible_name.size())) !=
+              PLAINROOT_UI_RESULT_OK) {
+        *error = std::string(path) +
+                 " could not set text field accessible name";
+        return nullptr;
+      }
+      if (guard.widget != nullptr) binding->widgets.push_back(guard.widget);
+      break;
+    }
     case NodeType::button: {
       auto binding = std::make_unique<plainroot_toolkit_lua_action_binding>();
       binding->view = view;
@@ -611,6 +804,11 @@ plainroot_toolkit_lua_view_create_v1(
     view->context = context;
     view->action = options == nullptr ? nullptr : options->action;
     view->user_data = options == nullptr ? nullptr : options->user_data;
+    if (!collect_field_bindings(view.get(), descriptor, "root", &error) ||
+        !collect_label_bindings(view.get(), descriptor, "root", &error)) {
+      set_error(error_buffer, error_buffer_size, error);
+      return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT;
+    }
     WidgetGuard built_root{build_node(view.get(), descriptor, "root", &error)};
     if (built_root.widget == nullptr) {
       set_error(error_buffer, error_buffer_size, error);
@@ -643,6 +841,115 @@ plainroot_toolkit_lua_view_create_v1(
 extern "C" plainroot_ui_widget *plainroot_toolkit_lua_view_get_root_v1(
     const plainroot_toolkit_lua_view *view) {
   return view == nullptr ? nullptr : view->root;
+}
+
+extern "C" plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_set_string_changed_v1(
+    plainroot_toolkit_lua_view *view,
+    plainroot_toolkit_lua_string_changed_fn changed, void *user_data,
+    char *error_buffer, size_t error_buffer_size) {
+  if (view == nullptr) {
+    set_error(error_buffer, error_buffer_size, "toolkit Lua view is null");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
+  }
+  view->string_changed = changed;
+  view->string_changed_user_data = changed == nullptr ? nullptr : user_data;
+  set_error(error_buffer, error_buffer_size, "");
+  return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
+}
+
+extern "C" plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_get_string_v1(
+    plainroot_toolkit_lua_view *view, const char *binding_id_utf8,
+    uint32_t binding_id_length, const char **value_utf8,
+    uint32_t *value_length, char *error_buffer, size_t error_buffer_size) {
+  if (value_utf8 != nullptr) *value_utf8 = nullptr;
+  if (value_length != nullptr) *value_length = 0;
+  if (view == nullptr || binding_id_utf8 == nullptr || binding_id_length == 0 ||
+      binding_id_length > kMaximumBindingBytes || value_utf8 == nullptr ||
+      value_length == nullptr ||
+      !valid_utf8(std::string_view(binding_id_utf8, binding_id_length))) {
+    set_error(error_buffer, error_buffer_size,
+              "invalid toolkit Lua string binding arguments");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
+  }
+
+  try {
+    const std::string binding_id(binding_id_utf8, binding_id_length);
+    const auto *binding = find_binding(view, binding_id);
+    if (binding == nullptr) {
+      set_error(error_buffer, error_buffer_size,
+                "toolkit Lua string binding was not found");
+      return PLAINROOT_TOOLKIT_LUA_RESULT_BINDING_NOT_FOUND;
+    }
+    *value_utf8 = binding->value.data();
+    *value_length = static_cast<uint32_t>(binding->value.size());
+    set_error(error_buffer, error_buffer_size, "");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
+  } catch (const std::bad_alloc &) {
+    set_error(error_buffer, error_buffer_size,
+              "out of memory while reading toolkit Lua string binding");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_OUT_OF_MEMORY;
+  } catch (...) {
+    set_error(error_buffer, error_buffer_size,
+              "unexpected error while reading toolkit Lua string binding");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
+  }
+}
+
+extern "C" plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_set_string_v1(
+    plainroot_toolkit_lua_view *view, const char *binding_id_utf8,
+    uint32_t binding_id_length, const char *value_utf8, uint32_t value_length,
+    char *error_buffer, size_t error_buffer_size) {
+  if (view == nullptr || binding_id_utf8 == nullptr ||
+      binding_id_length == 0 || binding_id_length > kMaximumBindingBytes ||
+      value_length > kMaximumTextBytes ||
+      (value_length != 0 && value_utf8 == nullptr) ||
+      !valid_utf8(std::string_view(binding_id_utf8, binding_id_length)) ||
+      !valid_utf8(std::string_view(value_utf8 == nullptr ? "" : value_utf8,
+                                   value_length))) {
+    set_error(error_buffer, error_buffer_size,
+              "invalid toolkit Lua string binding arguments");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
+  }
+
+  try {
+    const std::string binding_id(binding_id_utf8, binding_id_length);
+    auto *binding = find_binding(view, binding_id);
+    if (binding == nullptr) {
+      set_error(error_buffer, error_buffer_size,
+                "toolkit Lua string binding was not found");
+      return PLAINROOT_TOOLKIT_LUA_RESULT_BINDING_NOT_FOUND;
+    }
+
+    std::string new_value(value_utf8 == nullptr ? "" : value_utf8, value_length);
+    for (auto *widget : binding->widgets) {
+      if (plainroot_ui_widget_set_text_v1(
+              widget, new_value.data(),
+              static_cast<uint32_t>(new_value.size())) !=
+          PLAINROOT_UI_RESULT_OK) {
+        for (auto *rollback_widget : binding->widgets)
+          (void)plainroot_ui_widget_set_text_v1(
+              rollback_widget, binding->value.data(),
+              static_cast<uint32_t>(binding->value.size()));
+        set_error(error_buffer, error_buffer_size,
+                  "unable to update toolkit Lua string binding widgets");
+        return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
+      }
+    }
+    binding->value.swap(new_value);
+    set_error(error_buffer, error_buffer_size, "");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
+  } catch (const std::bad_alloc &) {
+    set_error(error_buffer, error_buffer_size,
+              "out of memory while updating toolkit Lua string binding");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_OUT_OF_MEMORY;
+  } catch (...) {
+    set_error(error_buffer, error_buffer_size,
+              "unexpected error while updating toolkit Lua string binding");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
+  }
 }
 
 extern "C" plainroot_toolkit_lua_result_v1

@@ -252,11 +252,43 @@ void DemoUi::dispatch_lua_action(void* data, const char* action_id_utf8,
   auto* self = static_cast<DemoUi*>(data);
   if (self == nullptr || action_id_utf8 == nullptr) return;
   const std::string_view action(action_id_utf8, action_id_length);
-  if (action == "settings.save")
-    self->show_snackbar(self->action_snackbar_, 4000U, _("Settings saved"));
-  else if (action == "settings.cancel")
+  if (action == "settings.save") {
+    std::array<char, 8192> message{};
+    std::snprintf(message.data(), message.size(),
+                  _("Settings saved for %s"),
+                  self->lua_display_name_.c_str());
+    self->show_snackbar(self->action_snackbar_, 4000U, message.data());
+  } else if (action == "settings.cancel") {
+    constexpr std::string_view binding = "display_name";
+    constexpr std::string_view initial_value = "Plainroot user";
+    std::array<char, 256> error{};
+    if (self->lua_view_ != nullptr &&
+        plainroot_toolkit_lua_view_set_string_v1(
+            self->lua_view_, binding.data(),
+            static_cast<uint32_t>(binding.size()), initial_value.data(),
+            static_cast<uint32_t>(initial_value.size()), error.data(),
+            error.size()) == PLAINROOT_TOOLKIT_LUA_RESULT_OK)
+      self->lua_display_name_.assign(initial_value);
     self->show_snackbar(self->action_snackbar_, 4000U,
                         _("Changes discarded"));
+  }
+}
+
+void DemoUi::dispatch_lua_string_changed(
+    void* data, const char* binding_id_utf8, uint32_t binding_id_length,
+    const char* value_utf8, uint32_t value_length) {
+  auto* self = static_cast<DemoUi*>(data);
+  if (self == nullptr || binding_id_utf8 == nullptr ||
+      (value_length != 0 && value_utf8 == nullptr))
+    return;
+  if (std::string_view(binding_id_utf8, binding_id_length) != "display_name")
+    return;
+  try {
+    self->lua_display_name_.assign(value_utf8 == nullptr ? "" : value_utf8,
+                                   value_length);
+  } catch (...) {
+    // Do not let an exception cross the adapter's C callback boundary.
+  }
 }
 #endif
 
@@ -909,6 +941,15 @@ bool DemoUi::build_screen(std::string *error) {
           context_, lua_page, SHOWCASE_LUA_VIEW_PATH, &lua_options,
           &lua_view_, lua_error.data(), lua_error.size()) !=
       PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
+    set_error(error, lua_error.data());
+    return false;
+  }
+  if (plainroot_toolkit_lua_view_set_string_changed_v1(
+          lua_view_, dispatch_lua_string_changed, this, lua_error.data(),
+          lua_error.size()) != PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
+    (void)plainroot_toolkit_lua_view_destroy_v1(
+        lua_view_, lua_error.data(), lua_error.size());
+    lua_view_ = nullptr;
     set_error(error, lua_error.data());
     return false;
   }

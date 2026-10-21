@@ -33,6 +33,7 @@ typedef enum plainroot_toolkit_lua_result_v1 {
   PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT = 3,
   PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR = 4,
   PLAINROOT_TOOLKIT_LUA_RESULT_OUT_OF_MEMORY = 5,
+  PLAINROOT_TOOLKIT_LUA_RESULT_BINDING_NOT_FOUND = 6,
 } plainroot_toolkit_lua_result_v1;
 
 /* Called synchronously while a view is being created. Return UTF-8 whose bytes
@@ -47,6 +48,12 @@ typedef const char *(*plainroot_toolkit_lua_translate_fn)(
  * exceptions across this C callback boundary. */
 typedef void (*plainroot_toolkit_lua_action_fn)(
     void *user_data, const char *action_id_utf8, uint32_t action_id_length);
+
+/* Reports edits to a bound text field on the UI thread. Binding and value
+ * bytes are borrowed only for this callback. */
+typedef void (*plainroot_toolkit_lua_string_changed_fn)(
+    void *user_data, const char *binding_id_utf8, uint32_t binding_id_length,
+    const char *value_utf8, uint32_t value_length);
 
 typedef struct plainroot_toolkit_lua_view_options_v1 {
   uint32_t struct_size;
@@ -65,22 +72,26 @@ PLAINROOT_TOOLKIT_LUA_API uint32_t plainroot_toolkit_lua_abi_version(void);
  *
  *   { api_version = 1, root = { type = "column", children = { ... } } }
  *
- * Supported nodes are column, row, padding, label, and button. Buttons name a
- * host action with `action = "stable.action.id"`; Lua functions are not
- * retained or called by this first view format. Text may be a UTF-8 string or
+ * Supported nodes are column, row, padding, label, text_field, and button.
+ * Buttons name a host action with `action = "stable.action.id"`; Lua functions
+ * are not retained or called. Text may be a UTF-8 string or
  * { message = "...", context = "..." } for host localization. CSS classes
- * are passed to plainroot-ui's stylesheet system.
+ * are passed to plainroot-ui's stylesheet system. Labels and text fields may
+ * share a string `binding`; the text field's `value` is its initial value and
+ * labels display that value (a bound label may omit `text`). A label-only
+ * binding can use its `text` as the initial value. Native code can update it.
  *
  * The loader uses plainroot-config's bounded Lua 5.4 data loader. It does not
  * expose file, process, module, debug, or native UI APIs to the document.
  * Documents should still be treated as trusted application content; this is
  * not process isolation for hostile scripts.
  *
- * The context and parent remain caller-owned. The returned view owns the
- * attached widget subtree and action callback records. Destroy it on the UI
- * thread after event dispatch has stopped and before destroying the context.
- * Do not detach or destroy its root directly. The host action user_data must
- * remain valid for the view's lifetime. */
+ * The context and parent remain caller-owned and must outlive the view. The
+ * view owns its attached widget subtree, bindings, and action callback
+ * records. Destroy it on the UI thread after event dispatch has stopped and
+ * before clearing or destroying the context. Do not detach or destroy any
+ * widget in its subtree directly. The host action user_data must remain valid
+ * for the view's lifetime. */
 PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
 plainroot_toolkit_lua_view_create_v1(
     plainroot_ui_context *context, plainroot_ui_widget *parent,
@@ -93,6 +104,32 @@ plainroot_toolkit_lua_view_create_v1(
 PLAINROOT_TOOLKIT_LUA_API plainroot_ui_widget *
 plainroot_toolkit_lua_view_get_root_v1(
     const plainroot_toolkit_lua_view *view);
+
+/* Sets the optional native notification for user edits to bound text fields.
+ * Call on the UI thread before input dispatch begins. The callback must not
+ * destroy the view or its UI context. Its user_data must remain valid until
+ * the callback is cleared or the view is destroyed. */
+PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_set_string_changed_v1(
+    plainroot_toolkit_lua_view *view,
+    plainroot_toolkit_lua_string_changed_fn changed, void *user_data,
+    char *error_buffer, size_t error_buffer_size);
+
+/* Reads a string binding on the UI thread. The returned bytes are borrowed
+ * until the next view operation or view destruction. */
+PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_get_string_v1(
+    plainroot_toolkit_lua_view *view, const char *binding_id_utf8,
+    uint32_t binding_id_length, const char **value_utf8,
+    uint32_t *value_length, char *error_buffer, size_t error_buffer_size);
+
+/* Updates every label and text field that uses this string binding. This does
+ * not invoke the string-changed callback. Calls must be made on the UI thread. */
+PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_set_string_v1(
+    plainroot_toolkit_lua_view *view, const char *binding_id_utf8,
+    uint32_t binding_id_length, const char *value_utf8, uint32_t value_length,
+    char *error_buffer, size_t error_buffer_size);
 
 /* Detaches and destroys the view's widget subtree, then releases callback
  * records. Call after the window has stopped dispatching UI events. */

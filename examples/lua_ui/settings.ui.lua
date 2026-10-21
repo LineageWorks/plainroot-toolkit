@@ -25,6 +25,31 @@ return {
             },
           },
           {
+            type = "text_field",
+            value = "Plainroot user",
+            placeholder = {
+              message = "Type a display name",
+              context = "Lua binding example text field",
+            },
+            binding = "display_name",
+            accessible_name = {
+              message = "Display name",
+              context = "Lua binding example text field",
+            },
+          },
+          {
+            type = "label",
+            text = {
+              message = "Preview",
+              context = "Lua binding example preview label",
+            },
+            typography = "title_small",
+          },
+          {
+            type = "label",
+            binding = "display_name",
+          },
+          {
             type = "row",
             spacing = 12,
             children = {

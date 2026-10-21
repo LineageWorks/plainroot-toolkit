@@ -1633,6 +1633,18 @@ msgctxt "sample Lua view description"
 msgid "This view is described in Lua and uses native toolkit widgets."
 msgstr ""
 
+msgctxt "Lua binding example text field"
+msgid "Type a display name"
+msgstr ""
+
+msgctxt "Lua binding example text field"
+msgid "Display name"
+msgstr ""
+
+msgctxt "Lua binding example preview label"
+msgid "Preview"
+msgstr ""
+
 msgctxt "sample Lua view action"
 msgid "Save"
 msgstr ""
@@ -1643,6 +1655,11 @@ msgstr ""
 
 #: examples/showcase/demo_ui.cpp
 msgid "Settings saved"
+msgstr ""
+
+#, c-format
+#: examples/showcase/demo_ui.cpp
+msgid "Settings saved for %s"
 msgstr ""
 
 #: examples/showcase/demo_ui.cpp

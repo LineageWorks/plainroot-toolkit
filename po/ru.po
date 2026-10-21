@@ -1735,3 +1735,19 @@ msgstr "Изменения отменены"
 
 #~ msgid "Wavy progress"
 #~ msgstr "Волнистый индикатор прогресса"
+
+msgctxt "Lua binding example text field"
+msgid "Type a display name"
+msgstr "Введите отображаемое имя"
+
+msgctxt "Lua binding example text field"
+msgid "Display name"
+msgstr "Отображаемое имя"
+
+msgctxt "Lua binding example preview label"
+msgid "Preview"
+msgstr "Предпросмотр"
+
+#, c-format
+msgid "Settings saved for %s"
+msgstr "Настройки для %s сохранены"
