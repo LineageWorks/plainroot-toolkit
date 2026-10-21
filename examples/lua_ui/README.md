@@ -3,7 +3,7 @@
 `settings.ui.lua` is a data-only UI document for the optional
 `plainroot-toolkit-lua` adapter. It demonstrates a padded, responsive column,
 typography, stylesheet classes, localized message descriptors, named host
-actions, and a string binding shared by a text field and a label.
+actions, and string, boolean, and numeric bindings.
 
 The host creates a view beneath an existing container in its UI context:
 
@@ -75,13 +75,36 @@ plainroot_toolkit_lua_view_set_boolean_v1(
 
 Host updates refresh all switches sharing the binding and do not invoke the
 boolean-changed callback. Repeated switches must agree on their initial
-`checked` value, and a binding ID cannot be used for both string and boolean
-state.
+`checked` value.
+
+Sliders and number steppers share numeric bindings. Their initial value, range,
+and step must agree when controls use the same binding:
+
+```c
+static void on_number_changed(void *data, const char *binding_id,
+                              uint32_t binding_id_length, double value) {
+  /* Copy the value into application-owned state. */
+}
+
+plainroot_toolkit_lua_view_set_number_changed_v1(
+    view, on_number_changed, app_state, error, sizeof(error));
+double notification_level = 0.0;
+plainroot_toolkit_lua_view_get_number_v1(
+    view, "notification_level", 18, &notification_level,
+    error, sizeof(error));
+plainroot_toolkit_lua_view_set_number_v1(
+    view, "notification_level", 18, 65.0, error, sizeof(error));
+```
+
+The numeric callback runs synchronously on the UI thread. Native updates clamp
+and snap the value to the control range and step, update every bound control,
+and do not invoke the callback again. String, boolean, and numeric bindings
+cannot share an ID.
 
 The adapter supports `column`, `row`, `padding`, `label`, `paragraph`,
-`text_field`, `switch`, and `button`. Use `paragraph` for body copy that should
-wrap to the width assigned by its parent; short `label` text remains a single
-line.
+`text_field`, `switch`, `slider`, `number_stepper`, and `button`. Use
+`paragraph` for body copy that should wrap to the width assigned by its parent;
+short `label` text remains a single line.
 Labels and text fields can share a string `binding`; the text field's
 `value` initializes it, and bound labels display it without requiring a
 duplicate `text` value. A label-only binding can instead use `text` as its
@@ -92,5 +115,5 @@ actions. Lua functions are not retained or executed.
 The adapter delegates layout, focus, keyboard and pointer interaction, semantic
 colors, text shaping, and theme behavior to `plainroot-ui`. A `classes`
 property applies CSS classes from the host's existing stylesheet. Bindings
-support UTF-8 strings and booleans; numeric state, reusable Lua components,
-and development reload are later stages.
+support UTF-8 strings, booleans, and numbers; reusable Lua components and
+development reload are later stages.

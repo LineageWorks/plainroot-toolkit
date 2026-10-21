@@ -36,6 +36,17 @@ struct plainroot_toolkit_lua_boolean_binding {
   std::vector<plainroot_ui_widget *> widgets;
 };
 
+struct plainroot_toolkit_lua_number_binding {
+  plainroot_toolkit_lua_view *view = nullptr;
+  std::string id;
+  double value = 0.0;
+  double minimum = 0.0;
+  double maximum = 0.0;
+  double step = 0.0;
+  bool updating_widgets = false;
+  std::vector<std::pair<plainroot_ui_widget *, bool>> widgets;
+};
+
 struct plainroot_toolkit_lua_action_binding {
   plainroot_toolkit_lua_view *view = nullptr;
   std::string action_id;
@@ -50,12 +61,17 @@ struct plainroot_toolkit_lua_view {
   void *string_changed_user_data = nullptr;
   plainroot_toolkit_lua_boolean_changed_fn boolean_changed = nullptr;
   void *boolean_changed_user_data = nullptr;
+  plainroot_toolkit_lua_number_changed_fn number_changed = nullptr;
+  void *number_changed_user_data = nullptr;
   std::vector<std::unique_ptr<plainroot_toolkit_lua_action_binding>> actions;
   std::unordered_map<std::string,
                      std::unique_ptr<plainroot_toolkit_lua_binding>> bindings;
   std::unordered_map<
       std::string, std::unique_ptr<plainroot_toolkit_lua_boolean_binding>>
       boolean_bindings;
+  std::unordered_map<
+      std::string, std::unique_ptr<plainroot_toolkit_lua_number_binding>>
+      number_bindings;
 };
 
 namespace {
@@ -79,6 +95,8 @@ enum class NodeType {
   paragraph,
   text_field,
   switch_control,
+  slider_control,
+  number_stepper,
   button
 };
 
@@ -94,6 +112,10 @@ struct Node {
   float spacing = 0.0F;
   bool has_text = false;
   bool checked = false;
+  double minimum = 0.0;
+  double maximum = 0.0;
+  double step = 0.0;
+  double number_value = 0.0;
   uint32_t style = PLAINROOT_UI_BUTTON_STYLE_FILLED;
   uint32_t typography = PLAINROOT_UI_LABEL_BODY;
   std::vector<Node> children;
@@ -203,6 +225,25 @@ bool read_number(Value value, float *output, std::string_view path,
     return false;
   }
   *output = static_cast<float>(number);
+  return true;
+}
+
+bool read_finite_number(Value value, double *output, std::string_view path,
+                        std::string *error) {
+  double number = 0.0;
+  if (!value.number(&number)) {
+    int64_t integer = 0;
+    if (!value.integer(&integer)) {
+      *error = std::string(path) + " must be a number";
+      return false;
+    }
+    number = static_cast<double>(integer);
+  }
+  if (!std::isfinite(number)) {
+    *error = std::string(path) + " must be finite";
+    return false;
+  }
+  *output = number;
   return true;
 }
 
@@ -324,6 +365,8 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   else if (type == "paragraph") output->type = NodeType::paragraph;
   else if (type == "text_field") output->type = NodeType::text_field;
   else if (type == "switch") output->type = NodeType::switch_control;
+  else if (type == "slider") output->type = NodeType::slider_control;
+  else if (type == "number_stepper") output->type = NodeType::number_stepper;
   else if (type == "button") output->type = NodeType::button;
   else {
     *error = std::string(path) + ".type has unsupported value '" + type + "'";
@@ -367,6 +410,14 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       if (!object_keys_are(value,
                            {"type", "text", "checked", "binding",
                             "accessible_name", "flex", "classes"},
+                           path, error))
+        return false;
+      break;
+    case NodeType::slider_control:
+    case NodeType::number_stepper:
+      if (!object_keys_are(value,
+                           {"type", "text", "min", "max", "step", "value",
+                            "binding", "accessible_name", "flex", "classes"},
                            path, error))
         return false;
       break;
@@ -527,6 +578,54 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       return false;
     if (output->accessible_name.empty())
       output->accessible_name = output->text;
+  } else if (output->type == NodeType::slider_control ||
+             output->type == NodeType::number_stepper) {
+    if (object_has(value, "children") || object_has(value, "spacing") ||
+        object_has(value, "padding") || !object_has(value, "text") ||
+        !object_has(value, "min") || !object_has(value, "max") ||
+        !object_has(value, "value") || !object_has(value, "binding") ||
+        (output->type == NodeType::number_stepper &&
+         !object_has(value, "step"))) {
+      *error = std::string(path) +
+               " requires text, min, max, value, and binding";
+      return false;
+    }
+    if (!resolve_text(value.get("text"), options, &output->text,
+                      std::string(path) + ".text", error) ||
+        !read_finite_number(value.get("min"), &output->minimum,
+                            std::string(path) + ".min", error) ||
+        !read_finite_number(value.get("max"), &output->maximum,
+                            std::string(path) + ".max", error) ||
+        !read_finite_number(value.get("value"), &output->number_value,
+                            std::string(path) + ".value", error) ||
+        !read_string(value.get("binding"), &output->binding,
+                     std::string(path) + ".binding", kMaximumBindingBytes,
+                     error, false))
+      return false;
+    if (object_has(value, "step") &&
+        !read_finite_number(value.get("step"), &output->step,
+                            std::string(path) + ".step", error))
+      return false;
+    if (output->minimum >= output->maximum ||
+        !std::isfinite(output->maximum - output->minimum) ||
+        output->step < 0.0 ||
+        (output->type == NodeType::number_stepper && output->step <= 0.0) ||
+        output->number_value < output->minimum ||
+        output->number_value > output->maximum) {
+      *error = std::string(path) + " has an invalid numeric range or value";
+      return false;
+    }
+    if (output->text.empty()) {
+      *error = std::string(path) + ".text must not be empty";
+      return false;
+    }
+    if (object_has(value, "accessible_name") &&
+        !resolve_text(value.get("accessible_name"), options,
+                      &output->accessible_name,
+                      std::string(path) + ".accessible_name", error))
+      return false;
+    if (output->accessible_name.empty())
+      output->accessible_name = output->text;
   } else if (output->type == NodeType::button) {
     if (object_has(value, "children") || object_has(value, "spacing") ||
         object_has(value, "padding") || object_has(value, "typography") ||
@@ -592,6 +691,38 @@ plainroot_toolkit_lua_boolean_binding *find_boolean_binding(
     plainroot_toolkit_lua_view *view, std::string_view id) {
   const auto found = view->boolean_bindings.find(std::string(id));
   return found == view->boolean_bindings.end() ? nullptr : found->second.get();
+}
+
+plainroot_toolkit_lua_number_binding *find_number_binding(
+    plainroot_toolkit_lua_view *view, std::string_view id) {
+  const auto found = view->number_bindings.find(std::string(id));
+  return found == view->number_bindings.end() ? nullptr : found->second.get();
+}
+
+plainroot_ui_result_v1 set_number_widget(plainroot_ui_widget *widget,
+                                         bool stepper, double value) {
+  if (widget == nullptr) return PLAINROOT_UI_RESULT_INVALID_ARGUMENT;
+  return stepper ? plainroot_ui_number_stepper_set_value_v1(widget, value)
+                 : plainroot_ui_slider_set_value_v1(widget, value);
+}
+
+plainroot_ui_result_v1 get_number_widget(const plainroot_ui_widget *widget,
+                                         bool stepper, double *value) {
+  if (widget == nullptr) return PLAINROOT_UI_RESULT_INVALID_ARGUMENT;
+  return stepper ? plainroot_ui_number_stepper_get_value_v1(widget, value)
+                 : plainroot_ui_slider_get_value_v1(widget, value);
+}
+
+void rollback_number_widgets(
+    plainroot_toolkit_lua_number_binding *binding, double value) noexcept {
+  if (binding == nullptr) return;
+  for (const auto &[widget, stepper] : binding->widgets) {
+    try {
+      (void)set_number_widget(widget, stepper, value);
+    } catch (...) {
+    }
+  }
+  binding->updating_widgets = false;
 }
 
 bool collect_field_bindings(plainroot_toolkit_lua_view *view, const Node &node,
@@ -688,6 +819,47 @@ bool collect_boolean_bindings(plainroot_toolkit_lua_view *view,
   return true;
 }
 
+bool collect_number_bindings(plainroot_toolkit_lua_view *view,
+                             const Node &node, std::string_view path,
+                             std::string *error) {
+  if (node.type == NodeType::slider_control ||
+      node.type == NodeType::number_stepper) {
+    if (view->bindings.contains(node.binding) ||
+        view->boolean_bindings.contains(node.binding)) {
+      *error = std::string(path) +
+               " uses a binding ID that already has another value type";
+      return false;
+    }
+    auto found = view->number_bindings.find(node.binding);
+    if (found == view->number_bindings.end()) {
+      auto binding = std::make_unique<plainroot_toolkit_lua_number_binding>();
+      binding->view = view;
+      binding->id = node.binding;
+      binding->value = node.number_value;
+      binding->minimum = node.minimum;
+      binding->maximum = node.maximum;
+      binding->step = node.step;
+      const std::string binding_id = binding->id;
+      view->number_bindings.emplace(binding_id, std::move(binding));
+    } else if (found->second->value != node.number_value ||
+               found->second->minimum != node.minimum ||
+               found->second->maximum != node.maximum ||
+               found->second->step != node.step) {
+      *error = std::string(path) +
+               " has numeric settings that conflict with its binding";
+      return false;
+    }
+  }
+
+  for (size_t index = 0; index < node.children.size(); ++index) {
+    const std::string child_path = std::string(path) + ".children[" +
+                                   std::to_string(index + 1) + "]";
+    if (!collect_number_bindings(view, node.children[index], child_path, error))
+      return false;
+  }
+  return true;
+}
+
 void dispatch_string_changed(void *user_data, plainroot_ui_widget *source) {
   auto *binding = static_cast<plainroot_toolkit_lua_binding *>(user_data);
   if (binding == nullptr || binding->view == nullptr || source == nullptr)
@@ -745,6 +917,39 @@ void dispatch_boolean_changed(void *user_data, plainroot_ui_widget *source) {
       view->boolean_changed(
           view->boolean_changed_user_data, binding->id.data(),
           static_cast<uint32_t>(binding->id.size()), checked);
+    } catch (...) {
+      // Never propagate exceptions across this C callback boundary.
+    }
+  }
+}
+
+void dispatch_number_changed(void *user_data, plainroot_ui_widget *source) {
+  auto *binding = static_cast<plainroot_toolkit_lua_number_binding *>(user_data);
+  if (binding == nullptr || binding->view == nullptr || source == nullptr ||
+      binding->updating_widgets)
+    return;
+
+  double value = 0.0;
+  const auto source_widget = std::find_if(
+      binding->widgets.begin(), binding->widgets.end(),
+      [source](const auto &entry) { return entry.first == source; });
+  if (source_widget == binding->widgets.end() ||
+      get_number_widget(source, source_widget->second, &value) !=
+          PLAINROOT_UI_RESULT_OK ||
+      !std::isfinite(value))
+    return;
+  binding->value = value;
+  binding->updating_widgets = true;
+  for (const auto &[widget, stepper] : binding->widgets)
+    if (widget != source) (void)set_number_widget(widget, stepper, value);
+  binding->updating_widgets = false;
+
+  auto *view = binding->view;
+  if (view->number_changed != nullptr) {
+    try {
+      view->number_changed(
+          view->number_changed_user_data, binding->id.data(),
+          static_cast<uint32_t>(binding->id.size()), value);
     } catch (...) {
       // Never propagate exceptions across this C callback boundary.
     }
@@ -850,6 +1055,38 @@ plainroot_ui_widget *build_node(
         return nullptr;
       }
       if (guard.widget != nullptr) binding->widgets.push_back(guard.widget);
+      break;
+    }
+    case NodeType::slider_control:
+    case NodeType::number_stepper: {
+      auto *binding = find_number_binding(view, node.binding);
+      if (binding == nullptr) {
+        *error = std::string(path) + " refers to a missing numeric binding";
+        return nullptr;
+      }
+      const bool stepper = node.type == NodeType::number_stepper;
+      guard.widget = stepper
+          ? plainroot_ui_number_stepper_create_v1(
+                view->context, node.text.data(),
+                static_cast<uint32_t>(node.text.size()), node.minimum,
+                node.maximum, node.step, binding->value, node.flex,
+                dispatch_number_changed, binding)
+          : plainroot_ui_slider_create_v1(
+                view->context, node.text.data(),
+                static_cast<uint32_t>(node.text.size()), node.minimum,
+                node.maximum, node.step, binding->value, node.flex,
+                dispatch_number_changed, binding);
+      if (guard.widget != nullptr &&
+          plainroot_ui_widget_set_accessible_name_v1(
+              guard.widget, node.accessible_name.data(),
+              static_cast<uint32_t>(node.accessible_name.size())) !=
+              PLAINROOT_UI_RESULT_OK) {
+        *error = std::string(path) +
+                 " could not set numeric control accessible name";
+        return nullptr;
+      }
+      if (guard.widget != nullptr)
+        binding->widgets.emplace_back(guard.widget, stepper);
       break;
     }
     case NodeType::button: {
@@ -990,7 +1227,8 @@ plainroot_toolkit_lua_view_create_v1(
     view->user_data = options == nullptr ? nullptr : options->user_data;
     if (!collect_field_bindings(view.get(), descriptor, "root", &error) ||
         !collect_label_bindings(view.get(), descriptor, "root", &error) ||
-        !collect_boolean_bindings(view.get(), descriptor, "root", &error)) {
+        !collect_boolean_bindings(view.get(), descriptor, "root", &error) ||
+        !collect_number_bindings(view.get(), descriptor, "root", &error)) {
       set_error(error_buffer, error_buffer_size, error);
       return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT;
     }
@@ -1059,6 +1297,21 @@ plainroot_toolkit_lua_view_set_boolean_changed_v1(
 }
 
 extern "C" plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_set_number_changed_v1(
+    plainroot_toolkit_lua_view *view,
+    plainroot_toolkit_lua_number_changed_fn changed, void *user_data,
+    char *error_buffer, size_t error_buffer_size) {
+  if (view == nullptr) {
+    set_error(error_buffer, error_buffer_size, "toolkit Lua view is null");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
+  }
+  view->number_changed = changed;
+  view->number_changed_user_data = changed == nullptr ? nullptr : user_data;
+  set_error(error_buffer, error_buffer_size, "");
+  return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
+}
+
+extern "C" plainroot_toolkit_lua_result_v1
 plainroot_toolkit_lua_view_get_string_v1(
     plainroot_toolkit_lua_view *view, const char *binding_id_utf8,
     uint32_t binding_id_length, const char **value_utf8,
@@ -1078,9 +1331,10 @@ plainroot_toolkit_lua_view_get_string_v1(
     const std::string binding_id(binding_id_utf8, binding_id_length);
     const auto *binding = find_binding(view, binding_id);
     if (binding == nullptr) {
-      if (find_boolean_binding(view, binding_id) != nullptr) {
+      if (find_boolean_binding(view, binding_id) != nullptr ||
+          find_number_binding(view, binding_id) != nullptr) {
         set_error(error_buffer, error_buffer_size,
-                  "toolkit Lua binding has boolean type, not string type");
+                  "toolkit Lua binding has another value type, not string type");
         return PLAINROOT_TOOLKIT_LUA_RESULT_BINDING_TYPE_MISMATCH;
       }
       set_error(error_buffer, error_buffer_size,
@@ -1123,9 +1377,10 @@ plainroot_toolkit_lua_view_set_string_v1(
     const std::string binding_id(binding_id_utf8, binding_id_length);
     auto *binding = find_binding(view, binding_id);
     if (binding == nullptr) {
-      if (find_boolean_binding(view, binding_id) != nullptr) {
+      if (find_boolean_binding(view, binding_id) != nullptr ||
+          find_number_binding(view, binding_id) != nullptr) {
         set_error(error_buffer, error_buffer_size,
-                  "toolkit Lua binding has boolean type, not string type");
+                  "toolkit Lua binding has another value type, not string type");
         return PLAINROOT_TOOLKIT_LUA_RESULT_BINDING_TYPE_MISMATCH;
       }
       set_error(error_buffer, error_buffer_size,
@@ -1180,9 +1435,10 @@ plainroot_toolkit_lua_view_get_boolean_v1(
     const std::string binding_id(binding_id_utf8, binding_id_length);
     auto *binding = find_boolean_binding(view, binding_id);
     if (binding == nullptr) {
-      if (find_binding(view, binding_id) != nullptr) {
+      if (find_binding(view, binding_id) != nullptr ||
+          find_number_binding(view, binding_id) != nullptr) {
         set_error(error_buffer, error_buffer_size,
-                  "toolkit Lua binding has string type, not boolean type");
+                  "toolkit Lua binding has another value type, not boolean type");
         return PLAINROOT_TOOLKIT_LUA_RESULT_BINDING_TYPE_MISMATCH;
       }
       set_error(error_buffer, error_buffer_size,
@@ -1220,9 +1476,10 @@ plainroot_toolkit_lua_view_set_boolean_v1(
     const std::string binding_id(binding_id_utf8, binding_id_length);
     auto *binding = find_boolean_binding(view, binding_id);
     if (binding == nullptr) {
-      if (find_binding(view, binding_id) != nullptr) {
+      if (find_binding(view, binding_id) != nullptr ||
+          find_number_binding(view, binding_id) != nullptr) {
         set_error(error_buffer, error_buffer_size,
-                  "toolkit Lua binding has string type, not boolean type");
+                  "toolkit Lua binding has another value type, not boolean type");
         return PLAINROOT_TOOLKIT_LUA_RESULT_BINDING_TYPE_MISMATCH;
       }
       set_error(error_buffer, error_buffer_size,
@@ -1256,6 +1513,117 @@ plainroot_toolkit_lua_view_set_boolean_v1(
   } catch (...) {
     set_error(error_buffer, error_buffer_size,
               "unexpected error while updating toolkit Lua boolean binding");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
+  }
+}
+
+extern "C" plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_get_number_v1(
+    plainroot_toolkit_lua_view *view, const char *binding_id_utf8,
+    uint32_t binding_id_length, double *value, char *error_buffer,
+    size_t error_buffer_size) {
+  if (value != nullptr) *value = 0.0;
+  if (view == nullptr || binding_id_utf8 == nullptr || binding_id_length == 0 ||
+      binding_id_length > kMaximumBindingBytes || value == nullptr ||
+      !valid_utf8(std::string_view(binding_id_utf8, binding_id_length))) {
+    set_error(error_buffer, error_buffer_size,
+              "invalid toolkit Lua numeric binding arguments");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
+  }
+
+  try {
+    const std::string binding_id(binding_id_utf8, binding_id_length);
+    const auto *binding = find_number_binding(view, binding_id);
+    if (binding == nullptr) {
+      if (find_binding(view, binding_id) != nullptr ||
+          find_boolean_binding(view, binding_id) != nullptr) {
+        set_error(error_buffer, error_buffer_size,
+                  "toolkit Lua binding has another value type, not numeric type");
+        return PLAINROOT_TOOLKIT_LUA_RESULT_BINDING_TYPE_MISMATCH;
+      }
+      set_error(error_buffer, error_buffer_size,
+                "toolkit Lua numeric binding was not found");
+      return PLAINROOT_TOOLKIT_LUA_RESULT_BINDING_NOT_FOUND;
+    }
+    *value = binding->value;
+    set_error(error_buffer, error_buffer_size, "");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
+  } catch (const std::bad_alloc &) {
+    set_error(error_buffer, error_buffer_size,
+              "out of memory while reading toolkit Lua numeric binding");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_OUT_OF_MEMORY;
+  } catch (...) {
+    set_error(error_buffer, error_buffer_size,
+              "unexpected error while reading toolkit Lua numeric binding");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
+  }
+}
+
+extern "C" plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_set_number_v1(
+    plainroot_toolkit_lua_view *view, const char *binding_id_utf8,
+    uint32_t binding_id_length, double value, char *error_buffer,
+    size_t error_buffer_size) {
+  if (view == nullptr || binding_id_utf8 == nullptr || binding_id_length == 0 ||
+      binding_id_length > kMaximumBindingBytes || !std::isfinite(value) ||
+      !valid_utf8(std::string_view(binding_id_utf8, binding_id_length))) {
+    set_error(error_buffer, error_buffer_size,
+              "invalid toolkit Lua numeric binding arguments");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
+  }
+
+  plainroot_toolkit_lua_number_binding *binding = nullptr;
+  double old_value = 0.0;
+  try {
+    const std::string binding_id(binding_id_utf8, binding_id_length);
+    binding = find_number_binding(view, binding_id);
+    if (binding == nullptr) {
+      if (find_binding(view, binding_id) != nullptr ||
+          find_boolean_binding(view, binding_id) != nullptr) {
+        set_error(error_buffer, error_buffer_size,
+                  "toolkit Lua binding has another value type, not numeric type");
+        return PLAINROOT_TOOLKIT_LUA_RESULT_BINDING_TYPE_MISMATCH;
+      }
+      set_error(error_buffer, error_buffer_size,
+                "toolkit Lua numeric binding was not found");
+      return PLAINROOT_TOOLKIT_LUA_RESULT_BINDING_NOT_FOUND;
+    }
+
+    old_value = binding->value;
+    binding->updating_widgets = true;
+    for (const auto &[widget, stepper] : binding->widgets) {
+      if (set_number_widget(widget, stepper, value) != PLAINROOT_UI_RESULT_OK) {
+        rollback_number_widgets(binding, old_value);
+        set_error(error_buffer, error_buffer_size,
+                  "unable to update toolkit Lua numeric binding widgets");
+        return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
+      }
+    }
+    double normalized_value = value;
+    if (!binding->widgets.empty() &&
+        get_number_widget(binding->widgets.front().first,
+                          binding->widgets.front().second,
+                          &normalized_value) != PLAINROOT_UI_RESULT_OK) {
+      rollback_number_widgets(binding, old_value);
+      set_error(error_buffer, error_buffer_size,
+                "unable to read updated toolkit Lua numeric binding");
+      return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
+    }
+    binding->value = normalized_value;
+    binding->updating_widgets = false;
+    set_error(error_buffer, error_buffer_size, "");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
+  } catch (const std::bad_alloc &) {
+    if (binding != nullptr && binding->updating_widgets)
+      rollback_number_widgets(binding, old_value);
+    set_error(error_buffer, error_buffer_size,
+              "out of memory while updating toolkit Lua numeric binding");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_OUT_OF_MEMORY;
+  } catch (...) {
+    if (binding != nullptr && binding->updating_widgets)
+      rollback_number_widgets(binding, old_value);
+    set_error(error_buffer, error_buffer_size,
+              "unexpected error while updating toolkit Lua numeric binding");
     return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
   }
 }

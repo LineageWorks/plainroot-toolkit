@@ -1756,3 +1756,13 @@ msgstr "Настройки для %s сохранены"
 msgctxt "Lua boolean binding example switch"
 msgid "Enable notifications"
 msgstr "Включить уведомления"
+
+#: examples/lua_ui/settings.ui.lua:52
+msgctxt "Lua numeric binding slider"
+msgid "Notification level"
+msgstr "Уровень уведомлений"
+
+#: examples/lua_ui/settings.ui.lua:64
+msgctxt "Lua numeric binding number stepper"
+msgid "Notification level"
+msgstr "Уровень уведомлений"

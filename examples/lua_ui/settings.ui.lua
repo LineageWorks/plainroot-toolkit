@@ -47,6 +47,30 @@ return {
             binding = "notifications_enabled",
           },
           {
+            type = "slider",
+            text = {
+              message = "Notification level",
+              context = "Lua numeric binding slider",
+            },
+            min = 0,
+            max = 100,
+            step = 1,
+            value = 50,
+            binding = "notification_level",
+          },
+          {
+            type = "number_stepper",
+            text = {
+              message = "Notification level",
+              context = "Lua numeric binding number stepper",
+            },
+            min = 0,
+            max = 100,
+            step = 1,
+            value = 50,
+            binding = "notification_level",
+          },
+          {
             type = "label",
             text = {
               message = "Preview",

@@ -84,6 +84,9 @@ private:
   static void dispatch_lua_boolean_changed(
       void* data, const char* binding_id_utf8, uint32_t binding_id_length,
       uint32_t checked);
+  static void dispatch_lua_number_changed(
+      void* data, const char* binding_id_utf8, uint32_t binding_id_length,
+      double value);
 #endif
   static void show_action_snackbar_activated(void* data,
                                              plainroot_ui_widget* button);
@@ -149,6 +152,7 @@ private:
   plainroot_toolkit_lua_view* lua_view_ = nullptr;
   std::string lua_display_name_ = "Plainroot user";
   bool lua_notifications_enabled_ = false;
+  double lua_notification_level_ = 50.0;
 #endif
   plainroot_ui_context* context_ = nullptr;
   plainroot_toolkit_navigation_host* navigation_host_ = nullptr;

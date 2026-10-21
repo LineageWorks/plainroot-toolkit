@@ -15,6 +15,7 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <new>
 #include <string_view>
@@ -256,6 +257,7 @@ void DemoUi::dispatch_lua_action(void* data, const char* action_id_utf8,
     constexpr std::string_view notification_binding =
         "notifications_enabled";
     uint32_t notifications_enabled = 0;
+    double notification_level = 50.0;
     std::array<char, 256> binding_error{};
     if (self->lua_view_ != nullptr &&
         plainroot_toolkit_lua_view_get_boolean_v1(
@@ -264,6 +266,15 @@ void DemoUi::dispatch_lua_action(void* data, const char* action_id_utf8,
             &notifications_enabled, binding_error.data(),
             binding_error.size()) == PLAINROOT_TOOLKIT_LUA_RESULT_OK)
       self->lua_notifications_enabled_ = notifications_enabled != 0;
+    constexpr std::string_view notification_level_binding =
+        "notification_level";
+    if (self->lua_view_ != nullptr &&
+        plainroot_toolkit_lua_view_get_number_v1(
+            self->lua_view_, notification_level_binding.data(),
+            static_cast<uint32_t>(notification_level_binding.size()),
+            &notification_level, binding_error.data(),
+            binding_error.size()) == PLAINROOT_TOOLKIT_LUA_RESULT_OK)
+      self->lua_notification_level_ = notification_level;
     std::array<char, 8192> message{};
     std::snprintf(message.data(), message.size(),
                   _("Settings saved for %s"),
@@ -288,6 +299,14 @@ void DemoUi::dispatch_lua_action(void* data, const char* action_id_utf8,
             static_cast<uint32_t>(notification_binding.size()), 0,
             error.data(), error.size()) == PLAINROOT_TOOLKIT_LUA_RESULT_OK)
       self->lua_notifications_enabled_ = false;
+    constexpr std::string_view notification_level_binding =
+        "notification_level";
+    if (self->lua_view_ != nullptr &&
+        plainroot_toolkit_lua_view_set_number_v1(
+            self->lua_view_, notification_level_binding.data(),
+            static_cast<uint32_t>(notification_level_binding.size()), 50.0,
+            error.data(), error.size()) == PLAINROOT_TOOLKIT_LUA_RESULT_OK)
+      self->lua_notification_level_ = 50.0;
     self->show_snackbar(self->action_snackbar_, 4000U,
                         _("Changes discarded"));
   }
@@ -319,6 +338,17 @@ void DemoUi::dispatch_lua_boolean_changed(
           "notifications_enabled")
     return;
   self->lua_notifications_enabled_ = checked != 0;
+}
+
+void DemoUi::dispatch_lua_number_changed(
+    void* data, const char* binding_id_utf8, uint32_t binding_id_length,
+    double value) {
+  auto* self = static_cast<DemoUi*>(data);
+  if (self == nullptr || binding_id_utf8 == nullptr ||
+      std::string_view(binding_id_utf8, binding_id_length) !=
+          "notification_level" || !std::isfinite(value))
+    return;
+  self->lua_notification_level_ = value;
 }
 #endif
 
@@ -985,6 +1015,15 @@ bool DemoUi::build_screen(std::string *error) {
   }
   if (plainroot_toolkit_lua_view_set_boolean_changed_v1(
           lua_view_, dispatch_lua_boolean_changed, this, lua_error.data(),
+          lua_error.size()) != PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
+    (void)plainroot_toolkit_lua_view_destroy_v1(
+        lua_view_, lua_error.data(), lua_error.size());
+    lua_view_ = nullptr;
+    set_error(error, lua_error.data());
+    return false;
+  }
+  if (plainroot_toolkit_lua_view_set_number_changed_v1(
+          lua_view_, dispatch_lua_number_changed, this, lua_error.data(),
           lua_error.size()) != PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
     (void)plainroot_toolkit_lua_view_destroy_v1(
         lua_view_, lua_error.data(), lua_error.size());

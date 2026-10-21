@@ -61,6 +61,11 @@ typedef void (*plainroot_toolkit_lua_boolean_changed_fn)(
     void *user_data, const char *binding_id_utf8, uint32_t binding_id_length,
     uint32_t checked);
 
+/* Reports user changes to a bound slider or number stepper on the UI thread. */
+typedef void (*plainroot_toolkit_lua_number_changed_fn)(
+    void *user_data, const char *binding_id_utf8, uint32_t binding_id_length,
+    double value);
+
 typedef struct plainroot_toolkit_lua_view_options_v1 {
   uint32_t struct_size;
   uint32_t maximum_nodes; /* Zero selects 1024; hard maximum is 4096. */
@@ -79,7 +84,7 @@ PLAINROOT_TOOLKIT_LUA_API uint32_t plainroot_toolkit_lua_abi_version(void);
  *   { api_version = 1, root = { type = "column", children = { ... } } }
  *
  * Supported nodes are column, row, padding, label, paragraph, text_field,
- * switch, and button.
+ * switch, slider, number_stepper, and button.
  * Buttons name a host action with `action = "stable.action.id"`; Lua functions
  * are not retained or called. Text may be a UTF-8 string or
  * { message = "...", context = "..." } for host localization. CSS classes
@@ -88,8 +93,12 @@ PLAINROOT_TOOLKIT_LUA_API uint32_t plainroot_toolkit_lua_abi_version(void);
  * labels display that value (a bound label may omit `text`). A label-only
  * binding can use its `text` as the initial value. Native code can update it.
  * Switches use `checked` and `binding` for boolean state; repeated switches
- * may share a binding when their initial values agree. String and boolean
- * bindings cannot share an ID.
+ * may share a binding when their initial values agree. Binding IDs cannot be
+ * shared across string, boolean, and numeric value types. Sliders and number
+ * steppers use `min`, `max`, `value`, and `binding`; `step` is optional for
+ * sliders (zero means continuous) and required to be positive for number
+ * steppers. Numeric controls may share a binding when their initial value,
+ * range, and step agree. A binding ID can have only one value type.
  *
  * The loader uses plainroot-config's bounded Lua 5.4 data loader. It does not
  * expose file, process, module, debug, or native UI APIs to the document.
@@ -134,6 +143,16 @@ plainroot_toolkit_lua_view_set_boolean_changed_v1(
     plainroot_toolkit_lua_boolean_changed_fn changed, void *user_data,
     char *error_buffer, size_t error_buffer_size);
 
+/* Sets the optional notification for bound slider and number-stepper edits.
+ * The binding ID bytes are borrowed for the callback. It runs synchronously on
+ * the UI thread. Do not destroy the view or context from it. Its user_data
+ * must remain valid until cleared or view destruction. */
+PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_set_number_changed_v1(
+    plainroot_toolkit_lua_view *view,
+    plainroot_toolkit_lua_number_changed_fn changed, void *user_data,
+    char *error_buffer, size_t error_buffer_size);
+
 /* Reads a string binding on the UI thread. The returned bytes are borrowed
  * until the next view operation or view destruction. */
 PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
@@ -163,6 +182,23 @@ PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
 plainroot_toolkit_lua_view_set_boolean_v1(
     plainroot_toolkit_lua_view *view, const char *binding_id_utf8,
     uint32_t binding_id_length, uint32_t checked, char *error_buffer,
+    size_t error_buffer_size);
+
+/* Reads a numeric binding on the UI thread. */
+PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_get_number_v1(
+    plainroot_toolkit_lua_view *view, const char *binding_id_utf8,
+    uint32_t binding_id_length, double *value, char *error_buffer,
+    size_t error_buffer_size);
+
+/* Updates every slider and number stepper using this binding without
+ * invoking the number-changed callback. The native widgets clamp and snap the
+ * value according to the binding's range and step. Calls must be made on the
+ * UI thread. */
+PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_set_number_v1(
+    plainroot_toolkit_lua_view *view, const char *binding_id_utf8,
+    uint32_t binding_id_length, double value, char *error_buffer,
     size_t error_buffer_size);
 
 /* Detaches and destroys the view's widget subtree, then releases callback
