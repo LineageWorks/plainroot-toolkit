@@ -58,11 +58,21 @@ or leave the default `auto` setting to build it when `plainroot-config` is
 available.
 
 The view format supports `column`, `row`, `padding`, `label`, `paragraph`,
-`text_field`, `switch`, `slider`, `number_stepper`, and `button` nodes. Labels
-and text fields can share a UTF-8 string binding. The native host can update it,
-and user edits can notify the host through a callback. Switches can share a
-boolean binding; the native host can read or update it and receive user changes
-through a callback. Sliders and number steppers can share a numeric binding
+`text_field`, `switch`, `slider`, `number_stepper`, and `button` nodes. A view
+can define named, parameterized components under `components` and use them as
+`{ type = "component", name = "...", parameters = { ... } }` nodes. Each
+definition is local to the document and has a `root` node and a `parameters`
+object containing default values; `{ param = "name" }` in the component root
+reads a parameter. Calls override defaults by name. Parameters are literal
+strings, numbers, booleans,
+or localized text records. Components expand to native widgets during
+validation; unknown parameters, invalid expansions, and recursive components
+are rejected under the same depth and node limits as the main view.
+
+Labels and text fields can share a UTF-8 string binding. The native host can
+update it, and user edits can notify the host through a callback. Switches can
+share a boolean binding; the native host can read or update it and receive user
+changes through a callback. Sliders and number steppers can share a numeric binding
 when their initial value, range, and step agree; host code can read and update
 the value or receive change notifications. A bound label can omit its initial
 `text` when a text field owns the value. Buttons dispatch named actions. Text
@@ -82,8 +92,8 @@ dispatch stops and before its UI context is destroyed.
 
 The initial example is in [`examples/lua_ui/settings.ui.lua`](examples/lua_ui/settings.ui.lua),
 with the embedding contract in [`examples/lua_ui/README.md`](examples/lua_ui/README.md).
-Bindings support UTF-8 strings, booleans, and numbers. Reusable components,
-script callback execution, and development reload remain future stages.
+Bindings support UTF-8 strings, booleans, and numbers. Script callback
+execution and development reload remain future stages.
 
 The application owns its windows. A window borrows its UI context, which must
 remain alive until that window is destroyed. Calls and callbacks run on the

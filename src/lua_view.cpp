@@ -80,10 +80,14 @@ constexpr uint32_t kDefaultMaximumNodes = 1024;
 constexpr uint32_t kHardMaximumNodes = 4096;
 constexpr uint32_t kDefaultMaximumDepth = 24;
 constexpr uint32_t kHardMaximumDepth = 32;
+constexpr uint32_t kMaximumComponentDefinitions = 64;
+constexpr uint32_t kMaximumComponentParameters = 32;
 constexpr size_t kMaximumTextBytes = 4096;
 constexpr size_t kMaximumClassBytes = 256;
 constexpr size_t kMaximumActionBytes = 128;
 constexpr size_t kMaximumBindingBytes = 128;
+constexpr size_t kMaximumComponentNameBytes = 64;
+constexpr size_t kMaximumParameterNameBytes = 64;
 
 using Value = plainroot::config::ValueView;
 
@@ -120,6 +124,16 @@ struct Node {
   uint32_t typography = PLAINROOT_UI_LABEL_BODY;
   std::vector<Node> children;
 };
+
+using ComponentParameters = std::unordered_map<std::string, Value>;
+
+struct ComponentDefinition {
+  Value root;
+  ComponentParameters parameters;
+};
+
+using ComponentDefinitions =
+    std::unordered_map<std::string, ComponentDefinition>;
 
 void set_error(char *buffer, size_t capacity, std::string_view message) noexcept {
   if (buffer == nullptr || capacity == 0) return;
@@ -177,7 +191,8 @@ bool object_has(Value object, std::string_view key) noexcept {
 
 bool object_keys_are(Value object, std::initializer_list<std::string_view> allowed,
                      std::string_view path, std::string *error) {
-  if (object.type() != PLAINROOT_CONFIG_VALUE_OBJECT) {
+  if (object.type() != PLAINROOT_CONFIG_VALUE_OBJECT &&
+      object.type() != PLAINROOT_CONFIG_VALUE_EMPTY_TABLE) {
     *error = std::string(path) + " must be an object";
     return false;
   }
@@ -207,6 +222,47 @@ bool read_string(Value value, std::string *output, std::string_view path,
   }
   output->assign(source);
   return true;
+}
+
+bool valid_identifier(std::string_view value) noexcept {
+  if (value.empty() ||
+      !(value.front() == '_' ||
+        (value.front() >= 'A' && value.front() <= 'Z') ||
+        (value.front() >= 'a' && value.front() <= 'z')))
+    return false;
+  for (const char character : value) {
+    if (!(character == '_' || (character >= 'A' && character <= 'Z') ||
+          (character >= 'a' && character <= 'z') ||
+          (character >= '0' && character <= '9')))
+      return false;
+  }
+  return true;
+}
+
+Value resolve_parameter(Value value, const ComponentParameters *parameters,
+                        std::string_view path, std::string *error) {
+  if (!object_has(value, "param")) return value;
+  if (!object_keys_are(value, {"param"}, path, error)) return {};
+
+  std::string name;
+  if (!read_string(value.get("param"), &name,
+                   std::string(path) + ".param",
+                   kMaximumParameterNameBytes, error, false) ||
+      !valid_identifier(name)) {
+    if (error->empty())
+      *error = std::string(path) + ".param must be a component parameter name";
+    return {};
+  }
+  if (parameters == nullptr) {
+    *error = std::string(path) + " refers to a parameter outside a component";
+    return {};
+  }
+  const auto found = parameters->find(name);
+  if (found == parameters->end()) {
+    *error = std::string(path) + " refers to unknown parameter '" + name + "'";
+    return {};
+  }
+  return found->second;
 }
 
 bool read_number(Value value, float *output, std::string_view path,
@@ -288,6 +344,95 @@ bool resolve_text(Value value, const plainroot_toolkit_lua_view_options_v1 *opti
   return true;
 }
 
+bool valid_component_parameter_default(Value value, std::string_view path,
+                                       std::string *error) {
+  if (value.type() == PLAINROOT_CONFIG_VALUE_STRING) {
+    std::string ignored;
+    return read_string(value, &ignored, path, kMaximumTextBytes, error);
+  }
+  bool boolean_value = false;
+  if (value.boolean(&boolean_value)) return true;
+  double number_value = 0.0;
+  if (value.number(&number_value)) {
+    if (std::isfinite(number_value)) return true;
+    *error = std::string(path) + " must be finite";
+    return false;
+  }
+  int64_t integer_value = 0;
+  if (value.integer(&integer_value)) return true;
+  if (value.type() == PLAINROOT_CONFIG_VALUE_OBJECT) {
+    std::string ignored;
+    return resolve_text(value, nullptr, &ignored, path, error);
+  }
+  *error = std::string(path) +
+           " must be a string, number, boolean, or localized text record";
+  return false;
+}
+
+bool parse_component_definitions(Value value, ComponentDefinitions *output,
+                                 std::string *error) {
+  if (value.type() != PLAINROOT_CONFIG_VALUE_OBJECT &&
+      value.type() != PLAINROOT_CONFIG_VALUE_EMPTY_TABLE) {
+    *error = "document.components must be an object";
+    return false;
+  }
+  if (value.size() > kMaximumComponentDefinitions) {
+    *error = "document.components exceeds the component limit";
+    return false;
+  }
+
+  for (size_t index = 0; index < value.size(); ++index) {
+    const std::string_view name = value.key_at(index);
+    const std::string path = "document.components." + std::string(name);
+    if (name.size() > kMaximumComponentNameBytes ||
+        !valid_identifier(name)) {
+      *error = path + " must use a short ASCII identifier";
+      return false;
+    }
+    const Value definition_value = value.member_at(index);
+    if (!object_keys_are(definition_value, {"parameters", "root"}, path,
+                         error) ||
+        !object_has(definition_value, "parameters") ||
+        !object_has(definition_value, "root")) {
+      if (error->empty()) *error = path + " requires parameters and root";
+      return false;
+    }
+
+    const Value parameter_values = definition_value.get("parameters");
+    if (parameter_values.type() != PLAINROOT_CONFIG_VALUE_OBJECT &&
+        parameter_values.type() != PLAINROOT_CONFIG_VALUE_EMPTY_TABLE) {
+      *error = path + ".parameters must be an object of default values";
+      return false;
+    }
+    if (parameter_values.size() > kMaximumComponentParameters) {
+      *error = path + ".parameters exceeds the parameter limit";
+      return false;
+    }
+
+    ComponentDefinition definition;
+    definition.root = definition_value.get("root");
+    for (size_t parameter_index = 0;
+         parameter_index < parameter_values.size(); ++parameter_index) {
+      const std::string_view parameter_name =
+          parameter_values.key_at(parameter_index);
+      const std::string parameter_path =
+          path + ".parameters." + std::string(parameter_name);
+      if (parameter_name.size() > kMaximumParameterNameBytes ||
+          !valid_identifier(parameter_name)) {
+        *error = parameter_path + " must use a short ASCII identifier";
+        return false;
+      }
+      const Value default_value = parameter_values.member_at(parameter_index);
+      if (!valid_component_parameter_default(default_value, parameter_path,
+                                             error))
+        return false;
+      definition.parameters.emplace(std::string(parameter_name), default_value);
+    }
+    output->emplace(std::string(name), std::move(definition));
+  }
+  return true;
+}
+
 bool parse_typography(std::string_view name, uint32_t *typography) {
   constexpr std::array values{
       std::pair{"body", PLAINROOT_UI_LABEL_BODY},
@@ -336,13 +481,12 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
                 uint32_t maximum_depth, uint32_t maximum_nodes,
                 uint32_t *node_count,
                 const plainroot_toolkit_lua_view_options_v1 *options,
+                const ComponentDefinitions &components,
+                const ComponentParameters *parameters,
+                std::vector<std::string> *component_stack,
                 Node *output, std::string *error) {
   if (depth > maximum_depth) {
     *error = std::string(path) + " exceeds the maximum widget depth";
-    return false;
-  }
-  if (++*node_count > maximum_nodes) {
-    *error = std::string(path) + " exceeds the maximum widget count";
     return false;
   }
   if (value.type() != PLAINROOT_CONFIG_VALUE_OBJECT) {
@@ -358,6 +502,88 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   if (!read_string(value.get("type"), &type, std::string(path) + ".type",
                    32, error, false))
     return false;
+  const auto field = [&](std::string_view key) {
+    return resolve_parameter(value.get(key), parameters,
+                             std::string(path) + "." + std::string(key),
+                             error);
+  };
+  if (type == "component") {
+    if (!object_keys_are(value, {"type", "name", "parameters"}, path,
+                         error) ||
+        !object_has(value, "name")) {
+      if (error->empty()) *error = std::string(path) + " requires a name";
+      return false;
+    }
+    std::string name;
+    if (!read_string(field("name"), &name,
+                     std::string(path) + ".name",
+                     kMaximumComponentNameBytes, error, false) ||
+        !valid_identifier(name)) {
+      if (error->empty())
+        *error = std::string(path) + ".name must be a component identifier";
+      return false;
+    }
+    const auto definition = components.find(name);
+    if (definition == components.end()) {
+      *error = std::string(path) + " refers to unknown component '" + name +
+               "'";
+      return false;
+    }
+
+    Value supplied_parameters;
+    if (object_has(value, "parameters")) {
+      supplied_parameters = value.get("parameters");
+      if (supplied_parameters.type() != PLAINROOT_CONFIG_VALUE_OBJECT &&
+          supplied_parameters.type() != PLAINROOT_CONFIG_VALUE_EMPTY_TABLE) {
+        *error = std::string(path) + ".parameters must be an object";
+        return false;
+      }
+    }
+    for (size_t index = 0; index < supplied_parameters.size(); ++index) {
+      const std::string_view parameter_name =
+          supplied_parameters.key_at(index);
+      if (definition->second.parameters.find(std::string(parameter_name)) ==
+          definition->second.parameters.end()) {
+        *error = std::string(path) + ".parameters has unknown parameter '" +
+                 std::string(parameter_name) + "'";
+        return false;
+      }
+    }
+
+    ComponentParameters resolved_parameters;
+    resolved_parameters.reserve(definition->second.parameters.size());
+    for (const auto &[parameter_name, default_value] :
+         definition->second.parameters) {
+      const Value supplied =
+          object_has(supplied_parameters, parameter_name)
+              ? supplied_parameters.get(parameter_name) : default_value;
+      const std::string parameter_path =
+          std::string(path) + ".parameters." + parameter_name;
+      const Value resolved =
+          resolve_parameter(supplied, parameters, parameter_path, error);
+      if (!resolved.valid()) return false;
+      resolved_parameters.emplace(parameter_name, resolved);
+    }
+
+    if (std::find(component_stack->begin(), component_stack->end(), name) !=
+        component_stack->end()) {
+      *error = std::string(path) + " creates recursive component '" + name +
+               "'";
+      return false;
+    }
+    component_stack->push_back(name);
+    const std::string expanded_path = std::string(path) + "." + name + ".root";
+    const bool parsed = parse_node(
+        definition->second.root, expanded_path, depth + 1, maximum_depth,
+        maximum_nodes, node_count, options, components, &resolved_parameters,
+        component_stack, output, error);
+    component_stack->pop_back();
+    return parsed;
+  }
+  if (++*node_count > maximum_nodes) {
+    *error = std::string(path) + " exceeds the maximum widget count";
+    return false;
+  }
   if (type == "column") output->type = NodeType::column;
   else if (type == "row") output->type = NodeType::row;
   else if (type == "padding") output->type = NodeType::padding;
@@ -431,17 +657,17 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   }
 
   if (object_has(value, "flex") &&
-      !read_number(value.get("flex"), &output->flex,
+      !read_number(field("flex"), &output->flex,
                    std::string(path) + ".flex", 0.0F, 100.0F, error))
     return false;
   if (object_has(value, "classes") &&
-      !read_string(value.get("classes"), &output->classes,
+      !read_string(field("classes"), &output->classes,
                    std::string(path) + ".classes", kMaximumClassBytes, error))
     return false;
 
   if (output->type == NodeType::column || output->type == NodeType::row) {
     if (object_has(value, "spacing") &&
-        !read_number(value.get("spacing"), &output->spacing,
+        !read_number(field("spacing"), &output->spacing,
                      std::string(path) + ".spacing", 0.0F, 256.0F, error))
       return false;
     if (object_has(value, "children")) {
@@ -458,6 +684,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
                                        std::to_string(index + 1) + "]";
         if (!parse_node(children.at(index), child_path, depth + 1,
                         maximum_depth, maximum_nodes, node_count, options,
+                        components, parameters, component_stack,
                         &output->children.back(), error))
           return false;
       }
@@ -467,7 +694,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       *error = std::string(path) + " padding requires padding and one child";
       return false;
     }
-    if (!read_number(value.get("padding"), &output->spacing,
+    if (!read_number(field("padding"), &output->spacing,
                      std::string(path) + ".padding", 0.0F, 256.0F, error))
       return false;
     const Value children = value.get("children");
@@ -480,7 +707,8 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
     output->children.emplace_back();
     if (!parse_node(children.at(0), std::string(path) + ".children[1]",
                     depth + 1, maximum_depth, maximum_nodes, node_count,
-                    options, &output->children.back(), error))
+                    options, components, parameters, component_stack,
+                    &output->children.back(), error))
       return false;
   } else if (output->type == NodeType::label) {
     if (object_has(value, "children") || object_has(value, "spacing") ||
@@ -491,7 +719,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
     output->has_text = object_has(value, "text");
     if ((!output->has_text && !object_has(value, "binding")) ||
         (output->has_text &&
-         !resolve_text(value.get("text"), options, &output->text,
+         !resolve_text(field("text"), options, &output->text,
                        std::string(path) + ".text", error))) {
       if (error->empty())
         *error = std::string(path) + " label requires text or a binding";
@@ -504,7 +732,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
     }
     if (object_has(value, "typography")) {
       std::string name;
-      if (!read_string(value.get("typography"), &name,
+      if (!read_string(field("typography"), &name,
                        std::string(path) + ".typography", 32, error, false) ||
           !parse_typography(name, &output->typography)) {
         if (error->empty())
@@ -513,7 +741,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       }
     }
     if (object_has(value, "binding") &&
-        !read_string(value.get("binding"), &output->binding,
+        !read_string(field("binding"), &output->binding,
                      std::string(path) + ".binding", kMaximumBindingBytes,
                      error, false))
       return false;
@@ -524,7 +752,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       return false;
     }
     output->has_text = true;
-    if (!resolve_text(value.get("text"), options, &output->text,
+    if (!resolve_text(field("text"), options, &output->text,
                       std::string(path) + ".text", error))
       return false;
   } else if (output->type == NodeType::text_field) {
@@ -535,17 +763,17 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
                " text_field requires value, binding, and accessible_name";
       return false;
     }
-    if (!read_string(value.get("value"), &output->text,
+    if (!read_string(field("value"), &output->text,
                      std::string(path) + ".value", kMaximumTextBytes, error) ||
-        !read_string(value.get("binding"), &output->binding,
+        !read_string(field("binding"), &output->binding,
                      std::string(path) + ".binding", kMaximumBindingBytes,
                      error, false) ||
-        !resolve_text(value.get("accessible_name"), options,
+        !resolve_text(field("accessible_name"), options,
                       &output->accessible_name,
                       std::string(path) + ".accessible_name", error))
       return false;
     if (object_has(value, "placeholder") &&
-        !resolve_text(value.get("placeholder"), options,
+        !resolve_text(field("placeholder"), options,
                       &output->placeholder,
                       std::string(path) + ".placeholder", error))
       return false;
@@ -557,12 +785,12 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
                " switch requires text, checked, and binding";
       return false;
     }
-    if (!resolve_text(value.get("text"), options, &output->text,
+    if (!resolve_text(field("text"), options, &output->text,
                       std::string(path) + ".text", error) ||
-        !read_string(value.get("binding"), &output->binding,
+        !read_string(field("binding"), &output->binding,
                      std::string(path) + ".binding", kMaximumBindingBytes,
                      error, false) ||
-        !value.get("checked").boolean(&output->checked)) {
+        !field("checked").boolean(&output->checked)) {
       if (error->empty())
         *error = std::string(path) + ".checked must be a boolean";
       return false;
@@ -572,7 +800,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       return false;
     }
     if (object_has(value, "accessible_name") &&
-        !resolve_text(value.get("accessible_name"), options,
+        !resolve_text(field("accessible_name"), options,
                       &output->accessible_name,
                       std::string(path) + ".accessible_name", error))
       return false;
@@ -590,20 +818,20 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
                " requires text, min, max, value, and binding";
       return false;
     }
-    if (!resolve_text(value.get("text"), options, &output->text,
+    if (!resolve_text(field("text"), options, &output->text,
                       std::string(path) + ".text", error) ||
-        !read_finite_number(value.get("min"), &output->minimum,
+        !read_finite_number(field("min"), &output->minimum,
                             std::string(path) + ".min", error) ||
-        !read_finite_number(value.get("max"), &output->maximum,
+        !read_finite_number(field("max"), &output->maximum,
                             std::string(path) + ".max", error) ||
-        !read_finite_number(value.get("value"), &output->number_value,
+        !read_finite_number(field("value"), &output->number_value,
                             std::string(path) + ".value", error) ||
-        !read_string(value.get("binding"), &output->binding,
+        !read_string(field("binding"), &output->binding,
                      std::string(path) + ".binding", kMaximumBindingBytes,
                      error, false))
       return false;
     if (object_has(value, "step") &&
-        !read_finite_number(value.get("step"), &output->step,
+        !read_finite_number(field("step"), &output->step,
                             std::string(path) + ".step", error))
       return false;
     if (output->minimum >= output->maximum ||
@@ -620,7 +848,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       return false;
     }
     if (object_has(value, "accessible_name") &&
-        !resolve_text(value.get("accessible_name"), options,
+        !resolve_text(field("accessible_name"), options,
                       &output->accessible_name,
                       std::string(path) + ".accessible_name", error))
       return false;
@@ -634,15 +862,15 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
                " button requires action and has no typography";
       return false;
     }
-    if (!resolve_text(value.get("text"), options, &output->text,
+    if (!resolve_text(field("text"), options, &output->text,
                       std::string(path) + ".text", error) ||
-        !read_string(value.get("action"), &output->action,
+        !read_string(field("action"), &output->action,
                      std::string(path) + ".action", kMaximumActionBytes,
                      error, false))
       return false;
     if (object_has(value, "style")) {
       std::string style;
-      if (!read_string(value.get("style"), &style,
+      if (!read_string(field("style"), &style,
                        std::string(path) + ".style", 32, error, false) ||
           !parse_button_style(style, &output->style)) {
         if (error->empty())
@@ -651,7 +879,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       }
     }
     if (object_has(value, "accessible_name") &&
-        !resolve_text(value.get("accessible_name"), options,
+        !resolve_text(field("accessible_name"), options,
                       &output->accessible_name,
                       std::string(path) + ".accessible_name", error))
       return false;
@@ -1188,7 +1416,8 @@ plainroot_toolkit_lua_view_create_v1(
 
     const Value root = document.root();
     std::string error;
-    if (!object_keys_are(root, {"api_version", "root"}, "document", &error) ||
+    if (!object_keys_are(root, {"api_version", "root", "components"},
+                         "document", &error) ||
         !object_has(root, "api_version") || !object_has(root, "root")) {
       if (error.empty()) error = "document requires api_version and root";
       set_error(error_buffer, error_buffer_size, error);
@@ -1201,10 +1430,43 @@ plainroot_toolkit_lua_view_create_v1(
       return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT;
     }
 
+    ComponentDefinitions components;
+    if (object_has(root, "components") &&
+        !parse_component_definitions(root.get("components"), &components,
+                                     &error)) {
+      set_error(error_buffer, error_buffer_size, error);
+      return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT;
+    }
+
+    plainroot_toolkit_lua_view_options_v1 validation_options{};
+    const plainroot_toolkit_lua_view_options_v1 *validation_options_pointer =
+        nullptr;
+    if (options != nullptr) {
+      validation_options = *options;
+      validation_options.translate = nullptr;
+      validation_options_pointer = &validation_options;
+    }
+    uint32_t validated_component_nodes = 0;
+    for (const auto &[name, definition] : components) {
+      Node validated_component;
+      std::vector<std::string> component_stack{name};
+      const std::string component_path = "components." + name + ".root";
+      if (!parse_node(definition.root, component_path, 1, maximum_depth,
+                      kHardMaximumNodes, &validated_component_nodes,
+                      validation_options_pointer, components,
+                      &definition.parameters, &component_stack,
+                      &validated_component, &error)) {
+        set_error(error_buffer, error_buffer_size, error);
+        return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT;
+      }
+    }
+
     Node descriptor;
     uint32_t node_count = 0;
+    std::vector<std::string> component_stack;
     if (!parse_node(root.get("root"), "root", 1, maximum_depth,
-                    maximum_nodes, &node_count, options, &descriptor, &error)) {
+                    maximum_nodes, &node_count, options, components, nullptr,
+                    &component_stack, &descriptor, &error)) {
       set_error(error_buffer, error_buffer_size, error);
       return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT;
     }

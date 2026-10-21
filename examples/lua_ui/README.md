@@ -3,7 +3,14 @@
 `settings.ui.lua` is a data-only UI document for the optional
 `plainroot-toolkit-lua` adapter. It demonstrates a padded, responsive column,
 typography, stylesheet classes, localized message descriptors, named host
-actions, and string, boolean, and numeric bindings.
+actions, reusable parameterized components, and string, boolean, and numeric
+bindings.
+
+The `action_button` component near the top of the file declares defaults and a
+native button root. Its `{ param = "text" }` references are replaced from each
+call's `parameters` object. The Save and Cancel actions use the same component
+with different labels, action IDs, and styles. Components are expanded and
+validated before widgets are created; they do not execute Lua functions.
 
 The host creates a view beneath an existing container in its UI context:
 
@@ -102,9 +109,16 @@ and do not invoke the callback again. String, boolean, and numeric bindings
 cannot share an ID.
 
 The adapter supports `column`, `row`, `padding`, `label`, `paragraph`,
-`text_field`, `switch`, `slider`, `number_stepper`, and `button`. Use
-`paragraph` for body copy that should wrap to the width assigned by its parent;
-short `label` text remains a single line.
+`text_field`, `switch`, `slider`, `number_stepper`, and `button`, plus
+parameterized component definitions. A definition contains a `parameters`
+object with defaults and a `root` node. Use `{ param = "name" }` in that root
+to refer to a parameter, then instantiate it with `type = "component"`, a
+component `name`, and optional `parameters` overrides. Parameter defaults and
+overrides are strings, numbers, booleans, or localized message descriptors.
+Unknown parameters, invalid expansions, and recursive components are rejected
+within the configured tree depth and node limits. Use `paragraph` for body
+copy that should wrap to the width assigned by its parent; short `label` text
+remains a single line.
 Labels and text fields can share a string `binding`; the text field's
 `value` initializes it, and bound labels display it without requiring a
 duplicate `text` value. A label-only binding can instead use `text` as its
@@ -115,5 +129,5 @@ actions. Lua functions are not retained or executed.
 The adapter delegates layout, focus, keyboard and pointer interaction, semantic
 colors, text shaping, and theme behavior to `plainroot-ui`. A `classes`
 property applies CSS classes from the host's existing stylesheet. Bindings
-support UTF-8 strings, booleans, and numbers; reusable Lua components and
+support UTF-8 strings, booleans, and numbers; script callback execution and
 development reload are later stages.

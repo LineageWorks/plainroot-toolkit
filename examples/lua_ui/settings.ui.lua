@@ -1,5 +1,23 @@
 return {
   api_version = 1,
+  components = {
+    action_button = {
+      parameters = {
+        text = {
+          message = "Action",
+          context = "Lua reusable action button default",
+        },
+        action = "settings.action",
+        style = "text",
+      },
+      root = {
+        type = "button",
+        text = { param = "text" },
+        action = { param = "action" },
+        style = { param = "style" },
+      },
+    },
+  },
   root = {
     type = "padding",
     padding = 24,
@@ -87,22 +105,28 @@ return {
             spacing = 12,
             children = {
               {
-                type = "button",
-                text = {
-                  message = "Save",
-                  context = "sample Lua view action",
+                type = "component",
+                name = "action_button",
+                parameters = {
+                  text = {
+                    message = "Save",
+                    context = "sample Lua view action",
+                  },
+                  action = "settings.save",
+                  style = "filled",
                 },
-                action = "settings.save",
-                style = "filled",
               },
               {
-                type = "button",
-                text = {
-                  message = "Cancel",
-                  context = "sample Lua view action",
+                type = "component",
+                name = "action_button",
+                parameters = {
+                  text = {
+                    message = "Cancel",
+                    context = "sample Lua view action",
+                  },
+                  action = "settings.cancel",
+                  style = "text",
                 },
-                action = "settings.cancel",
-                style = "text",
               },
             },
           },
