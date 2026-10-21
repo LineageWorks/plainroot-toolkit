@@ -18,7 +18,7 @@ return {
             typography = "headline_small",
           },
           {
-            type = "label",
+            type = "paragraph",
             text = {
               message = "This view is described in Lua and uses native toolkit widgets.",
               context = "sample Lua view description",

@@ -53,8 +53,10 @@ The text-changed callback runs synchronously on the UI thread. Binding and
 value bytes are borrowed until it returns. Host updates refresh every bound
 label and text field but do not call the text-changed callback again.
 
-The adapter supports `column`, `row`, `padding`, `label`, `text_field`, and
-`button`. Labels and text fields can share a string `binding`; the text field's
+The adapter supports `column`, `row`, `padding`, `label`, `paragraph`,
+`text_field`, and `button`. Use `paragraph` for body copy that should wrap to
+the width assigned by its parent; short `label` text remains a single line.
+Labels and text fields can share a string `binding`; the text field's
 `value` initializes it, and bound labels display it without requiring a
 duplicate `text` value. A label-only binding can instead use `text` as its
 initial value. The native view API can update

@@ -1,6 +1,7 @@
 #include <plainroot/toolkit_lua/toolkit_lua.h>
 
 #include <plainroot/config/config.hpp>
+#include <plainroot/ui/content.h>
 #include <plainroot/ui/style.h>
 
 #include <algorithm>
@@ -57,7 +58,15 @@ constexpr size_t kMaximumBindingBytes = 128;
 
 using Value = plainroot::config::ValueView;
 
-enum class NodeType { column, row, padding, label, text_field, button };
+enum class NodeType {
+  column,
+  row,
+  padding,
+  label,
+  paragraph,
+  text_field,
+  button
+};
 
 struct Node {
   NodeType type = NodeType::column;
@@ -297,6 +306,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   else if (type == "row") output->type = NodeType::row;
   else if (type == "padding") output->type = NodeType::padding;
   else if (type == "label") output->type = NodeType::label;
+  else if (type == "paragraph") output->type = NodeType::paragraph;
   else if (type == "text_field") output->type = NodeType::text_field;
   else if (type == "button") output->type = NodeType::button;
   else {
@@ -322,6 +332,11 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       if (!object_keys_are(value,
                            {"type", "text", "typography", "flex", "classes",
                             "binding"},
+                           path, error))
+        return false;
+      break;
+    case NodeType::paragraph:
+      if (!object_keys_are(value, {"type", "text", "flex", "classes"},
                            path, error))
         return false;
       break;
@@ -427,6 +442,16 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
         !read_string(value.get("binding"), &output->binding,
                      std::string(path) + ".binding", kMaximumBindingBytes,
                      error, false))
+      return false;
+  } else if (output->type == NodeType::paragraph) {
+    if (!object_has(value, "text") || object_has(value, "children") ||
+        object_has(value, "spacing") || object_has(value, "padding")) {
+      *error = std::string(path) + " paragraph requires text";
+      return false;
+    }
+    output->has_text = true;
+    if (!resolve_text(value.get("text"), options, &output->text,
+                      std::string(path) + ".text", error))
       return false;
   } else if (output->type == NodeType::text_field) {
     if (object_has(value, "children") || object_has(value, "spacing") ||
@@ -643,6 +668,19 @@ plainroot_ui_widget *build_node(
         binding->widgets.push_back(guard.widget);
       break;
     }
+    case NodeType::paragraph:
+      guard.widget = plainroot_ui_rich_text_create_v1(
+          view->context, 0.0F, node.flex);
+      if (guard.widget != nullptr &&
+          plainroot_ui_rich_text_append_v1(
+              guard.widget, node.text.data(),
+              static_cast<uint32_t>(node.text.size()),
+              PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0, nullptr, 0, nullptr,
+              nullptr) != PLAINROOT_UI_RESULT_OK) {
+        *error = std::string(path) + " could not create wrapped text";
+        return nullptr;
+      }
+      break;
     case NodeType::text_field: {
       auto *binding = find_binding(view, node.binding);
       if (binding == nullptr) {
