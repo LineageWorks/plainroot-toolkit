@@ -1665,3 +1665,8 @@ msgstr ""
 #: examples/showcase/demo_ui.cpp
 msgid "Changes discarded"
 msgstr ""
+
+#: examples/lua_ui/settings.ui.lua:43
+msgctxt "Lua boolean binding example switch"
+msgid "Enable notifications"
+msgstr ""

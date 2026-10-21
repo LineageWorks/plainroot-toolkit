@@ -53,9 +53,35 @@ The text-changed callback runs synchronously on the UI thread. Binding and
 value bytes are borrowed until it returns. Host updates refresh every bound
 label and text field but do not call the text-changed callback again.
 
+Switches use boolean bindings. User changes can notify the host, and native
+code can read or update the value:
+
+```c
+static void on_boolean_changed(void *data, const char *binding_id,
+                               uint32_t binding_id_length,
+                               uint32_t checked) {
+  /* Copy the value into application-owned state. */
+}
+
+plainroot_toolkit_lua_view_set_boolean_changed_v1(
+    view, on_boolean_changed, app_state, error, sizeof(error));
+uint32_t notifications_enabled = 0;
+plainroot_toolkit_lua_view_get_boolean_v1(
+    view, "notifications_enabled", 21, &notifications_enabled,
+    error, sizeof(error));
+plainroot_toolkit_lua_view_set_boolean_v1(
+    view, "notifications_enabled", 21, 1, error, sizeof(error));
+```
+
+Host updates refresh all switches sharing the binding and do not invoke the
+boolean-changed callback. Repeated switches must agree on their initial
+`checked` value, and a binding ID cannot be used for both string and boolean
+state.
+
 The adapter supports `column`, `row`, `padding`, `label`, `paragraph`,
-`text_field`, and `button`. Use `paragraph` for body copy that should wrap to
-the width assigned by its parent; short `label` text remains a single line.
+`text_field`, `switch`, and `button`. Use `paragraph` for body copy that should
+wrap to the width assigned by its parent; short `label` text remains a single
+line.
 Labels and text fields can share a string `binding`; the text field's
 `value` initializes it, and bound labels display it without requiring a
 duplicate `text` value. A label-only binding can instead use `text` as its
@@ -66,5 +92,5 @@ actions. Lua functions are not retained or executed.
 The adapter delegates layout, focus, keyboard and pointer interaction, semantic
 colors, text shaping, and theme behavior to `plainroot-ui`. A `classes`
 property applies CSS classes from the host's existing stylesheet. Bindings
-currently carry UTF-8 strings; boolean and numeric state, reusable Lua
-components, and development reload are later stages.
+support UTF-8 strings and booleans; numeric state, reusable Lua components,
+and development reload are later stages.

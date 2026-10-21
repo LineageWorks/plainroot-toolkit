@@ -34,6 +34,7 @@ typedef enum plainroot_toolkit_lua_result_v1 {
   PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR = 4,
   PLAINROOT_TOOLKIT_LUA_RESULT_OUT_OF_MEMORY = 5,
   PLAINROOT_TOOLKIT_LUA_RESULT_BINDING_NOT_FOUND = 6,
+  PLAINROOT_TOOLKIT_LUA_RESULT_BINDING_TYPE_MISMATCH = 7,
 } plainroot_toolkit_lua_result_v1;
 
 /* Called synchronously while a view is being created. Return UTF-8 whose bytes
@@ -55,6 +56,11 @@ typedef void (*plainroot_toolkit_lua_string_changed_fn)(
     void *user_data, const char *binding_id_utf8, uint32_t binding_id_length,
     const char *value_utf8, uint32_t value_length);
 
+/* Reports user changes to a bound switch on the UI thread. */
+typedef void (*plainroot_toolkit_lua_boolean_changed_fn)(
+    void *user_data, const char *binding_id_utf8, uint32_t binding_id_length,
+    uint32_t checked);
+
 typedef struct plainroot_toolkit_lua_view_options_v1 {
   uint32_t struct_size;
   uint32_t maximum_nodes; /* Zero selects 1024; hard maximum is 4096. */
@@ -72,7 +78,8 @@ PLAINROOT_TOOLKIT_LUA_API uint32_t plainroot_toolkit_lua_abi_version(void);
  *
  *   { api_version = 1, root = { type = "column", children = { ... } } }
  *
- * Supported nodes are column, row, padding, label, text_field, and button.
+ * Supported nodes are column, row, padding, label, paragraph, text_field,
+ * switch, and button.
  * Buttons name a host action with `action = "stable.action.id"`; Lua functions
  * are not retained or called. Text may be a UTF-8 string or
  * { message = "...", context = "..." } for host localization. CSS classes
@@ -80,6 +87,9 @@ PLAINROOT_TOOLKIT_LUA_API uint32_t plainroot_toolkit_lua_abi_version(void);
  * share a string `binding`; the text field's `value` is its initial value and
  * labels display that value (a bound label may omit `text`). A label-only
  * binding can use its `text` as the initial value. Native code can update it.
+ * Switches use `checked` and `binding` for boolean state; repeated switches
+ * may share a binding when their initial values agree. String and boolean
+ * bindings cannot share an ID.
  *
  * The loader uses plainroot-config's bounded Lua 5.4 data loader. It does not
  * expose file, process, module, debug, or native UI APIs to the document.
@@ -115,6 +125,15 @@ plainroot_toolkit_lua_view_set_string_changed_v1(
     plainroot_toolkit_lua_string_changed_fn changed, void *user_data,
     char *error_buffer, size_t error_buffer_size);
 
+/* Sets the optional notification for bound switch edits. This callback runs
+ * synchronously on the UI thread. Do not destroy the view or context from it.
+ * Its user_data must remain valid until cleared or view destruction. */
+PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_set_boolean_changed_v1(
+    plainroot_toolkit_lua_view *view,
+    plainroot_toolkit_lua_boolean_changed_fn changed, void *user_data,
+    char *error_buffer, size_t error_buffer_size);
+
 /* Reads a string binding on the UI thread. The returned bytes are borrowed
  * until the next view operation or view destruction. */
 PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
@@ -130,6 +149,21 @@ plainroot_toolkit_lua_view_set_string_v1(
     plainroot_toolkit_lua_view *view, const char *binding_id_utf8,
     uint32_t binding_id_length, const char *value_utf8, uint32_t value_length,
     char *error_buffer, size_t error_buffer_size);
+
+/* Reads a boolean binding. `checked` is set to 0 or 1 on success. */
+PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_get_boolean_v1(
+    plainroot_toolkit_lua_view *view, const char *binding_id_utf8,
+    uint32_t binding_id_length, uint32_t *checked, char *error_buffer,
+    size_t error_buffer_size);
+
+/* Updates all switches using this binding without invoking the change
+ * callback. Calls must be made on the UI thread; checked must be 0 or 1. */
+PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_set_boolean_v1(
+    plainroot_toolkit_lua_view *view, const char *binding_id_utf8,
+    uint32_t binding_id_length, uint32_t checked, char *error_buffer,
+    size_t error_buffer_size);
 
 /* Detaches and destroys the view's widget subtree, then releases callback
  * records. Call after the window has stopped dispatching UI events. */

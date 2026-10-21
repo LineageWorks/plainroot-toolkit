@@ -58,11 +58,12 @@ or leave the default `auto` setting to build it when `plainroot-config` is
 available.
 
 The first view format supports `column`, `row`, `padding`, `label`,
-`text_field`, and `button` nodes. Labels and text fields can share a UTF-8
-string binding. The native host can update it, and user edits can notify the
-host through a callback. The host can also read the current value. A bound
-label can omit its initial `text` when a text field owns the value. Buttons
-dispatch named actions. Text can be a literal
+`paragraph`, `text_field`, `switch`, and `button` nodes. Labels and text fields
+can share a UTF-8 string binding. The native host can update it, and user edits
+can notify the host through a callback. Switches can share a boolean binding;
+the native host can read or update it and receive user changes through a
+callback. A bound label can omit its initial `text` when a text field owns the
+value. Buttons dispatch named actions. Text can be a literal
 string or a `{ message = "...", context = "..." }` record localized by a host
 callback. `classes` attaches CSS classes to the native widget. Layout, theme,
 focus, accessibility roles, RTL behavior, and input remain the responsibility
@@ -78,7 +79,7 @@ dispatch stops and before its UI context is destroyed.
 
 The initial example is in [`examples/lua_ui/settings.ui.lua`](examples/lua_ui/settings.ui.lua),
 with the embedding contract in [`examples/lua_ui/README.md`](examples/lua_ui/README.md).
-Bindings currently carry strings; typed boolean and numeric state, reusable
+Bindings currently support UTF-8 strings and booleans. Numeric state, reusable
 components, script callback execution, and development reload remain future
 stages.
 

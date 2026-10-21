@@ -28,6 +28,14 @@ struct plainroot_toolkit_lua_binding {
   std::vector<plainroot_ui_widget *> widgets;
 };
 
+struct plainroot_toolkit_lua_boolean_binding {
+  plainroot_toolkit_lua_view *view = nullptr;
+  std::string id;
+  bool value = false;
+  bool updating_widgets = false;
+  std::vector<plainroot_ui_widget *> widgets;
+};
+
 struct plainroot_toolkit_lua_action_binding {
   plainroot_toolkit_lua_view *view = nullptr;
   std::string action_id;
@@ -40,9 +48,14 @@ struct plainroot_toolkit_lua_view {
   void *user_data = nullptr;
   plainroot_toolkit_lua_string_changed_fn string_changed = nullptr;
   void *string_changed_user_data = nullptr;
+  plainroot_toolkit_lua_boolean_changed_fn boolean_changed = nullptr;
+  void *boolean_changed_user_data = nullptr;
   std::vector<std::unique_ptr<plainroot_toolkit_lua_action_binding>> actions;
   std::unordered_map<std::string,
                      std::unique_ptr<plainroot_toolkit_lua_binding>> bindings;
+  std::unordered_map<
+      std::string, std::unique_ptr<plainroot_toolkit_lua_boolean_binding>>
+      boolean_bindings;
 };
 
 namespace {
@@ -65,6 +78,7 @@ enum class NodeType {
   label,
   paragraph,
   text_field,
+  switch_control,
   button
 };
 
@@ -79,6 +93,7 @@ struct Node {
   float flex = 0.0F;
   float spacing = 0.0F;
   bool has_text = false;
+  bool checked = false;
   uint32_t style = PLAINROOT_UI_BUTTON_STYLE_FILLED;
   uint32_t typography = PLAINROOT_UI_LABEL_BODY;
   std::vector<Node> children;
@@ -308,6 +323,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   else if (type == "label") output->type = NodeType::label;
   else if (type == "paragraph") output->type = NodeType::paragraph;
   else if (type == "text_field") output->type = NodeType::text_field;
+  else if (type == "switch") output->type = NodeType::switch_control;
   else if (type == "button") output->type = NodeType::button;
   else {
     *error = std::string(path) + ".type has unsupported value '" + type + "'";
@@ -343,6 +359,13 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
     case NodeType::text_field:
       if (!object_keys_are(value,
                            {"type", "value", "placeholder", "binding",
+                            "accessible_name", "flex", "classes"},
+                           path, error))
+        return false;
+      break;
+    case NodeType::switch_control:
+      if (!object_keys_are(value,
+                           {"type", "text", "checked", "binding",
                             "accessible_name", "flex", "classes"},
                            path, error))
         return false;
@@ -475,7 +498,36 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
                       &output->placeholder,
                       std::string(path) + ".placeholder", error))
       return false;
-  } else {
+  } else if (output->type == NodeType::switch_control) {
+    if (object_has(value, "children") || object_has(value, "spacing") ||
+        object_has(value, "padding") || !object_has(value, "text") ||
+        !object_has(value, "checked") || !object_has(value, "binding")) {
+      *error = std::string(path) +
+               " switch requires text, checked, and binding";
+      return false;
+    }
+    if (!resolve_text(value.get("text"), options, &output->text,
+                      std::string(path) + ".text", error) ||
+        !read_string(value.get("binding"), &output->binding,
+                     std::string(path) + ".binding", kMaximumBindingBytes,
+                     error, false) ||
+        !value.get("checked").boolean(&output->checked)) {
+      if (error->empty())
+        *error = std::string(path) + ".checked must be a boolean";
+      return false;
+    }
+    if (output->text.empty()) {
+      *error = std::string(path) + ".text must not be empty";
+      return false;
+    }
+    if (object_has(value, "accessible_name") &&
+        !resolve_text(value.get("accessible_name"), options,
+                      &output->accessible_name,
+                      std::string(path) + ".accessible_name", error))
+      return false;
+    if (output->accessible_name.empty())
+      output->accessible_name = output->text;
+  } else if (output->type == NodeType::button) {
     if (object_has(value, "children") || object_has(value, "spacing") ||
         object_has(value, "padding") || object_has(value, "typography") ||
         !object_has(value, "action")) {
@@ -534,6 +586,12 @@ plainroot_toolkit_lua_binding *find_binding(
     plainroot_toolkit_lua_view *view, std::string_view id) {
   const auto found = view->bindings.find(std::string(id));
   return found == view->bindings.end() ? nullptr : found->second.get();
+}
+
+plainroot_toolkit_lua_boolean_binding *find_boolean_binding(
+    plainroot_toolkit_lua_view *view, std::string_view id) {
+  const auto found = view->boolean_bindings.find(std::string(id));
+  return found == view->boolean_bindings.end() ? nullptr : found->second.get();
 }
 
 bool collect_field_bindings(plainroot_toolkit_lua_view *view, const Node &node,
@@ -596,6 +654,40 @@ bool collect_label_bindings(plainroot_toolkit_lua_view *view, const Node &node,
   return true;
 }
 
+bool collect_boolean_bindings(plainroot_toolkit_lua_view *view,
+                              const Node &node, std::string_view path,
+                              std::string *error) {
+  if (node.type == NodeType::switch_control) {
+    if (view->bindings.contains(node.binding)) {
+      *error = std::string(path) +
+               " uses a binding ID that already has string type";
+      return false;
+    }
+    auto found = view->boolean_bindings.find(node.binding);
+    if (found == view->boolean_bindings.end()) {
+      auto binding = std::make_unique<plainroot_toolkit_lua_boolean_binding>();
+      binding->view = view;
+      binding->id = node.binding;
+      binding->value = node.checked;
+      const std::string binding_id = binding->id;
+      view->boolean_bindings.emplace(binding_id, std::move(binding));
+    } else if (found->second->value != node.checked) {
+      *error = std::string(path) +
+               " has a switch whose initial value conflicts with its binding";
+      return false;
+    }
+  }
+
+  for (size_t index = 0; index < node.children.size(); ++index) {
+    const std::string child_path = std::string(path) + ".children[" +
+                                   std::to_string(index + 1) + "]";
+    if (!collect_boolean_bindings(view, node.children[index], child_path,
+                                  error))
+      return false;
+  }
+  return true;
+}
+
 void dispatch_string_changed(void *user_data, plainroot_ui_widget *source) {
   auto *binding = static_cast<plainroot_toolkit_lua_binding *>(user_data);
   if (binding == nullptr || binding->view == nullptr || source == nullptr)
@@ -625,6 +717,37 @@ void dispatch_string_changed(void *user_data, plainroot_ui_widget *source) {
     }
   } catch (...) {
     // Never propagate exceptions across this C callback boundary.
+  }
+}
+
+void dispatch_boolean_changed(void *user_data, plainroot_ui_widget *source) {
+  auto *binding =
+      static_cast<plainroot_toolkit_lua_boolean_binding *>(user_data);
+  if (binding == nullptr || binding->view == nullptr || source == nullptr ||
+      binding->updating_widgets)
+    return;
+
+  uint32_t checked = 0;
+  if (plainroot_ui_switch_get_checked_v1(source, &checked) !=
+      PLAINROOT_UI_RESULT_OK)
+    return;
+  binding->value = checked != 0;
+  binding->updating_widgets = true;
+  for (auto *widget : binding->widgets) {
+    if (widget != source)
+      (void)plainroot_ui_switch_set_checked_v1(widget, checked);
+  }
+  binding->updating_widgets = false;
+
+  auto *view = binding->view;
+  if (view->boolean_changed != nullptr) {
+    try {
+      view->boolean_changed(
+          view->boolean_changed_user_data, binding->id.data(),
+          static_cast<uint32_t>(binding->id.size()), checked);
+    } catch (...) {
+      // Never propagate exceptions across this C callback boundary.
+    }
   }
 }
 
@@ -701,6 +824,29 @@ plainroot_ui_widget *build_node(
               PLAINROOT_UI_RESULT_OK) {
         *error = std::string(path) +
                  " could not set text field accessible name";
+        return nullptr;
+      }
+      if (guard.widget != nullptr) binding->widgets.push_back(guard.widget);
+      break;
+    }
+    case NodeType::switch_control: {
+      auto *binding = find_boolean_binding(view, node.binding);
+      if (binding == nullptr) {
+        *error = std::string(path) + " refers to a missing boolean binding";
+        return nullptr;
+      }
+      guard.widget = plainroot_ui_switch_create_v1(
+          view->context, node.text.data(),
+          static_cast<uint32_t>(node.text.size()),
+          binding->value ? 1U : 0U, node.flex, dispatch_boolean_changed,
+          binding);
+      if (guard.widget != nullptr &&
+          plainroot_ui_widget_set_accessible_name_v1(
+              guard.widget, node.accessible_name.data(),
+              static_cast<uint32_t>(node.accessible_name.size())) !=
+              PLAINROOT_UI_RESULT_OK) {
+        *error = std::string(path) +
+                 " could not set switch accessible name";
         return nullptr;
       }
       if (guard.widget != nullptr) binding->widgets.push_back(guard.widget);
@@ -843,7 +989,8 @@ plainroot_toolkit_lua_view_create_v1(
     view->action = options == nullptr ? nullptr : options->action;
     view->user_data = options == nullptr ? nullptr : options->user_data;
     if (!collect_field_bindings(view.get(), descriptor, "root", &error) ||
-        !collect_label_bindings(view.get(), descriptor, "root", &error)) {
+        !collect_label_bindings(view.get(), descriptor, "root", &error) ||
+        !collect_boolean_bindings(view.get(), descriptor, "root", &error)) {
       set_error(error_buffer, error_buffer_size, error);
       return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT;
     }
@@ -897,6 +1044,21 @@ plainroot_toolkit_lua_view_set_string_changed_v1(
 }
 
 extern "C" plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_set_boolean_changed_v1(
+    plainroot_toolkit_lua_view *view,
+    plainroot_toolkit_lua_boolean_changed_fn changed, void *user_data,
+    char *error_buffer, size_t error_buffer_size) {
+  if (view == nullptr) {
+    set_error(error_buffer, error_buffer_size, "toolkit Lua view is null");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
+  }
+  view->boolean_changed = changed;
+  view->boolean_changed_user_data = changed == nullptr ? nullptr : user_data;
+  set_error(error_buffer, error_buffer_size, "");
+  return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
+}
+
+extern "C" plainroot_toolkit_lua_result_v1
 plainroot_toolkit_lua_view_get_string_v1(
     plainroot_toolkit_lua_view *view, const char *binding_id_utf8,
     uint32_t binding_id_length, const char **value_utf8,
@@ -916,6 +1078,11 @@ plainroot_toolkit_lua_view_get_string_v1(
     const std::string binding_id(binding_id_utf8, binding_id_length);
     const auto *binding = find_binding(view, binding_id);
     if (binding == nullptr) {
+      if (find_boolean_binding(view, binding_id) != nullptr) {
+        set_error(error_buffer, error_buffer_size,
+                  "toolkit Lua binding has boolean type, not string type");
+        return PLAINROOT_TOOLKIT_LUA_RESULT_BINDING_TYPE_MISMATCH;
+      }
       set_error(error_buffer, error_buffer_size,
                 "toolkit Lua string binding was not found");
       return PLAINROOT_TOOLKIT_LUA_RESULT_BINDING_NOT_FOUND;
@@ -956,6 +1123,11 @@ plainroot_toolkit_lua_view_set_string_v1(
     const std::string binding_id(binding_id_utf8, binding_id_length);
     auto *binding = find_binding(view, binding_id);
     if (binding == nullptr) {
+      if (find_boolean_binding(view, binding_id) != nullptr) {
+        set_error(error_buffer, error_buffer_size,
+                  "toolkit Lua binding has boolean type, not string type");
+        return PLAINROOT_TOOLKIT_LUA_RESULT_BINDING_TYPE_MISMATCH;
+      }
       set_error(error_buffer, error_buffer_size,
                 "toolkit Lua string binding was not found");
       return PLAINROOT_TOOLKIT_LUA_RESULT_BINDING_NOT_FOUND;
@@ -986,6 +1158,104 @@ plainroot_toolkit_lua_view_set_string_v1(
   } catch (...) {
     set_error(error_buffer, error_buffer_size,
               "unexpected error while updating toolkit Lua string binding");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
+  }
+}
+
+extern "C" plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_get_boolean_v1(
+    plainroot_toolkit_lua_view *view, const char *binding_id_utf8,
+    uint32_t binding_id_length, uint32_t *checked, char *error_buffer,
+    size_t error_buffer_size) {
+  if (checked != nullptr) *checked = 0;
+  if (view == nullptr || binding_id_utf8 == nullptr || binding_id_length == 0 ||
+      binding_id_length > kMaximumBindingBytes || checked == nullptr ||
+      !valid_utf8(std::string_view(binding_id_utf8, binding_id_length))) {
+    set_error(error_buffer, error_buffer_size,
+              "invalid toolkit Lua boolean binding arguments");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
+  }
+
+  try {
+    const std::string binding_id(binding_id_utf8, binding_id_length);
+    auto *binding = find_boolean_binding(view, binding_id);
+    if (binding == nullptr) {
+      if (find_binding(view, binding_id) != nullptr) {
+        set_error(error_buffer, error_buffer_size,
+                  "toolkit Lua binding has string type, not boolean type");
+        return PLAINROOT_TOOLKIT_LUA_RESULT_BINDING_TYPE_MISMATCH;
+      }
+      set_error(error_buffer, error_buffer_size,
+                "toolkit Lua boolean binding was not found");
+      return PLAINROOT_TOOLKIT_LUA_RESULT_BINDING_NOT_FOUND;
+    }
+    *checked = binding->value ? 1U : 0U;
+    set_error(error_buffer, error_buffer_size, "");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
+  } catch (const std::bad_alloc &) {
+    set_error(error_buffer, error_buffer_size,
+              "out of memory while reading toolkit Lua boolean binding");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_OUT_OF_MEMORY;
+  } catch (...) {
+    set_error(error_buffer, error_buffer_size,
+              "unexpected error while reading toolkit Lua boolean binding");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
+  }
+}
+
+extern "C" plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_set_boolean_v1(
+    plainroot_toolkit_lua_view *view, const char *binding_id_utf8,
+    uint32_t binding_id_length, uint32_t checked, char *error_buffer,
+    size_t error_buffer_size) {
+  if (view == nullptr || binding_id_utf8 == nullptr || binding_id_length == 0 ||
+      binding_id_length > kMaximumBindingBytes || checked > 1 ||
+      !valid_utf8(std::string_view(binding_id_utf8, binding_id_length))) {
+    set_error(error_buffer, error_buffer_size,
+              "invalid toolkit Lua boolean binding arguments");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
+  }
+
+  try {
+    const std::string binding_id(binding_id_utf8, binding_id_length);
+    auto *binding = find_boolean_binding(view, binding_id);
+    if (binding == nullptr) {
+      if (find_binding(view, binding_id) != nullptr) {
+        set_error(error_buffer, error_buffer_size,
+                  "toolkit Lua binding has string type, not boolean type");
+        return PLAINROOT_TOOLKIT_LUA_RESULT_BINDING_TYPE_MISMATCH;
+      }
+      set_error(error_buffer, error_buffer_size,
+                "toolkit Lua boolean binding was not found");
+      return PLAINROOT_TOOLKIT_LUA_RESULT_BINDING_NOT_FOUND;
+    }
+
+    const bool new_value = checked != 0;
+    const bool old_value = binding->value;
+    binding->updating_widgets = true;
+    for (auto *widget : binding->widgets) {
+      if (plainroot_ui_switch_set_checked_v1(widget, checked) !=
+          PLAINROOT_UI_RESULT_OK) {
+        const uint32_t rollback = old_value ? 1U : 0U;
+        for (auto *rollback_widget : binding->widgets)
+          (void)plainroot_ui_switch_set_checked_v1(rollback_widget, rollback);
+        binding->updating_widgets = false;
+        set_error(error_buffer, error_buffer_size,
+                  "unable to update toolkit Lua boolean binding widgets");
+        return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
+      }
+    }
+    binding->value = new_value;
+    binding->updating_widgets = false;
+    set_error(error_buffer, error_buffer_size, "");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
+  } catch (const std::bad_alloc &) {
+    set_error(error_buffer, error_buffer_size,
+              "out of memory while updating toolkit Lua boolean binding");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_OUT_OF_MEMORY;
+  } catch (...) {
+    set_error(error_buffer, error_buffer_size,
+              "unexpected error while updating toolkit Lua boolean binding");
     return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
   }
 }

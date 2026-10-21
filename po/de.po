@@ -1754,3 +1754,8 @@ msgstr "Vorschau"
 #, c-format
 msgid "Settings saved for %s"
 msgstr "Einstellungen für %s gespeichert"
+
+#: examples/lua_ui/settings.ui.lua:43
+msgctxt "Lua boolean binding example switch"
+msgid "Enable notifications"
+msgstr "Benachrichtigungen aktivieren"

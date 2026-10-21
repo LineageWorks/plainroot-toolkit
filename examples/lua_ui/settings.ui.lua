@@ -38,6 +38,15 @@ return {
             },
           },
           {
+            type = "switch",
+            text = {
+              message = "Enable notifications",
+              context = "Lua boolean binding example switch",
+            },
+            checked = false,
+            binding = "notifications_enabled",
+          },
+          {
             type = "label",
             text = {
               message = "Preview",
