@@ -1731,3 +1731,59 @@ msgstr "רמת ההתראות"
 msgctxt "Lua numeric binding number stepper"
 msgid "Notification level"
 msgstr "רמת ההתראות"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Button color roles"
+msgstr "תפקידי צבע לכפתורים"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Text color roles"
+msgstr "תפקידי צבע לטקסט"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Primary"
+msgstr "ראשי"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Secondary"
+msgstr "משני"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Tertiary"
+msgstr "שלישוני"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Danger"
+msgstr "סכנה"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Success"
+msgstr "הצלחה"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Warning"
+msgstr "אזהרה"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Info"
+msgstr "מידע"
+
+#: examples/showcase/demo_styling.cpp
+msgid "On surface"
+msgstr "טקסט על המשטח"
+
+#: examples/showcase/demo_styling.cpp
+msgid "On surface variant"
+msgstr "טקסט על וריאציית המשטח"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Error"
+msgstr "שגיאה"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Semantic color roles"
+msgstr "תפקידי צבע סמנטיים"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Pair button labels with their matching on-colors. Keep regular text on surface roles; use error for destructive actions. Success, warning, and info are additional Plainroot status roles."
+msgstr "יש להשתמש בתפקיד on התואם לצבע המילוי של הכפתור. טקסט רגיל משתמש בתפקידי משטח; שגיאה מיועדת לפעולות הרסניות. הצלחה, אזהרה ומידע הם תפקידי מצב נוספים של Plainroot."

@@ -1736,3 +1736,59 @@ msgstr "مستوى الإشعارات"
 msgctxt "Lua numeric binding number stepper"
 msgid "Notification level"
 msgstr "مستوى الإشعارات"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Button color roles"
+msgstr "ألوان الأزرار الدلالية"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Text color roles"
+msgstr "أدوار ألوان النص"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Primary"
+msgstr "أساسي"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Secondary"
+msgstr "ثانوي"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Tertiary"
+msgstr "ثالثي"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Danger"
+msgstr "خطر"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Success"
+msgstr "نجاح"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Warning"
+msgstr "تحذير"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Info"
+msgstr "معلومات"
+
+#: examples/showcase/demo_styling.cpp
+msgid "On surface"
+msgstr "نص السطح"
+
+#: examples/showcase/demo_styling.cpp
+msgid "On surface variant"
+msgstr "نص نوع السطح"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Error"
+msgstr "خطأ"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Semantic color roles"
+msgstr "أدوار الألوان الدلالية"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Pair button labels with their matching on-colors. Keep regular text on surface roles; use error for destructive actions. Success, warning, and info are additional Plainroot status roles."
+msgstr "استخدم لون on المقابل لنص كل زر. استخدم أدوار السطح للنص العادي، ولون الخطأ للإجراءات المدمرة. النجاح والتحذير والمعلومات أدوار حالة إضافية في Plainroot."

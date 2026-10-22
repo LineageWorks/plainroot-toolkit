@@ -1,10 +1,11 @@
 #include "demo_styling.hpp"
 #include "i18n.hpp"
 
+#include <plainroot/core/filesystem.hpp>
 #include <plainroot/ui/content.h>
 #include <plainroot/ui/style.h>
-#include <plainroot/core/filesystem.hpp>
 
+#include <array>
 #include <cstdlib>
 #include <string>
 #include <string_view>
@@ -52,6 +53,60 @@ constexpr std::string_view kButtonCss =
     "button.style-action:active {\n"
     "  color: var(--plainroot-color-on-surface);\n"
     "  background-color: var(--plainroot-color-surface-container);\n"
+    "}\n";
+
+constexpr std::string_view kColorRolesCss =
+    "button.role-primary {\n"
+    "  color: var(--plainroot-color-on-primary);\n"
+    "  background-color: var(--plainroot-color-primary);\n"
+    "}\n"
+    "button.role-secondary {\n"
+    "  color: var(--plainroot-color-on-secondary);\n"
+    "  background-color: var(--plainroot-color-secondary);\n"
+    "}\n"
+    "button.role-tertiary {\n"
+    "  color: var(--plainroot-color-on-tertiary);\n"
+    "  background-color: var(--plainroot-color-tertiary);\n"
+    "}\n"
+    "button.role-danger {\n"
+    "  color: var(--plainroot-color-on-danger);\n"
+    "  background-color: var(--plainroot-color-danger);\n"
+    "}\n"
+    "button.role-success {\n"
+    "  color: var(--plainroot-color-on-success);\n"
+    "  background-color: var(--plainroot-color-success);\n"
+    "}\n"
+    "button.role-warning {\n"
+    "  color: var(--plainroot-color-on-warning);\n"
+    "  background-color: var(--plainroot-color-warning);\n"
+    "}\n"
+    "button.role-info {\n"
+    "  color: var(--plainroot-color-on-info);\n"
+    "  background-color: var(--plainroot-color-info);\n"
+    "}\n"
+    "label.text-on-surface {\n"
+    "  color: var(--plainroot-color-on-surface);\n"
+    "}\n"
+    "label.text-on-surface-variant {\n"
+    "  color: var(--plainroot-color-on-surface-variant);\n"
+    "}\n"
+    "label.text-primary {\n"
+    "  color: var(--plainroot-color-primary);\n"
+    "}\n"
+    "label.text-tertiary {\n"
+    "  color: var(--plainroot-color-tertiary);\n"
+    "}\n"
+    "label.text-danger {\n"
+    "  color: var(--plainroot-color-danger);\n"
+    "}\n"
+    "label.text-success {\n"
+    "  color: var(--plainroot-color-success);\n"
+    "}\n"
+    "label.text-warning {\n"
+    "  color: var(--plainroot-color-warning);\n"
+    "}\n"
+    "label.text-info {\n"
+    "  color: var(--plainroot-color-info);\n"
     "}\n";
 
 constexpr std::string_view kSpacingCss = ".style-stack {\n"
@@ -112,6 +167,39 @@ bool set_classes(plainroot_ui_widget *widget, std::string_view classes) {
              PLAINROOT_UI_RESULT_OK;
 }
 
+struct ColorRoleSample {
+  const char *text;
+  std::string_view style_class;
+};
+
+bool append_color_button(plainroot_ui_context *context,
+                         plainroot_ui_widget *parent,
+                         const ColorRoleSample &sample, std::string *error) {
+  const std::string_view text(sample.text);
+  auto *button = plainroot_ui_button_create_v1(
+      context, text.data(), static_cast<uint32_t>(text.size()), 0.0F, nullptr,
+      nullptr);
+  if (button == nullptr ||
+      plainroot_ui_button_set_style_v1(
+          button, PLAINROOT_UI_BUTTON_STYLE_FILLED) != PLAINROOT_UI_RESULT_OK ||
+      !set_classes(button, sample.style_class)) {
+    set_error(error, _("unable to build the styling showcase"));
+    return false;
+  }
+  return add_child(parent, button, error);
+}
+
+bool append_color_label(plainroot_ui_context *context,
+                        plainroot_ui_widget *parent,
+                        const ColorRoleSample &sample, std::string *error) {
+  auto *text = label(context, sample.text, PLAINROOT_UI_COLOR_ON_SURFACE_V3);
+  if (text == nullptr || !set_classes(text, sample.style_class)) {
+    set_error(error, _("unable to build the styling showcase"));
+    return false;
+  }
+  return add_child(parent, text, error);
+}
+
 plainroot_ui_widget *code(plainroot_ui_context *context,
                           std::string_view snippet) {
   return plainroot_ui_code_block_create_v1(
@@ -130,8 +218,8 @@ bool append_example(plainroot_ui_context *context, plainroot_ui_widget *parent,
   auto *description = label(context, description_text,
                             PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
   auto *preview_code = plainroot_ui_adaptive_box_create_v1(
-      context, PLAINROOT_UI_AXIS_VERTICAL, PLAINROOT_UI_AXIS_HORIZONTAL,
-      900.0F, 12.0F, 0.0F);
+      context, PLAINROOT_UI_AXIS_VERTICAL, PLAINROOT_UI_AXIS_HORIZONTAL, 900.0F,
+      12.0F, 0.0F);
   auto *preview_column = plainroot_ui_box_create_v1(
       context, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 1.0F);
   auto *code_column = plainroot_ui_box_create_v1(
@@ -187,8 +275,8 @@ bool append_styling_view(plainroot_ui_context *context,
   auto *card_preview_content = plainroot_ui_box_create_v1(
       context, PLAINROOT_UI_AXIS_VERTICAL, 8.0F, 0.0F);
 
-  auto *button_preview = plainroot_ui_wrap_create_v1(
-      context, 12.0F, 8.0F, 0.0F);
+  auto *button_preview =
+      plainroot_ui_wrap_create_v1(context, 12.0F, 8.0F, 0.0F);
   auto *action = plainroot_ui_button_create_v1(
       context, _("Try hover, focus, or press"),
       static_cast<uint32_t>(
@@ -197,8 +285,8 @@ bool append_styling_view(plainroot_ui_context *context,
   auto *button_hint = label(context, _("Tab to focus the button"),
                             PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
 
-  auto *spacing_preview = plainroot_ui_wrap_create_v1(
-      context, 0.0F, 0.0F, 0.0F);
+  auto *spacing_preview =
+      plainroot_ui_wrap_create_v1(context, 0.0F, 0.0F, 0.0F);
   auto *spacing_one = plainroot_ui_button_create_v1(
       context, _("First"),
       static_cast<uint32_t>(std::string_view(_("First")).size()), 0.0F, nullptr,
@@ -212,13 +300,46 @@ bool append_styling_view(plainroot_ui_context *context,
       static_cast<uint32_t>(std::string_view(_("Third")).size()), 0.0F, nullptr,
       nullptr);
 
+  auto *color_roles_preview = plainroot_ui_box_create_v1(
+      context, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
+  auto *button_roles_heading =
+      label(context, _("Button color roles"), PLAINROOT_UI_COLOR_ON_SURFACE_V3);
+  auto *button_roles_row =
+      plainroot_ui_wrap_create_v1(context, 8.0F, 8.0F, 0.0F);
+  auto *text_roles_heading =
+      label(context, _("Text color roles"), PLAINROOT_UI_COLOR_ON_SURFACE_V3);
+  auto *text_roles_row = plainroot_ui_wrap_create_v1(context, 8.0F, 8.0F, 0.0F);
+
+  const std::array button_role_samples{
+      ColorRoleSample{_("Primary"), "role-primary"},
+      ColorRoleSample{_("Secondary"), "role-secondary"},
+      ColorRoleSample{_("Tertiary"), "role-tertiary"},
+      ColorRoleSample{_("Danger"), "role-danger"},
+      ColorRoleSample{_("Success"), "role-success"},
+      ColorRoleSample{_("Warning"), "role-warning"},
+      ColorRoleSample{_("Info"), "role-info"},
+  };
+  const std::array text_role_samples{
+      ColorRoleSample{_("On surface"), "text-on-surface"},
+      ColorRoleSample{_("On surface variant"), "text-on-surface-variant"},
+      ColorRoleSample{_("Primary"), "text-primary"},
+      ColorRoleSample{_("Tertiary"), "text-tertiary"},
+      ColorRoleSample{_("Error"), "text-danger"},
+      ColorRoleSample{_("Success"), "text-success"},
+      ColorRoleSample{_("Warning"), "text-warning"},
+      ColorRoleSample{_("Info"), "text-info"},
+  };
+
   if (heading == nullptr || introduction == nullptr || examples == nullptr ||
       card_preview == nullptr || card_label == nullptr ||
       card_detail == nullptr || card_preview_content == nullptr ||
       button_preview == nullptr || action == nullptr ||
       button_hint == nullptr || spacing_preview == nullptr ||
       spacing_one == nullptr || spacing_two == nullptr ||
-      spacing_three == nullptr || !set_classes(card_preview, "style-card") ||
+      spacing_three == nullptr || color_roles_preview == nullptr ||
+      button_roles_heading == nullptr || button_roles_row == nullptr ||
+      text_roles_heading == nullptr || text_roles_row == nullptr ||
+      !set_classes(card_preview, "style-card") ||
       !set_classes(card_preview_content, "style-stack") ||
       !set_classes(action, "style-action") ||
       !set_classes(spacing_preview, "style-stack") ||
@@ -246,7 +367,24 @@ bool append_styling_view(plainroot_ui_context *context,
                         "content changes."),
                       spacing_preview, kSpacingCss, error))
     return false;
-  return true;
+
+  if (!add_child(color_roles_preview, button_roles_heading, error) ||
+      !add_child(color_roles_preview, button_roles_row, error) ||
+      !add_child(color_roles_preview, text_roles_heading, error) ||
+      !add_child(color_roles_preview, text_roles_row, error))
+    return false;
+  for (const auto &sample : button_role_samples)
+    if (!append_color_button(context, button_roles_row, sample, error))
+      return false;
+  for (const auto &sample : text_role_samples)
+    if (!append_color_label(context, text_roles_row, sample, error))
+      return false;
+  return append_example(
+      context, examples, _("Semantic color roles"),
+      _("Pair button labels with their matching on-colors. Keep regular text "
+        "on surface roles; use error for destructive actions. Success, "
+        "warning, and info are additional Plainroot status roles."),
+      color_roles_preview, kColorRolesCss, error);
 }
 
 } // namespace showcase

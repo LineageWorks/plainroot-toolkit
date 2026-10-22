@@ -36,6 +36,73 @@ button.style-action:active {
   background-color: var(--plainroot-color-surface-container);
 }
 
+button.role-primary {
+  color: var(--plainroot-color-on-primary);
+  background-color: var(--plainroot-color-primary);
+}
+
+button.role-secondary {
+  color: var(--plainroot-color-on-secondary);
+  background-color: var(--plainroot-color-secondary);
+}
+
+button.role-tertiary {
+  color: var(--plainroot-color-on-tertiary);
+  background-color: var(--plainroot-color-tertiary);
+}
+
+button.role-danger {
+  color: var(--plainroot-color-on-danger);
+  background-color: var(--plainroot-color-danger);
+}
+
+button.role-success {
+  color: var(--plainroot-color-on-success);
+  background-color: var(--plainroot-color-success);
+}
+
+button.role-warning {
+  color: var(--plainroot-color-on-warning);
+  background-color: var(--plainroot-color-warning);
+}
+
+button.role-info {
+  color: var(--plainroot-color-on-info);
+  background-color: var(--plainroot-color-info);
+}
+
+label.text-on-surface {
+  color: var(--plainroot-color-on-surface);
+}
+
+label.text-on-surface-variant {
+  color: var(--plainroot-color-on-surface-variant);
+}
+
+label.text-primary {
+  color: var(--plainroot-color-primary);
+}
+
+label.text-tertiary {
+  color: var(--plainroot-color-tertiary);
+}
+
+label.text-danger {
+  color: var(--plainroot-color-danger);
+}
+
+label.text-success {
+  color: var(--plainroot-color-success);
+}
+
+label.text-warning {
+  color: var(--plainroot-color-warning);
+}
+
+label.text-info {
+  color: var(--plainroot-color-info);
+}
+
 /* Markdown preview classes provided by plainroot-ui-mdviewer. */
 .plainroot-md-heading-1 {
   color: var(--plainroot-color-primary);

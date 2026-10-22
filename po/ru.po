@@ -1766,3 +1766,59 @@ msgstr "Уровень уведомлений"
 msgctxt "Lua numeric binding number stepper"
 msgid "Notification level"
 msgstr "Уровень уведомлений"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Button color roles"
+msgstr "Семантические цвета кнопок"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Text color roles"
+msgstr "Цветовые роли текста"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Primary"
+msgstr "Основной"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Secondary"
+msgstr "Вторичный"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Tertiary"
+msgstr "Третичный"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Danger"
+msgstr "Опасность"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Success"
+msgstr "Успех"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Warning"
+msgstr "Предупреждение"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Info"
+msgstr "Информация"
+
+#: examples/showcase/demo_styling.cpp
+msgid "On surface"
+msgstr "Текст на поверхности"
+
+#: examples/showcase/demo_styling.cpp
+msgid "On surface variant"
+msgstr "Текст на варианте поверхности"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Error"
+msgstr "Ошибка"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Semantic color roles"
+msgstr "Семантические цветовые роли"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Pair button labels with their matching on-colors. Keep regular text on surface roles; use error for destructive actions. Success, warning, and info are additional Plainroot status roles."
+msgstr "Используйте парные роли on-* для текста кнопок. Обычный текст размещайте на ролях поверхности; ошибку используйте для опасных действий. Успех, предупреждение и информация — дополнительные роли статуса Plainroot."

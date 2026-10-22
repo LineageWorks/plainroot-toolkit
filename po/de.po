@@ -1769,3 +1769,59 @@ msgstr "Benachrichtigungsstufe"
 msgctxt "Lua numeric binding number stepper"
 msgid "Notification level"
 msgstr "Benachrichtigungsstufe"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Button color roles"
+msgstr "Semantische Buttonfarben"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Text color roles"
+msgstr "Textfarbrollen"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Primary"
+msgstr "Primär"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Secondary"
+msgstr "Sekundär"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Tertiary"
+msgstr "Tertiär"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Danger"
+msgstr "Gefahr"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Success"
+msgstr "Erfolg"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Warning"
+msgstr "Warnung"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Info"
+msgstr "Info"
+
+#: examples/showcase/demo_styling.cpp
+msgid "On surface"
+msgstr "Text auf Oberfläche"
+
+#: examples/showcase/demo_styling.cpp
+msgid "On surface variant"
+msgstr "Text auf Oberflächenvariante"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Error"
+msgstr "Fehler"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Semantic color roles"
+msgstr "Semantische Farbrollen"
+
+#: examples/showcase/demo_styling.cpp
+msgid "Pair button labels with their matching on-colors. Keep regular text on surface roles; use error for destructive actions. Success, warning, and info are additional Plainroot status roles."
+msgstr "Verwenden Sie für Button-Texte die passende On-Farbe zur Füllfarbe. Allgemeiner Text nutzt Oberflächenrollen; Fehler kennzeichnet destruktive Aktionen. Erfolg, Warnung und Info sind zusätzliche Plainroot-Statusrollen."

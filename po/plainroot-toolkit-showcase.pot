@@ -1680,3 +1680,59 @@ msgstr ""
 msgctxt "Lua numeric binding number stepper"
 msgid "Notification level"
 msgstr ""
+
+#: examples/showcase/demo_styling.cpp:306
+msgid "Button color roles"
+msgstr ""
+
+#: examples/showcase/demo_styling.cpp:310
+msgid "Text color roles"
+msgstr ""
+
+#: examples/showcase/demo_styling.cpp:314 examples/showcase/demo_styling.cpp:325
+msgid "Primary"
+msgstr ""
+
+#: examples/showcase/demo_styling.cpp:315
+msgid "Secondary"
+msgstr ""
+
+#: examples/showcase/demo_styling.cpp:316 examples/showcase/demo_styling.cpp:326
+msgid "Tertiary"
+msgstr ""
+
+#: examples/showcase/demo_styling.cpp:317
+msgid "Danger"
+msgstr ""
+
+#: examples/showcase/demo_styling.cpp:318 examples/showcase/demo_styling.cpp:328
+msgid "Success"
+msgstr ""
+
+#: examples/showcase/demo_styling.cpp:319 examples/showcase/demo_styling.cpp:329
+msgid "Warning"
+msgstr ""
+
+#: examples/showcase/demo_styling.cpp:320 examples/showcase/demo_styling.cpp:330
+msgid "Info"
+msgstr ""
+
+#: examples/showcase/demo_styling.cpp:323
+msgid "On surface"
+msgstr ""
+
+#: examples/showcase/demo_styling.cpp:324
+msgid "On surface variant"
+msgstr ""
+
+#: examples/showcase/demo_styling.cpp:327
+msgid "Error"
+msgstr ""
+
+#: examples/showcase/demo_styling.cpp:383
+msgid "Semantic color roles"
+msgstr ""
+
+#: examples/showcase/demo_styling.cpp:384
+msgid "Pair button labels with their matching on-colors. Keep regular text on surface roles; use error for destructive actions. Success, warning, and info are additional Plainroot status roles."
+msgstr ""
