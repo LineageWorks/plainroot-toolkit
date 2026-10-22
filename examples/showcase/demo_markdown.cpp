@@ -3,10 +3,9 @@
 
 #include <plainroot/ui/content.h>
 #include <plainroot/ui/mdviewer.h>
+#include <plainroot/core/filesystem.hpp>
 
 #include <cstdio>
-#include <fstream>
-#include <iterator>
 #include <limits>
 #include <string>
 #include <string_view>
@@ -61,21 +60,25 @@ void link_activated(void *, const char *uri, uint32_t length) {
 
 bool read_markdown_file(std::string_view path, std::string *source,
                         std::string *error) {
-  std::ifstream file(std::string(path), std::ios::binary);
-  if (!file) {
-    set_error(error, _("unable to open plainroot-toolkit/README.md"));
-    return false;
-  }
-  source->assign(std::istreambuf_iterator<char>(file),
-                 std::istreambuf_iterator<char>());
-  if (file.bad() || source->empty()) {
-    set_error(error, _("unable to read plainroot-toolkit/README.md"));
-    return false;
-  }
-  if (source->size() > std::numeric_limits<uint32_t>::max()) {
+  plainroot::core::filesystem::Buffer buffer;
+  const auto result = plainroot::core::filesystem::read_bytes(
+      path, buffer,
+      plainroot::core::filesystem::ReadOptions{
+          std::numeric_limits<uint32_t>::max()});
+  if (result == PLAINROOT_CORE_FS_TOO_LARGE) {
     set_error(error, _("plainroot-toolkit/README.md is too large to display"));
     return false;
   }
+  if (result != PLAINROOT_CORE_FS_OK) {
+    set_error(error, _("unable to open plainroot-toolkit/README.md"));
+    return false;
+  }
+  const auto contents = buffer.text();
+  if (contents.empty()) {
+    set_error(error, _("unable to read plainroot-toolkit/README.md"));
+    return false;
+  }
+  source->assign(contents);
   return true;
 }
 

@@ -14,6 +14,7 @@ project(
 
 ui_dep = dependency('plainroot-ui', version: '>= 0.23.0')
 render_dep = dependency('plainroot-render', version: '>= 0.6.0')
+core_dep = dependency('plainroot-core', version: '>= 0.5.0')
 wayland_dep = dependency('plainroot-wayland', version: '>= 0.5.0')
 gfx_vulkan_dep = dependency('plainroot-gfx-vulkan', version: '>= 0.4.0')
 vulkan_dep = dependency('vulkan', version: '>= 1.2')
@@ -44,7 +45,7 @@ toolkit_library = library(
     'src/window_sheets.cpp',
     'src/window_renderer.cpp',
   ],
-  dependencies: [ui_dep, wayland_dep, gfx_vulkan_dep, vulkan_dep,
+  dependencies: [ui_dep, core_dep, wayland_dep, gfx_vulkan_dep, vulkan_dep,
                  settings_client_dep,
                  xkbcommon_dep, fontconfig_dep],
   include_directories: include_directories('include'),
@@ -76,6 +77,7 @@ pkg.generate(
   requires: ['plainroot-ui >= 0.23.0', 'plainroot-wayland >= 0.5.0'],
   requires_private: [
     'plainroot-gfx-vulkan >= 0.4.0',
+    'plainroot-core >= 0.5.0',
     'vulkan >= 1.2',
     'xkbcommon',
     'fontconfig >= 2.13.0',
@@ -141,7 +143,6 @@ endif
 if get_option('build_showcase')
   subdir('po')
   system_info_dep = dependency('plainroot-system-info', version: '>= 0.1.0')
-  core_dep = dependency('plainroot-core', version: '>= 0.2.0')
   i18n_dep = dependency('plainroot-i18n', version: '>= 0.1.0')
   mdviewer_dep = dependency('plainroot-ui-mdviewer', version: '>= 0.1.0')
   threads_dep = dependency('threads')

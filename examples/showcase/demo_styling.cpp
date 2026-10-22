@@ -3,9 +3,9 @@
 
 #include <plainroot/ui/content.h>
 #include <plainroot/ui/style.h>
+#include <plainroot/core/filesystem.hpp>
 
 #include <cstdlib>
-#include <fstream>
 #include <string>
 #include <string_view>
 
@@ -64,31 +64,23 @@ bool read_stylesheet(std::string *stylesheet, std::string *error) {
   const char *path = override_path != nullptr && override_path[0] != '\0'
                          ? override_path
                          : SHOWCASE_STYLESHEET_PATH;
-  std::ifstream file(path, std::ios::binary);
-  if (!file) {
+  plainroot::core::filesystem::Buffer buffer;
+  const auto result = plainroot::core::filesystem::read_bytes(
+      path, buffer,
+      plainroot::core::filesystem::ReadOptions{kMaxStylesheetBytes});
+  if (result == PLAINROOT_CORE_FS_TOO_LARGE) {
+    if (error != nullptr)
+      *error = _("showcase stylesheet is too large");
+    return false;
+  }
+  if (result != PLAINROOT_CORE_FS_OK) {
     if (error != nullptr)
       *error = _("unable to open showcase stylesheet: ");
     if (error != nullptr)
       error->append(path);
     return false;
   }
-  file.seekg(0, std::ios::end);
-  const auto length = static_cast<std::streamoff>(file.tellg());
-  if (length < 0 || length > static_cast<std::streamoff>(kMaxStylesheetBytes)) {
-    if (error != nullptr)
-      *error = _("showcase stylesheet is too large");
-    return false;
-  }
-  stylesheet->resize(static_cast<size_t>(length));
-  file.seekg(0, std::ios::beg);
-  if (!stylesheet->empty())
-    file.read(stylesheet->data(),
-              static_cast<std::streamsize>(stylesheet->size()));
-  if (!file || static_cast<size_t>(file.gcount()) != stylesheet->size()) {
-    if (error != nullptr)
-      *error = _("unable to read showcase stylesheet");
-    return false;
-  }
+  stylesheet->assign(buffer.text());
   return true;
 }
 

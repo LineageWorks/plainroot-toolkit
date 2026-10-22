@@ -1,5 +1,6 @@
 #include "internal.hpp"
 
+#include <plainroot/core/filesystem.hpp>
 #include <plainroot/settings/client.h>
 
 #include <algorithm>
@@ -7,7 +8,6 @@
 #include <cstdlib>
 #include <cstdio>
 #include <filesystem>
-#include <fstream>
 #include <string_view>
 
 namespace {
@@ -40,18 +40,14 @@ bool read_bundle(std::string_view id, std::string *contents) {
   const auto path = bundle_path(id);
   if (path.empty())
     return false;
-  std::ifstream file(path, std::ios::binary);
-  if (!file)
+  plainroot::core::filesystem::Buffer buffer;
+  const auto result = plainroot::core::filesystem::read_bytes(
+      path.native(), buffer,
+      plainroot::core::filesystem::ReadOptions{1024U * 1024U});
+  if (result != PLAINROOT_CORE_FS_OK || buffer.bytes().empty())
     return false;
-  file.seekg(0, std::ios::end);
-  const auto size = file.tellg();
-  if (size <= 0 || size > 1024 * 1024)
-    return false;
-  contents->resize(static_cast<std::size_t>(size));
-  file.seekg(0, std::ios::beg);
-  file.read(contents->data(), static_cast<std::streamsize>(contents->size()));
-  return file.good() || (file.eof() && static_cast<std::size_t>(
-                                           file.gcount()) == contents->size());
+  contents->assign(buffer.text());
+  return true;
 }
 
 bool parse_theme(std::string_view id, plainroot_ui_theme_v3 *theme) {

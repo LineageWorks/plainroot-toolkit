@@ -1,12 +1,11 @@
 #include <plainroot/toolkit/toolkit.h>
+#include <plainroot/core/filesystem.hpp>
 
 #include <fontconfig/fontconfig.h>
 
 #include <algorithm>
 #include <cctype>
 #include <cstdint>
-#include <fstream>
-#include <limits>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -49,21 +48,19 @@ using FontSet = std::unique_ptr<FcFontSet, decltype(&FcFontSetDestroy)>;
 bool load_font_file(const char* path,
                     std::vector<std::uint8_t>* bytes) {
   if (!supported_font_file(path) || bytes == nullptr) return false;
-  std::ifstream input(path, std::ios::binary | std::ios::ate);
-  if (!input) return false;
-  const auto end = input.tellg();
-  if (end <= 0 || static_cast<std::uintmax_t>(end) > kMaximumFaceBytes ||
-      static_cast<std::uintmax_t>(end) >
-          static_cast<std::uintmax_t>(std::numeric_limits<std::streamsize>::max()))
-    return false;
   try {
-    bytes->resize(static_cast<std::size_t>(end));
-    input.seekg(0, std::ios::beg);
-    input.read(reinterpret_cast<char*>(bytes->data()),
-               static_cast<std::streamsize>(bytes->size()));
-    return input.good() ||
-           (input.eof() &&
-            static_cast<std::size_t>(input.gcount()) == bytes->size());
+    plainroot::core::filesystem::Buffer buffer;
+    const auto result = plainroot::core::filesystem::read_bytes(
+        path, buffer,
+        plainroot::core::filesystem::ReadOptions{
+            static_cast<uint64_t>(kMaximumFaceBytes)});
+    if (result != PLAINROOT_CORE_FS_OK) return false;
+    const auto contents = buffer.bytes();
+    if (contents.empty()) return false;
+    const auto* begin =
+        reinterpret_cast<const std::uint8_t*>(contents.data());
+    bytes->assign(begin, begin + contents.size());
+    return true;
   } catch (...) {
     return false;
   }
