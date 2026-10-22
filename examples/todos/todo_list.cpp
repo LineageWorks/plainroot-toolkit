@@ -297,6 +297,7 @@ void TodoListView::reset_view() noexcept {
   form_heading_ = nullptr;
   form_title_field_ = nullptr;
   form_description_field_ = nullptr;
+  form_priority_field_ = nullptr;
   form_priority_dropdown_ = nullptr;
   form_title_control_ = nullptr;
   form_description_control_ = nullptr;
@@ -325,43 +326,37 @@ void TodoListView::set_error(std::string* error,
 }
 
 bool TodoListView::initialize_state(std::string* error) {
-  if (state_.valid())
-    return todos_key_.valid() && next_id_key_.valid() && title_key_.valid() &&
-           description_key_.valid() && priority_key_.valid() &&
-           search_query_key_.valid() && sort_by_key_.valid() &&
-           sort_order_key_.valid() &&
-           editing_id_key_.valid() && title_error_key_.valid() &&
-           description_error_key_.valid();
+  if (state_.valid()) {
+    if (!todos_key_.valid() || !next_id_key_.valid() ||
+        !search_query_key_.valid() || !sort_by_key_.valid() ||
+        !sort_order_key_.valid()) {
+      set_error(error, _("Unable to create todo application state."));
+      return false;
+    }
+    if (form_state_.valid()) return true;
+    FormState form;
+    form.priority = 1;
+    if (write_form(form)) return true;
+    set_error(error, _("Unable to initialize todo application state."));
+    return false;
+  }
   using namespace plainroot::state;
   StoreOptions options{};
-  options.maximum_keys = 11;
+  options.maximum_keys = 5;
   options.maximum_text_bytes = 256U * 1024U;
   options.maximum_snapshot_bytes = 512U * 1024U;
   if (Store::create(
           {{"todo.items", PLAINROOT_STATE_VALUE_TEXT},
            {"todo.next_id", PLAINROOT_STATE_VALUE_U64},
-           {"form.title", PLAINROOT_STATE_VALUE_TEXT},
-           {"form.description", PLAINROOT_STATE_VALUE_TEXT},
-           {"form.priority", PLAINROOT_STATE_VALUE_I64},
            {"list.search_query", PLAINROOT_STATE_VALUE_TEXT},
            {"list.sort_by", PLAINROOT_STATE_VALUE_I64},
-           {"list.sort_order", PLAINROOT_STATE_VALUE_I64},
-           {"form.editing_id", PLAINROOT_STATE_VALUE_U64},
-           {"form.title_error", PLAINROOT_STATE_VALUE_TEXT},
-           {"form.description_error", PLAINROOT_STATE_VALUE_TEXT}},
+           {"list.sort_order", PLAINROOT_STATE_VALUE_I64}},
           state_, options) != PLAINROOT_STATE_OK ||
       state_.key("todo.items", todos_key_) != PLAINROOT_STATE_OK ||
       state_.key("todo.next_id", next_id_key_) != PLAINROOT_STATE_OK ||
-      state_.key("form.title", title_key_) != PLAINROOT_STATE_OK ||
-      state_.key("form.description", description_key_) != PLAINROOT_STATE_OK ||
-      state_.key("form.priority", priority_key_) != PLAINROOT_STATE_OK ||
       state_.key("list.search_query", search_query_key_) != PLAINROOT_STATE_OK ||
       state_.key("list.sort_by", sort_by_key_) != PLAINROOT_STATE_OK ||
-      state_.key("list.sort_order", sort_order_key_) != PLAINROOT_STATE_OK ||
-      state_.key("form.editing_id", editing_id_key_) != PLAINROOT_STATE_OK ||
-      state_.key("form.title_error", title_error_key_) != PLAINROOT_STATE_OK ||
-      state_.key("form.description_error", description_error_key_) !=
-          PLAINROOT_STATE_OK) {
+      state_.key("list.sort_order", sort_order_key_) != PLAINROOT_STATE_OK) {
     set_error(error, _("Unable to create todo application state."));
     return false;
   }
@@ -373,27 +368,21 @@ bool TodoListView::initialize_state(std::string* error) {
     if (result == PLAINROOT_STATE_OK)
       result = transaction.set(next_id_key_, uint64_t{1});
     if (result == PLAINROOT_STATE_OK)
-      result = transaction.set_text(title_key_, {});
-    if (result == PLAINROOT_STATE_OK)
-      result = transaction.set_text(description_key_, {});
-    if (result == PLAINROOT_STATE_OK)
-      result = transaction.set(priority_key_, int64_t{1});
-    if (result == PLAINROOT_STATE_OK)
       result = transaction.set_text(search_query_key_, {});
     if (result == PLAINROOT_STATE_OK)
       result = transaction.set(sort_by_key_, kSortByPriority);
     if (result == PLAINROOT_STATE_OK)
       result = transaction.set(sort_order_key_, kSortAscending);
-    if (result == PLAINROOT_STATE_OK)
-      result = transaction.set(editing_id_key_, uint64_t{0});
-    if (result == PLAINROOT_STATE_OK)
-      result = transaction.set_text(title_error_key_, {});
-    if (result == PLAINROOT_STATE_OK)
-      result = transaction.set_text(description_error_key_, {});
     return result;
   };
   uint64_t revision = 0;
   if (state_.update(initial, revision) != PLAINROOT_STATE_OK) {
+    set_error(error, _("Unable to initialize todo application state."));
+    return false;
+  }
+  FormState form;
+  form.priority = 1;
+  if (!write_form(form)) {
     set_error(error, _("Unable to initialize todo application state."));
     return false;
   }
@@ -578,14 +567,54 @@ bool TodoListView::update_state(
 }
 
 bool TodoListView::read_form(FormState& form) const {
-  plainroot::state::Snapshot snapshot;
-  if (state_.snapshot(snapshot) != PLAINROOT_STATE_OK) return false;
-  return get_text(snapshot, title_key_, form.title) &&
-         get_text(snapshot, description_key_, form.description) &&
-         get_text(snapshot, title_error_key_, form.title_error) &&
-         get_text(snapshot, description_error_key_, form.description_error) &&
-         get_signed(snapshot, priority_key_, form.priority) &&
-         get_unsigned(snapshot, editing_id_key_, form.editing_id);
+  using namespace plainroot::state;
+  FormSnapshot snapshot;
+  if (!form_state_.valid() ||
+      form_state_.snapshot(snapshot) != PLAINROOT_STATE_OK)
+    return false;
+  form.priority_error.clear();
+  size_t count = 0;
+  if (snapshot.field_count(count) != PLAINROOT_STATE_OK) return false;
+  bool has_title = false;
+  bool has_description = false;
+  bool has_priority = false;
+  for (size_t index = 0; index < count; ++index) {
+    FormFieldSnapshot field;
+    if (snapshot.field(index, field) != PLAINROOT_STATE_OK) return false;
+    std::string* value = nullptr;
+    std::string* error = nullptr;
+    if (field.name == "title") {
+      value = &form.title;
+      error = &form.title_error;
+      has_title = true;
+    } else if (field.name == "description") {
+      value = &form.description;
+      error = &form.description_error;
+      has_description = true;
+    } else if (field.name == "priority") {
+      has_priority = true;
+      const auto parsed = std::from_chars(
+          field.draft.data(), field.draft.data() + field.draft.size(),
+          form.priority);
+      if (parsed.ec != std::errc{} ||
+          parsed.ptr != field.draft.data() + field.draft.size())
+        return false;
+      if (field.validation_state == PLAINROOT_STATE_FORM_INVALID &&
+          !field.diagnostics.empty())
+        form.priority_error = field.diagnostics.front().message;
+      continue;
+    } else {
+      continue;
+    }
+    *value = std::move(field.draft);
+    if (field.validation_state == PLAINROOT_STATE_FORM_INVALID &&
+        !field.diagnostics.empty())
+      *error = field.diagnostics.front().message;
+    else
+      error->clear();
+  }
+  form.editing_id = editing_id_;
+  return has_title && has_description && has_priority;
 }
 
 bool TodoListView::read_todos(std::vector<Todo>& todos) const {
@@ -597,22 +626,24 @@ bool TodoListView::read_todos(std::vector<Todo>& todos) const {
 }
 
 bool TodoListView::write_form(const FormState& form) {
-  return update_state([this, &form](const plainroot::state::Snapshot&,
-                                   plainroot::state::Transaction& transaction) {
-    auto result = transaction.set_text(title_key_, form.title);
-    if (result == PLAINROOT_STATE_OK)
-      result = transaction.set_text(description_key_, form.description);
-    if (result == PLAINROOT_STATE_OK)
-      result = transaction.set(priority_key_, form.priority);
-    if (result == PLAINROOT_STATE_OK)
-      result = transaction.set(editing_id_key_, form.editing_id);
-    if (result == PLAINROOT_STATE_OK)
-      result = transaction.set_text(title_error_key_, form.title_error);
-    if (result == PLAINROOT_STATE_OK)
-      result = transaction.set_text(description_error_key_,
-                                    form.description_error);
-    return result;
-  });
+  using namespace plainroot::state;
+  const std::string priority = std::to_string(form.priority);
+  FormOptions options{};
+  options.maximum_fields = 3;
+  options.maximum_text_bytes = kMaximumDescriptionBytes;
+  options.maximum_total_bytes = 4096;
+  options.maximum_diagnostics_per_field = 1;
+  const Result result = FormController::create(
+      {FormFieldDefinition{"title", form.title,
+                           FormValue{std::string(form.title)}},
+       FormFieldDefinition{"description", form.description,
+                           FormValue{std::string(form.description)}},
+       FormFieldDefinition{"priority", priority,
+                           FormValue{form.priority}}},
+      form_state_, options);
+  if (result != PLAINROOT_STATE_OK) return false;
+  editing_id_ = form.editing_id;
+  return true;
 }
 
 bool TodoListView::build_form(std::string* error) {
@@ -676,6 +707,10 @@ bool TodoListView::build_form(std::string* error) {
           description_field, form.description_error.data(),
           static_cast<uint32_t>(form.description_error.size())) !=
           PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_form_field_set_error_v1(
+          priority_field, form.priority_error.data(),
+          static_cast<uint32_t>(form.priority_error.size())) !=
+          PLAINROOT_UI_RESULT_OK ||
       !add_child(form_title_field_ = title_field, title_input, error) ||
       !add_child(form_description_field_ = description_field,
                  description_input, error) ||
@@ -685,6 +720,7 @@ bool TodoListView::build_form(std::string* error) {
     return false;
   }
   form_priority_dropdown_ = dropdown;
+  form_priority_field_ = priority_field;
   form_title_control_ = title_input;
   form_description_control_ = description_input;
   const char* priority_names[] = {_("Low"), _("Medium"), _("High")};
@@ -851,8 +887,7 @@ void TodoListView::title_changed(void* data, plainroot_ui_widget* field) {
   auto* self = static_cast<TodoListView*>(data);
   if (self == nullptr) return;
   try {
-    self->on_text_changed(field, self->title_key_, self->title_error_key_,
-                          self->form_title_field_);
+    self->on_text_changed(field, "title", self->form_title_field_);
   } catch (...) {
     self->set_status(_("Unable to update task state."));
   }
@@ -863,8 +898,7 @@ void TodoListView::description_changed(void* data,
   auto* self = static_cast<TodoListView*>(data);
   if (self == nullptr) return;
   try {
-    self->on_text_changed(field, self->description_key_,
-                          self->description_error_key_,
+    self->on_text_changed(field, "description",
                           self->form_description_field_);
   } catch (...) {
     self->set_status(_("Unable to update task state."));
@@ -991,8 +1025,7 @@ void TodoListView::remove_activated(void* data,
 
 void TodoListView::on_text_changed(
     plainroot_ui_widget* field,
-    const plainroot::state::Key<std::string>& value_key,
-    const plainroot::state::Key<std::string>& error_key,
+    std::string_view form_field_name,
     plainroot_ui_widget* form_field) {
   const char* text = nullptr;
   uint32_t length = 0;
@@ -1000,17 +1033,24 @@ void TodoListView::on_text_changed(
                               field, &text, &length) != PLAINROOT_UI_RESULT_OK)
     return;
   const std::string value(text == nullptr ? "" : text, length);
-  const auto result = update_state(
-      [this, &value, error_key, value_key](const plainroot::state::Snapshot&,
-                                          plainroot::state::Transaction& tx) {
-        auto status = tx.set_text(value_key, value);
-        if (status == PLAINROOT_STATE_OK)
-          status = tx.set_text(error_key, {});
-        return status;
-      });
-  if (result && form_field != nullptr)
-    (void)plainroot_ui_form_field_set_error_v1(form_field, "", 0);
-  if (result) set_status({});
+  uint64_t generation = 0;
+  const auto result = form_state_.set_draft(form_field_name, value, generation);
+  if (result != PLAINROOT_STATE_OK && result != PLAINROOT_STATE_UNCHANGED) {
+    set_status(_("Unable to update task state."));
+    return;
+  }
+  FormState form;
+  if (!read_form(form)) {
+    set_status(_("Unable to read the todo form state."));
+    return;
+  }
+  const std::string& error = form_field_name == "title"
+                                 ? form.title_error
+                                 : form.description_error;
+  if (form_field != nullptr)
+    (void)plainroot_ui_form_field_set_error_v1(
+        form_field, error.data(), static_cast<uint32_t>(error.size()));
+  set_status({});
 }
 
 void TodoListView::on_priority_changed(plainroot_ui_widget* dropdown) {
@@ -1021,11 +1061,48 @@ void TodoListView::on_priority_changed(plainroot_ui_widget* dropdown) {
           PLAINROOT_UI_RESULT_OK ||
       has_value == 0 || value < 0 || value > 2)
     return;
-  if (update_state([this, value](const plainroot::state::Snapshot&,
-                                 plainroot::state::Transaction& tx) {
-        return tx.set(priority_key_, static_cast<int64_t>(value));
-      }))
-    set_status({});
+  const std::string draft = std::to_string(value);
+  uint64_t generation = 0;
+  auto result = form_state_.set_draft("priority", draft, generation);
+  if (result != PLAINROOT_STATE_OK && result != PLAINROOT_STATE_UNCHANGED) {
+    set_status(_("Unable to update task state."));
+    return;
+  }
+  plainroot::state::FormValidationRequest request;
+  result = form_state_.begin_validation("priority", request);
+  if (result != PLAINROOT_STATE_OK) {
+    set_status(_("Unable to update task state."));
+    return;
+  }
+  const auto validation =
+      plainroot::validation::Validators::Numbers::with<int64_t>(value)
+          .isInRange(0, 2)
+          .validate("priority");
+  const bool valid = validation.valid();
+  std::vector<plainroot::state::FormDiagnostic> diagnostics;
+  if (!valid) {
+    const std::string message = _("Choose a priority");
+    diagnostics.push_back({"invalid_priority", message});
+  }
+  bool applied = false;
+  result = form_state_.complete_validation(
+      "priority", request.generation, valid, diagnostics, applied,
+      valid ? std::optional<plainroot::state::FormValue>{
+                 plainroot::state::FormValue{static_cast<int64_t>(value)}}
+            : std::nullopt);
+  if (result != PLAINROOT_STATE_OK || !applied) {
+    set_status(_("Unable to update task state."));
+    return;
+  }
+  FormState form;
+  if (!read_form(form)) {
+    set_status(_("Unable to read the todo form state."));
+    return;
+  }
+  (void)plainroot_ui_form_field_set_error_v1(
+      form_priority_field_, form.priority_error.data(),
+      static_cast<uint32_t>(form.priority_error.size()));
+  set_status(valid ? std::string_view{} : std::string_view(_("Choose a priority")));
 }
 
 void TodoListView::on_search_changed(plainroot_ui_widget* field) {
@@ -1072,52 +1149,115 @@ void TodoListView::on_sort_changed(
 }
 
 void TodoListView::on_save() {
-  bool saved = false;
-  bool invalid = false;
-  bool limit_reached = false;
-  bool updated_existing = false;
+  FormState form;
+  if (!read_form(form)) {
+    set_status(_("Unable to read the todo form state."));
+    return;
+  }
+
+  bool validation_failed = false;
+  auto validate_text = [this, &validation_failed](
+                           std::string_view field, bool is_title,
+                           std::string& error, auto make_validation) {
+    plainroot::state::FormValidationRequest request;
+    if (form_state_.begin_validation(field, request) != PLAINROOT_STATE_OK) {
+      validation_failed = true;
+      return false;
+    }
+    const auto result = make_validation(request.draft);
+    const bool valid = result.valid();
+    error = valid ? std::string{} : validation_message(result, is_title);
+    std::vector<plainroot::state::FormDiagnostic> diagnostics;
+    std::optional<plainroot::state::FormValue> parsed_value;
+    if (valid) {
+      parsed_value = plainroot::state::FormValue{request.draft};
+    } else {
+      diagnostics.push_back(
+          {is_title ? "invalid_title" : "invalid_description", error});
+    }
+    bool applied = false;
+    const auto completion = form_state_.complete_validation(
+        field, request.generation, valid, diagnostics, applied, parsed_value);
+    if (completion != PLAINROOT_STATE_OK || !applied) {
+      validation_failed = true;
+      return false;
+    }
+    return valid;
+  };
+
   std::string title_error;
   std::string description_error;
-  const bool update_ok = update_state(
-      [this, &saved, &invalid, &limit_reached, &updated_existing,
-       &title_error, &description_error](
+  const bool title_valid = validate_text(
+      "title", true, title_error, [](std::string_view value) {
+        return plainroot::validation::Validators::Text::with(value)
+            .isNotBlank()
+            .hasLength(1, kMaximumTitleCharacters)
+            .hasMaximumBytes(kMaximumTitleBytes)
+            .validate("title");
+      });
+  const bool description_valid = validate_text(
+      "description", false, description_error,
+      [](std::string_view value) {
+        return plainroot::validation::Validators::Text::with(value)
+            .hasMaximumBytes(kMaximumDescriptionBytes)
+            .validate("description");
+      });
+
+  plainroot::state::FormValidationRequest priority_request;
+  if (form_state_.begin_validation("priority", priority_request) !=
+      PLAINROOT_STATE_OK) {
+    set_status(_("Unable to update task state."));
+    return;
+  }
+  int64_t priority = 0;
+  const auto priority_parse = std::from_chars(
+      priority_request.draft.data(),
+      priority_request.draft.data() + priority_request.draft.size(), priority);
+  const bool priority_parsed =
+      priority_parse.ec == std::errc{} &&
+      priority_parse.ptr ==
+          priority_request.draft.data() + priority_request.draft.size();
+  const auto priority_validation = priority_parsed
+      ? plainroot::validation::Validators::Numbers::with<int64_t>(priority)
+            .isInRange(0, 2)
+            .validate("priority")
+      : plainroot::validation::Validators::Numbers::with<int64_t>(-1)
+            .isInRange(0, 2)
+            .validate("priority");
+  const bool priority_valid = priority_parsed && priority_validation.valid();
+  std::string priority_error =
+      priority_valid ? std::string{} : std::string(_("Choose a priority"));
+  std::vector<plainroot::state::FormDiagnostic> priority_diagnostics;
+  std::optional<plainroot::state::FormValue> parsed_priority;
+  if (priority_valid)
+    parsed_priority = plainroot::state::FormValue{priority};
+  else
+    priority_diagnostics.push_back({"invalid_priority", priority_error});
+  bool priority_applied = false;
+  const auto priority_completion = form_state_.complete_validation(
+      "priority", priority_request.generation, priority_valid,
+      priority_diagnostics, priority_applied, parsed_priority);
+  if (priority_completion != PLAINROOT_STATE_OK || !priority_applied)
+    validation_failed = true;
+
+  if (validation_failed) {
+    set_status(_("Unable to update task state."));
+    return;
+  }
+  if (!title_valid || !description_valid || !priority_valid) {
+    refresh_form_from_state();
+    set_status(_("Fix the marked fields before saving."));
+    return;
+  }
+
+  form.priority = priority;
+  bool saved = false;
+  bool limit_reached = false;
+  bool updated_existing = false;
+  const bool update_ok = update_state([this, &form, &saved, &limit_reached,
+                                       &updated_existing](
           const plainroot::state::Snapshot& snapshot,
           plainroot::state::Transaction& transaction) {
-        FormState form;
-        if (!get_text(snapshot, title_key_, form.title) ||
-            !get_text(snapshot, description_key_, form.description) ||
-            !get_text(snapshot, title_error_key_, form.title_error) ||
-            !get_text(snapshot, description_error_key_, form.description_error) ||
-            !get_signed(snapshot, priority_key_, form.priority) ||
-            !get_unsigned(snapshot, editing_id_key_, form.editing_id))
-          return PLAINROOT_STATE_CALLBACK_FAILED;
-
-        const auto title_validation =
-            plainroot::validation::Validators::Text::with(form.title)
-                .isNotBlank()
-                .hasLength(1, kMaximumTitleCharacters)
-                .hasMaximumBytes(kMaximumTitleBytes)
-                .validate("title");
-        const auto description_validation =
-            plainroot::validation::Validators::Text::with(form.description)
-                .hasMaximumBytes(kMaximumDescriptionBytes)
-                .validate("description");
-        title_error = title_validation.valid()
-                          ? std::string{}
-                          : validation_message(title_validation, true);
-        description_error = description_validation.valid()
-                                ? std::string{}
-                                : validation_message(description_validation,
-                                                     false);
-        if (!title_error.empty() || !description_error.empty()) {
-          invalid = true;
-          auto result = transaction.set_text(title_error_key_, title_error);
-          if (result == PLAINROOT_STATE_OK)
-            result = transaction.set_text(description_error_key_,
-                                          description_error);
-          return result;
-        }
-
         std::string document;
         uint64_t next_id = 0;
         std::vector<Todo> todos;
@@ -1144,53 +1284,33 @@ void TodoListView::on_save() {
             return PLAINROOT_STATE_CALLBACK_FAILED;
           todo.created_at_unix_seconds =
               static_cast<uint64_t>(created_at.unix_seconds);
-          todo.title = std::move(form.title);
-          todo.description = std::move(form.description);
+          todo.title = form.title;
+          todo.description = form.description;
           todo.priority = std::clamp<int64_t>(form.priority, 0, 2);
           todos.push_back(std::move(todo));
           updated_existing = false;
         } else {
           if (existing == todos.end()) return PLAINROOT_STATE_CALLBACK_FAILED;
-          existing->title = std::move(form.title);
-          existing->description = std::move(form.description);
+          existing->title = form.title;
+          existing->description = form.description;
           existing->priority = std::clamp<int64_t>(form.priority, 0, 2);
           updated_existing = true;
         }
         auto result = transaction.set_text(todos_key_, encode_todos(todos));
-        if (result == PLAINROOT_STATE_OK)
+        if (result == PLAINROOT_STATE_OK && form.editing_id == 0)
           result = transaction.set(next_id_key_, next_id);
-        if (result == PLAINROOT_STATE_OK)
-          result = transaction.set_text(title_key_, {});
-        if (result == PLAINROOT_STATE_OK)
-          result = transaction.set_text(description_key_, {});
-        if (result == PLAINROOT_STATE_OK)
-          result = transaction.set(priority_key_, int64_t{1});
-        if (result == PLAINROOT_STATE_OK)
-          result = transaction.set(editing_id_key_, uint64_t{0});
-        if (result == PLAINROOT_STATE_OK)
-          result = transaction.set_text(title_error_key_, {});
-        if (result == PLAINROOT_STATE_OK)
-          result = transaction.set_text(description_error_key_, {});
-        saved = result == PLAINROOT_STATE_OK;
+        saved = result == PLAINROOT_STATE_OK ||
+                result == PLAINROOT_STATE_UNCHANGED;
         return result;
       });
 
-  if (invalid) {
-    (void)plainroot_ui_form_field_set_error_v1(
-        form_title_field_, title_error.data(),
-        static_cast<uint32_t>(title_error.size()));
-    (void)plainroot_ui_form_field_set_error_v1(
-        form_description_field_, description_error.data(),
-        static_cast<uint32_t>(description_error.size()));
-    set_status(_("Fix the marked fields before saving."));
-    return;
-  }
   if (!update_ok || !saved) {
     if (limit_reached)
       set_status(_("The task list can contain up to 50 tasks."));
     return;
   }
-  refresh_form_from_state();
+  (void)form_state_.accept();
+  editing_id_ = 0;
   std::string error;
   const bool rendered = render_todos(&error);
   dialog_save_completed_ = true;
@@ -1208,11 +1328,13 @@ void TodoListView::on_save() {
 }
 
 void TodoListView::on_cancel() {
-  FormState form;
-  form.priority = 1;
-  if (write_form(form)) {
+  const auto result = form_state_.reset();
+  if (result == PLAINROOT_STATE_OK || result == PLAINROOT_STATE_UNCHANGED) {
+    editing_id_ = 0;
     refresh_form_from_state();
     set_status(_("Task form canceled."));
+  } else {
+    set_status(_("Unable to update task state."));
   }
 }
 
@@ -1273,6 +1395,9 @@ void TodoListView::refresh_form_from_state() {
   (void)plainroot_ui_form_field_set_error_v1(
       form_description_field_, form.description_error.data(),
       static_cast<uint32_t>(form.description_error.size()));
+  (void)plainroot_ui_form_field_set_error_v1(
+      form_priority_field_, form.priority_error.data(),
+      static_cast<uint32_t>(form.priority_error.size()));
   (void)plainroot_ui_widget_set_visible_v1(cancel_button_, 1);
   const char* button_text = form.editing_id == 0 ? _("Add") : _("Save");
   (void)plainroot_ui_widget_set_text_v1(
@@ -1305,13 +1430,12 @@ bool TodoListView::mutate_todo(
 }
 
 bool TodoListView::remove_todo(uint64_t id) {
-  return update_state([this, id](const plainroot::state::Snapshot& snapshot,
-                                plainroot::state::Transaction& transaction) {
+  const bool removed = update_state(
+      [this, id](const plainroot::state::Snapshot& snapshot,
+                 plainroot::state::Transaction& transaction) {
     std::string document;
     std::vector<Todo> todos;
-    uint64_t editing_id = 0;
     if (!get_text(snapshot, todos_key_, document) ||
-        !get_unsigned(snapshot, editing_id_key_, editing_id) ||
         !decode_todos(document, todos))
       return PLAINROOT_STATE_CALLBACK_FAILED;
     const auto found = std::find_if(
@@ -1320,21 +1444,15 @@ bool TodoListView::remove_todo(uint64_t id) {
         });
     if (found == todos.end()) return PLAINROOT_STATE_CALLBACK_FAILED;
     todos.erase(found);
-    auto result = transaction.set_text(todos_key_, encode_todos(todos));
-    if (result == PLAINROOT_STATE_OK && editing_id == id)
-      result = transaction.set_text(title_key_, {});
-    if (result == PLAINROOT_STATE_OK && editing_id == id)
-      result = transaction.set_text(description_key_, {});
-    if (result == PLAINROOT_STATE_OK && editing_id == id)
-      result = transaction.set(priority_key_, int64_t{1});
-    if (result == PLAINROOT_STATE_OK && editing_id == id)
-      result = transaction.set(editing_id_key_, uint64_t{0});
-    if (result == PLAINROOT_STATE_OK && editing_id == id)
-      result = transaction.set_text(title_error_key_, {});
-    if (result == PLAINROOT_STATE_OK && editing_id == id)
-      result = transaction.set_text(description_error_key_, {});
-    return result;
+    return transaction.set_text(todos_key_, encode_todos(todos));
   });
+  if (removed && editing_id_ == id) {
+    FormState empty_form;
+    empty_form.priority = 1;
+    (void)write_form(empty_form);
+    refresh_form_from_state();
+  }
+  return removed;
 }
 
 void TodoListView::on_checked_changed(plainroot_ui_widget* checkbox) {

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <plainroot/state/form.hpp>
 #include <plainroot/state/state.hpp>
 #include <plainroot/ui/widgets.h>
 
@@ -37,6 +38,7 @@ class TodoListView final {
     std::string description;
     std::string title_error;
     std::string description_error;
+    std::string priority_error;
     int64_t priority = 1;
     uint64_t editing_id = 0;
   };
@@ -67,8 +69,7 @@ class TodoListView final {
   bool render_todos(std::string* error);
   bool append_todo_row(const Todo& todo, std::string* error);
   void on_text_changed(plainroot_ui_widget* field,
-                       const plainroot::state::Key<std::string>& value_key,
-                       const plainroot::state::Key<std::string>& error_key,
+                       std::string_view form_field_name,
                        plainroot_ui_widget* form_field);
   void on_priority_changed(plainroot_ui_widget* dropdown);
   void on_search_changed(plainroot_ui_widget* field);
@@ -90,23 +91,20 @@ class TodoListView final {
   void set_error(std::string* error, std::string_view message) const;
 
   plainroot::state::Store state_;
+  plainroot::state::FormController form_state_;
   plainroot::state::Key<std::string> todos_key_;
   plainroot::state::Key<uint64_t> next_id_key_;
-  plainroot::state::Key<std::string> title_key_;
-  plainroot::state::Key<std::string> description_key_;
-  plainroot::state::Key<int64_t> priority_key_;
   plainroot::state::Key<std::string> search_query_key_;
   plainroot::state::Key<int64_t> sort_by_key_;
   plainroot::state::Key<int64_t> sort_order_key_;
-  plainroot::state::Key<uint64_t> editing_id_key_;
-  plainroot::state::Key<std::string> title_error_key_;
-  plainroot::state::Key<std::string> description_error_key_;
+  uint64_t editing_id_ = 0;
 
   plainroot_ui_context* context_ = nullptr;
   plainroot_ui_widget* dialog_content_ = nullptr;
   plainroot_ui_widget* form_heading_ = nullptr;
   plainroot_ui_widget* form_title_field_ = nullptr;
   plainroot_ui_widget* form_description_field_ = nullptr;
+  plainroot_ui_widget* form_priority_field_ = nullptr;
   plainroot_ui_widget* form_priority_dropdown_ = nullptr;
   plainroot_ui_widget* form_title_control_ = nullptr;
   plainroot_ui_widget* form_description_control_ = nullptr;
