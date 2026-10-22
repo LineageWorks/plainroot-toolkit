@@ -1,0 +1,544 @@
+#include "internal.hpp"
+
+#include <plainroot/state/state.h>
+#include <plainroot/toolkit_lua/toolkit_lua.h>
+#include <plainroot/ui/widgets.h>
+
+#include <array>
+#include <chrono>
+#include <cmath>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <iterator>
+#include <string>
+#include <thread>
+#include <vector>
+
+plainroot_toolkit_application::~plainroot_toolkit_application() = default;
+plainroot_toolkit_window::~plainroot_toolkit_window() = default;
+
+namespace {
+
+bool require(bool condition, const char *message) {
+  if (condition)
+    return true;
+  std::cerr << "FAIL: " << message << '\n';
+  return false;
+}
+
+std::vector<char> load_font() {
+  std::vector<std::string> paths;
+  if (const char *configured = std::getenv("PLAINROOT_UI_TEST_FONT"))
+    paths.emplace_back(configured);
+  paths.insert(paths.end(), {
+      "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+      "/usr/share/fonts/TTF/DejaVuSans.ttf",
+      "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
+  });
+  for (const auto &path : paths) {
+    std::ifstream input(path, std::ios::binary);
+    if (!input)
+      continue;
+    std::vector<char> bytes{std::istreambuf_iterator<char>(input),
+                            std::istreambuf_iterator<char>()};
+    if (!bytes.empty())
+      return bytes;
+  }
+  return {};
+}
+
+std::string make_document(const std::string &clean_default,
+                          const std::string &dirty_default) {
+  return "return { api_version = 1, root = { type = 'column', children = {"
+         "{ type = 'text_field', binding = 'display', value = 'doc-name', "
+         "accessible_name = 'Display name', "
+         "state_key = 'profile.name' },"
+         "{ type = 'label', binding = 'display' },"
+         "{ type = 'switch', text = 'Enabled', binding = 'enabled', "
+         "checked = false, state_key = 'prefs.enabled' },"
+         "{ type = 'slider', text = 'Amount', binding = 'amount', min = 0, "
+         "max = 10, step = 1, value = 3, state_key = 'prefs.amount' },"
+         "{ type = 'text_field', binding = 'local_clean', "
+         "accessible_name = 'Local clean', value = '" +
+         clean_default + "' },"
+         "{ type = 'text_field', binding = 'local_dirty', "
+         "accessible_name = 'Local dirty', value = '" +
+         dirty_default + "' }"
+         "} } }";
+}
+
+bool write_file(const std::filesystem::path &path, const std::string &content) {
+  std::ofstream output(path, std::ios::binary | std::ios::trunc);
+  output << content;
+  return output.good();
+}
+
+bool set_values(plainroot_state_store *store, plainroot_state_key_v1 name_key,
+                std::string_view name, plainroot_state_key_v1 enabled_key,
+                bool enabled, plainroot_state_key_v1 amount_key,
+                double amount) {
+  plainroot_state_snapshot *snapshot = nullptr;
+  if (plainroot_state_store_acquire_snapshot_v1(store, &snapshot) !=
+      PLAINROOT_STATE_OK)
+    return false;
+  plainroot_state_transaction *transaction = nullptr;
+  auto result = plainroot_state_transaction_begin_v1(snapshot, &transaction);
+  plainroot_state_snapshot_release_v1(snapshot);
+  if (result != PLAINROOT_STATE_OK)
+    return false;
+
+  plainroot_state_value_v1 name_value{};
+  name_value.struct_size = sizeof(name_value);
+  name_value.type = PLAINROOT_STATE_VALUE_TEXT;
+  name_value.as.text.data = name.data();
+  name_value.as.text.size = name.size();
+  plainroot_state_value_v1 enabled_value{};
+  enabled_value.struct_size = sizeof(enabled_value);
+  enabled_value.type = PLAINROOT_STATE_VALUE_BOOL;
+  enabled_value.as.boolean = enabled ? 1U : 0U;
+  plainroot_state_value_v1 amount_value{};
+  amount_value.struct_size = sizeof(amount_value);
+  amount_value.type = PLAINROOT_STATE_VALUE_F64;
+  amount_value.as.f64 = amount;
+  result = plainroot_state_transaction_set_v1(transaction, name_key,
+                                               &name_value);
+  if (result == PLAINROOT_STATE_OK)
+    result = plainroot_state_transaction_set_v1(transaction, enabled_key,
+                                                 &enabled_value);
+  if (result == PLAINROOT_STATE_OK)
+    result = plainroot_state_transaction_set_v1(transaction, amount_key,
+                                                 &amount_value);
+  uint64_t revision = 0;
+  if (result == PLAINROOT_STATE_OK)
+    result = plainroot_state_transaction_commit_v1(transaction, &revision);
+  else
+    (void)plainroot_state_transaction_abort_v1(transaction);
+  plainroot_state_transaction_release_v1(transaction);
+  return result == PLAINROOT_STATE_OK || result == PLAINROOT_STATE_UNCHANGED ||
+         result == PLAINROOT_STATE_WAKEUP_FAILED;
+}
+
+struct Fixture {
+  plainroot_toolkit_application application;
+  std::vector<char> font = load_font();
+  plainroot_ui_context *context = nullptr;
+  plainroot_ui_widget *parent = nullptr;
+  plainroot_state_store *store = nullptr;
+  plainroot_toolkit_lua_view *view = nullptr;
+  std::filesystem::path path;
+  plainroot_state_key_v1 name_key{};
+  plainroot_state_key_v1 enabled_key{};
+  plainroot_state_key_v1 amount_key{};
+
+  Fixture() {
+    application.owner_thread = std::this_thread::get_id();
+  }
+
+  ~Fixture() {
+    std::array<char, 512> error{};
+    if (view != nullptr)
+      (void)plainroot_toolkit_lua_view_destroy_v1(view, error.data(),
+                                                  error.size());
+    if (context != nullptr)
+      plainroot_ui_context_destroy(context);
+    if (store != nullptr) {
+      (void)plainroot_state_store_close_v1(store);
+      plainroot_state_store_release_v1(store);
+    }
+    if (!path.empty()) {
+      std::error_code ignored;
+      std::filesystem::remove(path, ignored);
+    }
+  }
+
+  bool initialize(const std::string &document) {
+    plainroot_ui_context_options_v1 ui_options{};
+    ui_options.struct_size = sizeof(ui_options);
+    ui_options.font_data = font.data();
+    ui_options.font_data_size = font.size();
+    ui_options.text_direction = PLAINROOT_UI_TEXT_LTR;
+    ui_options.language = "en";
+    context = plainroot_ui_context_create_v1(&ui_options);
+    if (context == nullptr)
+      return false;
+    parent = plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL,
+                                       0.0F, 1.0F);
+    if (parent == nullptr)
+      return false;
+
+    static const char name[] = "profile.name";
+    static const char enabled[] = "prefs.enabled";
+    static const char amount[] = "prefs.amount";
+    const std::array definitions{
+        plainroot_state_key_definition_v1{
+            sizeof(plainroot_state_key_definition_v1), name,
+            sizeof(name) - 1, PLAINROOT_STATE_VALUE_TEXT},
+        plainroot_state_key_definition_v1{
+            sizeof(plainroot_state_key_definition_v1), enabled,
+            sizeof(enabled) - 1, PLAINROOT_STATE_VALUE_BOOL},
+        plainroot_state_key_definition_v1{
+            sizeof(plainroot_state_key_definition_v1), amount,
+            sizeof(amount) - 1, PLAINROOT_STATE_VALUE_F64},
+    };
+    if (plainroot_state_store_create_v1(definitions.data(), definitions.size(),
+                                        nullptr, &store) != PLAINROOT_STATE_OK ||
+        plainroot_state_store_get_key_v1(store, name, sizeof(name) - 1,
+                                         &name_key) != PLAINROOT_STATE_OK ||
+        plainroot_state_store_get_key_v1(store, enabled, sizeof(enabled) - 1,
+                                         &enabled_key) != PLAINROOT_STATE_OK ||
+        plainroot_state_store_get_key_v1(store, amount, sizeof(amount) - 1,
+                                         &amount_key) != PLAINROOT_STATE_OK ||
+        !set_values(store, name_key, "initial state", enabled_key, false,
+                    amount_key, 3.0))
+      return false;
+
+    const auto suffix = std::chrono::steady_clock::now()
+                            .time_since_epoch()
+                            .count();
+    path = std::filesystem::temp_directory_path() /
+           ("plainroot-toolkit-lua-state-" + std::to_string(suffix) + ".lua");
+    if (!write_file(path, document))
+      return false;
+
+    plainroot_toolkit_lua_view_options_v1 options{};
+    options.struct_size = sizeof(options);
+    options.application = &application;
+    options.state_store = store;
+    std::array<char, 1024> error{};
+    const auto result = plainroot_toolkit_lua_view_create_v1(
+        context, parent, path.c_str(), &options, &view, error.data(),
+        error.size());
+    if (result != PLAINROOT_TOOLKIT_LUA_RESULT_OK)
+      std::cerr << "view create failed: " << error.data() << '\n';
+    if (result != PLAINROOT_TOOLKIT_LUA_RESULT_OK ||
+        plainroot_ui_context_set_root_v1(context, parent) !=
+            PLAINROOT_UI_RESULT_OK)
+      return false;
+    plainroot_ui_rect_v1 bounds{};
+    bounds.struct_size = sizeof(bounds);
+    bounds.width = 640.0F;
+    bounds.height = 480.0F;
+    return plainroot_ui_context_layout_v1(context, &bounds) ==
+           PLAINROOT_UI_RESULT_OK;
+  }
+};
+
+bool get_string(plainroot_toolkit_lua_view *view, const char *id,
+                std::string *value) {
+  const char *data = nullptr;
+  uint32_t size = 0;
+  std::array<char, 512> error{};
+  const auto result = plainroot_toolkit_lua_view_get_string_v1(
+      view, id, static_cast<uint32_t>(std::char_traits<char>::length(id)),
+      &data, &size, error.data(), error.size());
+  if (result != PLAINROOT_TOOLKIT_LUA_RESULT_OK ||
+      (size != 0 && data == nullptr))
+    return false;
+  value->assign(data == nullptr ? "" : data, size);
+  return true;
+}
+
+bool get_boolean(plainroot_toolkit_lua_view *view, const char *id,
+                 bool *value) {
+  uint32_t checked = 0;
+  std::array<char, 512> error{};
+  const auto result = plainroot_toolkit_lua_view_get_boolean_v1(
+      view, id, static_cast<uint32_t>(std::char_traits<char>::length(id)),
+      &checked, error.data(), error.size());
+  *value = checked != 0;
+  return result == PLAINROOT_TOOLKIT_LUA_RESULT_OK;
+}
+
+bool get_number(plainroot_toolkit_lua_view *view, const char *id,
+                double *value) {
+  std::array<char, 512> error{};
+  return plainroot_toolkit_lua_view_get_number_v1(
+             view, id,
+             static_cast<uint32_t>(std::char_traits<char>::length(id)), value,
+             error.data(), error.size()) == PLAINROOT_TOOLKIT_LUA_RESULT_OK;
+}
+
+plainroot_ui_widget *view_child(plainroot_toolkit_lua_view *view,
+                                size_t child_index) {
+  const auto *root = plainroot_toolkit_lua_view_get_root_v1(view);
+  const plainroot_ui_widget *child = nullptr;
+  if (root == nullptr ||
+      plainroot_ui_widget_accessibility_child_at_v1(root, child_index,
+                                                    &child) !=
+          PLAINROOT_UI_RESULT_OK)
+    return nullptr;
+  return const_cast<plainroot_ui_widget *>(child);
+}
+
+bool set_string(plainroot_toolkit_lua_view *view, const char *id,
+                std::string_view value) {
+  std::array<char, 512> error{};
+  return plainroot_toolkit_lua_view_set_string_v1(
+             view, id,
+             static_cast<uint32_t>(std::char_traits<char>::length(id)),
+             value.data(), static_cast<uint32_t>(value.size()), error.data(),
+             error.size()) == PLAINROOT_TOOLKIT_LUA_RESULT_OK;
+}
+
+bool dispatch_state(Fixture &fixture) {
+  return plainroot::toolkit::run_posted_tasks(&fixture.application, nullptr,
+                                               0) ==
+         PLAINROOT_TOOLKIT_RESULT_OK;
+}
+
+bool check_store_values(Fixture &fixture, const std::string &expected_name,
+                        bool expected_enabled, double expected_amount) {
+  plainroot_state_snapshot *snapshot = nullptr;
+  if (plainroot_state_store_acquire_snapshot_v1(fixture.store, &snapshot) !=
+      PLAINROOT_STATE_OK)
+    return false;
+  plainroot_state_value_v1 name{};
+  name.struct_size = sizeof(name);
+  plainroot_state_value_v1 enabled{};
+  enabled.struct_size = sizeof(enabled);
+  plainroot_state_value_v1 amount{};
+  amount.struct_size = sizeof(amount);
+  const auto name_result = plainroot_state_snapshot_get_v1(
+      snapshot, fixture.name_key, &name);
+  const auto enabled_result = plainroot_state_snapshot_get_v1(
+      snapshot, fixture.enabled_key, &enabled);
+  const auto amount_result = plainroot_state_snapshot_get_v1(
+      snapshot, fixture.amount_key, &amount);
+  const bool matches =
+      name_result == PLAINROOT_STATE_OK &&
+      name.type == PLAINROOT_STATE_VALUE_TEXT &&
+      std::string(name.as.text.data, name.as.text.size) == expected_name &&
+      enabled_result == PLAINROOT_STATE_OK &&
+      enabled.type == PLAINROOT_STATE_VALUE_BOOL &&
+      enabled.as.boolean == (expected_enabled ? 1U : 0U) &&
+      amount_result == PLAINROOT_STATE_OK &&
+      amount.type == PLAINROOT_STATE_VALUE_F64 &&
+      std::abs(amount.as.f64 - expected_amount) < 1e-9;
+  plainroot_state_snapshot_release_v1(snapshot);
+  return matches;
+}
+
+bool test_external_state_and_reload() {
+  Fixture fixture;
+  if (!require(fixture.initialize(make_document("clean-v1", "dirty-v1")),
+               "creates a Lua view with external state bindings"))
+    return false;
+
+  std::string text;
+  bool enabled = true;
+  double amount = 0.0;
+  if (!require(get_string(fixture.view, "display", &text) &&
+                   text == "initial state" &&
+                   get_boolean(fixture.view, "enabled", &enabled) &&
+                   !enabled && get_number(fixture.view, "amount", &amount) &&
+                   std::abs(amount - 3.0) < 1e-9,
+               "initializes Lua bindings from a single state snapshot"))
+    return false;
+
+  if (!require(set_string(fixture.view, "display", "set through view") &&
+                   plainroot_toolkit_lua_view_set_boolean_v1(
+                       fixture.view, "enabled", 7, 1, nullptr, 0) ==
+                       PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
+                   plainroot_toolkit_lua_view_set_number_v1(
+                       fixture.view, "amount", 6, 8.0, nullptr, 0) ==
+                       PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
+                   check_store_values(fixture, "set through view", true, 8.0),
+               "native Lua binding setters commit into app-owned state"))
+    return false;
+
+  std::thread producer([&] {
+    (void)set_values(fixture.store, fixture.name_key, "from worker",
+                     fixture.enabled_key, false, fixture.amount_key, 6.0);
+  });
+  producer.join();
+  if (!require(dispatch_state(fixture) &&
+                   get_string(fixture.view, "display", &text) &&
+                   text == "from worker" &&
+                   get_boolean(fixture.view, "enabled", &enabled) &&
+                   !enabled && get_number(fixture.view, "amount", &amount) &&
+                   std::abs(amount - 6.0) < 1e-9,
+               "worker changes update bindings on the toolkit thread"))
+    return false;
+
+  auto *enabled_switch = view_child(fixture.view, 2);
+  auto *amount_slider = view_child(fixture.view, 3);
+  if (!require(enabled_switch != nullptr && amount_slider != nullptr &&
+                   plainroot_ui_widget_accessibility_perform_action_v1(
+                       enabled_switch,
+                       PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT) ==
+                       PLAINROOT_UI_RESULT_OK &&
+                   get_boolean(fixture.view, "enabled", &enabled) && enabled &&
+                   plainroot_ui_widget_accessibility_perform_action_v1(
+                       amount_slider,
+                       PLAINROOT_UI_ACCESSIBILITY_ACTION_INCREMENT) ==
+                       PLAINROOT_UI_RESULT_OK &&
+                   get_number(fixture.view, "amount", &amount) &&
+                   std::abs(amount - 7.0) < 1e-9 &&
+                   check_store_values(fixture, "from worker", true, 7.0),
+               "switch and slider interactions commit external state"))
+    return false;
+
+  std::thread invalid_producer([&] {
+    (void)set_values(fixture.store, fixture.name_key, "invalid snapshot",
+                     fixture.enabled_key, false, fixture.amount_key, 11.0);
+  });
+  invalid_producer.join();
+  if (!require(dispatch_state(fixture) &&
+                   get_string(fixture.view, "display", &text) &&
+                   text == "from worker" &&
+                   get_boolean(fixture.view, "enabled", &enabled) &&
+                   enabled && get_number(fixture.view, "amount", &amount) &&
+                   std::abs(amount - 7.0) < 1e-9,
+               "an invalid external snapshot does not partially update widgets"))
+    return false;
+
+  std::thread recovery_producer([&] {
+    (void)set_values(fixture.store, fixture.name_key, "recovered",
+                     fixture.enabled_key, true, fixture.amount_key, 5.0);
+  });
+  recovery_producer.join();
+  if (!require(dispatch_state(fixture) &&
+                   get_string(fixture.view, "display", &text) &&
+                   text == "recovered" &&
+                   get_boolean(fixture.view, "enabled", &enabled) &&
+                   enabled && get_number(fixture.view, "amount", &amount) &&
+                   std::abs(amount - 5.0) < 1e-9,
+               "external state recovers on the next valid snapshot"))
+    return false;
+
+  std::array<char, 512> error{};
+  if (!require(plainroot_toolkit_lua_view_reset_binding_v1(
+                   fixture.view, "display", 7, error.data(), error.size()) ==
+                   PLAINROOT_TOOLKIT_LUA_RESULT_EXTERNAL_STATE_BINDING,
+               "external bindings cannot reset to document defaults"))
+    return false;
+
+  if (!require(set_string(fixture.view, "local_dirty", "edited locally") &&
+                   write_file(fixture.path,
+                              make_document("clean-v2", "dirty-v2")) &&
+                   set_values(fixture.store, fixture.name_key,
+                              "before reload", fixture.enabled_key, true,
+                              fixture.amount_key, 4.0) &&
+                   dispatch_state(fixture),
+               "prepares the next view revision"))
+    return false;
+
+  if (!require(plainroot_toolkit_lua_view_reload_v1(
+                   fixture.view, error.data(), error.size()) ==
+                   PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
+                   get_string(fixture.view, "display", &text) &&
+                   text == "before reload" &&
+                   get_string(fixture.view, "local_clean", &text) &&
+                   text == "clean-v2" &&
+                   get_string(fixture.view, "local_dirty", &text) &&
+                   text == "edited locally" &&
+                   get_boolean(fixture.view, "enabled", &enabled) &&
+                   enabled && get_number(fixture.view, "amount", &amount) &&
+                   std::abs(amount - 4.0) < 1e-9,
+               "reload adopts clean defaults and preserves external and dirty values"))
+    return false;
+
+  if (!require(write_file(fixture.path,
+                          "return { api_version = 1, root = { type = 'bad' } }") &&
+                   plainroot_toolkit_lua_view_reload_v1(
+                       fixture.view, error.data(), error.size()) !=
+                       PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
+                   get_string(fixture.view, "local_dirty", &text) &&
+                   text == "edited locally",
+               "a malformed replacement leaves the live view usable"))
+    return false;
+
+  std::thread second_producer([&] {
+    (void)set_values(fixture.store, fixture.name_key, "after failed reload",
+                     fixture.enabled_key, false, fixture.amount_key, 2.0);
+  });
+  second_producer.join();
+  if (!require(dispatch_state(fixture) &&
+                   get_string(fixture.view, "display", &text) &&
+                   text == "after failed reload",
+               "the live subscription remains active after reload failure"))
+    return false;
+
+  if (!require(write_file(fixture.path,
+                          make_document("clean-v3", "dirty-v3")) &&
+                   plainroot_toolkit_lua_view_reload_v1(
+                       fixture.view, error.data(), error.size()) ==
+                       PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
+                   get_string(fixture.view, "local_clean", &text) &&
+                   text == "clean-v3" &&
+                   get_string(fixture.view, "local_dirty", &text) &&
+                   text == "edited locally" &&
+                   get_string(fixture.view, "display", &text) &&
+                   text == "after failed reload",
+               "a later valid reload replaces the view and preserves current state"))
+    return false;
+
+  return true;
+}
+
+bool test_old_options_prefix() {
+  Fixture fixture;
+  if (fixture.font.empty())
+    return require(false, "loads a test font for Lua view fixtures");
+
+  plainroot_ui_context_options_v1 ui_options{};
+  ui_options.struct_size = sizeof(ui_options);
+  ui_options.font_data = fixture.font.data();
+  ui_options.font_data_size = fixture.font.size();
+  ui_options.text_direction = PLAINROOT_UI_TEXT_LTR;
+  ui_options.language = "en";
+  fixture.context = plainroot_ui_context_create_v1(&ui_options);
+  if (fixture.context == nullptr)
+    return require(false, "creates UI context for old options prefix");
+  fixture.parent = plainroot_ui_box_create_v1(
+      fixture.context, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 1.0F);
+  if (fixture.parent == nullptr)
+    return require(false, "creates parent for old options prefix");
+
+  const auto suffix = std::chrono::steady_clock::now()
+                          .time_since_epoch()
+                          .count();
+  fixture.path = std::filesystem::temp_directory_path() /
+                 ("plainroot-toolkit-lua-prefix-" + std::to_string(suffix) +
+                  ".lua");
+  if (!write_file(fixture.path,
+                  "return { api_version = 1, root = { type = 'label', "
+                  "text = 'legacy options' } }"))
+    return require(false, "writes legacy local-only Lua document");
+  plainroot_toolkit_lua_view_options_v1 options{};
+  options.struct_size = offsetof(plainroot_toolkit_lua_view_options_v1,
+                                 application);
+  std::array<char, 512> error{};
+  const auto result = plainroot_toolkit_lua_view_create_v1(
+      fixture.context, fixture.parent, fixture.path.c_str(), &options,
+      &fixture.view, error.data(), error.size());
+  if (!require(result == PLAINROOT_TOOLKIT_LUA_RESULT_OK,
+               "accepts the previous Lua view options struct size"))
+    return false;
+  if (plainroot_ui_context_set_root_v1(fixture.context, fixture.parent) !=
+          PLAINROOT_UI_RESULT_OK)
+    return require(false, "sets root for legacy options test");
+  plainroot_ui_rect_v1 bounds{};
+  bounds.struct_size = sizeof(bounds);
+  bounds.width = 640.0F;
+  bounds.height = 480.0F;
+  if (plainroot_ui_context_layout_v1(fixture.context, &bounds) !=
+      PLAINROOT_UI_RESULT_OK)
+    return require(false, "lays out legacy options test");
+  const auto destroy_result = plainroot_toolkit_lua_view_destroy_v1(
+      fixture.view, error.data(), error.size());
+  fixture.view = nullptr;
+  return require(destroy_result == PLAINROOT_TOOLKIT_LUA_RESULT_OK,
+                 "destroys a view created with the previous options prefix");
+}
+
+} // namespace
+
+int main() {
+  if (!test_external_state_and_reload() || !test_old_options_prefix())
+    return 1;
+  std::cout << "Toolkit Lua state tests passed\n";
+  return 0;
+}

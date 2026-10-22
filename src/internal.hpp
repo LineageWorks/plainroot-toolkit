@@ -6,6 +6,7 @@
 #include <plainroot/wayland/wayland.h>
 
 #include <chrono>
+#include <atomic>
 #include <memory>
 #include <deque>
 #include <mutex>
@@ -110,6 +111,10 @@ struct plainroot_toolkit_posted_task {
   void *user_data = nullptr;
 };
 
+namespace plainroot::toolkit {
+struct StateStoreDispatcher;
+}
+
 struct plainroot_toolkit_application {
   plainroot_wayland_display *display = nullptr;
   std::vector<std::unique_ptr<plainroot_toolkit_window>> windows;
@@ -130,6 +135,8 @@ struct plainroot_toolkit_application {
   std::thread::id owner_thread;
   std::mutex posted_tasks_mutex;
   std::deque<plainroot_toolkit_posted_task> posted_tasks;
+  std::vector<std::shared_ptr<plainroot::toolkit::StateStoreDispatcher>>
+      state_stores;
 
   ~plainroot_toolkit_application();
 };
@@ -146,6 +153,8 @@ inline plainroot_toolkit_result_v1 renderer_failure_result(
 
 void set_error(char *buffer, size_t size, const char *message);
 bool on_owner_thread(const plainroot_toolkit_application *application);
+void detach_application_state_stores(
+    plainroot_toolkit_application *application) noexcept;
 void dispatch_settings(plainroot_toolkit_application *application);
 plainroot_toolkit_result_v1
 dispatch_events(plainroot_toolkit_application *application,

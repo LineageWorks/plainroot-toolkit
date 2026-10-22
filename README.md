@@ -72,15 +72,34 @@ are rejected under the same depth and node limits as the main view.
 Labels and text fields can share a UTF-8 string binding. The native host can
 update it, and user edits can notify the host through a callback. Switches can
 share a boolean binding; the native host can read or update it and receive user
-changes through a callback. Sliders and number steppers can share a numeric binding
-when their initial value, range, and step agree; host code can read and update
-the value or receive change notifications. A bound label can omit its initial
-`text` when a text field owns the value. Buttons dispatch named actions. Text
-can be a literal string or a `{ message = "...", context = "..." }` record
-localized by a host callback. `classes` attaches CSS classes to the native
-widget. Layout, theme,
-focus, accessibility roles, RTL behavior, and input remain the responsibility
-of the shared UI widgets.
+changes through a callback. Sliders and number steppers can share a numeric
+binding when their initial value, range, and step agree; host code can read and
+update the value or receive change notifications. A bound label can omit its
+initial `text` when a text field owns the value. Buttons dispatch named actions.
+Text can be a literal string or a `{ message = "...", context = "..." }`
+record localized by a host callback. `classes` attaches CSS classes to the
+native widget. Layout, theme, focus, accessibility roles, RTL behavior, and
+input remain the responsibility of the shared UI widgets.
+
+Bind a widget to app-owned `plainroot-state` with `state_key`, for example
+`{ type = "switch", text = "Notifications", binding = "notifications",
+state_key = "preferences.notifications", checked = false }`. `binding` links
+widgets inside the document; `state_key` names the external source of truth.
+Create the state schema and set each key before creating the view. Text fields
+and labels require text keys, switches require boolean keys, and sliders or
+number steppers require finite-double keys. Numeric values must fit the control
+range and step. Pass the current toolkit application and state store in the
+view options. The toolkit subscribes before reading the initial snapshot, so
+updates are not lost between initial value loading and subscription. User
+edits and native view setters commit to the store. Commits from worker threads
+are applied to the view on the application thread. A store can be attached to
+several views in one application, and only one application can own its wakeup
+slot at a time. The application and state store must outlive each view.
+
+External state is authoritative across view reloads. Local bindings retain the
+existing behavior: clean values take new document defaults and compatible
+dirty values carry over. `reset_binding` resets local values only; reset an
+external binding by updating its state key.
 
 The loader validates the complete document before creating widgets, applies
 bounded tree depth and node counts, and uses the existing restricted Lua
@@ -93,9 +112,11 @@ dispatch stops and before its UI context is destroyed.
 The initial example is in [`examples/lua_ui/settings.ui.lua`](examples/lua_ui/settings.ui.lua),
 with the embedding contract in [`examples/lua_ui/README.md`](examples/lua_ui/README.md).
 Bindings support UTF-8 strings, booleans, and numbers. The host can explicitly
-reload a view with `plainroot_toolkit_lua_view_reload_v1`; compatible live
-binding values and registered host change callbacks are retained. A failed
-reload leaves the current tree active. This is the reload primitive for a
+reload a view with `plainroot_toolkit_lua_view_reload_v1`; compatible dirty
+local values, external state bindings, and registered host change callbacks
+are retained. Clean local bindings take their new document defaults. A failed
+reload leaves the current tree and subscriptions active. This is the reload
+primitive for a
 development file watcher; automatic watching is host-owned. Lua functions
 remain data-only and are not executed as callbacks.
 

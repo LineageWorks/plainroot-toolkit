@@ -1,7 +1,7 @@
 project(
   'plainroot-toolkit',
   ['c', 'cpp'],
-  version: '0.16.0',
+  version: '0.17.0',
   license: 'LGPL-3.0-or-later',
   license_files: ['LICENSE', 'COPYING'],
   meson_version: '>= 1.3.0',
@@ -21,6 +21,7 @@ vulkan_dep = dependency('vulkan', version: '>= 1.2')
 xkbcommon_dep = dependency('xkbcommon')
 fontconfig_dep = dependency('fontconfig', version: '>= 2.13.0')
 settings_client_dep = dependency('plainroot-settings-client', version: '>= 0.1.0')
+state_dep = dependency('plainroot-state', version: '>= 0.1.0')
 
 toolkit_library = library(
   'plainroot-toolkit',
@@ -29,6 +30,7 @@ toolkit_library = library(
     'src/application_theme.cpp',
     'src/application_outputs.cpp',
     'src/application_tasks.cpp',
+    'src/application_state.cpp',
     'src/app_bar.cpp',
     'src/navigation_host.cpp',
     'src/navigation_host_adaptive.cpp',
@@ -46,7 +48,7 @@ toolkit_library = library(
     'src/window_renderer.cpp',
   ],
   dependencies: [ui_dep, core_dep, wayland_dep, gfx_vulkan_dep, vulkan_dep,
-                 settings_client_dep,
+                 settings_client_dep, state_dep,
                  xkbcommon_dep, fontconfig_dep],
   include_directories: include_directories('include'),
   cpp_args: ['-DPLAINROOT_TOOLKIT_BUILD', '-fvisibility-inlines-hidden'],
@@ -74,7 +76,7 @@ pkg.generate(
   # Propagate Wayland at link time as toolkit's versioned Wayland references
   # must resolve for consumers using --no-undefined, including uninstalled
   # workspace builds.
-  requires: ['plainroot-ui >= 0.23.0', 'plainroot-wayland >= 0.5.0'],
+  requires: ['plainroot-ui >= 0.24.0', 'plainroot-wayland >= 0.5.0'],
   requires_private: [
     'plainroot-gfx-vulkan >= 0.4.0',
     'plainroot-core >= 0.5.0',
@@ -82,6 +84,7 @@ pkg.generate(
     'xkbcommon',
     'fontconfig >= 2.13.0',
     'plainroot-settings-client >= 0.1.0',
+    'plainroot-state >= 0.1.0',
   ],
 )
 
@@ -97,11 +100,11 @@ if not toolkit_lua_feature.disabled()
     toolkit_lua_library = shared_library(
       'plainroot-toolkit-lua',
       'src/lua_view.cpp',
-      dependencies: [ui_dep, config_dep],
+      dependencies: [ui_dep, config_dep, state_dep],
       link_with: toolkit_library,
       include_directories: include_directories('include'),
       cpp_args: ['-DPLAINROOT_TOOLKIT_LUA_BUILD', '-fvisibility-inlines-hidden'],
-      version: '0.1.0',
+      version: '0.2.0',
       soversion: '0',
       gnu_symbol_visibility: 'hidden',
       link_args: ['-Wl,--version-script=' +
@@ -119,13 +122,14 @@ if not toolkit_lua_feature.disabled()
       toolkit_lua_library,
       name: 'plainroot-toolkit-lua',
       description: 'Declarative Lua views for PlainrootDE toolkit applications',
-      version: '0.1.0',
+      version: '0.2.0',
       subdirs: '.',
       requires: [
-        'plainroot-toolkit >= 0.15.0',
-        'plainroot-ui >= 0.23.0',
+        'plainroot-toolkit >= 0.17.0',
+        'plainroot-ui >= 0.24.0',
       ],
-      requires_private: ['plainroot-config >= 0.2.0'],
+      requires_private: ['plainroot-config >= 0.2.0',
+                         'plainroot-state >= 0.1.0'],
     )
 
     toolkit_lua_showcase_link_with += [toolkit_lua_library]
@@ -143,6 +147,17 @@ if not toolkit_lua_feature.disabled()
       'examples/lua_ui/settings.ui.lua',
       install_dir: get_option('datadir') / 'plainroot-toolkit/examples/lua_ui',
     )
+
+    toolkit_lua_state_tests = executable(
+      'plainroot-toolkit-lua-state-tests',
+      ['tests/lua_state_test.cpp', 'src/application_tasks.cpp'],
+      dependencies: [ui_dep, config_dep, state_dep, wayland_dep,
+                     gfx_vulkan_dep, vulkan_dep, xkbcommon_dep, fontconfig_dep],
+      include_directories: [include_directories('include'),
+                            include_directories('src')],
+      link_with: [toolkit_library, toolkit_lua_library],
+    )
+    test('Toolkit Lua state bindings', toolkit_lua_state_tests)
   endif
 endif
 
@@ -199,9 +214,10 @@ test('Toolkit shortcuts', shortcut_tests)
 
 task_tests = executable(
   'plainroot-toolkit-task-tests',
-  ['tests/tasks_test.cpp', 'src/application_tasks.cpp'],
+  ['tests/tasks_test.cpp', 'src/application_tasks.cpp',
+   'src/application_state.cpp'],
   dependencies: [ui_dep, wayland_dep, gfx_vulkan_dep, vulkan_dep,
-                 xkbcommon_dep, fontconfig_dep],
+                 xkbcommon_dep, fontconfig_dep, state_dep],
   include_directories: [include_directories('include'),
                         include_directories('src')],
 )

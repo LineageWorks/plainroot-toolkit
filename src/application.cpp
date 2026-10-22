@@ -33,6 +33,7 @@ plainroot_toolkit_window::~plainroot_toolkit_window() {
 }
 
 plainroot_toolkit_application::~plainroot_toolkit_application() {
+  plainroot::toolkit::detach_application_state_stores(this);
   if (settings_client != nullptr) {
     plainroot_settings_client_destroy(settings_client);
     settings_client = nullptr;

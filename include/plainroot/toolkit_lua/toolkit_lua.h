@@ -25,6 +25,8 @@ extern "C" {
 #define PLAINROOT_TOOLKIT_LUA_ABI_VERSION 1u
 
 typedef struct plainroot_toolkit_lua_view plainroot_toolkit_lua_view;
+typedef struct plainroot_toolkit_application plainroot_toolkit_application;
+typedef struct plainroot_state_store plainroot_state_store;
 
 typedef enum plainroot_toolkit_lua_result_v1 {
   PLAINROOT_TOOLKIT_LUA_RESULT_OK = 0,
@@ -35,6 +37,8 @@ typedef enum plainroot_toolkit_lua_result_v1 {
   PLAINROOT_TOOLKIT_LUA_RESULT_OUT_OF_MEMORY = 5,
   PLAINROOT_TOOLKIT_LUA_RESULT_BINDING_NOT_FOUND = 6,
   PLAINROOT_TOOLKIT_LUA_RESULT_BINDING_TYPE_MISMATCH = 7,
+  PLAINROOT_TOOLKIT_LUA_RESULT_STATE_ERROR = 8,
+  PLAINROOT_TOOLKIT_LUA_RESULT_EXTERNAL_STATE_BINDING = 9,
 } plainroot_toolkit_lua_result_v1;
 
 /* Called synchronously while a view is being created. Return UTF-8 whose bytes
@@ -74,6 +78,10 @@ typedef struct plainroot_toolkit_lua_view_options_v1 {
   plainroot_toolkit_lua_translate_fn translate;
   plainroot_toolkit_lua_action_fn action;
   void *user_data; /* Borrowed until the view and its widget subtree are destroyed. */
+  /* Optional application-owned state adapter. Both pointers are borrowed and
+   * must outlive the view. */
+  plainroot_toolkit_application *application;
+  plainroot_state_store *state_store;
 } plainroot_toolkit_lua_view_options_v1;
 
 PLAINROOT_TOOLKIT_LUA_API uint32_t plainroot_toolkit_lua_abi_version(void);
@@ -108,13 +116,26 @@ PLAINROOT_TOOLKIT_LUA_API uint32_t plainroot_toolkit_lua_abi_version(void);
  * sliders (zero means continuous) and required to be positive for number
  * steppers. Numeric controls may share a binding when their initial value,
  * range, and step agree. A binding ID can have only one value type.
+ * A bindable node may add `state_key = "app.key"` to reference an
+ * application-owned plainroot-state key. `binding` remains the local ID that
+ * connects widgets; `state_key` selects the external source of truth. The
+ * store must contain an already-set key of the matching type: text, boolean,
+ * or finite double for numeric controls. A store key can be referenced by
+ * multiple bindings. User edits and native setters commit to the store, and
+ * notifications update the view on the toolkit application thread. External
+ * values survive view replacement. Local bindings keep their document-default
+ * and dirty-value reload behavior. `reset_binding` does not reset external
+ * state; update the app-owned store instead. The application and store must
+ * share an owner thread, and one store may be attached to only one application
+ * at a time.
  *
  * The loader uses plainroot-config's bounded Lua 5.4 data loader. It does not
  * expose file, process, module, debug, or native UI APIs to the document.
  * Documents should still be treated as trusted application content; this is
  * not process isolation for hostile scripts.
  *
- * The context and parent remain caller-owned and must outlive the view. The
+ * The context, parent, optional application, and optional state store remain
+ * caller-owned and must outlive the view. The
  * view owns its attached widget subtree, bindings, and action callback
  * records. Destroy it on the UI thread after event dispatch has stopped and
  * before clearing or destroying the context. Do not detach or destroy any
@@ -135,25 +156,25 @@ plainroot_toolkit_lua_view_get_root_v1(
 
 /* Reloads the view's original document path using its original translation,
  * action, and resource-limit options. On success the view handle remains
- * stable and its widget subtree is replaced. Unchanged bindings use the new
- * document's initial values. Changed string and boolean bindings, plus changed
- * numeric bindings with unchanged range and step, keep their current values.
- * A binding is changed while its value differs from the initial value in the
- * currently loaded document.
- * New or incompatible bindings use the new document's initial values. Change
- * callback registrations are retained. On failure the existing view remains
- * available. Call on the UI thread after the current UI callback and command
- * emission have returned; do not reload from inside a widget callback. The
- * old root and all widget pointers into it become invalid on success; fetch
- * the new root with plainroot_toolkit_lua_view_get_root_v1. */
+ * stable and its widget subtree is replaced. Clean local bindings use the new
+ * document's defaults. Compatible dirty local bindings keep their values;
+ * external bindings take a fresh atomic snapshot from the state store.
+ * Change callback registrations are retained. On failure the existing view
+ * and its subscriptions remain available. Call on the UI thread after the
+ * current UI callback and command emission have returned; do not reload from
+ * inside a widget callback. The old root and all widget pointers into it
+ * become invalid on success; fetch the new root with
+ * plainroot_toolkit_lua_view_get_root_v1. */
 PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
 plainroot_toolkit_lua_view_reload_v1(
     plainroot_toolkit_lua_view *view, char *error_buffer,
     size_t error_buffer_size);
 
-/* Resets one binding to the initial value in the view's current document.
- * Resetting does not invoke change callbacks. Calls must be made on the UI
- * thread. */
+/* Resets one local binding to its initial value in the view's current
+ * document. External state bindings return
+ * PLAINROOT_TOOLKIT_LUA_RESULT_EXTERNAL_STATE_BINDING; update the store
+ * instead. Resetting does not invoke change callbacks. Calls must be made on
+ * the UI thread. */
 PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
 plainroot_toolkit_lua_view_reset_binding_v1(
     plainroot_toolkit_lua_view *view, const char *binding_id_utf8,
@@ -197,23 +218,26 @@ plainroot_toolkit_lua_view_get_string_v1(
     uint32_t binding_id_length, const char **value_utf8,
     uint32_t *value_length, char *error_buffer, size_t error_buffer_size);
 
-/* Updates every label and text field that uses this string binding. This does
- * not invoke the string-changed callback. Calls must be made on the UI thread. */
+/* Updates every label and text field that uses this string binding. For an
+ * external binding, the value is committed to its state key. This does not
+ * invoke the string-changed callback. Calls must be made on the UI thread. */
 PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
 plainroot_toolkit_lua_view_set_string_v1(
     plainroot_toolkit_lua_view *view, const char *binding_id_utf8,
     uint32_t binding_id_length, const char *value_utf8, uint32_t value_length,
     char *error_buffer, size_t error_buffer_size);
 
-/* Reads a boolean binding. `checked` is set to 0 or 1 on success. */
+/* Reads a boolean binding on the UI thread. `checked` is set to 0 or 1 on
+ * success. */
 PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
 plainroot_toolkit_lua_view_get_boolean_v1(
     plainroot_toolkit_lua_view *view, const char *binding_id_utf8,
     uint32_t binding_id_length, uint32_t *checked, char *error_buffer,
     size_t error_buffer_size);
 
-/* Updates all switches using this binding without invoking the change
- * callback. Calls must be made on the UI thread; checked must be 0 or 1. */
+/* Updates all switches using this binding. For an external binding, the value
+ * is committed to its state key. This does not invoke the change callback.
+ * Calls must be made on the UI thread; checked must be 0 or 1. */
 PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
 plainroot_toolkit_lua_view_set_boolean_v1(
     plainroot_toolkit_lua_view *view, const char *binding_id_utf8,
@@ -227,10 +251,11 @@ plainroot_toolkit_lua_view_get_number_v1(
     uint32_t binding_id_length, double *value, char *error_buffer,
     size_t error_buffer_size);
 
-/* Updates every slider and number stepper using this binding without
- * invoking the number-changed callback. The native widgets clamp and snap the
- * value according to the binding's range and step. Calls must be made on the
- * UI thread. */
+/* Updates every slider and number stepper using this binding. For an external
+ * binding, the value is committed to its state key. This does not invoke the
+ * number-changed callback. The native widgets clamp and snap the value
+ * according to the binding's range and step. Calls must be made on the UI
+ * thread. */
 PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
 plainroot_toolkit_lua_view_set_number_v1(
     plainroot_toolkit_lua_view *view, const char *binding_id_utf8,

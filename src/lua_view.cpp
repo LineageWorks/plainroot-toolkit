@@ -1,6 +1,8 @@
 #include <plainroot/toolkit_lua/toolkit_lua.h>
 
 #include <plainroot/config/config.hpp>
+#include <plainroot/state/state.h>
+#include <plainroot/toolkit/toolkit.h>
 #include <plainroot/ui/content.h>
 #include <plainroot/ui/style.h>
 
@@ -17,15 +19,27 @@
 #include <type_traits>
 #include <unordered_map>
 #include <utility>
+#include <variant>
 #include <vector>
 
 struct plainroot_toolkit_lua_view;
+struct plainroot_toolkit_lua_state_link {
+  plainroot_toolkit_lua_view *view = nullptr;
+  plainroot_toolkit_application *application = nullptr;
+  plainroot_state_store *store = nullptr;
+  plainroot_state_subscription *subscription = nullptr;
+  bool attached = false;
+
+  ~plainroot_toolkit_lua_state_link();
+};
 
 struct plainroot_toolkit_lua_binding {
   plainroot_toolkit_lua_view *view = nullptr;
   std::string id;
   std::string value;
   std::string initial_value;
+  std::string state_key_name;
+  plainroot_state_key_v1 state_key{};
   bool value_from_field = false;
   bool dirty = false;
   std::vector<plainroot_ui_widget *> widgets;
@@ -36,6 +50,8 @@ struct plainroot_toolkit_lua_boolean_binding {
   std::string id;
   bool value = false;
   bool initial_value = false;
+  std::string state_key_name;
+  plainroot_state_key_v1 state_key{};
   bool dirty = false;
   bool updating_widgets = false;
   std::vector<plainroot_ui_widget *> widgets;
@@ -46,6 +62,8 @@ struct plainroot_toolkit_lua_number_binding {
   std::string id;
   double value = 0.0;
   double initial_value = 0.0;
+  std::string state_key_name;
+  plainroot_state_key_v1 state_key{};
   double minimum = 0.0;
   double maximum = 0.0;
   double step = 0.0;
@@ -75,6 +93,9 @@ struct plainroot_toolkit_lua_view {
   void *boolean_changed_user_data = nullptr;
   plainroot_toolkit_lua_number_changed_fn number_changed = nullptr;
   void *number_changed_user_data = nullptr;
+  plainroot_toolkit_application *application = nullptr;
+  plainroot_state_store *state_store = nullptr;
+  bool applying_external_state = false;
   std::vector<std::unique_ptr<plainroot_toolkit_lua_action_binding>> actions;
   std::unordered_map<std::string,
                      std::unique_ptr<plainroot_toolkit_lua_binding>> bindings;
@@ -84,7 +105,21 @@ struct plainroot_toolkit_lua_view {
   std::unordered_map<
       std::string, std::unique_ptr<plainroot_toolkit_lua_number_binding>>
       number_bindings;
+  std::unique_ptr<plainroot_toolkit_lua_state_link> state_link;
 };
+
+plainroot_toolkit_lua_state_link::~plainroot_toolkit_lua_state_link() {
+  if (subscription != nullptr && store != nullptr) {
+    (void)plainroot_state_subscription_unsubscribe_v1(store, subscription);
+    plainroot_state_subscription_release_v1(subscription);
+    subscription = nullptr;
+  }
+  if (attached && application != nullptr && store != nullptr) {
+    (void)plainroot_toolkit_application_detach_state_store_v1(application,
+                                                              store);
+    attached = false;
+  }
+}
 
 namespace {
 
@@ -100,6 +135,7 @@ constexpr size_t kMaximumActionBytes = 128;
 constexpr size_t kMaximumBindingBytes = 128;
 constexpr size_t kMaximumComponentNameBytes = 64;
 constexpr size_t kMaximumParameterNameBytes = 64;
+constexpr size_t kMaximumStateKeyBytes = PLAINROOT_STATE_MAX_KEY_NAME_BYTES;
 
 using Value = plainroot::config::ValueView;
 
@@ -123,6 +159,7 @@ struct Node {
   std::string accessible_name;
   std::string action;
   std::string binding;
+  std::string state_key;
   std::string classes;
   float flex = 0.0F;
   float spacing = 0.0F;
@@ -628,7 +665,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
     case NodeType::label:
       if (!object_keys_are(value,
                            {"type", "text", "typography", "flex", "classes",
-                            "binding"},
+                            "binding", "state_key"},
                            path, error))
         return false;
       break;
@@ -640,14 +677,14 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
     case NodeType::text_field:
       if (!object_keys_are(value,
                            {"type", "value", "placeholder", "binding",
-                            "accessible_name", "flex", "classes"},
+                            "state_key", "accessible_name", "flex", "classes"},
                            path, error))
         return false;
       break;
     case NodeType::switch_control:
       if (!object_keys_are(value,
                            {"type", "text", "checked", "binding",
-                            "accessible_name", "flex", "classes"},
+                            "state_key", "accessible_name", "flex", "classes"},
                            path, error))
         return false;
       break;
@@ -655,7 +692,8 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
     case NodeType::number_stepper:
       if (!object_keys_are(value,
                            {"type", "text", "min", "max", "step", "value",
-                            "binding", "accessible_name", "flex", "classes"},
+                            "binding", "state_key", "accessible_name", "flex",
+                            "classes"},
                            path, error))
         return false;
       break;
@@ -676,6 +714,16 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       !read_string(field("classes"), &output->classes,
                    std::string(path) + ".classes", kMaximumClassBytes, error))
     return false;
+  if (object_has(value, "state_key")) {
+    if (!object_has(value, "binding")) {
+      *error = std::string(path) + ".state_key requires a binding";
+      return false;
+    }
+    if (!read_string(field("state_key"), &output->state_key,
+                     std::string(path) + ".state_key",
+                     kMaximumStateKeyBytes, error, false))
+      return false;
+  }
 
   if (output->type == NodeType::column || output->type == NodeType::row) {
     if (object_has(value, "spacing") &&
@@ -944,6 +992,21 @@ plainroot_toolkit_lua_number_binding *find_number_binding(
   return found == view->number_bindings.end() ? nullptr : found->second.get();
 }
 
+bool merge_state_key(std::string &current, const Node &node,
+                     std::string_view path, std::string *error) {
+  if (node.state_key.empty())
+    return true;
+  if (current.empty()) {
+    current = node.state_key;
+    return true;
+  }
+  if (current == node.state_key)
+    return true;
+  *error = std::string(path) +
+           " uses a different state_key for an existing binding";
+  return false;
+}
+
 plainroot_ui_result_v1 set_number_widget(plainroot_ui_widget *widget,
                                          bool stepper, double value) {
   if (widget == nullptr) return PLAINROOT_UI_RESULT_INVALID_ARGUMENT;
@@ -988,6 +1051,9 @@ bool collect_field_bindings(plainroot_toolkit_lua_view *view, const Node &node,
                " has a text field whose initial value conflicts with its binding";
       return false;
     }
+    if (!merge_state_key(view->bindings.at(node.binding)->state_key_name,
+                         node, path, error))
+      return false;
   }
   for (size_t index = 0; index < node.children.size(); ++index) {
     const std::string child_path = std::string(path) + ".children[" +
@@ -1021,6 +1087,9 @@ bool collect_label_bindings(plainroot_toolkit_lua_view *view, const Node &node,
                " has a binding whose initial label text does not match";
       return false;
     }
+    if (!merge_state_key(view->bindings.at(node.binding)->state_key_name,
+                         node, path, error))
+      return false;
   }
 
   for (size_t index = 0; index < node.children.size(); ++index) {
@@ -1055,6 +1124,10 @@ bool collect_boolean_bindings(plainroot_toolkit_lua_view *view,
                " has a switch whose initial value conflicts with its binding";
       return false;
     }
+    if (!merge_state_key(
+            view->boolean_bindings.at(node.binding)->state_key_name, node,
+            path, error))
+      return false;
   }
 
   for (size_t index = 0; index < node.children.size(); ++index) {
@@ -1098,6 +1171,9 @@ bool collect_number_bindings(plainroot_toolkit_lua_view *view,
                " has numeric settings that conflict with its binding";
       return false;
     }
+    if (!merge_state_key(view->number_bindings.at(node.binding)->state_key_name,
+                         node, path, error))
+      return false;
   }
 
   for (size_t index = 0; index < node.children.size(); ++index) {
@@ -1107,6 +1183,330 @@ bool collect_number_bindings(plainroot_toolkit_lua_view *view,
       return false;
   }
   return true;
+}
+
+using ExternalValue = std::variant<std::string, bool, double>;
+
+struct ExternalValueUpdate {
+  std::string binding_id;
+  ExternalValue value;
+  ExternalValue previous;
+};
+
+bool add_state_key(std::vector<plainroot_state_key_v1> *keys,
+                   plainroot_state_key_v1 key) {
+  const auto found = std::find_if(
+      keys->begin(), keys->end(), [key](const auto &current) {
+        return current.schema_id == key.schema_id &&
+               current.index == key.index;
+      });
+  if (found != keys->end())
+    return true;
+  keys->push_back(key);
+  return true;
+}
+
+bool resolve_state_key(plainroot_toolkit_lua_view *view,
+                       std::string_view name,
+                       plainroot_state_value_type_v1 expected,
+                       plainroot_state_key_v1 *key, std::string_view path,
+                       std::string *error) {
+  const auto result = plainroot_state_store_get_key_v1(
+      view->state_store, name.data(), name.size(), key);
+  if (result != PLAINROOT_STATE_OK) {
+    *error = std::string(path) + " references an unknown state key";
+    return false;
+  }
+  if (key->type != expected) {
+    *error = std::string(path) + " state key has an incompatible value type";
+    return false;
+  }
+  return true;
+}
+
+bool collect_external_values(plainroot_toolkit_lua_view *view,
+                             const plainroot_state_snapshot *snapshot,
+                             std::vector<ExternalValueUpdate> *updates,
+                             std::string *error) {
+  updates->clear();
+  updates->reserve(view->bindings.size() + view->boolean_bindings.size() +
+                   view->number_bindings.size());
+
+  for (auto &[id, binding] : view->bindings) {
+    if (binding->state_key_name.empty())
+      continue;
+    plainroot_state_value_v1 value{};
+    value.struct_size = sizeof(value);
+    if (plainroot_state_snapshot_get_v1(snapshot, binding->state_key,
+                                        &value) != PLAINROOT_STATE_OK ||
+        value.type != PLAINROOT_STATE_VALUE_TEXT ||
+        value.as.text.size > kMaximumTextBytes ||
+        (value.as.text.size != 0 && value.as.text.data == nullptr)) {
+      *error = "external text state value is unset, too large, or invalid";
+      return false;
+    }
+    std::string next(value.as.text.data == nullptr ? "" : value.as.text.data,
+                     value.as.text.size);
+    updates->push_back({id, std::move(next), binding->value});
+  }
+
+  for (auto &[id, binding] : view->boolean_bindings) {
+    if (binding->state_key_name.empty())
+      continue;
+    plainroot_state_value_v1 value{};
+    value.struct_size = sizeof(value);
+    if (plainroot_state_snapshot_get_v1(snapshot, binding->state_key,
+                                        &value) != PLAINROOT_STATE_OK ||
+        value.type != PLAINROOT_STATE_VALUE_BOOL || value.as.boolean > 1) {
+      *error = "external boolean state value is unset or invalid";
+      return false;
+    }
+    updates->push_back({id, value.as.boolean != 0, binding->value});
+  }
+
+  for (auto &[id, binding] : view->number_bindings) {
+    if (binding->state_key_name.empty())
+      continue;
+    plainroot_state_value_v1 value{};
+    value.struct_size = sizeof(value);
+    if (plainroot_state_snapshot_get_v1(snapshot, binding->state_key,
+                                        &value) != PLAINROOT_STATE_OK ||
+        value.type != PLAINROOT_STATE_VALUE_F64 ||
+        !std::isfinite(value.as.f64) || value.as.f64 < binding->minimum ||
+        value.as.f64 > binding->maximum) {
+      *error = "external numeric state value is unset or outside the widget range";
+      return false;
+    }
+    if (binding->step > 0.0) {
+      const double steps =
+          (value.as.f64 - binding->minimum) / binding->step;
+      const double tolerance = 1e-9 * std::max(1.0, std::abs(steps));
+      if (std::abs(steps - std::round(steps)) > tolerance) {
+        *error = "external numeric state value does not match the widget step";
+        return false;
+      }
+    }
+    updates->push_back({id, value.as.f64, binding->value});
+  }
+  return true;
+}
+
+bool apply_external_values(plainroot_toolkit_lua_view *view,
+                           const std::vector<ExternalValueUpdate> &updates,
+                           std::string *error) {
+  std::vector<char> applied;
+  applied.reserve(updates.size());
+  std::array<char, 512> local_error{};
+  view->applying_external_state = true;
+  const auto apply_one = [&](const ExternalValueUpdate &update,
+                             const ExternalValue &value) {
+    local_error.fill('\0');
+    const auto id_size = static_cast<uint32_t>(update.binding_id.size());
+    if (const auto *text = std::get_if<std::string>(&value))
+      return plainroot_toolkit_lua_view_set_string_v1(
+          view, update.binding_id.data(), id_size, text->data(),
+          static_cast<uint32_t>(text->size()), local_error.data(),
+          local_error.size());
+    if (const auto *checked = std::get_if<bool>(&value))
+      return plainroot_toolkit_lua_view_set_boolean_v1(
+          view, update.binding_id.data(), id_size, *checked ? 1U : 0U,
+          local_error.data(), local_error.size());
+    return plainroot_toolkit_lua_view_set_number_v1(
+        view, update.binding_id.data(), id_size, std::get<double>(value),
+        local_error.data(), local_error.size());
+  };
+
+  for (const auto &update : updates) {
+    if (apply_one(update, update.value) == PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
+      applied.push_back(1);
+      continue;
+    }
+    *error = local_error[0] == '\0'
+        ? "unable to apply an external state value to the Lua view"
+        : local_error.data();
+    for (size_t index = applied.size(); index != 0; --index)
+      (void)apply_one(updates[index - 1], updates[index - 1].previous);
+    view->applying_external_state = false;
+    return false;
+  }
+  view->applying_external_state = false;
+  return true;
+}
+
+plainroot_toolkit_lua_result_v1 commit_external_value(
+    plainroot_toolkit_lua_view *view, plainroot_state_key_v1 key,
+    const plainroot_state_value_v1 &value, std::string *error) {
+  if (view == nullptr || view->state_store == nullptr ||
+      view->applying_external_state)
+    return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
+
+  constexpr uint32_t kCommitRetries = 8;
+  for (uint32_t attempt = 0; attempt < kCommitRetries; ++attempt) {
+    plainroot_state_snapshot *snapshot = nullptr;
+    auto result = plainroot_state_store_acquire_snapshot_v1(
+        view->state_store, &snapshot);
+    if (result != PLAINROOT_STATE_OK) {
+      *error = "unable to read the external state store";
+      return PLAINROOT_TOOLKIT_LUA_RESULT_STATE_ERROR;
+    }
+
+    plainroot_state_transaction *transaction = nullptr;
+    result = plainroot_state_transaction_begin_v1(snapshot, &transaction);
+    plainroot_state_snapshot_release_v1(snapshot);
+    if (result != PLAINROOT_STATE_OK) {
+      *error = "unable to begin an external state update";
+      return PLAINROOT_TOOLKIT_LUA_RESULT_STATE_ERROR;
+    }
+
+    result = plainroot_state_transaction_set_v1(transaction, key, &value);
+    uint64_t revision = 0;
+    if (result == PLAINROOT_STATE_OK)
+      result = plainroot_state_transaction_commit_v1(transaction, &revision);
+    else
+      (void)plainroot_state_transaction_abort_v1(transaction);
+    plainroot_state_transaction_release_v1(transaction);
+
+    if (result == PLAINROOT_STATE_CONFLICT)
+      continue;
+    if (result == PLAINROOT_STATE_OK || result == PLAINROOT_STATE_UNCHANGED)
+      return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
+    if (result == PLAINROOT_STATE_WAKEUP_FAILED) {
+      // The state commit is already published. A failed wakeup can be drained
+      // synchronously here because view setters and widget events run on the
+      // application thread.
+      plainroot_state_dispatch_report_v1 report{};
+      report.struct_size = sizeof(report);
+      (void)plainroot_state_store_dispatch_v1(view->state_store, 128, &report);
+      return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
+    }
+    *error = "the external state store rejected a Lua view update";
+    return PLAINROOT_TOOLKIT_LUA_RESULT_STATE_ERROR;
+  }
+  *error = "external state kept changing while committing a Lua view update";
+  return PLAINROOT_TOOLKIT_LUA_RESULT_STATE_ERROR;
+}
+
+plainroot_state_result_v1 external_state_reaction(
+    const plainroot_state_change_batch *batch, void *context) {
+  auto *link = static_cast<plainroot_toolkit_lua_state_link *>(context);
+  if (batch == nullptr || link == nullptr || link->view == nullptr)
+    return PLAINROOT_STATE_CALLBACK_FAILED;
+  plainroot_state_snapshot *snapshot = nullptr;
+  if (plainroot_state_change_batch_after_snapshot_v1(batch, &snapshot) !=
+      PLAINROOT_STATE_OK)
+    return PLAINROOT_STATE_CALLBACK_FAILED;
+  try {
+    std::vector<ExternalValueUpdate> updates;
+    std::string error;
+    if (collect_external_values(link->view, snapshot, &updates, &error))
+      (void)apply_external_values(link->view, updates, &error);
+  } catch (...) {
+    // Leave the last valid UI values in place. Keep the subscription active so
+    // a later valid state revision can recover the binding.
+  }
+  plainroot_state_snapshot_release_v1(snapshot);
+  return PLAINROOT_STATE_OK;
+}
+
+bool initialize_external_state(plainroot_toolkit_lua_view *view,
+                               std::string *error,
+                               plainroot_toolkit_lua_result_v1 *result) {
+  bool has_external = false;
+  for (const auto &[id, binding] : view->bindings)
+    has_external |= !binding->state_key_name.empty();
+  for (const auto &[id, binding] : view->boolean_bindings)
+    has_external |= !binding->state_key_name.empty();
+  for (const auto &[id, binding] : view->number_bindings)
+    has_external |= !binding->state_key_name.empty();
+  if (!has_external)
+    return true;
+  if (view->application == nullptr || view->state_store == nullptr) {
+    *error = "state_key bindings require an application and state store";
+    *result = PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
+    return false;
+  }
+
+  auto link = std::make_unique<plainroot_toolkit_lua_state_link>();
+  link->view = view;
+  link->application = view->application;
+  link->store = view->state_store;
+  view->state_link = std::move(link);
+  if (plainroot_toolkit_application_attach_state_store_v1(
+          view->application, view->state_store) !=
+      PLAINROOT_TOOLKIT_RESULT_OK) {
+    *error = "unable to attach the state store to the toolkit application";
+    *result = PLAINROOT_TOOLKIT_LUA_RESULT_STATE_ERROR;
+    return false;
+  }
+  view->state_link->attached = true;
+
+  std::vector<plainroot_state_key_v1> keys;
+  for (auto &[id, binding] : view->bindings) {
+    if (binding->state_key_name.empty())
+      continue;
+    if (!resolve_state_key(view, binding->state_key_name,
+                           PLAINROOT_STATE_VALUE_TEXT, &binding->state_key,
+                           "binding '" + id + "'", error)) {
+      *result = PLAINROOT_TOOLKIT_LUA_RESULT_BINDING_TYPE_MISMATCH;
+      return false;
+    }
+    add_state_key(&keys, binding->state_key);
+  }
+  for (auto &[id, binding] : view->boolean_bindings) {
+    if (binding->state_key_name.empty())
+      continue;
+    if (!resolve_state_key(view, binding->state_key_name,
+                           PLAINROOT_STATE_VALUE_BOOL, &binding->state_key,
+                           "binding '" + id + "'", error)) {
+      *result = PLAINROOT_TOOLKIT_LUA_RESULT_BINDING_TYPE_MISMATCH;
+      return false;
+    }
+    add_state_key(&keys, binding->state_key);
+  }
+  for (auto &[id, binding] : view->number_bindings) {
+    if (binding->state_key_name.empty())
+      continue;
+    if (!resolve_state_key(view, binding->state_key_name,
+                           PLAINROOT_STATE_VALUE_F64, &binding->state_key,
+                           "binding '" + id + "'", error)) {
+      *result = PLAINROOT_TOOLKIT_LUA_RESULT_BINDING_TYPE_MISMATCH;
+      return false;
+    }
+    add_state_key(&keys, binding->state_key);
+  }
+
+  plainroot_state_subscription_options_v1 options{};
+  options.struct_size = sizeof(options);
+  options.keys = keys.data();
+  options.key_count = keys.size();
+  options.reaction = external_state_reaction;
+  options.context = view->state_link.get();
+  plainroot_state_snapshot *snapshot = nullptr;
+  const auto subscribe_result =
+      plainroot_state_store_subscribe_and_snapshot_v1(
+          view->state_store, &options, &view->state_link->subscription,
+          &snapshot);
+  if (subscribe_result != PLAINROOT_STATE_OK) {
+    *error = "unable to subscribe to external state keys";
+    *result = PLAINROOT_TOOLKIT_LUA_RESULT_STATE_ERROR;
+    return false;
+  }
+
+  bool success = false;
+  try {
+    std::vector<ExternalValueUpdate> updates;
+    success = collect_external_values(view, snapshot, &updates, error) &&
+              apply_external_values(view, updates, error);
+  } catch (const std::bad_alloc &) {
+    *error = "out of memory while reading external state values";
+    *result = PLAINROOT_TOOLKIT_LUA_RESULT_OUT_OF_MEMORY;
+  } catch (...) {
+    *error = "unexpected failure while reading external state values";
+  }
+  plainroot_state_snapshot_release_v1(snapshot);
+  if (!success && *result == PLAINROOT_TOOLKIT_LUA_RESULT_OK)
+    *result = PLAINROOT_TOOLKIT_LUA_RESULT_STATE_ERROR;
+  return success;
 }
 
 void dispatch_string_changed(void *user_data, plainroot_ui_widget *source) {
@@ -1122,15 +1522,34 @@ void dispatch_string_changed(void *user_data, plainroot_ui_widget *source) {
 
   try {
     std::string value(value_utf8 == nullptr ? "" : value_utf8, value_length);
+    auto *view = binding->view;
+    std::string previous = binding->value;
     binding->value.swap(value);
     binding->dirty = binding->value != binding->initial_value;
+    if (!binding->state_key_name.empty() &&
+        !view->applying_external_state) {
+      plainroot_state_value_v1 state_value{};
+      state_value.struct_size = sizeof(state_value);
+      state_value.type = PLAINROOT_STATE_VALUE_TEXT;
+      state_value.as.text.data = binding->value.data();
+      state_value.as.text.size = binding->value.size();
+      std::string error;
+      if (commit_external_value(view, binding->state_key, state_value,
+                                &error) != PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
+        binding->value.swap(previous);
+        binding->dirty = binding->value != binding->initial_value;
+        (void)plainroot_ui_widget_set_text_v1(
+            source, binding->value.data(),
+            static_cast<uint32_t>(binding->value.size()));
+        return;
+      }
+    }
     for (auto *widget : binding->widgets) {
       if (widget != source)
         (void)plainroot_ui_widget_set_text_v1(
             widget, binding->value.data(),
             static_cast<uint32_t>(binding->value.size()));
     }
-    auto *view = binding->view;
     if (view->string_changed != nullptr) {
       view->string_changed(
           view->string_changed_user_data, binding->id.data(),
@@ -1153,21 +1572,42 @@ void dispatch_boolean_changed(void *user_data, plainroot_ui_widget *source) {
   if (plainroot_ui_switch_get_checked_v1(source, &checked) !=
       PLAINROOT_UI_RESULT_OK)
     return;
+  auto *view = binding->view;
+  const bool previous = binding->value;
   binding->value = checked != 0;
   binding->dirty = binding->value != binding->initial_value;
+  if (!binding->state_key_name.empty() && !view->applying_external_state) {
+    plainroot_state_value_v1 state_value{};
+    state_value.struct_size = sizeof(state_value);
+    state_value.type = PLAINROOT_STATE_VALUE_BOOL;
+    state_value.as.boolean = static_cast<uint8_t>(checked);
+    std::string error;
+    if (commit_external_value(view, binding->state_key, state_value, &error) !=
+        PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
+      binding->value = previous;
+      binding->dirty = binding->value != binding->initial_value;
+      binding->updating_widgets = true;
+      for (auto *widget : binding->widgets)
+        (void)plainroot_ui_switch_set_checked_v1(
+            widget, binding->value ? 1U : 0U);
+      binding->updating_widgets = false;
+      return;
+    }
+  }
   binding->updating_widgets = true;
   for (auto *widget : binding->widgets) {
     if (widget != source)
-      (void)plainroot_ui_switch_set_checked_v1(widget, checked);
+      (void)plainroot_ui_switch_set_checked_v1(
+          widget, binding->value ? 1U : 0U);
   }
   binding->updating_widgets = false;
 
-  auto *view = binding->view;
   if (view->boolean_changed != nullptr) {
     try {
       view->boolean_changed(
           view->boolean_changed_user_data, binding->id.data(),
-          static_cast<uint32_t>(binding->id.size()), checked);
+          static_cast<uint32_t>(binding->id.size()),
+          binding->value ? 1U : 0U);
     } catch (...) {
       // Never propagate exceptions across this C callback boundary.
     }
@@ -1189,19 +1629,38 @@ void dispatch_number_changed(void *user_data, plainroot_ui_widget *source) {
           PLAINROOT_UI_RESULT_OK ||
       !std::isfinite(value))
     return;
+  auto *view = binding->view;
+  const double previous = binding->value;
   binding->value = value;
   binding->dirty = binding->value != binding->initial_value;
+  if (!binding->state_key_name.empty() && !view->applying_external_state) {
+    plainroot_state_value_v1 state_value{};
+    state_value.struct_size = sizeof(state_value);
+    state_value.type = PLAINROOT_STATE_VALUE_F64;
+    state_value.as.f64 = value;
+    std::string error;
+    if (commit_external_value(view, binding->state_key, state_value, &error) !=
+        PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
+      binding->value = previous;
+      binding->dirty = binding->value != binding->initial_value;
+      binding->updating_widgets = true;
+      for (const auto &[widget, stepper] : binding->widgets)
+        (void)set_number_widget(widget, stepper, binding->value);
+      binding->updating_widgets = false;
+      return;
+    }
+  }
   binding->updating_widgets = true;
   for (const auto &[widget, stepper] : binding->widgets)
-    if (widget != source) (void)set_number_widget(widget, stepper, value);
+    if (widget != source)
+      (void)set_number_widget(widget, stepper, binding->value);
   binding->updating_widgets = false;
 
-  auto *view = binding->view;
   if (view->number_changed != nullptr) {
     try {
       view->number_changed(
           view->number_changed_user_data, binding->id.data(),
-          static_cast<uint32_t>(binding->id.size()), value);
+          static_cast<uint32_t>(binding->id.size()), binding->value);
     } catch (...) {
       // Never propagate exceptions across this C callback boundary.
     }
@@ -1401,7 +1860,11 @@ plainroot_toolkit_lua_result_v1 copy_compatible_binding_state(
     plainroot_toolkit_lua_view *destination, char *error_buffer,
     size_t error_buffer_size) {
   for (const auto &[id, binding] : source->bindings) {
-    if (!binding->dirty || !destination->bindings.contains(id)) continue;
+    const auto found = destination->bindings.find(id);
+    if (!binding->dirty || binding->state_key_name.size() != 0 ||
+        found == destination->bindings.end() ||
+        !found->second->state_key_name.empty())
+      continue;
     const auto result = plainroot_toolkit_lua_view_set_string_v1(
         destination, id.data(), static_cast<uint32_t>(id.size()),
         binding->value.data(), static_cast<uint32_t>(binding->value.size()),
@@ -1410,7 +1873,11 @@ plainroot_toolkit_lua_result_v1 copy_compatible_binding_state(
   }
 
   for (const auto &[id, binding] : source->boolean_bindings) {
-    if (!binding->dirty || !destination->boolean_bindings.contains(id)) continue;
+    const auto found = destination->boolean_bindings.find(id);
+    if (!binding->dirty || !binding->state_key_name.empty() ||
+        found == destination->boolean_bindings.end() ||
+        !found->second->state_key_name.empty())
+      continue;
     const auto result = plainroot_toolkit_lua_view_set_boolean_v1(
         destination, id.data(), static_cast<uint32_t>(id.size()),
         binding->value ? 1U : 0U, error_buffer, error_buffer_size);
@@ -1419,7 +1886,9 @@ plainroot_toolkit_lua_result_v1 copy_compatible_binding_state(
 
   for (const auto &[id, binding] : source->number_bindings) {
     const auto found = destination->number_bindings.find(id);
-    if (!binding->dirty || found == destination->number_bindings.end() ||
+    if (!binding->dirty || !binding->state_key_name.empty() ||
+        found == destination->number_bindings.end() ||
+        !found->second->state_key_name.empty() ||
         found->second->minimum != binding->minimum ||
         found->second->maximum != binding->maximum ||
         found->second->step != binding->step)
@@ -1438,6 +1907,8 @@ void rebind_view_callbacks(plainroot_toolkit_lua_view *view) noexcept {
   for (auto &entry : view->bindings) entry.second->view = view;
   for (auto &entry : view->boolean_bindings) entry.second->view = view;
   for (auto &entry : view->number_bindings) entry.second->view = view;
+  if (view->state_link != nullptr)
+    view->state_link->view = view;
 }
 
 void discard_replacement(
@@ -1472,7 +1943,9 @@ plainroot_toolkit_lua_view_create_v1(
   if (output != nullptr) *output = nullptr;
   if (context == nullptr || parent == nullptr || path_utf8 == nullptr ||
       path_utf8[0] == '\0' || output == nullptr ||
-      (options != nullptr && options->struct_size < sizeof(*options))) {
+      (options != nullptr &&
+       options->struct_size <
+           offsetof(plainroot_toolkit_lua_view_options_v1, application))) {
     set_error(error_buffer, error_buffer_size,
               "invalid toolkit Lua view arguments");
     return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
@@ -1526,8 +1999,12 @@ plainroot_toolkit_lua_view_create_v1(
     const plainroot_toolkit_lua_view_options_v1 *validation_options_pointer =
         nullptr;
     if (options != nullptr) {
-      validation_options = *options;
+      std::memcpy(&validation_options, options,
+                  std::min<size_t>(options->struct_size,
+                                   sizeof(validation_options)));
       validation_options.translate = nullptr;
+      validation_options.application = nullptr;
+      validation_options.state_store = nullptr;
       validation_options_pointer = &validation_options;
     }
     uint32_t validated_component_nodes = 0;
@@ -1576,12 +2053,25 @@ plainroot_toolkit_lua_view_create_v1(
     view->translate = options == nullptr ? nullptr : options->translate;
     view->action = options == nullptr ? nullptr : options->action;
     view->user_data = options == nullptr ? nullptr : options->user_data;
+    if (options != nullptr &&
+        options->struct_size >=
+            offsetof(plainroot_toolkit_lua_view_options_v1, state_store))
+      view->application = options->application;
+    if (options != nullptr &&
+        options->struct_size >= sizeof(plainroot_toolkit_lua_view_options_v1))
+      view->state_store = options->state_store;
     if (!collect_field_bindings(view.get(), descriptor, "root", &error) ||
         !collect_label_bindings(view.get(), descriptor, "root", &error) ||
         !collect_boolean_bindings(view.get(), descriptor, "root", &error) ||
         !collect_number_bindings(view.get(), descriptor, "root", &error)) {
       set_error(error_buffer, error_buffer_size, error);
       return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT;
+    }
+    plainroot_toolkit_lua_result_v1 state_result =
+        PLAINROOT_TOOLKIT_LUA_RESULT_OK;
+    if (!initialize_external_state(view.get(), &error, &state_result)) {
+      set_error(error_buffer, error_buffer_size, error);
+      return state_result;
     }
     WidgetGuard built_root{build_node(view.get(), descriptor, "root", &error)};
     if (built_root.widget == nullptr) {
@@ -1637,6 +2127,8 @@ plainroot_toolkit_lua_view_reload_v1(
     options.translate = view->translate;
     options.action = view->action;
     options.user_data = view->user_data;
+    options.application = view->application;
+    options.state_store = view->state_store;
 
     plainroot_toolkit_lua_view *replacement_raw = nullptr;
     const auto create_result = plainroot_toolkit_lua_view_create_v1(
@@ -1826,6 +2318,26 @@ plainroot_toolkit_lua_view_set_string_v1(
     }
     binding->value.swap(new_value);
     binding->dirty = binding->value != binding->initial_value;
+    if (!binding->state_key_name.empty() && !view->applying_external_state) {
+      plainroot_state_value_v1 state_value{};
+      state_value.struct_size = sizeof(state_value);
+      state_value.type = PLAINROOT_STATE_VALUE_TEXT;
+      state_value.as.text.data = binding->value.data();
+      state_value.as.text.size = binding->value.size();
+      std::string state_error;
+      if (commit_external_value(view, binding->state_key, state_value,
+                                &state_error) !=
+          PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
+        binding->value.swap(new_value);
+        binding->dirty = binding->value != binding->initial_value;
+        for (auto *widget : binding->widgets)
+          (void)plainroot_ui_widget_set_text_v1(
+              widget, binding->value.data(),
+              static_cast<uint32_t>(binding->value.size()));
+        set_error(error_buffer, error_buffer_size, state_error);
+        return PLAINROOT_TOOLKIT_LUA_RESULT_STATE_ERROR;
+      }
+    }
     set_error(error_buffer, error_buffer_size, "");
     return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
   } catch (const std::bad_alloc &) {
@@ -1927,6 +2439,26 @@ plainroot_toolkit_lua_view_set_boolean_v1(
     binding->value = new_value;
     binding->dirty = binding->value != binding->initial_value;
     binding->updating_widgets = false;
+    if (!binding->state_key_name.empty() && !view->applying_external_state) {
+      plainroot_state_value_v1 state_value{};
+      state_value.struct_size = sizeof(state_value);
+      state_value.type = PLAINROOT_STATE_VALUE_BOOL;
+      state_value.as.boolean = static_cast<uint8_t>(new_value);
+      std::string state_error;
+      if (commit_external_value(view, binding->state_key, state_value,
+                                &state_error) !=
+          PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
+        binding->value = old_value;
+        binding->dirty = binding->value != binding->initial_value;
+        binding->updating_widgets = true;
+        for (auto *widget : binding->widgets)
+          (void)plainroot_ui_switch_set_checked_v1(
+              widget, old_value ? 1U : 0U);
+        binding->updating_widgets = false;
+        set_error(error_buffer, error_buffer_size, state_error);
+        return PLAINROOT_TOOLKIT_LUA_RESULT_STATE_ERROR;
+      }
+    }
     set_error(error_buffer, error_buffer_size, "");
     return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
   } catch (const std::bad_alloc &) {
@@ -2035,6 +2567,20 @@ plainroot_toolkit_lua_view_set_number_v1(
     binding->value = normalized_value;
     binding->dirty = binding->value != binding->initial_value;
     binding->updating_widgets = false;
+    if (!binding->state_key_name.empty() && !view->applying_external_state) {
+      plainroot_state_value_v1 state_value{};
+      state_value.struct_size = sizeof(state_value);
+      state_value.type = PLAINROOT_STATE_VALUE_F64;
+      state_value.as.f64 = binding->value;
+      std::string state_error;
+      if (commit_external_value(view, binding->state_key, state_value,
+                                &state_error) !=
+          PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
+        rollback_number_widgets(binding, old_value);
+        set_error(error_buffer, error_buffer_size, state_error);
+        return PLAINROOT_TOOLKIT_LUA_RESULT_STATE_ERROR;
+      }
+    }
     set_error(error_buffer, error_buffer_size, "");
     return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
   } catch (const std::bad_alloc &) {
@@ -2068,6 +2614,11 @@ plainroot_toolkit_lua_view_reset_binding_v1(
   try {
     const std::string_view binding_id(binding_id_utf8, binding_id_length);
     if (auto *binding = find_binding(view, binding_id); binding != nullptr) {
+      if (!binding->state_key_name.empty()) {
+        set_error(error_buffer, error_buffer_size,
+                  "external state bindings must be reset through their state store");
+        return PLAINROOT_TOOLKIT_LUA_RESULT_EXTERNAL_STATE_BINDING;
+      }
       return plainroot_toolkit_lua_view_set_string_v1(
           view, binding_id_utf8, binding_id_length,
           binding->initial_value.data(),
@@ -2076,12 +2627,22 @@ plainroot_toolkit_lua_view_reset_binding_v1(
     }
     if (auto *binding = find_boolean_binding(view, binding_id);
         binding != nullptr) {
+      if (!binding->state_key_name.empty()) {
+        set_error(error_buffer, error_buffer_size,
+                  "external state bindings must be reset through their state store");
+        return PLAINROOT_TOOLKIT_LUA_RESULT_EXTERNAL_STATE_BINDING;
+      }
       return plainroot_toolkit_lua_view_set_boolean_v1(
           view, binding_id_utf8, binding_id_length,
           binding->initial_value ? 1U : 0U, error_buffer, error_buffer_size);
     }
     if (auto *binding = find_number_binding(view, binding_id);
         binding != nullptr) {
+      if (!binding->state_key_name.empty()) {
+        set_error(error_buffer, error_buffer_size,
+                  "external state bindings must be reset through their state store");
+        return PLAINROOT_TOOLKIT_LUA_RESULT_EXTERNAL_STATE_BINDING;
+      }
       return plainroot_toolkit_lua_view_set_number_v1(
           view, binding_id_utf8, binding_id_length, binding->initial_value,
           error_buffer, error_buffer_size);

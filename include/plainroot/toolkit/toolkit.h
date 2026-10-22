@@ -31,6 +31,7 @@ typedef struct plainroot_toolkit_font_set plainroot_toolkit_font_set;
 typedef struct plainroot_toolkit_app_bar plainroot_toolkit_app_bar;
 typedef struct plainroot_toolkit_navigation_host
     plainroot_toolkit_navigation_host;
+typedef struct plainroot_state_store plainroot_state_store;
 
 typedef struct plainroot_toolkit_font_resolver_options_v1 {
   uint32_t struct_size;
@@ -130,6 +131,8 @@ typedef enum plainroot_toolkit_result_v1 {
   PLAINROOT_TOOLKIT_RESULT_BUFFER_TOO_SMALL = 8,
   /* Vulkan reported VK_ERROR_DEVICE_LOST; recreate the renderer/window. */
   PLAINROOT_TOOLKIT_RESULT_DEVICE_LOST = 9,
+  PLAINROOT_TOOLKIT_RESULT_STATE_ERROR = 10,
+  PLAINROOT_TOOLKIT_RESULT_WRONG_THREAD = 11,
 } plainroot_toolkit_result_v1;
 
 typedef void (*plainroot_toolkit_dialog_action_fn)(
@@ -616,6 +619,22 @@ plainroot_toolkit_application_post_v1(
     plainroot_toolkit_application *application,
     plainroot_toolkit_application_task_fn callback, void *user_data,
     plainroot_toolkit_application_task_destroy_fn destroy);
+
+/* Registers a state store with the application event loop. The store must
+ * have been created on this application's thread and must remain open while
+ * attached. Only one application may own a store at a time. The toolkit
+ * retains it and owns its single wakeup callback slot until the last matching
+ * detach or application destruction. Calls may be repeated to let multiple
+ * views share one store. Commits from any thread post bounded notification
+ * dispatch onto the application thread. Detach before closing the store. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_application_attach_state_store_v1(
+    plainroot_toolkit_application *application,
+    plainroot_state_store *store);
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_application_detach_state_store_v1(
+    plainroot_toolkit_application *application,
+    plainroot_state_store *store);
 
 /* Window creation is asynchronous with respect to compositor configuration;
  * the application event loop initializes it after the first configure. The

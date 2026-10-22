@@ -20,6 +20,9 @@ options.struct_size = sizeof(options);
 options.translate = translate_message;
 options.action = dispatch_app_action;
 options.user_data = app_state;
+/* Set both fields if this view uses any state_key properties. */
+options.application = application;
+options.state_store = app_state->state_store;
 
 plainroot_toolkit_lua_view *view = NULL;
 char error[512] = {0};
@@ -31,7 +34,10 @@ plainroot_toolkit_lua_result_v1 result = plainroot_toolkit_lua_view_create_v1(
 The translation callback receives the source message and context. Returning
 `NULL` or an empty translation uses the source message. The action callback
 receives IDs such as `settings.save`; application behavior remains owned by the
-native host. Keep `view` alive while its widgets can receive input.
+native host. External bindings require a state store created on the toolkit
+application thread with their keys already set. Keep the application and store
+alive until every view that references them has been destroyed. Keep `view`
+alive while its widgets can receive input.
 After the event loop stops, destroy the view before clearing or destroying its
 UI context.
 
@@ -43,20 +49,53 @@ plainroot_toolkit_lua_view_reload_v1(view, error, sizeof(error));
 
 Call reload on the UI thread after the current UI callback has returned. A file
 watcher running on a worker thread should post a task to the toolkit application
-and perform the reload from that task. A successful reload keeps changed,
-compatible binding values and registered change callbacks, then replaces the
-widget tree. Unchanged bindings use the new document's initial values. Fetch
-the root again if the application cached its widget pointer. A failed reload
-keeps the old tree active. File watching itself remains the host's
+and perform the reload from that task. A successful reload keeps compatible
+dirty local values, external state bindings, and registered change callbacks,
+then replaces the widget tree. Clean local bindings use the new document's
+initial values. Fetch the root again if the application cached its widget
+pointer. A failed reload keeps the old tree and its subscriptions active. File
+watching itself remains the host's
 responsibility. The showcase watches its root Lua UI document by default when
 the source file is available. Pass `--no-watch-lua` to disable it. It debounces
 file changes, reloads on the application thread, prints the watched path at
 startup, and reports rejected documents to stderr. Included Lua files are not
 watched independently.
 
-Hosts can reset one binding to the initial value in the currently loaded
+Hosts can reset a local binding to the initial value in the currently loaded
 document with `plainroot_toolkit_lua_view_reset_binding_v1`. This lets a Cancel
-action use updated Lua defaults after a source reload.
+action use updated Lua defaults after a source reload. External bindings return
+`PLAINROOT_TOOLKIT_LUA_RESULT_EXTERNAL_STATE_BINDING`; reset those by writing
+their state key instead.
+
+## App-owned state bindings
+
+Add `state_key` to a widget that already has a local `binding`:
+
+```lua
+{
+  type = "switch",
+  text = "Enable notifications",
+  binding = "notifications_enabled",
+  state_key = "preferences.notifications",
+  checked = false,
+}
+```
+
+`binding` connects controls and labels inside this Lua document. `state_key`
+connects that binding to the application's typed `plainroot-state` store. Text
+bindings use text keys, switches use boolean keys, and sliders or number
+steppers use finite-double keys whose values fit the declared range and step.
+The document's `value` or `checked` remains a fallback default for local-only
+bindings; an external binding reads its initial value from the state store.
+
+Native view setters and user edits write external values back to the store.
+When a worker thread commits a state transaction, the toolkit posts
+notification dispatch to the application thread and refreshes the bound
+widgets there. Several views in one toolkit application can share a store; one
+store cannot be attached to two application event loops at the same time. A
+view subscribes and reads its initial snapshot atomically. External values
+survive valid Lua view reloads because the state store remains owned by the
+application.
 
 Register an optional host notification for edits and update the binding from
 native code like this:
