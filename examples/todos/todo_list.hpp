@@ -10,9 +10,9 @@
 #include <unordered_map>
 #include <vector>
 
-namespace showcase {
+namespace todos {
 
-class TodoListShowcase final {
+class TodoListView final {
  public:
   struct Todo {
     uint64_t id = 0;
@@ -22,9 +22,9 @@ class TodoListShowcase final {
     std::string description;
   };
 
-  TodoListShowcase() = default;
-  TodoListShowcase(const TodoListShowcase&) = delete;
-  TodoListShowcase& operator=(const TodoListShowcase&) = delete;
+  TodoListView() = default;
+  TodoListView(const TodoListView&) = delete;
+  TodoListView& operator=(const TodoListView&) = delete;
 
   void reset_view() noexcept;
   bool append(plainroot_ui_context* context, plainroot_ui_widget* parent,
@@ -105,4 +105,4 @@ class TodoListShowcase final {
   std::unordered_map<plainroot_ui_widget*, uint64_t> todo_ids_by_widget_;
 };
 
-}  // namespace showcase
+}  // namespace todos

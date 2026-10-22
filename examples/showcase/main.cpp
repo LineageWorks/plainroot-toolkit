@@ -68,11 +68,11 @@ void window_ready(void *user_data, plainroot_toolkit_window *window) {
 void print_usage() {
 #ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
   std::fprintf(stderr,
-               "Usage: plainroot-toolkit-showcase [FONT_PATH] [--page tasks] "
+               "Usage: plainroot-toolkit-showcase [FONT_PATH] "
                "[--watch-lua | --no-watch-lua]\n");
 #else
   std::fprintf(stderr,
-               "Usage: plainroot-toolkit-showcase [FONT_PATH] [--page tasks]\n");
+               "Usage: plainroot-toolkit-showcase [FONT_PATH]\n");
 #endif
 }
 
@@ -98,7 +98,6 @@ int main(int argc, char **argv) {
 #ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
   bool watch_lua = true;
 #endif
-  bool open_tasks_page = false;
   bool font_path_provided = false;
   std::string font_path;
   for (int index = 1; index < argc; ++index) {
@@ -119,13 +118,6 @@ int main(int argc, char **argv) {
                            "not enabled in this build.\n");
       return 2;
 #endif
-    } else if (argument == "--page") {
-      if (index + 1 >= argc || std::string(argv[index + 1]) != "tasks") {
-        print_usage();
-        return 2;
-      }
-      ++index;
-      open_tasks_page = true;
     } else if (!font_path_provided) {
       font_path = argument;
       font_path_provided = true;
@@ -182,15 +174,6 @@ int main(int argc, char **argv) {
           ui.navigation_host(), window) != PLAINROOT_TOOLKIT_RESULT_OK) {
     std::fprintf(stderr, "%s\n",
                  _("unable to attach the showcase navigation host"));
-    plainroot_toolkit_window_destroy(window);
-    plainroot_toolkit_application_destroy(application);
-    return 1;
-  }
-  if (open_tasks_page &&
-      plainroot_toolkit_navigation_host_set_active_v1(
-          ui.navigation_host(), showcase::DemoUi::kTasksDestinationId) !=
-          PLAINROOT_TOOLKIT_RESULT_OK) {
-    std::fprintf(stderr, "%s\n", _("unable to open the Tasks page"));
     plainroot_toolkit_window_destroy(window);
     plainroot_toolkit_application_destroy(application);
     return 1;

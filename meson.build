@@ -186,7 +186,6 @@ if get_option('build_showcase')
       'examples/showcase/demo_app_bar.cpp',
       'examples/showcase/demo_datetime.cpp',
       'examples/showcase/demo_cards.cpp',
-      'examples/showcase/demo_todos.cpp',
       'examples/showcase/demo_dialogs.cpp',
       'examples/showcase/demo_sheets.cpp',
       'examples/showcase/demo_menus.cpp',
@@ -207,6 +206,7 @@ if get_option('build_showcase')
       toolkit_lua_showcase_dependencies,
     install: false,
   )
+  subdir('examples/todos')
 endif
 
 shortcut_tests = executable(

@@ -786,7 +786,6 @@ bool DemoUi::build_screen(std::string *error) {
   }
 #endif
   date_time_demo_.reset();
-  todo_list_demo_.reset_view();
   plainroot_toolkit_navigation_host_destroy(navigation_host_);
   navigation_host_ = nullptr;
   if (plainroot_ui_context_clear(context_) != PLAINROOT_UI_RESULT_OK) {
@@ -882,8 +881,6 @@ bool DemoUi::build_screen(std::string *error) {
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
   auto *date_time_page = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
-  auto *tasks_page = plainroot_ui_box_create_v1(
-      context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
 #ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
   auto *lua_page = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
@@ -909,7 +906,6 @@ bool DemoUi::build_screen(std::string *error) {
       menus_page == nullptr ||
       status_page == nullptr || dialogs_page == nullptr ||
       sheets_page == nullptr || date_time_page == nullptr ||
-      tasks_page == nullptr ||
 #ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
       lua_page == nullptr ||
 #endif
@@ -926,7 +922,6 @@ bool DemoUi::build_screen(std::string *error) {
       !showcase::append_system_info_view(context_, system_info_page,
                                          &cpu_info_label_, &memory_info_label_,
                                          error) ||
-      !todo_list_demo_.append(context_, tasks_page, error) ||
       !range_media_showcase_.append(context_, range_page, media_page, error))
     return false;
   const auto add_destination = [&](uint32_t id, const char *label,
@@ -964,10 +959,7 @@ bool DemoUi::build_screen(std::string *error) {
       !add_destination(13, _("Sheets"), PLAINROOT_UI_ICON_MENU,
                        sheets_page) ||
       !add_destination(14, _("Date & time"), PLAINROOT_UI_ICON_SETTINGS,
-                       date_time_page) ||
-      !add_destination(DemoUi::kTasksDestinationId, _("Tasks"),
-                       PLAINROOT_UI_ICON_CHECK,
-                       tasks_page)) {
+                       date_time_page)) {
     set_error(error, _("unable to add a showcase destination"));
     return false;
   }

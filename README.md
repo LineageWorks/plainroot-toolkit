@@ -286,11 +286,10 @@ accept an accessible name.
 
 The optional showcase in `examples/showcase` exercises toolkit application
 bootstrap, windowing, input routing, rendering, and composition with
-`plainroot-ui` widgets. Its responsive navigation host provides Text & forms,
-Choices, Range, Media, Markdown, System info, Styling, Icons & buttons, Cards
-and chips, Menus & tooltips, Progress & feedback, Dialogs, Sheets, Date & time,
-and Tasks destinations. The Tasks page is a state-backed todo list example with
-validated add/edit forms. It polls system metrics off the UI thread and applies
+`plainroot-ui` widgets. Its responsive navigation host provides pages for Text
+& forms, Choices, Range, Media, Markdown, System info, Styling, Icons & buttons,
+Cards and chips, Menus & tooltips, Progress & feedback, Dialogs, Sheets, and
+Date & time. It polls system metrics off the UI thread and applies
 updates on the toolkit thread. The Range destination demonstrates continuous
 and stepped sliders and a number stepper. The Media destination presents an
 interactive playback mock with track-position, volume, and artwork controls;
@@ -299,6 +298,11 @@ dependency. Transient modal toplevels remain a later presentation option; the
 initial modal path is drawn and input-filtered inside the existing window.
 Press F1 to invoke the application-level Help action and open the showcase
 dialog.
+
+The standalone todo-list example in `examples/todos` demonstrates state-backed
+task creation, editing, priorities, completion, removal, and validated input.
+Run it with `just run-todos` from the desktop workspace or use the build-tree
+executable shown below.
 
 ## Build from the project-family checkout
 
@@ -324,15 +328,15 @@ To build and run the Wayland/Vulkan showcase after configuring the libraries:
 meson configure builddir -Dbuild_showcase=true
 meson compile -C builddir
 ./builddir/plainroot-toolkit-showcase
-# Open the todo list example directly:
-./builddir/plainroot-toolkit-showcase --page tasks
+# Run the standalone todo list example:
+./builddir/examples/todos/plainroot-toolkit-todos
 ```
 
-The showcase is not installed. An alternate font file may be passed as its
-first argument. Its styling page reads
-`examples/showcase/styles/showcase.css` at startup, so edits take effect on the
-next launch without rebuilding. Set `PLAINROOT_TOOLKIT_SHOWCASE_STYLESHEET` to
-load a stylesheet from another path.
+The showcase and todo list example are not installed. An alternate font file
+may be passed as the first argument to either executable. The showcase styling
+page reads `examples/showcase/styles/showcase.css` at startup, so edits take
+effect on the next launch without rebuilding. Set
+`PLAINROOT_TOOLKIT_SHOWCASE_STYLESHEET` to load a stylesheet from another path.
 
 Consumers can use the Meson/pkg-config `plainroot-toolkit` dependency and include
 `<plainroot/toolkit/toolkit.h>`.

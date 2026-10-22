@@ -1,7 +1,7 @@
-#include "demo_todos.hpp"
-#include "demo_text.hpp"
+#include "todo_list.hpp"
 #include "i18n.hpp"
 
+#include <plainroot/ui/content.h>
 #include <plainroot/validation/validation.hpp>
 
 #include <algorithm>
@@ -10,7 +10,7 @@
 #include <optional>
 #include <string_view>
 
-namespace showcase {
+namespace todos {
 namespace {
 
 constexpr uint64_t kMaximumTodos = 50;
@@ -34,9 +34,24 @@ plainroot_ui_widget* label(plainroot_ui_context* context, const char* text,
       color_role, 0.0F);
 }
 
+plainroot_ui_widget* make_paragraph(plainroot_ui_context* context,
+                                    const char* text, uint32_t color_role) {
+  if (context == nullptr || text == nullptr) return nullptr;
+  auto* widget = plainroot_ui_rich_text_create_v1(context, 0.0F, 0.0F);
+  if (widget == nullptr) return nullptr;
+  if (plainroot_ui_rich_text_append_v1(
+          widget, text, static_cast<uint32_t>(std::string_view(text).size()),
+          color_role, 0, nullptr, 0, nullptr, nullptr) !=
+      PLAINROOT_UI_RESULT_OK) {
+    (void)plainroot_ui_widget_destroy_subtree_v1(widget);
+    return nullptr;
+  }
+  return widget;
+}
+
 plainroot_ui_widget* paragraph(plainroot_ui_context* context,
                                const char* text) {
-  return showcase::detail::make_paragraph(
+  return make_paragraph(
       context, text, PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
 }
 
@@ -78,7 +93,7 @@ bool parse_line_number(std::string_view input, size_t& offset,
   return parse_number(input, offset, '\n', value);
 }
 
-std::string encode_todos(const std::vector<TodoListShowcase::Todo>& todos) {
+std::string encode_todos(const std::vector<TodoListView::Todo>& todos) {
   // The state library stores typed scalar values. This versioned, byte-counted
   // text value gives this example a compact dynamic collection without making
   // the shared state schema depend on todo-specific data structures.
@@ -104,7 +119,7 @@ std::string encode_todos(const std::vector<TodoListShowcase::Todo>& todos) {
 }
 
 bool decode_todos(std::string_view input,
-                  std::vector<TodoListShowcase::Todo>& todos) {
+                  std::vector<TodoListView::Todo>& todos) {
   constexpr std::string_view version = "PRTODO1\n";
   if (!input.starts_with(version)) return false;
   size_t offset = version.size();
@@ -112,7 +127,7 @@ bool decode_todos(std::string_view input,
   if (!parse_line_number(input, offset, count) || count > kMaximumTodos)
     return false;
 
-  std::vector<TodoListShowcase::Todo> decoded;
+  std::vector<TodoListView::Todo> decoded;
   decoded.reserve(static_cast<size_t>(count));
   for (uint64_t index = 0; index < count; ++index) {
     const size_t header_end = input.find('\n', offset);
@@ -141,7 +156,7 @@ bool decode_todos(std::string_view input,
     offset = header_end + 1;
     const uint64_t body_size = title_size + description_size;
     if (body_size > input.size() - offset) return false;
-    TodoListShowcase::Todo todo;
+    TodoListView::Todo todo;
     todo.id = id;
     todo.priority = static_cast<int64_t>(priority);
     todo.done = done != 0;
@@ -227,7 +242,7 @@ bool get_signed(const plainroot::state::Snapshot& snapshot,
 
 }  // namespace
 
-void TodoListShowcase::reset_view() noexcept {
+void TodoListView::reset_view() noexcept {
   context_ = nullptr;
   form_card_ = nullptr;
   form_heading_ = nullptr;
@@ -246,12 +261,12 @@ void TodoListShowcase::reset_view() noexcept {
   todo_ids_by_widget_.clear();
 }
 
-void TodoListShowcase::set_error(std::string* error,
+void TodoListView::set_error(std::string* error,
                                  std::string_view message) const {
   if (error != nullptr) *error = message;
 }
 
-bool TodoListShowcase::initialize_state(std::string* error) {
+bool TodoListView::initialize_state(std::string* error) {
   if (state_.valid())
     return todos_key_.valid() && next_id_key_.valid() && title_key_.valid() &&
            description_key_.valid() && priority_key_.valid() &&
@@ -313,7 +328,7 @@ bool TodoListShowcase::initialize_state(std::string* error) {
   return true;
 }
 
-bool TodoListShowcase::append(plainroot_ui_context* context,
+bool TodoListView::append(plainroot_ui_context* context,
                               plainroot_ui_widget* parent,
                               std::string* error) {
   if (context == nullptr || parent == nullptr || !initialize_state(error))
@@ -367,7 +382,7 @@ bool TodoListShowcase::append(plainroot_ui_context* context,
   return true;
 }
 
-bool TodoListShowcase::update_state(
+bool TodoListView::update_state(
     const std::function<plainroot::state::Result(
         const plainroot::state::Snapshot&,
         plainroot::state::Transaction&)>& transform) {
@@ -380,7 +395,7 @@ bool TodoListShowcase::update_state(
   return false;
 }
 
-bool TodoListShowcase::read_form(FormState& form) const {
+bool TodoListView::read_form(FormState& form) const {
   plainroot::state::Snapshot snapshot;
   if (state_.snapshot(snapshot) != PLAINROOT_STATE_OK) return false;
   return get_text(snapshot, title_key_, form.title) &&
@@ -391,7 +406,7 @@ bool TodoListShowcase::read_form(FormState& form) const {
          get_unsigned(snapshot, editing_id_key_, form.editing_id);
 }
 
-bool TodoListShowcase::read_todos(std::vector<Todo>& todos) const {
+bool TodoListView::read_todos(std::vector<Todo>& todos) const {
   plainroot::state::Snapshot snapshot;
   if (state_.snapshot(snapshot) != PLAINROOT_STATE_OK) return false;
   std::string document;
@@ -399,7 +414,7 @@ bool TodoListShowcase::read_todos(std::vector<Todo>& todos) const {
          decode_todos(document, todos);
 }
 
-bool TodoListShowcase::write_form(const FormState& form) {
+bool TodoListView::write_form(const FormState& form) {
   return update_state([this, &form](const plainroot::state::Snapshot&,
                                    plainroot::state::Transaction& transaction) {
     auto result = transaction.set_text(title_key_, form.title);
@@ -418,7 +433,7 @@ bool TodoListShowcase::write_form(const FormState& form) {
   });
 }
 
-bool TodoListShowcase::build_form(std::string* error) {
+bool TodoListView::build_form(std::string* error) {
   FormState form;
   if (!read_form(form)) {
     set_error(error, _("Unable to read the todo form state."));
@@ -521,7 +536,7 @@ bool TodoListShowcase::build_form(std::string* error) {
   return true;
 }
 
-bool TodoListShowcase::render_todos(std::string* error) {
+bool TodoListView::render_todos(std::string* error) {
   if (todos_container_ == nullptr) return false;
   for (auto* row : todo_rows_) {
     if (row == nullptr) continue;
@@ -545,7 +560,7 @@ bool TodoListShowcase::render_todos(std::string* error) {
     return false;
   }
   std::string count_text(_("Tasks: "));
-  count_text += showcase::i18n::format_number(
+  count_text += todos::i18n::format_number(
       static_cast<double>(todos.size()));
   if (plainroot_ui_widget_set_text_v1(
           todo_count_label_, count_text.data(),
@@ -558,7 +573,7 @@ bool TodoListShowcase::render_todos(std::string* error) {
   return true;
 }
 
-bool TodoListShowcase::append_todo_row(const Todo& todo, std::string* error) {
+bool TodoListView::append_todo_row(const Todo& todo, std::string* error) {
   auto* card = plainroot_ui_card_create_v1(
       context_, PLAINROOT_UI_CARD_OUTLINED, 0.0F);
   auto* checkbox = plainroot_ui_checkbox_create_v1(
@@ -597,8 +612,8 @@ bool TodoListShowcase::append_todo_row(const Todo& todo, std::string* error) {
   return true;
 }
 
-void TodoListShowcase::title_changed(void* data, plainroot_ui_widget* field) {
-  auto* self = static_cast<TodoListShowcase*>(data);
+void TodoListView::title_changed(void* data, plainroot_ui_widget* field) {
+  auto* self = static_cast<TodoListView*>(data);
   if (self == nullptr) return;
   try {
     self->on_text_changed(field, self->title_key_, self->title_error_key_,
@@ -608,9 +623,9 @@ void TodoListShowcase::title_changed(void* data, plainroot_ui_widget* field) {
   }
 }
 
-void TodoListShowcase::description_changed(void* data,
+void TodoListView::description_changed(void* data,
                                            plainroot_ui_widget* field) {
-  auto* self = static_cast<TodoListShowcase*>(data);
+  auto* self = static_cast<TodoListView*>(data);
   if (self == nullptr) return;
   try {
     self->on_text_changed(field, self->description_key_,
@@ -621,9 +636,9 @@ void TodoListShowcase::description_changed(void* data,
   }
 }
 
-void TodoListShowcase::priority_changed(void* data,
+void TodoListView::priority_changed(void* data,
                                         plainroot_ui_widget* dropdown) {
-  auto* self = static_cast<TodoListShowcase*>(data);
+  auto* self = static_cast<TodoListView*>(data);
   if (self == nullptr) return;
   try {
     self->on_priority_changed(dropdown);
@@ -632,8 +647,8 @@ void TodoListShowcase::priority_changed(void* data,
   }
 }
 
-void TodoListShowcase::save_activated(void* data, plainroot_ui_widget*) {
-  auto* self = static_cast<TodoListShowcase*>(data);
+void TodoListView::save_activated(void* data, plainroot_ui_widget*) {
+  auto* self = static_cast<TodoListView*>(data);
   if (self == nullptr) return;
   try {
     self->on_save();
@@ -642,8 +657,8 @@ void TodoListShowcase::save_activated(void* data, plainroot_ui_widget*) {
   }
 }
 
-void TodoListShowcase::cancel_activated(void* data, plainroot_ui_widget*) {
-  auto* self = static_cast<TodoListShowcase*>(data);
+void TodoListView::cancel_activated(void* data, plainroot_ui_widget*) {
+  auto* self = static_cast<TodoListView*>(data);
   if (self == nullptr) return;
   try {
     self->on_cancel();
@@ -652,9 +667,9 @@ void TodoListShowcase::cancel_activated(void* data, plainroot_ui_widget*) {
   }
 }
 
-void TodoListShowcase::checked_changed(void* data,
+void TodoListView::checked_changed(void* data,
                                       plainroot_ui_widget* checkbox) {
-  auto* self = static_cast<TodoListShowcase*>(data);
+  auto* self = static_cast<TodoListView*>(data);
   if (self == nullptr) return;
   try {
     self->on_checked_changed(checkbox);
@@ -663,8 +678,8 @@ void TodoListShowcase::checked_changed(void* data,
   }
 }
 
-void TodoListShowcase::edit_activated(void* data, plainroot_ui_widget* button) {
-  auto* self = static_cast<TodoListShowcase*>(data);
+void TodoListView::edit_activated(void* data, plainroot_ui_widget* button) {
+  auto* self = static_cast<TodoListView*>(data);
   if (self == nullptr) return;
   try {
     self->on_edit(button);
@@ -673,9 +688,9 @@ void TodoListShowcase::edit_activated(void* data, plainroot_ui_widget* button) {
   }
 }
 
-void TodoListShowcase::remove_activated(void* data,
+void TodoListView::remove_activated(void* data,
                                         plainroot_ui_widget* button) {
-  auto* self = static_cast<TodoListShowcase*>(data);
+  auto* self = static_cast<TodoListView*>(data);
   if (self == nullptr) return;
   try {
     self->on_remove(button);
@@ -684,7 +699,7 @@ void TodoListShowcase::remove_activated(void* data,
   }
 }
 
-void TodoListShowcase::on_text_changed(
+void TodoListView::on_text_changed(
     plainroot_ui_widget* field,
     const plainroot::state::Key<std::string>& value_key,
     const plainroot::state::Key<std::string>& error_key,
@@ -708,7 +723,7 @@ void TodoListShowcase::on_text_changed(
   if (result) set_status({});
 }
 
-void TodoListShowcase::on_priority_changed(plainroot_ui_widget* dropdown) {
+void TodoListView::on_priority_changed(plainroot_ui_widget* dropdown) {
   int32_t value = 1;
   uint32_t has_value = 0;
   if (dropdown == nullptr ||
@@ -723,7 +738,7 @@ void TodoListShowcase::on_priority_changed(plainroot_ui_widget* dropdown) {
     set_status({});
 }
 
-void TodoListShowcase::on_save() {
+void TodoListView::on_save() {
   bool saved = false;
   bool invalid = false;
   bool limit_reached = false;
@@ -844,7 +859,7 @@ void TodoListShowcase::on_save() {
   set_status(updated_existing ? _("Task updated.") : _("Task added."));
 }
 
-void TodoListShowcase::on_cancel() {
+void TodoListView::on_cancel() {
   FormState form;
   form.priority = 1;
   if (write_form(form)) {
@@ -853,7 +868,7 @@ void TodoListShowcase::on_cancel() {
   }
 }
 
-void TodoListShowcase::refresh_form_from_state() {
+void TodoListView::refresh_form_from_state() {
   FormState form;
   if (!read_form(form)) return;
   (void)plainroot_ui_widget_set_text_v1(
@@ -883,7 +898,7 @@ void TodoListShowcase::refresh_form_from_state() {
       static_cast<uint32_t>(std::string_view(heading).size()));
 }
 
-bool TodoListShowcase::mutate_todo(
+bool TodoListView::mutate_todo(
     uint64_t id, const std::function<void(Todo&)>& mutation) {
   return update_state([this, id, &mutation](
                           const plainroot::state::Snapshot& snapshot,
@@ -903,7 +918,7 @@ bool TodoListShowcase::mutate_todo(
   });
 }
 
-bool TodoListShowcase::remove_todo(uint64_t id) {
+bool TodoListView::remove_todo(uint64_t id) {
   return update_state([this, id](const plainroot::state::Snapshot& snapshot,
                                 plainroot::state::Transaction& transaction) {
     std::string document;
@@ -936,7 +951,7 @@ bool TodoListShowcase::remove_todo(uint64_t id) {
   });
 }
 
-void TodoListShowcase::on_checked_changed(plainroot_ui_widget* checkbox) {
+void TodoListView::on_checked_changed(plainroot_ui_widget* checkbox) {
   const auto found = todo_ids_by_widget_.find(checkbox);
   if (found == todo_ids_by_widget_.end()) return;
   const uint64_t id = found->second;
@@ -954,7 +969,7 @@ void TodoListShowcase::on_checked_changed(plainroot_ui_widget* checkbox) {
   set_status(checked != 0 ? _("Task completed.") : _("Task reopened."));
 }
 
-void TodoListShowcase::on_edit(plainroot_ui_widget* button_widget) {
+void TodoListView::on_edit(plainroot_ui_widget* button_widget) {
   const auto found_id = todo_ids_by_widget_.find(button_widget);
   if (found_id == todo_ids_by_widget_.end()) return;
   std::vector<Todo> todos;
@@ -974,7 +989,7 @@ void TodoListShowcase::on_edit(plainroot_ui_widget* button_widget) {
   set_status(_("Editing task."));
 }
 
-void TodoListShowcase::on_remove(plainroot_ui_widget* button_widget) {
+void TodoListView::on_remove(plainroot_ui_widget* button_widget) {
   const auto found = todo_ids_by_widget_.find(button_widget);
   if (found == todo_ids_by_widget_.end()) return;
   const uint64_t id = found->second;
@@ -988,7 +1003,7 @@ void TodoListShowcase::on_remove(plainroot_ui_widget* button_widget) {
   set_status(_("Task removed."));
 }
 
-void TodoListShowcase::set_status(std::string_view message) {
+void TodoListView::set_status(std::string_view message) {
   if (status_label_ == nullptr) return;
   (void)plainroot_ui_widget_set_text_v1(
       status_label_, message.data(), static_cast<uint32_t>(message.size()));
@@ -996,4 +1011,4 @@ void TodoListShowcase::set_status(std::string_view message) {
       status_label_, message.empty() ? 0U : 1U);
 }
 
-}  // namespace showcase
+}  // namespace todos
