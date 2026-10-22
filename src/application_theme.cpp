@@ -50,23 +50,23 @@ bool read_bundle(std::string_view id, std::string *contents) {
   return true;
 }
 
-bool parse_theme(std::string_view id, plainroot_ui_theme_v3 *theme) {
+bool parse_theme(std::string_view id, plainroot_ui_theme_v5 *theme) {
   if (theme == nullptr)
     return false;
   theme->struct_size = sizeof(*theme);
   if (id.empty())
-    return plainroot_ui_theme_default_v3(PLAINROOT_UI_THEME_DARK, theme) ==
+    return plainroot_ui_theme_default_v5(PLAINROOT_UI_THEME_DARK, theme) ==
            PLAINROOT_UI_RESULT_OK;
   std::string bundle;
   return read_bundle(id, &bundle) &&
-         plainroot_ui_theme_parse_json_v1(bundle.data(), bundle.size(),
+         plainroot_ui_theme_parse_json_v3(bundle.data(), bundle.size(),
                                           theme) == PLAINROOT_UI_RESULT_OK;
 }
 
 bool parse_theme_variant(std::string_view bundle, uint32_t variant,
-                         plainroot_ui_theme_v3 *theme) {
+                         plainroot_ui_theme_v5 *theme) {
   if (variant == PLAINROOT_TOOLKIT_THEME_VARIANT_FOLLOW_ACTIVE)
-    return plainroot_ui_theme_parse_json_v1(bundle.data(), bundle.size(),
+    return plainroot_ui_theme_parse_json_v3(bundle.data(), bundle.size(),
                                              theme) == PLAINROOT_UI_RESULT_OK;
   const std::string_view key = variant == PLAINROOT_TOOLKIT_THEME_VARIANT_LIGHT
                                    ? "\"ui_theme_light\""
@@ -90,7 +90,7 @@ bool parse_theme_variant(std::string_view bundle, uint32_t variant,
     else if (value == '{') ++depth;
     else if (value == '}' && --depth == 0) {
       theme->struct_size = sizeof(*theme);
-      return plainroot_ui_theme_parse_json_v1(
+      return plainroot_ui_theme_parse_json_v3(
                  bundle.data() + begin, index - begin + 1, theme) ==
              PLAINROOT_UI_RESULT_OK;
     }
@@ -99,7 +99,7 @@ bool parse_theme_variant(std::string_view bundle, uint32_t variant,
 }
 
 bool parse_selected_theme(std::string_view id, uint32_t variant,
-                          plainroot_ui_theme_v3 *theme) {
+                          plainroot_ui_theme_v5 *theme) {
   if (variant == PLAINROOT_TOOLKIT_THEME_VARIANT_FOLLOW_ACTIVE)
     return parse_theme(id, theme);
   std::string bundle;
@@ -119,7 +119,7 @@ uint32_t selected_color_scheme_variant(
 }
 
 bool parse_current_theme(plainroot_toolkit_application *application,
-                         std::string_view id, plainroot_ui_theme_v3 *theme) {
+                         std::string_view id, plainroot_ui_theme_v5 *theme) {
   const auto variant = application->active_theme_variant ==
                                PLAINROOT_TOOLKIT_THEME_VARIANT_FOLLOW_ACTIVE
                            ? selected_color_scheme_variant(application)
@@ -127,7 +127,7 @@ bool parse_current_theme(plainroot_toolkit_application *application,
                                  application->active_theme_variant);
   if (id.empty() && variant != PLAINROOT_TOOLKIT_THEME_VARIANT_FOLLOW_ACTIVE) {
     theme->struct_size = sizeof(*theme);
-    return plainroot_ui_theme_default_v3(
+    return plainroot_ui_theme_default_v5(
                variant == PLAINROOT_TOOLKIT_THEME_VARIANT_LIGHT
                    ? PLAINROOT_UI_THEME_LIGHT
                    : PLAINROOT_UI_THEME_DARK,
@@ -141,7 +141,7 @@ bool parse_current_theme(plainroot_toolkit_application *application,
 
 bool apply_theme(plainroot_toolkit_application *application,
                  std::string_view id, std::string *error) {
-  plainroot_ui_theme_v3 theme{};
+  plainroot_ui_theme_v5 theme{};
   if (!parse_current_theme(application, id, &theme)) {
     if (error != nullptr)
       *error = "unable to parse the selected appearance theme snapshot";
@@ -149,7 +149,7 @@ bool apply_theme(plainroot_toolkit_application *application,
   }
   for (auto *context : application->active_theme_contexts) {
     if (context == nullptr) continue;
-    const auto result = plainroot_ui_context_set_theme_v3(context, &theme);
+    const auto result = plainroot_ui_context_set_theme_v5(context, &theme);
     if (result != PLAINROOT_UI_RESULT_OK) {
       if (error != nullptr)
         *error = "the UI context rejected the selected appearance theme";
@@ -157,7 +157,7 @@ bool apply_theme(plainroot_toolkit_application *application,
     }
   }
   float surface[4]{};
-  if (plainroot_ui_theme_color_v3(&theme, PLAINROOT_UI_COLOR_SURFACE_V3,
+  if (plainroot_ui_theme_color_v5(&theme, PLAINROOT_UI_COLOR_SURFACE_V3,
                                   surface) != PLAINROOT_UI_RESULT_OK) {
     if (error != nullptr) *error = "the selected theme has no surface color";
     return false;
