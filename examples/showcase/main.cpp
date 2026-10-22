@@ -1,6 +1,9 @@
 #include "demo_ui.hpp"
 #include "i18n.hpp"
 #include "system_info_poller.hpp"
+#ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
+#include "lua_view_hot_reload.hpp"
+#endif
 
 #include <plainroot/i18n/i18n.h>
 #include <plainroot/toolkit/toolkit.h>
@@ -79,12 +82,35 @@ int main(int argc, char **argv) {
     return 1;
   }
   std::string error;
-  if (argc > 2) {
-    std::fprintf(stderr, "%s\n",
-                 _("Usage: plainroot-toolkit-showcase [FONT_PATH]"));
-    return 2;
+#ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
+  bool watch_lua = false;
+#endif
+  bool font_path_provided = false;
+  std::string font_path;
+  for (int index = 1; index < argc; ++index) {
+    const std::string argument = argv[index];
+    if (argument == "--watch-lua") {
+#ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
+      watch_lua = true;
+#else
+      std::fprintf(stderr, "plainroot-toolkit-showcase: Lua UI hot reload is "
+                           "not enabled in this build.\n");
+      return 2;
+#endif
+    } else if (!font_path_provided) {
+      font_path = argument;
+      font_path_provided = true;
+    } else {
+#ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
+      std::fprintf(
+          stderr,
+          "Usage: plainroot-toolkit-showcase [FONT_PATH] [--watch-lua]\n");
+#else
+      std::fprintf(stderr, "Usage: plainroot-toolkit-showcase [FONT_PATH]\n");
+#endif
+      return 2;
+    }
   }
-  const std::string font_path = argc == 2 ? argv[1] : "";
   showcase::DemoUi ui;
   if (!ui.initialize(font_path, plainroot_i18n_language_tag_v1(), &error)) {
     std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n", error.c_str());
@@ -184,6 +210,17 @@ int main(int argc, char **argv) {
     return 1;
   }
 
+#ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
+  showcase::LuaViewHotReload lua_view_hot_reload;
+  if (watch_lua && !lua_view_hot_reload.start(
+                       application, SHOWCASE_LUA_VIEW_PATH, &ui, &error)) {
+    std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n", error.c_str());
+    plainroot_toolkit_window_destroy(window);
+    plainroot_toolkit_application_destroy(application);
+    return 1;
+  }
+#endif
+
   showcase::SystemInfoPoller system_info_poller;
   if (!system_info_poller.start(application, &ui))
     std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n",
@@ -194,6 +231,9 @@ int main(int argc, char **argv) {
 
   const auto result = plainroot_toolkit_application_run_v1(
       application, message.data(), message.size());
+#ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
+  lua_view_hot_reload.stop();
+#endif
   system_info_poller.stop();
   ui.stop_progress_simulator();
   if (result != PLAINROOT_TOOLKIT_RESULT_OK)

@@ -58,6 +58,24 @@ DemoUi::~DemoUi() {
     plainroot_ui_context_destroy(context_);
 }
 
+#ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
+bool DemoUi::reload_lua_view(std::string* error) {
+  if (lua_view_ == nullptr) {
+    set_error(error, "Lua UI view is unavailable");
+    return false;
+  }
+  std::array<char, 512> reload_error{};
+  const auto result = plainroot_toolkit_lua_view_reload_v1(
+      lua_view_, reload_error.data(), reload_error.size());
+  if (result != PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
+    set_error(error, reload_error.data());
+    return false;
+  }
+  if (error != nullptr) error->clear();
+  return true;
+}
+#endif
+
 plainroot_ui_result_v1
 DemoUi::set_image_resource(plainroot_render_image_id image_id) {
   return range_media_showcase_.set_artwork_resource(image_id);

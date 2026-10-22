@@ -46,7 +46,10 @@ and perform the reload from that task. A successful reload keeps compatible
 binding values and registered change callbacks, then replaces the widget tree;
 fetch the root again if the application cached its widget pointer. A failed
 reload keeps the old tree active. File watching itself remains the host's
-responsibility.
+responsibility. The showcase includes an optional watcher for its root Lua UI
+document; run `plainroot-toolkit-showcase --watch-lua` to enable it. It debounces
+file changes, reloads on the application thread, and reports rejected documents
+to stderr. Included Lua files are not watched independently.
 
 Register an optional host notification for edits and update the binding from
 native code like this:

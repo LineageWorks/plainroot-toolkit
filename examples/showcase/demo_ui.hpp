@@ -29,6 +29,9 @@ public:
 
   bool initialize(const std::string& font_path, const char* language_tag,
                   std::string* error);
+#ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
+  bool reload_lua_view(std::string* error);
+#endif
   bool show_dialog(std::string* error);
   bool close_dialog(std::string* error);
   void update_system_info(const plainroot_system_info_snapshot_v1& snapshot);

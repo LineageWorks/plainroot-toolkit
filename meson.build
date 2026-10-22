@@ -88,6 +88,8 @@ pkg.generate(
 toolkit_lua_feature = get_option('toolkit_lua')
 toolkit_lua_showcase_link_with = []
 toolkit_lua_showcase_cpp_args = []
+toolkit_lua_showcase_dependencies = []
+toolkit_lua_showcase_sources = []
 if not toolkit_lua_feature.disabled()
   config_dep = dependency(
     'plainroot-config', version: '>= 0.2.0', required: toolkit_lua_feature)
@@ -127,6 +129,10 @@ if not toolkit_lua_feature.disabled()
     )
 
     toolkit_lua_showcase_link_with += [toolkit_lua_library]
+    toolkit_lua_showcase_dependencies += [config_dep]
+    toolkit_lua_showcase_sources += [
+      'examples/showcase/lua_view_hot_reload.cpp',
+    ]
     showcase_lua_view_path = meson.current_source_dir() / \
       'examples/lua_ui/settings.ui.lua'
     toolkit_lua_showcase_cpp_args += [
@@ -170,13 +176,13 @@ if get_option('build_showcase')
       'examples/showcase/demo_styling.cpp',
       'examples/showcase/demo_icons_buttons.cpp',
       'examples/showcase/system_info_poller.cpp',
-    ],
+    ] + toolkit_lua_showcase_sources,
     include_directories: [include_directories('include')],
     cpp_args: [showcase_readme_define, showcase_stylesheet_define] +
       toolkit_lua_showcase_cpp_args,
     link_with: [toolkit_library] + toolkit_lua_showcase_link_with,
     dependencies: [ui_dep, mdviewer_dep, system_info_dep, core_dep, i18n_dep,
-                   threads_dep],
+                   threads_dep] + toolkit_lua_showcase_dependencies,
     install: false,
   )
 endif
