@@ -96,11 +96,14 @@ toolkit_lua_showcase_sources = []
 if not toolkit_lua_feature.disabled()
   config_dep = dependency(
     'plainroot-config', version: '>= 0.2.0', required: toolkit_lua_feature)
-  if config_dep.found()
+  validation_dep = dependency(
+    'plainroot-validation', version: '>= 0.1.0',
+    required: toolkit_lua_feature)
+  if config_dep.found() and validation_dep.found()
     toolkit_lua_library = shared_library(
       'plainroot-toolkit-lua',
       'src/lua_view.cpp',
-      dependencies: [ui_dep, config_dep, state_dep],
+      dependencies: [ui_dep, config_dep, state_dep, validation_dep],
       link_with: toolkit_library,
       include_directories: include_directories('include'),
       cpp_args: ['-DPLAINROOT_TOOLKIT_LUA_BUILD', '-fvisibility-inlines-hidden'],
@@ -129,11 +132,12 @@ if not toolkit_lua_feature.disabled()
         'plainroot-ui >= 0.24.0',
       ],
       requires_private: ['plainroot-config >= 0.2.0',
-                         'plainroot-state >= 0.1.0'],
+                         'plainroot-state >= 0.1.0',
+                         'plainroot-validation >= 0.1.0'],
     )
 
     toolkit_lua_showcase_link_with += [toolkit_lua_library]
-    toolkit_lua_showcase_dependencies += [config_dep]
+    toolkit_lua_showcase_dependencies += [config_dep, validation_dep]
     toolkit_lua_showcase_sources += [
       'examples/showcase/lua_view_hot_reload.cpp',
     ]
@@ -151,7 +155,7 @@ if not toolkit_lua_feature.disabled()
     toolkit_lua_state_tests = executable(
       'plainroot-toolkit-lua-state-tests',
       ['tests/lua_state_test.cpp', 'src/application_tasks.cpp'],
-      dependencies: [ui_dep, config_dep, state_dep, wayland_dep,
+      dependencies: [ui_dep, config_dep, state_dep, validation_dep, wayland_dep,
                      gfx_vulkan_dep, vulkan_dep, xkbcommon_dep, fontconfig_dep],
       include_directories: [include_directories('include'),
                             include_directories('src')],

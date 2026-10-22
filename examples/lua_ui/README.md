@@ -97,6 +97,110 @@ view subscribes and reads its initial snapshot atomically. External values
 survive valid Lua view reloads because the state store remains owned by the
 application.
 
+## Form validation
+
+Use `form_field` to pair a label and validation feedback with one local text
+field. The field remains a draft. Validate it before the host commits the
+value to `plainroot-state` or performs another submit action:
+
+```lua
+{
+  type = "form_field",
+  label = {
+    message = "Email address",
+    context = "Account form label",
+  },
+  description = {
+    message = "Used for account notices",
+    context = "Account form help",
+  },
+  binding = "account_email",
+  rules = {
+    {
+      type = "required",
+      message = {
+        message = "Enter an email address",
+        context = "Account form error",
+      },
+    },
+    {
+      type = "email",
+      message = {
+        message = "Enter a valid email address",
+        context = "Account form error",
+      },
+    },
+    {
+      type = "length",
+      minimum = 6,
+      maximum = 254,
+      message = {
+        message = "Email address is too long",
+        context = "Account form error",
+      },
+    },
+    {
+      type = "pattern",
+      pattern = "[^ ]+@[^ ]+[.][^ ]+",
+      message = {
+        message = "Email address has an unsupported format",
+        context = "Account form error",
+      },
+    },
+  },
+  children = {
+    {
+      type = "text_field",
+      binding = "account_email",
+      value = "",
+      placeholder = {
+        message = "name@example.org",
+        context = "Account form hint",
+      },
+      accessible_name = {
+        message = "Email address",
+        context = "Account form input",
+      },
+    },
+  },
+}
+```
+
+The supported rule types are `required`, `nonblank`, `email`, `length`,
+`max_bytes`, and `pattern`. `length` counts Unicode scalar values. `pattern`
+uses RE2 full-match semantics with a bounded pattern size. Each rule requires a
+nonempty localized `message`; malformed rules reject the whole document before
+it can replace the live view. The restricted Lua loader treats these rules as
+data and never executes document functions.
+
+Call validation from the native host's submit action:
+
+```c
+uint32_t valid = 0;
+plainroot_toolkit_lua_result_v1 result =
+    plainroot_toolkit_lua_view_validate_v1(
+        view, &valid, error, sizeof(error));
+if (result != PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
+  /* Report an operational error using `error`. */
+  return;
+}
+if (!valid)
+  return; /* The visible field messages explain the invalid input. */
+
+/* Read the draft and commit it only after validation succeeds. */
+```
+
+Invalid user input returns `PLAINROOT_TOOLKIT_LUA_RESULT_OK` with `valid = 0`
+and displays the first failing rule message for each field. Once validation
+has been attempted, edits revalidate that field and update its invalid
+accessibility state. Call `plainroot_toolkit_lua_view_reset_validation_v1` to
+clear messages and stop automatic revalidation while preserving draft values.
+Form drafts must use local bindings; do not add `state_key` to the field or
+share its binding with an externally state-bound widget. A successful hot
+reload preserves compatible dirty drafts and revalidates them if the previous
+view had been validated. A failed reload leaves the old form and its feedback
+active.
+
 Register an optional host notification for edits and update the binding from
 native code like this:
 
@@ -172,10 +276,10 @@ and do not invoke the callback again. String, boolean, and numeric bindings
 cannot share an ID.
 
 The adapter supports `column`, `row`, `padding`, `label`, `paragraph`,
-`text_field`, `switch`, `slider`, `number_stepper`, and `button`, plus
-parameterized component definitions. A definition contains a `parameters`
-object with defaults and a `root` node. Use `{ param = "name" }` in that root
-to refer to a parameter, then instantiate it with `type = "component"`, a
+`form_field`, `text_field`, `switch`, `slider`, `number_stepper`, and `button`,
+plus parameterized component definitions. A definition contains a `parameters`
+object with defaults and a `root` node. Use `{ param = "name" }` in the root to
+refer to a parameter, then instantiate it with `type = "component"`, a
 component `name`, and optional `parameters` overrides. Parameter defaults and
 overrides are strings, numbers, booleans, or localized message descriptors.
 Unknown parameters, invalid expansions, and recursive components are rejected

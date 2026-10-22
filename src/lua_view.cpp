@@ -3,6 +3,7 @@
 #include <plainroot/config/config.hpp>
 #include <plainroot/state/state.h>
 #include <plainroot/toolkit/toolkit.h>
+#include <plainroot/validation/validation.hpp>
 #include <plainroot/ui/content.h>
 #include <plainroot/ui/style.h>
 
@@ -77,6 +78,8 @@ struct plainroot_toolkit_lua_action_binding {
   std::string action_id;
 };
 
+struct plainroot_toolkit_lua_form_field;
+
 struct plainroot_toolkit_lua_view {
   plainroot_ui_context *context = nullptr;
   plainroot_ui_widget *parent = nullptr;
@@ -105,6 +108,8 @@ struct plainroot_toolkit_lua_view {
   std::unordered_map<
       std::string, std::unique_ptr<plainroot_toolkit_lua_number_binding>>
       number_bindings;
+  std::vector<std::unique_ptr<plainroot_toolkit_lua_form_field>> form_fields;
+  bool validation_attempted = false;
   std::unique_ptr<plainroot_toolkit_lua_state_link> state_link;
 };
 
@@ -136,6 +141,9 @@ constexpr size_t kMaximumBindingBytes = 128;
 constexpr size_t kMaximumComponentNameBytes = 64;
 constexpr size_t kMaximumParameterNameBytes = 64;
 constexpr size_t kMaximumStateKeyBytes = PLAINROOT_STATE_MAX_KEY_NAME_BYTES;
+constexpr uint32_t kMaximumFormRules = 16;
+constexpr uint32_t kMaximumRuleLength = 4096;
+constexpr uint32_t kMaximumRulePatternBytes = 2048;
 
 using Value = plainroot::config::ValueView;
 
@@ -145,6 +153,7 @@ enum class NodeType {
   padding,
   label,
   paragraph,
+  form_field,
   text_field,
   switch_control,
   slider_control,
@@ -152,11 +161,29 @@ enum class NodeType {
   button
 };
 
+enum class TextRuleType {
+  required,
+  nonblank,
+  email,
+  length,
+  maximum_bytes,
+  pattern,
+};
+
+struct TextRule {
+  TextRuleType type = TextRuleType::required;
+  std::string message;
+  uint32_t minimum = 0;
+  uint32_t maximum = 0;
+  plainroot::validation::CompiledPattern pattern;
+};
+
 struct Node {
   NodeType type = NodeType::column;
   std::string text;
   std::string placeholder;
   std::string accessible_name;
+  std::string description;
   std::string action;
   std::string binding;
   std::string state_key;
@@ -171,8 +198,19 @@ struct Node {
   double number_value = 0.0;
   uint32_t style = PLAINROOT_UI_BUTTON_STYLE_FILLED;
   uint32_t typography = PLAINROOT_UI_LABEL_BODY;
+  std::vector<TextRule> validation_rules;
   std::vector<Node> children;
 };
+
+}  // namespace
+
+struct plainroot_toolkit_lua_form_field {
+  std::string binding_id;
+  std::vector<TextRule> rules;
+  plainroot_ui_widget *widget = nullptr;
+};
+
+namespace {
 
 using ComponentParameters = std::unordered_map<std::string, Value>;
 
@@ -391,6 +429,135 @@ bool resolve_text(Value value, const plainroot_toolkit_lua_view_options_v1 *opti
   }
   *output = std::move(message);
   return true;
+}
+
+bool read_bounded_integer(Value value, uint32_t *output,
+                          std::string_view path, uint32_t minimum,
+                          uint32_t maximum, std::string *error) {
+  int64_t integer = 0;
+  if (!value.integer(&integer) || integer < minimum || integer > maximum) {
+    *error = std::string(path) + " must be an integer from " +
+             std::to_string(minimum) + " through " +
+             std::to_string(maximum);
+    return false;
+  }
+  *output = static_cast<uint32_t>(integer);
+  return true;
+}
+
+bool parse_text_rule(Value value,
+                     const plainroot_toolkit_lua_view_options_v1 *options,
+                     std::string_view path, TextRule *output,
+                     std::string *error) {
+  if (!object_keys_are(value,
+                       {"type", "message", "minimum", "maximum", "pattern"},
+                       path, error))
+    return false;
+  if (!object_has(value, "type") || !object_has(value, "message")) {
+    *error = std::string(path) + " requires type and message";
+    return false;
+  }
+
+  std::string type;
+  if (!read_string(value.get("type"), &type,
+                   std::string(path) + ".type", 32, error, false) ||
+      !resolve_text(value.get("message"), options, &output->message,
+                    std::string(path) + ".message", error))
+    return false;
+  if (output->message.empty()) {
+    *error = std::string(path) + ".message must not be empty";
+    return false;
+  }
+
+  if (type == "required") {
+    output->type = TextRuleType::required;
+    if (object_has(value, "minimum") || object_has(value, "maximum") ||
+        object_has(value, "pattern")) {
+      *error = std::string(path) + " required rule has unexpected parameters";
+      return false;
+    }
+    return true;
+  }
+  if (type == "nonblank") {
+    output->type = TextRuleType::nonblank;
+    if (object_has(value, "minimum") || object_has(value, "maximum") ||
+        object_has(value, "pattern")) {
+      *error = std::string(path) + " nonblank rule has unexpected parameters";
+      return false;
+    }
+    return true;
+  }
+  if (type == "email") {
+    output->type = TextRuleType::email;
+    if (object_has(value, "minimum") || object_has(value, "maximum") ||
+        object_has(value, "pattern")) {
+      *error = std::string(path) + " email rule has unexpected parameters";
+      return false;
+    }
+    return true;
+  }
+  if (type == "length") {
+    output->type = TextRuleType::length;
+    if (!object_has(value, "minimum") || !object_has(value, "maximum") ||
+        object_has(value, "pattern") ||
+        !read_bounded_integer(value.get("minimum"), &output->minimum,
+                              std::string(path) + ".minimum", 0,
+                              kMaximumRuleLength, error) ||
+        !read_bounded_integer(value.get("maximum"), &output->maximum,
+                              std::string(path) + ".maximum", 0,
+                              kMaximumRuleLength, error)) {
+      if (error->empty())
+        *error = std::string(path) +
+                 " length rule requires minimum and maximum only";
+      return false;
+    }
+    if (output->minimum > output->maximum) {
+      *error = std::string(path) +
+               " length rule minimum cannot exceed maximum";
+      return false;
+    }
+    return true;
+  }
+  if (type == "max_bytes") {
+    output->type = TextRuleType::maximum_bytes;
+    if (!object_has(value, "maximum") || object_has(value, "minimum") ||
+        object_has(value, "pattern") ||
+        !read_bounded_integer(value.get("maximum"), &output->maximum,
+                              std::string(path) + ".maximum", 0,
+                              kMaximumTextBytes, error)) {
+      if (error->empty())
+        *error = std::string(path) + " max_bytes rule requires maximum only";
+      return false;
+    }
+    return true;
+  }
+  if (type == "pattern") {
+    output->type = TextRuleType::pattern;
+    if (!object_has(value, "pattern") || object_has(value, "minimum") ||
+        object_has(value, "maximum")) {
+      *error = std::string(path) + " pattern rule requires pattern only";
+      return false;
+    }
+    std::string pattern_text;
+    if (!read_string(value.get("pattern"), &pattern_text,
+                     std::string(path) + ".pattern",
+                     kMaximumRulePatternBytes, error, false))
+      return false;
+    plainroot::validation::PatternOptions pattern_options;
+    pattern_options.maximum_pattern_bytes = kMaximumRulePatternBytes;
+    const auto result = plainroot::validation::CompiledPattern::compile(
+        pattern_text, output->pattern, pattern_options);
+    if (result != PLAINROOT_VALIDATION_OK) {
+      const char *status = plainroot_validation_result_name_v1(result);
+      *error = std::string(path) + " pattern failed to compile";
+      if (status != nullptr) *error += ": " + std::string(status);
+      return false;
+    }
+    return true;
+  }
+
+  *error = std::string(path) + " has unsupported rule type '" + type + "'";
+  return false;
 }
 
 bool valid_component_parameter_default(Value value, std::string_view path,
@@ -638,6 +805,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   else if (type == "padding") output->type = NodeType::padding;
   else if (type == "label") output->type = NodeType::label;
   else if (type == "paragraph") output->type = NodeType::paragraph;
+  else if (type == "form_field") output->type = NodeType::form_field;
   else if (type == "text_field") output->type = NodeType::text_field;
   else if (type == "switch") output->type = NodeType::switch_control;
   else if (type == "slider") output->type = NodeType::slider_control;
@@ -671,6 +839,14 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       break;
     case NodeType::paragraph:
       if (!object_keys_are(value, {"type", "text", "flex", "classes"},
+                           path, error))
+        return false;
+      break;
+    case NodeType::form_field:
+      if (!object_keys_are(value,
+                           {"type", "label", "description", "binding",
+                            "rules", "children", "spacing", "flex",
+                            "classes"},
                            path, error))
         return false;
       break;
@@ -770,6 +946,72 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
                     options, components, parameters, component_stack,
                     &output->children.back(), error))
       return false;
+  } else if (output->type == NodeType::form_field) {
+    output->spacing = 8.0F;
+    if (!object_has(value, "label") || !object_has(value, "binding") ||
+        !object_has(value, "children")) {
+      *error = std::string(path) +
+               " form_field requires label, binding, and one text_field child";
+      return false;
+    }
+    if (!resolve_text(field("label"), options, &output->text,
+                      std::string(path) + ".label", error) ||
+        !read_string(field("binding"), &output->binding,
+                     std::string(path) + ".binding", kMaximumBindingBytes,
+                     error, false))
+      return false;
+    if (output->text.empty()) {
+      *error = std::string(path) + ".label must not be empty";
+      return false;
+    }
+    if (object_has(value, "description") &&
+        !resolve_text(field("description"), options, &output->description,
+                      std::string(path) + ".description", error))
+      return false;
+    if (object_has(value, "spacing") &&
+        !read_number(field("spacing"), &output->spacing,
+                     std::string(path) + ".spacing", 0.0F, 64.0F, error))
+      return false;
+    const Value children = field("children");
+    if ((children.type() != PLAINROOT_CONFIG_VALUE_ARRAY &&
+         children.type() != PLAINROOT_CONFIG_VALUE_EMPTY_TABLE) ||
+        children.size() != 1) {
+      *error = std::string(path) +
+               ".children must contain exactly one text_field";
+      return false;
+    }
+    output->children.emplace_back();
+    if (!parse_node(children.at(0), std::string(path) + ".children[1]",
+                    depth + 1, maximum_depth, maximum_nodes, node_count,
+                    options, components, parameters, component_stack,
+                    &output->children.back(), error))
+      return false;
+    if (output->children.front().type != NodeType::text_field ||
+        output->children.front().binding != output->binding ||
+        !output->children.front().state_key.empty()) {
+      *error = std::string(path) +
+               " must contain one local text_field using the same binding";
+      return false;
+    }
+    if (object_has(value, "rules")) {
+      const Value rules = field("rules");
+      if ((rules.type() != PLAINROOT_CONFIG_VALUE_ARRAY &&
+           rules.type() != PLAINROOT_CONFIG_VALUE_EMPTY_TABLE) ||
+          rules.size() > kMaximumFormRules) {
+        *error = std::string(path) + ".rules must be an array of at most " +
+                 std::to_string(kMaximumFormRules) + " entries";
+        return false;
+      }
+      output->validation_rules.reserve(rules.size());
+      for (size_t index = 0; index < rules.size(); ++index) {
+        output->validation_rules.emplace_back();
+        const std::string rule_path = std::string(path) + ".rules[" +
+                                      std::to_string(index + 1) + "]";
+        if (!parse_text_rule(rules.at(index), options, rule_path,
+                             &output->validation_rules.back(), error))
+          return false;
+      }
+    }
   } else if (output->type == NodeType::label) {
     if (object_has(value, "children") || object_has(value, "spacing") ||
         object_has(value, "padding")) {
@@ -992,6 +1234,16 @@ plainroot_toolkit_lua_number_binding *find_number_binding(
   return found == view->number_bindings.end() ? nullptr : found->second.get();
 }
 
+plainroot_toolkit_lua_form_field *find_form_field(
+    plainroot_toolkit_lua_view *view, std::string_view binding_id) {
+  const auto found = std::find_if(
+      view->form_fields.begin(), view->form_fields.end(),
+      [binding_id](const auto &field) {
+        return field->binding_id == binding_id;
+      });
+  return found == view->form_fields.end() ? nullptr : found->get();
+}
+
 bool merge_state_key(std::string &current, const Node &node,
                      std::string_view path, std::string *error) {
   if (node.state_key.empty())
@@ -1005,6 +1257,196 @@ bool merge_state_key(std::string &current, const Node &node,
   *error = std::string(path) +
            " uses a different state_key for an existing binding";
   return false;
+}
+
+bool collect_form_fields(plainroot_toolkit_lua_view *view, const Node &node,
+                         std::string_view path, std::string *error) {
+  if (node.type == NodeType::form_field) {
+    auto *binding = find_binding(view, node.binding);
+    if (binding == nullptr) {
+      *error = std::string(path) + " refers to a missing string binding";
+      return false;
+    }
+    if (!binding->state_key_name.empty()) {
+      *error = std::string(path) +
+               " form drafts cannot share an external state binding";
+      return false;
+    }
+    if (find_form_field(view, node.binding) != nullptr) {
+      *error = std::string(path) + " repeats form binding '" + node.binding +
+               "'";
+      return false;
+    }
+    auto field = std::make_unique<plainroot_toolkit_lua_form_field>();
+    field->binding_id = node.binding;
+    field->rules = node.validation_rules;
+    view->form_fields.push_back(std::move(field));
+  }
+  for (size_t index = 0; index < node.children.size(); ++index) {
+    const std::string child_path = std::string(path) + ".children[" +
+                                   std::to_string(index + 1) + "]";
+    if (!collect_form_fields(view, node.children[index], child_path, error))
+      return false;
+  }
+  return true;
+}
+
+plainroot_validation_result_v1 evaluate_text_rule(
+    const TextRule &rule, std::string_view value, std::string_view field,
+    bool *valid) noexcept {
+  if (valid == nullptr) return PLAINROOT_VALIDATION_INVALID_ARGUMENT;
+  *valid = false;
+  plainroot::validation::Report report;
+  plainroot::validation::ReportOptions report_options;
+  report_options.maximum_issues = 1;
+  report_options.maximum_parameters_per_issue = 4;
+  report_options.maximum_text_bytes = 4096;
+  auto result = plainroot::validation::Report::create(report, report_options);
+  if (result != PLAINROOT_VALIDATION_OK) return result;
+
+  plainroot::validation::TextOptions text_options;
+  text_options.maximum_input_bytes = kMaximumTextBytes;
+  switch (rule.type) {
+    case TextRuleType::required:
+      result = plainroot::validation::RequiredTextValidator{}.validate(
+          value, report, field, text_options);
+      break;
+    case TextRuleType::nonblank:
+      result = plainroot::validation::NonblankTextValidator{}.validate(
+          value, report, field, text_options);
+      break;
+    case TextRuleType::email:
+      result = plainroot::validation::EmailValidator{}.validate(
+          value, report, field, text_options);
+      break;
+    case TextRuleType::length:
+      result = plainroot::validation::TextLengthValidator{
+          rule.minimum, rule.maximum}.validate(value, report, field,
+                                               text_options);
+      break;
+    case TextRuleType::maximum_bytes:
+      result = plainroot::validation::TextByteLimitValidator{
+          rule.maximum}.validate(value, report, field, text_options);
+      break;
+    case TextRuleType::pattern:
+      result = rule.pattern.validate(
+          value, report, field, plainroot::validation::PatternMatchMode::Full,
+          text_options);
+      break;
+  }
+  if (result != PLAINROOT_VALIDATION_OK) return result;
+  result = report.seal();
+  if (result != PLAINROOT_VALIDATION_OK) return result;
+  return report.is_valid(*valid);
+}
+
+plainroot_toolkit_lua_result_v1 evaluate_form_field(
+    plainroot_toolkit_lua_view *view,
+    plainroot_toolkit_lua_form_field *field, bool *valid,
+    std::string *error) {
+  if (view == nullptr || field == nullptr || valid == nullptr ||
+      field->widget == nullptr) {
+    *error = "form field is not attached to the live Lua view";
+    return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
+  }
+  auto *binding = find_binding(view, field->binding_id);
+  if (binding == nullptr) {
+    *error = "form field string binding is not available";
+    return PLAINROOT_TOOLKIT_LUA_RESULT_BINDING_NOT_FOUND;
+  }
+
+  *valid = true;
+  for (const auto &rule : field->rules) {
+    bool rule_valid = false;
+    const auto status = evaluate_text_rule(
+        rule, binding->value, field->binding_id, &rule_valid);
+    if (status != PLAINROOT_VALIDATION_OK) {
+      const char *status_name = plainroot_validation_result_name_v1(status);
+      *error = "unable to evaluate a form validation rule";
+      if (status_name != nullptr) *error += ": " + std::string(status_name);
+      return PLAINROOT_TOOLKIT_LUA_RESULT_VALIDATION_ERROR;
+    }
+    if (!rule_valid) {
+      *valid = false;
+      if (plainroot_ui_form_field_set_error_v1(
+              field->widget, rule.message.data(),
+              static_cast<uint32_t>(rule.message.size())) !=
+          PLAINROOT_UI_RESULT_OK) {
+        *error = "unable to display a form validation message";
+        return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
+      }
+      return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
+    }
+  }
+  if (plainroot_ui_form_field_set_error_v1(field->widget, "", 0) !=
+      PLAINROOT_UI_RESULT_OK) {
+    *error = "unable to clear a form validation message";
+    return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
+  }
+  return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
+}
+
+plainroot_toolkit_lua_result_v1 validate_form(
+    plainroot_toolkit_lua_view *view, bool *valid, std::string *error) {
+  if (view == nullptr || valid == nullptr) {
+    *error = "invalid toolkit Lua form validation arguments";
+    return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
+  }
+  std::vector<std::string> messages;
+  messages.reserve(view->form_fields.size());
+  bool all_valid = true;
+  for (auto &field : view->form_fields) {
+    auto *binding = find_binding(view, field->binding_id);
+    if (binding == nullptr || field->widget == nullptr) {
+      *error = "form field is not attached to the live Lua view";
+      return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
+    }
+    std::string message;
+    for (const auto &rule : field->rules) {
+      bool rule_valid = false;
+      const auto status = evaluate_text_rule(
+          rule, binding->value, field->binding_id, &rule_valid);
+      if (status != PLAINROOT_VALIDATION_OK) {
+        const char *status_name = plainroot_validation_result_name_v1(status);
+        *error = "unable to evaluate a form validation rule";
+        if (status_name != nullptr) *error += ": " + std::string(status_name);
+        return PLAINROOT_TOOLKIT_LUA_RESULT_VALIDATION_ERROR;
+      }
+      if (!rule_valid) {
+        message = rule.message;
+        all_valid = false;
+        break;
+      }
+    }
+    messages.push_back(std::move(message));
+  }
+
+  view->validation_attempted = true;
+  for (size_t index = 0; index < view->form_fields.size(); ++index) {
+    const auto &message = messages[index];
+    auto *widget = view->form_fields[index]->widget;
+    if (plainroot_ui_form_field_set_error_v1(
+            widget, message.data(), static_cast<uint32_t>(message.size())) ==
+        PLAINROOT_UI_RESULT_OK)
+      continue;
+    for (auto &field : view->form_fields)
+      (void)plainroot_ui_form_field_set_error_v1(field->widget, "", 0);
+    view->validation_attempted = false;
+    *error = "unable to update form validation messages";
+    return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
+  }
+  *valid = all_valid;
+  return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
+}
+
+void refresh_form_field_validation(
+    plainroot_toolkit_lua_view *view, std::string_view binding_id) {
+  if (view == nullptr || !view->validation_attempted) return;
+  auto *field = find_form_field(view, binding_id);
+  if (field == nullptr) return;
+  bool valid = false;
+  std::string error;
+  (void)evaluate_form_field(view, field, &valid, &error);
 }
 
 plainroot_ui_result_v1 set_number_widget(plainroot_ui_widget *widget,
@@ -1550,6 +1992,7 @@ void dispatch_string_changed(void *user_data, plainroot_ui_widget *source) {
             widget, binding->value.data(),
             static_cast<uint32_t>(binding->value.size()));
     }
+    refresh_form_field_validation(view, binding->id);
     if (view->string_changed != nullptr) {
       view->string_changed(
           view->string_changed_user_data, binding->id.data(),
@@ -1720,6 +2163,13 @@ plainroot_ui_widget *build_node(
         return nullptr;
       }
       break;
+    case NodeType::form_field:
+      guard.widget = plainroot_ui_form_field_create_v1(
+          view->context, node.text.data(),
+          static_cast<uint32_t>(node.text.size()), node.description.data(),
+          static_cast<uint32_t>(node.description.size()),
+          node.spacing, node.flex);
+      break;
     case NodeType::text_field: {
       auto *binding = find_binding(view, node.binding);
       if (binding == nullptr) {
@@ -1733,7 +2183,7 @@ plainroot_ui_widget *build_node(
           static_cast<uint32_t>(node.placeholder.size()),
           static_cast<uint32_t>(kMaximumTextBytes), node.flex,
           dispatch_string_changed, binding);
-      if (guard.widget != nullptr &&
+      if (guard.widget != nullptr && !node.accessible_name.empty() &&
           plainroot_ui_widget_set_accessible_name_v1(
               guard.widget, node.accessible_name.data(),
               static_cast<uint32_t>(node.accessible_name.size())) !=
@@ -1851,6 +2301,14 @@ plainroot_ui_widget *build_node(
       return nullptr;
     }
     (void)child.release();
+  }
+  if (node.type == NodeType::form_field) {
+    auto *field = find_form_field(view, node.binding);
+    if (field == nullptr) {
+      *error = std::string(path) + " has no registered validation field";
+      return nullptr;
+    }
+    field->widget = guard.widget;
   }
   return guard.release();
 }
@@ -2063,7 +2521,8 @@ plainroot_toolkit_lua_view_create_v1(
     if (!collect_field_bindings(view.get(), descriptor, "root", &error) ||
         !collect_label_bindings(view.get(), descriptor, "root", &error) ||
         !collect_boolean_bindings(view.get(), descriptor, "root", &error) ||
-        !collect_number_bindings(view.get(), descriptor, "root", &error)) {
+        !collect_number_bindings(view.get(), descriptor, "root", &error) ||
+        !collect_form_fields(view.get(), descriptor, "root", &error)) {
       set_error(error_buffer, error_buffer_size, error);
       return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT;
     }
@@ -2105,6 +2564,57 @@ plainroot_toolkit_lua_view_create_v1(
 extern "C" plainroot_ui_widget *plainroot_toolkit_lua_view_get_root_v1(
     const plainroot_toolkit_lua_view *view) {
   return view == nullptr ? nullptr : view->root;
+}
+
+extern "C" plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_validate_v1(
+    plainroot_toolkit_lua_view *view, uint32_t *valid, char *error_buffer,
+    size_t error_buffer_size) {
+  if (valid != nullptr) *valid = 0;
+  if (view == nullptr || valid == nullptr) {
+    set_error(error_buffer, error_buffer_size,
+              "invalid toolkit Lua form validation arguments");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
+  }
+  try {
+    bool is_valid = false;
+    std::string error;
+    const auto result = validate_form(view, &is_valid, &error);
+    set_error(error_buffer, error_buffer_size, error);
+    if (result == PLAINROOT_TOOLKIT_LUA_RESULT_OK)
+      *valid = is_valid ? 1U : 0U;
+    return result;
+  } catch (const std::bad_alloc &) {
+    set_error(error_buffer, error_buffer_size,
+              "out of memory while validating toolkit Lua form");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_OUT_OF_MEMORY;
+  } catch (...) {
+    set_error(error_buffer, error_buffer_size,
+              "unexpected error while validating toolkit Lua form");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_VALIDATION_ERROR;
+  }
+}
+
+extern "C" plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_reset_validation_v1(
+    plainroot_toolkit_lua_view *view, char *error_buffer,
+    size_t error_buffer_size) {
+  if (view == nullptr) {
+    set_error(error_buffer, error_buffer_size, "toolkit Lua view is null");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
+  }
+  view->validation_attempted = false;
+  for (const auto &field : view->form_fields) {
+    if (field->widget != nullptr &&
+        plainroot_ui_form_field_set_error_v1(field->widget, "", 0) !=
+            PLAINROOT_UI_RESULT_OK) {
+      set_error(error_buffer, error_buffer_size,
+                "unable to clear toolkit Lua form validation feedback");
+      return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
+    }
+  }
+  set_error(error_buffer, error_buffer_size, "");
+  return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
 }
 
 extern "C" plainroot_toolkit_lua_result_v1
@@ -2150,6 +2660,18 @@ plainroot_toolkit_lua_view_reload_v1(
     replacement->boolean_changed_user_data = view->boolean_changed_user_data;
     replacement->number_changed = view->number_changed;
     replacement->number_changed_user_data = view->number_changed_user_data;
+
+    if (view->validation_attempted) {
+      bool form_valid = false;
+      std::string validation_error;
+      const auto validation_result =
+          validate_form(replacement.get(), &form_valid, &validation_error);
+      if (validation_result != PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
+        discard_replacement(replacement, view->parent);
+        set_error(error_buffer, error_buffer_size, validation_error);
+        return validation_result;
+      }
+    }
 
     if (plainroot_ui_widget_destroy_subtree_v1(view->root) !=
         PLAINROOT_UI_RESULT_OK) {
@@ -2338,6 +2860,7 @@ plainroot_toolkit_lua_view_set_string_v1(
         return PLAINROOT_TOOLKIT_LUA_RESULT_STATE_ERROR;
       }
     }
+    refresh_form_field_validation(view, binding->id);
     set_error(error_buffer, error_buffer_size, "");
     return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
   } catch (const std::bad_alloc &) {

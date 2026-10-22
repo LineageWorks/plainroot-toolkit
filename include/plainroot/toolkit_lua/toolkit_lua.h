@@ -39,6 +39,7 @@ typedef enum plainroot_toolkit_lua_result_v1 {
   PLAINROOT_TOOLKIT_LUA_RESULT_BINDING_TYPE_MISMATCH = 7,
   PLAINROOT_TOOLKIT_LUA_RESULT_STATE_ERROR = 8,
   PLAINROOT_TOOLKIT_LUA_RESULT_EXTERNAL_STATE_BINDING = 9,
+  PLAINROOT_TOOLKIT_LUA_RESULT_VALIDATION_ERROR = 10,
 } plainroot_toolkit_lua_result_v1;
 
 /* Called synchronously while a view is being created. Return UTF-8 whose bytes
@@ -92,10 +93,10 @@ PLAINROOT_TOOLKIT_LUA_API uint32_t plainroot_toolkit_lua_abi_version(void);
  *
  *   { api_version = 1, root = { type = "column", children = { ... } } }
  *
- * Supported nodes are column, row, padding, label, paragraph, text_field,
- * switch, slider, number_stepper, and button. Documents may define reusable
- * components in `components`; each component has a `parameters` object of
- * default values and a `root` node. A `{ param = "name" }` value in a
+ * Supported nodes are column, row, padding, label, paragraph, form_field,
+ * text_field, switch, slider, number_stepper, and button. Documents may define
+ * reusable components in `components`; each component has a `parameters`
+ * object of default values and a `root` node. A `{ param = "name" }` value in a
  * component root refers to one of its parameters. Use a component with
  * `{ type = "component", name = "...", parameters = { ... } }`; supplied
  * parameter values override defaults. Parameter values are strings, numbers,
@@ -129,6 +130,18 @@ PLAINROOT_TOOLKIT_LUA_API uint32_t plainroot_toolkit_lua_abi_version(void);
  * share an owner thread, and one store may be attached to only one application
  * at a time.
  *
+ * A `form_field` has a localized `label`, optional localized `description`, a
+ * `binding`, and exactly one child `text_field` with the same binding. Its
+ * optional `rules` array accepts `required`, `nonblank`, `email`, `length`
+ * (`minimum` and `maximum` Unicode scalar values), `max_bytes` (`maximum`),
+ * and bounded RE2 `pattern` rules. Every rule requires a localized `message`.
+ * Form text fields are local drafts and cannot use `state_key`; the host
+ * decides when validated values should be committed to app state. Call
+ * `plainroot_toolkit_lua_view_validate_v1` before a submit action. It returns
+ * OK with `valid = 0` for invalid input and displays the first failing message
+ * for each field. After the first validation attempt, edits revalidate their
+ * field. `reset_validation` clears messages without changing draft values.
+ *
  * The loader uses plainroot-config's bounded Lua 5.4 data loader. It does not
  * expose file, process, module, debug, or native UI APIs to the document.
  * Documents should still be treated as trusted application content; this is
@@ -153,6 +166,24 @@ plainroot_toolkit_lua_view_create_v1(
 PLAINROOT_TOOLKIT_LUA_API plainroot_ui_widget *
 plainroot_toolkit_lua_view_get_root_v1(
     const plainroot_toolkit_lua_view *view);
+
+/* Evaluates all declared form-field rules and updates their visible errors.
+ * Invalid input is a successful operation with valid set to zero. If the
+ * output is null or rule evaluation or UI feedback fails, returns an error.
+ * Calls must be made on the UI thread; this is safe from a host action callback
+ * and can gate the host's submit behavior. */
+PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_validate_v1(
+    plainroot_toolkit_lua_view *view, uint32_t *valid, char *error_buffer,
+    size_t error_buffer_size);
+
+/* Clears form-field validation feedback without changing any binding values.
+ * This resets the post-submit revalidation behavior. Calls must be made on
+ * the UI thread. */
+PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_reset_validation_v1(
+    plainroot_toolkit_lua_view *view, char *error_buffer,
+    size_t error_buffer_size);
 
 /* Reloads the view's original document path using its original translation,
  * action, and resource-limit options. On success the view handle remains

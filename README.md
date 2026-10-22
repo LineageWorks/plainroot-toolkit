@@ -54,20 +54,20 @@ The optional `plainroot-toolkit-lua` library loads data-only Lua view documents
 through `plainroot-config` and creates ordinary `plainroot-ui` widgets. It is a
 separate Meson/pkg-config target; native applications do not gain a Lua
 dependency unless they use this adapter. Enable it with `-Dtoolkit_lua=enabled`
-or leave the default `auto` setting to build it when `plainroot-config` is
-available.
+or leave the default `auto` setting to build it when `plainroot-config` and
+`plainroot-validation` are available.
 
 The view format supports `column`, `row`, `padding`, `label`, `paragraph`,
-`text_field`, `switch`, `slider`, `number_stepper`, and `button` nodes. A view
-can define named, parameterized components under `components` and use them as
-`{ type = "component", name = "...", parameters = { ... } }` nodes. Each
-definition is local to the document and has a `root` node and a `parameters`
-object containing default values; `{ param = "name" }` in the component root
-reads a parameter. Calls override defaults by name. Parameters are literal
-strings, numbers, booleans,
-or localized text records. Components expand to native widgets during
-validation; unknown parameters, invalid expansions, and recursive components
-are rejected under the same depth and node limits as the main view.
+`form_field`, `text_field`, `switch`, `slider`, `number_stepper`, and `button`
+nodes. A view can define named, parameterized components under `components`
+and use them as `{ type = "component", name = "...", parameters = { ... } }`
+nodes. Each definition is local to the document and has a `root` node and a
+`parameters` object containing default values; `{ param = "name" }` in the
+component root reads a parameter. Calls override defaults by name. Parameters
+are literal strings, numbers, booleans, or localized text records. Components
+expand to native widgets during validation; unknown parameters, invalid
+expansions, and recursive components are rejected under the same depth and
+node limits as the main view.
 
 Labels and text fields can share a UTF-8 string binding. The native host can
 update it, and user edits can notify the host through a callback. Switches can
@@ -108,6 +108,20 @@ as trusted content. The adapter does not retain Lua callbacks or expose native
 widget pointers to Lua. Host actions remain application-owned. The view handle
 must outlive its widgets and is destroyed on the UI thread after event
 dispatch stops and before its UI context is destroyed.
+
+`form_field` groups a localized label and optional description with exactly
+one local `text_field` draft. Its optional `rules` array uses the standalone
+`plainroot-validation` library and accepts `required`, `nonblank`, `email`,
+`length` (Unicode scalar bounds), `max_bytes`, and bounded RE2 `pattern`
+rules. Every rule has a localized `message`. Rule definitions are data-only,
+compiled while the document is validated, and rejected before replacing a live
+view when malformed. Form drafts cannot bind directly to `plainroot-state`;
+the host validates first, then decides whether to commit the value.
+`plainroot_toolkit_lua_view_validate_v1` reports invalid user input with
+`PLAINROOT_TOOLKIT_LUA_RESULT_OK` and `valid = 0`, while displaying the first
+failing message per field. After the first validation call, edits refresh their
+field's feedback. `plainroot_toolkit_lua_view_reset_validation_v1` clears the
+feedback and turns off that automatic revalidation without changing drafts.
 
 The initial example is in [`examples/lua_ui/settings.ui.lua`](examples/lua_ui/settings.ui.lua),
 with the embedding contract in [`examples/lua_ui/README.md`](examples/lua_ui/README.md).

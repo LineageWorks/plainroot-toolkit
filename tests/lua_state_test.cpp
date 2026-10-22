@@ -69,6 +69,28 @@ std::string make_document(const std::string &clean_default,
          "} } }";
 }
 
+std::string make_form_document(const std::string &default_value,
+                               const std::string &email_message,
+                               const std::string &pattern =
+                                   "[^ ]+@[^ ]+[.][^ ]+") {
+  return "return { api_version = 1, root = { type = 'column', children = {"
+         "{ type = 'form_field', label = 'Email', "
+         "description = 'Account contact', binding = 'email', rules = {"
+         "{ type = 'required', message = 'Enter an email address' },"
+         "{ type = 'nonblank', message = 'Email cannot be blank' },"
+         "{ type = 'email', message = '" + email_message + "' },"
+         "{ type = 'length', minimum = 6, maximum = 254, "
+         "message = 'Email length is invalid' },"
+         "{ type = 'max_bytes', maximum = 1024, "
+         "message = 'Email is too long' },"
+         "{ type = 'pattern', pattern = '" + pattern + "', "
+         "message = 'Email format is invalid' }"
+         "}, children = { { type = 'text_field', binding = 'email', "
+         "value = '" + default_value + "', "
+         "accessible_name = 'Email address' } } }"
+         "} } }";
+}
+
 bool write_file(const std::filesystem::path &path, const std::string &content) {
   std::ofstream output(path, std::ios::binary | std::ios::trunc);
   output << content;
@@ -282,6 +304,18 @@ bool set_string(plainroot_toolkit_lua_view *view, const char *id,
              error.size()) == PLAINROOT_TOOLKIT_LUA_RESULT_OK;
 }
 
+bool widget_is_invalid(plainroot_ui_widget *widget, bool *invalid) {
+  if (widget == nullptr || invalid == nullptr)
+    return false;
+  plainroot_ui_accessibility_info_v1 info{};
+  info.struct_size = sizeof(info);
+  if (plainroot_ui_widget_accessibility_v1(widget, &info) !=
+      PLAINROOT_UI_RESULT_OK)
+    return false;
+  *invalid = (info.state & PLAINROOT_UI_WIDGET_STATE_INVALID) != 0;
+  return true;
+}
+
 bool dispatch_state(Fixture &fixture) {
   return plainroot::toolkit::run_posted_tasks(&fixture.application, nullptr,
                                                0) ==
@@ -478,6 +512,88 @@ bool test_external_state_and_reload() {
   return true;
 }
 
+bool test_form_validation_and_reload() {
+  Fixture fixture;
+  if (!require(fixture.initialize(make_form_document("", "Enter a valid email")),
+               "creates a declarative form field with independent validation rules"))
+    return false;
+
+  std::array<char, 512> error{};
+  uint32_t valid = 1;
+  auto *form_field = view_child(fixture.view, 0);
+  bool invalid = false;
+  if (!require(form_field != nullptr &&
+                   plainroot_toolkit_lua_view_validate_v1(
+                       fixture.view, &valid, error.data(), error.size()) ==
+                       PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
+                   valid == 0 && widget_is_invalid(form_field, &invalid) &&
+                   invalid,
+               "validation reports invalid input and marks the form field"))
+    return false;
+
+  if (!require(set_string(fixture.view, "email", "not-an-email") &&
+                   widget_is_invalid(form_field, &invalid) && invalid,
+               "editing an invalid field keeps its feedback current"))
+    return false;
+
+  if (!require(set_string(fixture.view, "email", "person@example.org") &&
+                   widget_is_invalid(form_field, &invalid) && !invalid &&
+                   plainroot_toolkit_lua_view_validate_v1(
+                       fixture.view, &valid, error.data(), error.size()) ==
+                       PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
+                   valid == 1,
+               "valid input clears feedback and passes every declared rule"))
+    return false;
+
+  std::string value;
+  if (!require(plainroot_toolkit_lua_view_reset_validation_v1(
+                   fixture.view, error.data(), error.size()) ==
+                       PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
+                   get_string(fixture.view, "email", &value) &&
+                   value == "person@example.org" &&
+                   widget_is_invalid(form_field, &invalid) && !invalid &&
+                   set_string(fixture.view, "email", "invalid again") &&
+                   widget_is_invalid(form_field, &invalid) && !invalid,
+               "reset clears messages without changing the draft or revalidating edits"))
+    return false;
+
+  if (!require(plainroot_toolkit_lua_view_validate_v1(
+                   fixture.view, &valid, error.data(), error.size()) ==
+                       PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
+                   valid == 0 &&
+                   widget_is_invalid(form_field, &invalid) && invalid,
+               "a later submit validates again after validation reset"))
+    return false;
+
+  if (!require(write_file(fixture.path,
+                          make_form_document("new-default@example.org",
+                                             "Please enter a valid address")) &&
+                   plainroot_toolkit_lua_view_reload_v1(
+                       fixture.view, error.data(), error.size()) ==
+                       PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
+                   get_string(fixture.view, "email", &value) &&
+                   value == "invalid again",
+               "hot reload preserves a dirty local form draft"))
+    return false;
+  form_field = view_child(fixture.view, 0);
+  if (!require(form_field != nullptr &&
+                   widget_is_invalid(form_field, &invalid) && invalid,
+               "reload reapplies validation feedback to the replacement tree"))
+    return false;
+
+  if (!require(write_file(fixture.path,
+                          make_form_document("", "Enter a valid email", "(")) &&
+                   plainroot_toolkit_lua_view_reload_v1(
+                       fixture.view, error.data(), error.size()) ==
+                       PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT &&
+                   set_string(fixture.view, "email", "person@example.org") &&
+                   widget_is_invalid(form_field, &invalid) && !invalid,
+               "an invalid rule set leaves the live form and feedback usable"))
+    return false;
+
+  return true;
+}
+
 bool test_old_options_prefix() {
   Fixture fixture;
   if (fixture.font.empty())
@@ -537,7 +653,8 @@ bool test_old_options_prefix() {
 } // namespace
 
 int main() {
-  if (!test_external_state_and_reload() || !test_old_options_prefix())
+  if (!test_external_state_and_reload() ||
+      !test_form_validation_and_reload() || !test_old_options_prefix())
     return 1;
   std::cout << "Toolkit Lua state tests passed\n";
   return 0;
