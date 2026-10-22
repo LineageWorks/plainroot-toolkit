@@ -243,7 +243,7 @@ std::string validation_message(
       issue.code == PLAINROOT_VALIDATION_ISSUE_BLANK)
     return _("Enter a title.");
   if (title_field)
-    return _("Title must be at most 80 characters and 256 bytes.");
+    return _("Title must be 3–80 characters and at most 256 bytes.");
   return _("Description must be at most 2048 bytes.");
 }
 
@@ -1191,7 +1191,7 @@ void TodoListView::on_save() {
       "title", true, title_error, [](std::string_view value) {
         return plainroot::validation::Validators::Text::with(value)
             .isNotBlank()
-            .hasLength(1, kMaximumTitleCharacters)
+            .hasLength(3, kMaximumTitleCharacters)
             .hasMaximumBytes(kMaximumTitleBytes)
             .validate("title");
       });

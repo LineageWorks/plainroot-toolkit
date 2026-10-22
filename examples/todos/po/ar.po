@@ -75,8 +75,8 @@ msgid "Enter a title."
 msgstr "أدخل عنوانًا."
 
 #: examples/todos/todo_list.cpp:246
-msgid "Title must be at most 80 characters and 256 bytes."
-msgstr "يجب ألا يتجاوز العنوان 80 حرفًا و256 بايت."
+msgid "Title must be 3–80 characters and at most 256 bytes."
+msgstr "يجب أن يتراوح العنوان بين 3 و80 حرفًا وألا يتجاوز 256 بايت."
 
 #: examples/todos/todo_list.cpp:247
 msgid "Description must be at most 2048 bytes."
