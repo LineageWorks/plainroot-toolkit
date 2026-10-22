@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <array>
+#include <string>
 #include <string_view>
 #include <utility>
 
@@ -37,20 +38,39 @@ bool set_classes(plainroot_ui_widget *widget, std::string_view classes) {
 
 struct ColorRoleSample {
   const char *text;
+  std::string_view button_class;
+  std::string_view text_class;
+};
+
+struct ButtonStyleSample {
+  const char *text;
+  uint32_t style;
   std::string_view style_class;
 };
 
 bool append_color_button(plainroot_ui_context *context,
                          plainroot_ui_widget *parent,
-                         const ColorRoleSample &sample, std::string *error) {
-  const std::string_view text(sample.text);
+                         const ColorRoleSample &role,
+                         const ButtonStyleSample &style, std::string *error) {
+  const std::string_view text(style.text);
   auto *button = plainroot_ui_button_create_v1(
       context, text.data(), static_cast<uint32_t>(text.size()), 0.0F, nullptr,
       nullptr);
+  std::string classes;
+  if (style.style == PLAINROOT_UI_BUTTON_STYLE_OUTLINED ||
+      style.style == PLAINROOT_UI_BUTTON_STYLE_TEXT) {
+    classes.assign(role.text_class);
+  } else {
+    classes.assign(role.button_class);
+    if (!style.style_class.empty()) {
+      classes.push_back(' ');
+      classes.append(style.style_class);
+    }
+  }
   if (button == nullptr ||
-      plainroot_ui_button_set_style_v1(
-          button, PLAINROOT_UI_BUTTON_STYLE_FILLED) != PLAINROOT_UI_RESULT_OK ||
-      !set_classes(button, sample.style_class)) {
+      plainroot_ui_button_set_style_v1(button, style.style) !=
+          PLAINROOT_UI_RESULT_OK ||
+      !set_classes(button, classes)) {
     if (error != nullptr)
       *error = _("unable to build the icons and buttons page");
     return false;
@@ -58,11 +78,31 @@ bool append_color_button(plainroot_ui_context *context,
   return add_child(parent, button, error);
 }
 
+template <size_t StyleCount>
+bool append_button_role_row(
+    plainroot_ui_context *context, plainroot_ui_widget *parent,
+    const ColorRoleSample &role,
+    const std::array<ButtonStyleSample, StyleCount> &styles,
+    std::string *error) {
+  auto *row = plainroot_ui_wrap_create_v1(context, 8.0F, 8.0F, 0.0F);
+  auto *name = label(context, role.text, PLAINROOT_UI_COLOR_ON_SURFACE_V3);
+  if (row == nullptr || name == nullptr ||
+      !set_classes(name, role.text_class) || !add_child(row, name, error)) {
+    if (error != nullptr && error->empty())
+      *error = _("unable to build the icons and buttons page");
+    return false;
+  }
+  for (const auto &style : styles)
+    if (!append_color_button(context, row, role, style, error))
+      return false;
+  return add_child(parent, row, error);
+}
+
 bool append_color_label(plainroot_ui_context *context,
                         plainroot_ui_widget *parent,
                         const ColorRoleSample &sample, std::string *error) {
   auto *text = label(context, sample.text, PLAINROOT_UI_COLOR_ON_SURFACE_V3);
-  if (text == nullptr || !set_classes(text, sample.style_class)) {
+  if (text == nullptr || !set_classes(text, sample.text_class)) {
     if (error != nullptr)
       *error = _("unable to build the icons and buttons page");
     return false;
@@ -122,31 +162,42 @@ bool append_icons_buttons_view(plainroot_ui_context *context,
   auto *button_roles_heading =
       label(context, _("Button color roles"),
             PLAINROOT_UI_COLOR_ON_SURFACE_V3);
-  auto *button_roles_row =
-      plainroot_ui_wrap_create_v1(context, 8.0F, 8.0F, 0.0F);
+  auto *button_roles_rows =
+      plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL, 8.0F,
+                                 0.0F);
   auto *text_roles_heading =
       label(context, _("Text color roles"),
             PLAINROOT_UI_COLOR_ON_SURFACE_V3);
   auto *text_roles_row =
       plainroot_ui_wrap_create_v1(context, 8.0F, 8.0F, 0.0F);
   const std::array button_role_samples{
-      ColorRoleSample{_("Primary"), "role-primary"},
-      ColorRoleSample{_("Secondary"), "role-secondary"},
-      ColorRoleSample{_("Tertiary"), "role-tertiary"},
-      ColorRoleSample{_("Danger"), "role-danger"},
-      ColorRoleSample{_("Success"), "role-success"},
-      ColorRoleSample{_("Warning"), "role-warning"},
-      ColorRoleSample{_("Info"), "role-info"},
+      ColorRoleSample{_("Primary"), "role-primary", "text-primary"},
+      ColorRoleSample{_("Secondary"), "role-secondary", "text-secondary"},
+      ColorRoleSample{_("Tertiary"), "role-tertiary", "text-tertiary"},
+      ColorRoleSample{_("Danger"), "role-danger", "text-danger"},
+      ColorRoleSample{_("Success"), "role-success", "text-success"},
+      ColorRoleSample{_("Warning"), "role-warning", "text-warning"},
+      ColorRoleSample{_("Info"), "role-info", "text-info"},
+  };
+  const std::array button_style_samples{
+      ButtonStyleSample{_("Filled"), PLAINROOT_UI_BUTTON_STYLE_FILLED, ""},
+      ButtonStyleSample{_("Tonal"), PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL,
+                        "role-tonal"},
+      ButtonStyleSample{_("Elevated"), PLAINROOT_UI_BUTTON_STYLE_ELEVATED,
+                        "role-elevated"},
+      ButtonStyleSample{_("Outlined"), PLAINROOT_UI_BUTTON_STYLE_OUTLINED, ""},
+      ButtonStyleSample{_("Text"), PLAINROOT_UI_BUTTON_STYLE_TEXT, ""},
   };
   const std::array text_role_samples{
-      ColorRoleSample{_("On surface"), "text-on-surface"},
-      ColorRoleSample{_("On surface variant"), "text-on-surface-variant"},
-      ColorRoleSample{_("Primary"), "text-primary"},
-      ColorRoleSample{_("Tertiary"), "text-tertiary"},
-      ColorRoleSample{_("Error"), "text-danger"},
-      ColorRoleSample{_("Success"), "text-success"},
-      ColorRoleSample{_("Warning"), "text-warning"},
-      ColorRoleSample{_("Info"), "text-info"},
+      ColorRoleSample{_("On surface"), "", "text-on-surface"},
+      ColorRoleSample{_("On surface variant"), "",
+                      "text-on-surface-variant"},
+      ColorRoleSample{_("Primary"), "", "text-primary"},
+      ColorRoleSample{_("Tertiary"), "", "text-tertiary"},
+      ColorRoleSample{_("Error"), "", "text-danger"},
+      ColorRoleSample{_("Success"), "", "text-success"},
+      ColorRoleSample{_("Warning"), "", "text-warning"},
+      ColorRoleSample{_("Info"), "", "text-info"},
   };
   auto *icon_heading = label(context, _("Material Symbols Outlined"),
                              PLAINROOT_UI_COLOR_ON_SURFACE_V3);
@@ -208,9 +259,10 @@ bool append_icons_buttons_view(plainroot_ui_context *context,
       button_heading == nullptr || button_row == nullptr || filled == nullptr ||
       tonal == nullptr || elevated == nullptr || outlined == nullptr ||
       text == nullptr || disabled == nullptr ||
-      button_roles_heading == nullptr || button_roles_row == nullptr ||
+      button_roles_heading == nullptr || button_roles_rows == nullptr ||
       text_roles_heading == nullptr ||
-      text_roles_row == nullptr || icon_heading == nullptr || icon_row == nullptr ||
+      text_roles_row == nullptr || icon_heading == nullptr ||
+      icon_row == nullptr ||
       icon_buttons_heading == nullptr || icon_buttons_row == nullptr ||
       fab_heading == nullptr || fab_detail == nullptr || fab_row == nullptr ||
       fab_status == nullptr || more_button == nullptr ||
@@ -259,7 +311,7 @@ bool append_icons_buttons_view(plainroot_ui_context *context,
       !add_child(button_row, text, error) ||
       !add_child(button_row, disabled, error) ||
       !add_child(content, button_roles_heading, error) ||
-      !add_child(content, button_roles_row, error) ||
+      !add_child(content, button_roles_rows, error) ||
       !add_child(content, text_roles_heading, error) ||
       !add_child(content, text_roles_row, error) ||
       !add_child(content, icon_heading, error) ||
@@ -282,7 +334,8 @@ bool append_icons_buttons_view(plainroot_ui_context *context,
     return false;
 
   for (const auto &sample : button_role_samples)
-    if (!append_color_button(context, button_roles_row, sample, error))
+    if (!append_button_role_row(context, button_roles_rows, sample,
+                                button_style_samples, error))
       return false;
   for (const auto &sample : text_role_samples)
     if (!append_color_label(context, text_roles_row, sample, error))

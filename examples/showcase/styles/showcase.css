@@ -71,6 +71,104 @@ button.role-info {
   background-color: var(--plainroot-color-info);
 }
 
+button.role-primary.role-tonal {
+  color: var(--plainroot-color-on-primary-container);
+  background-color: var(--plainroot-color-primary-container);
+}
+
+button.role-secondary.role-tonal {
+  color: var(--plainroot-color-on-secondary-container);
+  background-color: var(--plainroot-color-secondary-container);
+}
+
+button.role-tertiary.role-tonal {
+  color: var(--plainroot-color-on-tertiary-container);
+  background-color: var(--plainroot-color-tertiary-container);
+}
+
+button.role-danger.role-tonal {
+  color: var(--plainroot-color-on-danger-container);
+  background-color: var(--plainroot-color-danger-container);
+}
+
+button.role-success.role-tonal {
+  color: var(--plainroot-color-on-success-container);
+  background-color: var(--plainroot-color-success-container);
+}
+
+button.role-warning.role-tonal {
+  color: var(--plainroot-color-on-warning-container);
+  background-color: var(--plainroot-color-warning-container);
+}
+
+button.role-info.role-tonal {
+  color: var(--plainroot-color-on-info-container);
+  background-color: var(--plainroot-color-info-container);
+}
+
+button.role-primary.role-elevated {
+  color: var(--plainroot-color-primary);
+  background-color: var(--plainroot-color-surface-container-low);
+}
+
+button.role-secondary.role-elevated {
+  color: var(--plainroot-color-secondary);
+  background-color: var(--plainroot-color-surface-container-low);
+}
+
+button.role-tertiary.role-elevated {
+  color: var(--plainroot-color-tertiary);
+  background-color: var(--plainroot-color-surface-container-low);
+}
+
+button.role-danger.role-elevated {
+  color: var(--plainroot-color-danger);
+  background-color: var(--plainroot-color-surface-container-low);
+}
+
+button.role-success.role-elevated {
+  color: var(--plainroot-color-success);
+  background-color: var(--plainroot-color-surface-container-low);
+}
+
+button.role-warning.role-elevated {
+  color: var(--plainroot-color-warning);
+  background-color: var(--plainroot-color-surface-container-low);
+}
+
+button.role-info.role-elevated {
+  color: var(--plainroot-color-info);
+  background-color: var(--plainroot-color-surface-container-low);
+}
+
+button.text-primary {
+  color: var(--plainroot-color-primary);
+}
+
+button.text-secondary {
+  color: var(--plainroot-color-secondary);
+}
+
+button.text-tertiary {
+  color: var(--plainroot-color-tertiary);
+}
+
+button.text-danger {
+  color: var(--plainroot-color-danger);
+}
+
+button.text-success {
+  color: var(--plainroot-color-success);
+}
+
+button.text-warning {
+  color: var(--plainroot-color-warning);
+}
+
+button.text-info {
+  color: var(--plainroot-color-info);
+}
+
 label.text-on-surface {
   color: var(--plainroot-color-on-surface);
 }
@@ -81,6 +179,10 @@ label.text-on-surface-variant {
 
 label.text-primary {
   color: var(--plainroot-color-primary);
+}
+
+label.text-secondary {
+  color: var(--plainroot-color-secondary);
 }
 
 label.text-tertiary {
