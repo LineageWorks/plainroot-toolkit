@@ -965,7 +965,8 @@ bool DemoUi::build_screen(std::string *error) {
                        sheets_page) ||
       !add_destination(14, _("Date & time"), PLAINROOT_UI_ICON_SETTINGS,
                        date_time_page) ||
-      !add_destination(15, _("Tasks"), PLAINROOT_UI_ICON_CHECK,
+      !add_destination(DemoUi::kTasksDestinationId, _("Tasks"),
+                       PLAINROOT_UI_ICON_CHECK,
                        tasks_page)) {
     set_error(error, _("unable to add a showcase destination"));
     return false;

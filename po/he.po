@@ -1975,3 +1975,7 @@ msgstr "המשימה בעריכה."
 #: examples/showcase/demo_todos.cpp
 msgid "Task removed."
 msgstr "המשימה הוסרה."
+
+#: examples/showcase/main.cpp:193
+msgid "unable to open the Tasks page"
+msgstr "לא ניתן לפתוח את דף המשימות."

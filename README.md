@@ -288,8 +288,9 @@ The optional showcase in `examples/showcase` exercises toolkit application
 bootstrap, windowing, input routing, rendering, and composition with
 `plainroot-ui` widgets. Its responsive navigation host provides Text & forms,
 Choices, Range, Media, Markdown, System info, Styling, Icons & buttons, Cards
-and chips, Menus & tooltips, Progress & feedback, Dialogs, Sheets, and Date &
-time destinations. It polls system metrics off the UI thread and applies
+and chips, Menus & tooltips, Progress & feedback, Dialogs, Sheets, Date & time,
+and Tasks destinations. The Tasks page is a state-backed todo list example with
+validated add/edit forms. It polls system metrics off the UI thread and applies
 updates on the toolkit thread. The Range destination demonstrates continuous
 and stepped sliders and a number stepper. The Media destination presents an
 interactive playback mock with track-position, volume, and artwork controls;
@@ -323,6 +324,8 @@ To build and run the Wayland/Vulkan showcase after configuring the libraries:
 meson configure builddir -Dbuild_showcase=true
 meson compile -C builddir
 ./builddir/plainroot-toolkit-showcase
+# Open the todo list example directly:
+./builddir/plainroot-toolkit-showcase --page tasks
 ```
 
 The showcase is not installed. An alternate font file may be passed as its

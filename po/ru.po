@@ -2010,3 +2010,7 @@ msgstr "Редактирование задачи."
 #: examples/showcase/demo_todos.cpp
 msgid "Task removed."
 msgstr "Задача удалена."
+
+#: examples/showcase/main.cpp:193
+msgid "unable to open the Tasks page"
+msgstr "Не удалось открыть страницу «Задачи»."

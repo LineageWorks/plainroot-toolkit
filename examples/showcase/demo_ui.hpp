@@ -23,6 +23,8 @@ namespace showcase {
 
 class DemoUi final {
 public:
+  static constexpr uint32_t kTasksDestinationId = 15;
+
   DemoUi() = default;
   ~DemoUi();
   DemoUi(const DemoUi&) = delete;
