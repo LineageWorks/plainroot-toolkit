@@ -301,8 +301,10 @@ dialog.
 
 The standalone todo-list example in `examples/todos` demonstrates state-backed
 task creation, editing, priorities, completion, removal, and validated input.
-Run it with `just run-todos` from the desktop workspace or use the build-tree
-executable shown below.
+Its task list can be searched by title or description and sorted by priority or
+creation time in ascending or descending order. Each task shows its localized
+local creation date and time. Run it with `just run-todos` from the desktop
+workspace or use the build-tree executable shown below.
 
 ## Build from the project-family checkout
 

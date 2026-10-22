@@ -1,6 +1,7 @@
 #include "todo_list.hpp"
 #include "i18n.hpp"
 
+#include <plainroot/core/datetime.hpp>
 #include <plainroot/ui/content.h>
 #include <plainroot/validation/validation.hpp>
 
@@ -17,6 +18,10 @@ constexpr uint64_t kMaximumTodos = 50;
 constexpr uint32_t kMaximumTitleBytes = 256;
 constexpr uint32_t kMaximumDescriptionBytes = 2048;
 constexpr uint32_t kMaximumTitleCharacters = 80;
+constexpr int64_t kSortByPriority = 0;
+constexpr int64_t kSortByCreationTime = 1;
+constexpr int64_t kSortAscending = 0;
+constexpr int64_t kSortDescending = 1;
 
 bool add_child(plainroot_ui_widget* parent, plainroot_ui_widget* child,
                std::string* error) {
@@ -69,6 +74,45 @@ plainroot_ui_widget* button(plainroot_ui_context* context, const char* text,
   return result;
 }
 
+std::string ascii_lowercase(std::string_view value) {
+  std::string result(value);
+  for (char& character : result) {
+    if (character >= 'A' && character <= 'Z')
+      character = static_cast<char>(character - 'A' + 'a');
+  }
+  return result;
+}
+
+void replace_placeholder(std::string& text, std::string_view placeholder,
+                         std::string_view value) {
+  size_t position = 0;
+  while ((position = text.find(placeholder, position)) != std::string::npos) {
+    text.replace(position, placeholder.size(), value);
+    position += value.size();
+  }
+}
+
+std::string created_at_text(uint64_t unix_seconds) {
+  using namespace plainroot::core::datetime;
+  if (unix_seconds > static_cast<uint64_t>(std::numeric_limits<int64_t>::max()))
+    return _("Creation time unavailable.");
+  TimeZone time_zone;
+  ZonedDateTime local;
+  const Instant instant{static_cast<int64_t>(unix_seconds), 0};
+  if (TimeZone::local(time_zone) != PLAINROOT_CORE_DATETIME_OK ||
+      time_zone.to_local(instant, local) != PLAINROOT_CORE_DATETIME_OK)
+    return _("Creation time unavailable.");
+
+  const auto& date = local.local.date;
+  const auto& time = local.local.time;
+  return todos::i18n::format_number(date.year, 4) + "-" +
+         todos::i18n::format_number(date.month, 2) + "-" +
+         todos::i18n::format_number(date.day, 2) + " " +
+         todos::i18n::format_number(time.hour, 2) + ":" +
+         todos::i18n::format_number(time.minute, 2) + ":" +
+         todos::i18n::format_number(time.second, 2);
+}
+
 void append_number(std::string& output, uint64_t number) {
   char buffer[32]{};
   const auto result = std::to_chars(buffer, buffer + sizeof(buffer), number);
@@ -97,7 +141,7 @@ std::string encode_todos(const std::vector<TodoListView::Todo>& todos) {
   // The state library stores typed scalar values. This versioned, byte-counted
   // text value gives this example a compact dynamic collection without making
   // the shared state schema depend on todo-specific data structures.
-  std::string output("PRTODO1\n");
+  std::string output("PRTODO2\n");
   append_number(output, todos.size());
   output.push_back('\n');
   for (const auto& todo : todos) {
@@ -106,6 +150,8 @@ std::string encode_todos(const std::vector<TodoListView::Todo>& todos) {
     append_number(output, static_cast<uint64_t>(todo.priority));
     output.push_back(' ');
     append_number(output, todo.done ? 1 : 0);
+    output.push_back(' ');
+    append_number(output, todo.created_at_unix_seconds);
     output.push_back(' ');
     append_number(output, todo.title.size());
     output.push_back(' ');
@@ -120,7 +166,7 @@ std::string encode_todos(const std::vector<TodoListView::Todo>& todos) {
 
 bool decode_todos(std::string_view input,
                   std::vector<TodoListView::Todo>& todos) {
-  constexpr std::string_view version = "PRTODO1\n";
+  constexpr std::string_view version = "PRTODO2\n";
   if (!input.starts_with(version)) return false;
   size_t offset = version.size();
   uint64_t count = 0;
@@ -137,11 +183,13 @@ bool decode_todos(std::string_view input,
     uint64_t id = 0;
     uint64_t priority = 0;
     uint64_t done = 0;
+    uint64_t created_at_unix_seconds = 0;
     uint64_t title_size = 0;
     uint64_t description_size = 0;
     if (!parse_number(header, header_offset, ' ', id) ||
         !parse_number(header, header_offset, ' ', priority) ||
         !parse_number(header, header_offset, ' ', done) ||
+        !parse_number(header, header_offset, ' ', created_at_unix_seconds) ||
         !parse_number(header, header_offset, ' ', title_size) ||
         header_offset >= header.size())
       return false;
@@ -158,6 +206,7 @@ bool decode_todos(std::string_view input,
     if (body_size > input.size() - offset) return false;
     TodoListView::Todo todo;
     todo.id = id;
+    todo.created_at_unix_seconds = created_at_unix_seconds;
     todo.priority = static_cast<int64_t>(priority);
     todo.done = done != 0;
     todo.title.assign(input.data() + offset,
@@ -251,12 +300,17 @@ void TodoListView::reset_view() noexcept {
   form_priority_dropdown_ = nullptr;
   form_title_control_ = nullptr;
   form_description_control_ = nullptr;
+  search_field_ = nullptr;
+  sort_by_dropdown_ = nullptr;
+  sort_order_dropdown_ = nullptr;
   save_button_ = nullptr;
   cancel_button_ = nullptr;
   status_label_ = nullptr;
   empty_label_ = nullptr;
+  no_results_label_ = nullptr;
   todo_count_label_ = nullptr;
   todos_container_ = nullptr;
+  initializing_list_controls_ = false;
   todo_rows_.clear();
   todo_ids_by_widget_.clear();
 }
@@ -270,11 +324,13 @@ bool TodoListView::initialize_state(std::string* error) {
   if (state_.valid())
     return todos_key_.valid() && next_id_key_.valid() && title_key_.valid() &&
            description_key_.valid() && priority_key_.valid() &&
+           search_query_key_.valid() && sort_by_key_.valid() &&
+           sort_order_key_.valid() &&
            editing_id_key_.valid() && title_error_key_.valid() &&
            description_error_key_.valid();
   using namespace plainroot::state;
   StoreOptions options{};
-  options.maximum_keys = 8;
+  options.maximum_keys = 11;
   options.maximum_text_bytes = 256U * 1024U;
   options.maximum_snapshot_bytes = 512U * 1024U;
   if (Store::create(
@@ -283,6 +339,9 @@ bool TodoListView::initialize_state(std::string* error) {
            {"form.title", PLAINROOT_STATE_VALUE_TEXT},
            {"form.description", PLAINROOT_STATE_VALUE_TEXT},
            {"form.priority", PLAINROOT_STATE_VALUE_I64},
+           {"list.search_query", PLAINROOT_STATE_VALUE_TEXT},
+           {"list.sort_by", PLAINROOT_STATE_VALUE_I64},
+           {"list.sort_order", PLAINROOT_STATE_VALUE_I64},
            {"form.editing_id", PLAINROOT_STATE_VALUE_U64},
            {"form.title_error", PLAINROOT_STATE_VALUE_TEXT},
            {"form.description_error", PLAINROOT_STATE_VALUE_TEXT}},
@@ -292,6 +351,9 @@ bool TodoListView::initialize_state(std::string* error) {
       state_.key("form.title", title_key_) != PLAINROOT_STATE_OK ||
       state_.key("form.description", description_key_) != PLAINROOT_STATE_OK ||
       state_.key("form.priority", priority_key_) != PLAINROOT_STATE_OK ||
+      state_.key("list.search_query", search_query_key_) != PLAINROOT_STATE_OK ||
+      state_.key("list.sort_by", sort_by_key_) != PLAINROOT_STATE_OK ||
+      state_.key("list.sort_order", sort_order_key_) != PLAINROOT_STATE_OK ||
       state_.key("form.editing_id", editing_id_key_) != PLAINROOT_STATE_OK ||
       state_.key("form.title_error", title_error_key_) != PLAINROOT_STATE_OK ||
       state_.key("form.description_error", description_error_key_) !=
@@ -312,6 +374,12 @@ bool TodoListView::initialize_state(std::string* error) {
       result = transaction.set_text(description_key_, {});
     if (result == PLAINROOT_STATE_OK)
       result = transaction.set(priority_key_, int64_t{1});
+    if (result == PLAINROOT_STATE_OK)
+      result = transaction.set_text(search_query_key_, {});
+    if (result == PLAINROOT_STATE_OK)
+      result = transaction.set(sort_by_key_, kSortByPriority);
+    if (result == PLAINROOT_STATE_OK)
+      result = transaction.set(sort_order_key_, kSortAscending);
     if (result == PLAINROOT_STATE_OK)
       result = transaction.set(editing_id_key_, uint64_t{0});
     if (result == PLAINROOT_STATE_OK)
@@ -336,6 +404,22 @@ bool TodoListView::append(plainroot_ui_context* context,
   reset_view();
   context_ = context;
 
+  plainroot::state::Snapshot list_settings;
+  std::string search_query;
+  int64_t sort_by = kSortByPriority;
+  int64_t sort_order = kSortAscending;
+  if (state_.snapshot(list_settings) != PLAINROOT_STATE_OK ||
+      !get_text(list_settings, search_query_key_, search_query) ||
+      !get_signed(list_settings, sort_by_key_, sort_by) ||
+      !get_signed(list_settings, sort_order_key_, sort_order)) {
+    set_error(error, _("Unable to read task list settings."));
+    return false;
+  }
+  sort_by = sort_by == kSortByCreationTime ? kSortByCreationTime
+                                           : kSortByPriority;
+  sort_order = sort_order == kSortDescending ? kSortDescending
+                                              : kSortAscending;
+
   const char* title = _("Tasks");
   const char* introduction_text =
       _("Create and manage tasks with a title, an optional description, and a priority.");
@@ -355,7 +439,50 @@ bool TodoListView::append(plainroot_ui_context* context,
                               PLAINROOT_UI_COLOR_ON_SURFACE_V3);
   todo_count_label_ = label(context_, "",
                             PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
+  const char* search_label = _("Search tasks");
+  const char* search_description =
+      _("Search task titles and descriptions.");
+  auto* search_form_field = plainroot_ui_form_field_create_v1(
+      context_, search_label,
+      static_cast<uint32_t>(std::string_view(search_label).size()),
+      search_description,
+      static_cast<uint32_t>(std::string_view(search_description).size()),
+      6.0F, 0.0F);
+  const char* search_placeholder = _("Search title or description");
+  search_field_ = plainroot_ui_search_field_create_v1(
+      context_, search_query.data(), static_cast<uint32_t>(search_query.size()),
+      search_placeholder,
+      static_cast<uint32_t>(std::string_view(search_placeholder).size()),
+      256, 1.0F, search_changed, this);
+  auto* sort_controls = plainroot_ui_adaptive_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, PLAINROOT_UI_AXIS_HORIZONTAL,
+      600.0F, 12.0F, 0.0F);
+  const char* sort_by_label = _("Sort by");
+  const char* sort_by_description = _("Choose priority or creation time.");
+  auto* sort_by_field = plainroot_ui_form_field_create_v1(
+      context_, sort_by_label,
+      static_cast<uint32_t>(std::string_view(sort_by_label).size()),
+      sort_by_description,
+      static_cast<uint32_t>(std::string_view(sort_by_description).size()),
+      6.0F, 1.0F);
+  sort_by_dropdown_ = plainroot_ui_dropdown_create_v1(
+      context_, _("Priority"),
+      static_cast<uint32_t>(std::string_view(_("Priority")).size()), 1.0F,
+      sort_by_changed, this);
+  const char* sort_order_label = _("Order");
+  const char* sort_order_description = _("Choose ascending or descending order.");
+  auto* sort_order_field = plainroot_ui_form_field_create_v1(
+      context_, sort_order_label,
+      static_cast<uint32_t>(std::string_view(sort_order_label).size()),
+      sort_order_description,
+      static_cast<uint32_t>(std::string_view(sort_order_description).size()),
+      6.0F, 1.0F);
+  sort_order_dropdown_ = plainroot_ui_dropdown_create_v1(
+      context_, _("Ascending"),
+      static_cast<uint32_t>(std::string_view(_("Ascending")).size()), 1.0F,
+      sort_order_changed, this);
   empty_label_ = paragraph(context_, _("No tasks yet. Add one above."));
+  no_results_label_ = paragraph(context_, _("No tasks match your search."));
   todos_container_ = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
   status_label_ = label(context_, "",
@@ -363,7 +490,11 @@ bool TodoListView::append(plainroot_ui_context* context,
   if (heading == nullptr || introduction == nullptr || columns == nullptr ||
       form_card == nullptr || task_section == nullptr || form_heading_ == nullptr ||
       tasks_heading == nullptr || todo_count_label_ == nullptr ||
-      empty_label_ == nullptr || todos_container_ == nullptr ||
+      search_form_field == nullptr || search_field_ == nullptr ||
+      sort_controls == nullptr || sort_by_field == nullptr ||
+      sort_by_dropdown_ == nullptr || sort_order_field == nullptr ||
+      sort_order_dropdown_ == nullptr || empty_label_ == nullptr ||
+      no_results_label_ == nullptr || todos_container_ == nullptr ||
       status_label_ == nullptr ||
       !add_child(parent, heading, error) ||
       !add_child(parent, introduction, error) ||
@@ -374,10 +505,47 @@ bool TodoListView::append(plainroot_ui_context* context,
       !add_child(form_card, status_label_, error) ||
       !add_child(task_section, tasks_heading, error) ||
       !add_child(task_section, todo_count_label_, error) ||
+      !add_child(task_section, search_form_field, error) ||
+      !add_child(search_form_field, search_field_, error) ||
+      !add_child(task_section, sort_controls, error) ||
+      !add_child(sort_controls, sort_by_field, error) ||
+      !add_child(sort_by_field, sort_by_dropdown_, error) ||
+      !add_child(sort_controls, sort_order_field, error) ||
+      !add_child(sort_order_field, sort_order_dropdown_, error) ||
       !add_child(task_section, empty_label_, error) ||
+      !add_child(task_section, no_results_label_, error) ||
       !add_child(task_section, todos_container_, error) ||
-      !build_form(error) || !render_todos(error))
+      !build_form(error))
     return false;
+
+  const char* sort_names[] = {_("Priority"), _("Creation time")};
+  for (int32_t index = 0; index < 2; ++index) {
+    const char* name = sort_names[index];
+    auto* option = plainroot_ui_list_box_option_create_v1(
+        context_, name, static_cast<uint32_t>(std::string_view(name).size()),
+        index, 0.0F);
+    if (!add_child(sort_by_dropdown_, option, error)) return false;
+  }
+  const char* order_names[] = {_("Ascending"), _("Descending")};
+  for (int32_t index = 0; index < 2; ++index) {
+    const char* name = order_names[index];
+    auto* option = plainroot_ui_list_box_option_create_v1(
+        context_, name, static_cast<uint32_t>(std::string_view(name).size()),
+        index, 0.0F);
+    if (!add_child(sort_order_dropdown_, option, error)) return false;
+  }
+  initializing_list_controls_ = true;
+  const auto sort_by_result = plainroot_ui_dropdown_set_value_v1(
+      sort_by_dropdown_, static_cast<int32_t>(sort_by));
+  const auto sort_order_result = plainroot_ui_dropdown_set_value_v1(
+      sort_order_dropdown_, static_cast<int32_t>(sort_order));
+  initializing_list_controls_ = false;
+  if (sort_by_result != PLAINROOT_UI_RESULT_OK ||
+      sort_order_result != PLAINROOT_UI_RESULT_OK) {
+    set_error(error, _("Unable to initialize task sorting."));
+    return false;
+  }
+  if (!render_todos(error)) return false;
   set_status({});
   return true;
 }
@@ -551,17 +719,65 @@ bool TodoListView::render_todos(std::string* error) {
     set_error(error, _("Unable to read the todo list state."));
     return false;
   }
-  const bool has_todos = !todos.empty();
+  const size_t total_count = todos.size();
+  plainroot::state::Snapshot list_settings;
+  std::string search_query;
+  int64_t sort_by = kSortByPriority;
+  int64_t sort_order = kSortAscending;
+  if (state_.snapshot(list_settings) != PLAINROOT_STATE_OK ||
+      !get_text(list_settings, search_query_key_, search_query) ||
+      !get_signed(list_settings, sort_by_key_, sort_by) ||
+      !get_signed(list_settings, sort_order_key_, sort_order)) {
+    set_error(error, _("Unable to read task list settings."));
+    return false;
+  }
+  const std::string folded_query = ascii_lowercase(search_query);
+  if (!folded_query.empty()) {
+    std::erase_if(todos, [&folded_query](const Todo& todo) {
+      return ascii_lowercase(todo.title).find(folded_query) ==
+                 std::string::npos &&
+             ascii_lowercase(todo.description).find(folded_query) ==
+                 std::string::npos;
+    });
+  }
+  const auto sort_less = [sort_by](const Todo& left, const Todo& right) {
+    if (sort_by == kSortByCreationTime) {
+      if (left.created_at_unix_seconds != right.created_at_unix_seconds)
+        return left.created_at_unix_seconds < right.created_at_unix_seconds;
+      if (left.priority != right.priority) return left.priority < right.priority;
+    } else {
+      if (left.priority != right.priority) return left.priority < right.priority;
+      if (left.created_at_unix_seconds != right.created_at_unix_seconds)
+        return left.created_at_unix_seconds < right.created_at_unix_seconds;
+    }
+    return left.id < right.id;
+  };
+  if (sort_order == kSortDescending) {
+    std::stable_sort(todos.begin(), todos.end(),
+                     [&sort_less](const Todo& left, const Todo& right) {
+                       return sort_less(right, left);
+                     });
+  } else {
+    std::stable_sort(todos.begin(), todos.end(), sort_less);
+  }
+
+  const bool has_todos = total_count != 0;
+  const bool has_results = !todos.empty();
   if (plainroot_ui_widget_set_visible_v1(empty_label_, !has_todos) !=
           PLAINROOT_UI_RESULT_OK ||
-      plainroot_ui_widget_set_visible_v1(todos_container_, has_todos) !=
+      plainroot_ui_widget_set_visible_v1(no_results_label_,
+                                          has_todos && !has_results) !=
+          PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_set_visible_v1(todos_container_, has_results) !=
           PLAINROOT_UI_RESULT_OK) {
     set_error(error, _("Unable to update the todo list view."));
     return false;
   }
-  std::string count_text(_("Tasks: "));
-  count_text += todos::i18n::format_number(
-      static_cast<double>(todos.size()));
+  std::string count_text = _("Showing %1 of %2 tasks");
+  replace_placeholder(count_text, "%1", todos::i18n::format_number(
+      static_cast<double>(todos.size())));
+  replace_placeholder(count_text, "%2", todos::i18n::format_number(
+      static_cast<double>(total_count)));
   if (plainroot_ui_widget_set_text_v1(
           todo_count_label_, count_text.data(),
           static_cast<uint32_t>(count_text.size())) != PLAINROOT_UI_RESULT_OK) {
@@ -583,6 +799,11 @@ bool TodoListView::append_todo_row(const Todo& todo, std::string* error) {
                                     ? _("No description provided.")
                                     : todo.description.c_str();
   auto* description = paragraph(context_, description_text);
+  std::string created_text = _("Created: %1");
+  replace_placeholder(created_text, "%1",
+                       created_at_text(todo.created_at_unix_seconds));
+  auto* created_at = label(
+      context_, created_text.c_str(), PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
   const char* priority_text = todo.priority == 0
                                   ? _("Low priority")
                                   : todo.priority == 2 ? _("High priority")
@@ -596,9 +817,10 @@ bool TodoListView::append_todo_row(const Todo& todo, std::string* error) {
   auto* remove = button(context_, _("Remove"), PLAINROOT_UI_BUTTON_STYLE_TEXT,
                         remove_activated, this);
   if (card == nullptr || checkbox == nullptr || description == nullptr ||
-      priority == nullptr || actions == nullptr || edit == nullptr ||
+      created_at == nullptr || priority == nullptr || actions == nullptr || edit == nullptr ||
       remove == nullptr || !add_child(card, checkbox, error) ||
       !add_child(card, description, error) || !add_child(card, priority, error) ||
+      !add_child(card, created_at, error) ||
       !add_child(card, actions, error) || !add_child(actions, edit, error) ||
       !add_child(actions, remove, error) || !add_child(todos_container_, card, error)) {
     if (card != nullptr)
@@ -642,6 +864,38 @@ void TodoListView::priority_changed(void* data,
   if (self == nullptr) return;
   try {
     self->on_priority_changed(dropdown);
+  } catch (...) {
+    self->set_status(_("Unable to update task state."));
+  }
+}
+
+void TodoListView::search_changed(void* data, plainroot_ui_widget* field) {
+  auto* self = static_cast<TodoListView*>(data);
+  if (self == nullptr || self->initializing_list_controls_) return;
+  try {
+    self->on_search_changed(field);
+  } catch (...) {
+    self->set_status(_("Unable to update task state."));
+  }
+}
+
+void TodoListView::sort_by_changed(void* data,
+                                   plainroot_ui_widget* dropdown) {
+  auto* self = static_cast<TodoListView*>(data);
+  if (self == nullptr || self->initializing_list_controls_) return;
+  try {
+    self->on_sort_changed(dropdown, self->sort_by_key_);
+  } catch (...) {
+    self->set_status(_("Unable to update task state."));
+  }
+}
+
+void TodoListView::sort_order_changed(void* data,
+                                      plainroot_ui_widget* dropdown) {
+  auto* self = static_cast<TodoListView*>(data);
+  if (self == nullptr || self->initializing_list_controls_) return;
+  try {
+    self->on_sort_changed(dropdown, self->sort_order_key_);
   } catch (...) {
     self->set_status(_("Unable to update task state."));
   }
@@ -738,6 +992,49 @@ void TodoListView::on_priority_changed(plainroot_ui_widget* dropdown) {
     set_status({});
 }
 
+void TodoListView::on_search_changed(plainroot_ui_widget* field) {
+  const char* text = nullptr;
+  uint32_t length = 0;
+  if (field == nullptr || plainroot_ui_text_field_get_text_v1(
+                              field, &text, &length) != PLAINROOT_UI_RESULT_OK)
+    return;
+  const std::string value(text == nullptr ? "" : text, length);
+  if (!update_state([this, &value](const plainroot::state::Snapshot&,
+                                  plainroot::state::Transaction& tx) {
+        return tx.set_text(search_query_key_, value);
+      }))
+    return;
+  std::string error;
+  if (!render_todos(&error)) {
+    set_status(error);
+    return;
+  }
+  set_status({});
+}
+
+void TodoListView::on_sort_changed(
+    plainroot_ui_widget* dropdown,
+    const plainroot::state::Key<int64_t>& key) {
+  int32_t value = 0;
+  uint32_t has_value = 0;
+  if (dropdown == nullptr ||
+      plainroot_ui_dropdown_get_value_v1(dropdown, &value, &has_value) !=
+          PLAINROOT_UI_RESULT_OK ||
+      has_value == 0 || value < 0 || value > 1)
+    return;
+  if (!update_state([key, value](const plainroot::state::Snapshot&,
+                                plainroot::state::Transaction& tx) {
+        return tx.set(key, static_cast<int64_t>(value));
+      }))
+    return;
+  std::string error;
+  if (!render_todos(&error)) {
+    set_status(error);
+    return;
+  }
+  set_status({});
+}
+
 void TodoListView::on_save() {
   bool saved = false;
   bool invalid = false;
@@ -804,6 +1101,13 @@ void TodoListView::on_save() {
           }
           Todo todo;
           todo.id = next_id++;
+          plainroot::core::datetime::Instant created_at;
+          if (plainroot::core::datetime::now(created_at) !=
+                  PLAINROOT_CORE_DATETIME_OK ||
+              created_at.unix_seconds < 0)
+            return PLAINROOT_STATE_CALLBACK_FAILED;
+          todo.created_at_unix_seconds =
+              static_cast<uint64_t>(created_at.unix_seconds);
           todo.title = std::move(form.title);
           todo.description = std::move(form.description);
           todo.priority = std::clamp<int64_t>(form.priority, 0, 2);

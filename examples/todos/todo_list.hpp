@@ -16,6 +16,7 @@ class TodoListView final {
  public:
   struct Todo {
     uint64_t id = 0;
+    uint64_t created_at_unix_seconds = 0;
     int64_t priority = 1;
     bool done = false;
     std::string title;
@@ -43,6 +44,9 @@ class TodoListView final {
   static void title_changed(void* data, plainroot_ui_widget* field);
   static void description_changed(void* data, plainroot_ui_widget* field);
   static void priority_changed(void* data, plainroot_ui_widget* dropdown);
+  static void search_changed(void* data, plainroot_ui_widget* field);
+  static void sort_by_changed(void* data, plainroot_ui_widget* dropdown);
+  static void sort_order_changed(void* data, plainroot_ui_widget* dropdown);
   static void save_activated(void* data, plainroot_ui_widget* button);
   static void cancel_activated(void* data, plainroot_ui_widget* button);
   static void checked_changed(void* data, plainroot_ui_widget* checkbox);
@@ -65,6 +69,9 @@ class TodoListView final {
                        const plainroot::state::Key<std::string>& error_key,
                        plainroot_ui_widget* form_field);
   void on_priority_changed(plainroot_ui_widget* dropdown);
+  void on_search_changed(plainroot_ui_widget* field);
+  void on_sort_changed(plainroot_ui_widget* dropdown,
+                       const plainroot::state::Key<int64_t>& key);
   void on_save();
   void on_cancel();
   void on_checked_changed(plainroot_ui_widget* checkbox);
@@ -83,6 +90,9 @@ class TodoListView final {
   plainroot::state::Key<std::string> title_key_;
   plainroot::state::Key<std::string> description_key_;
   plainroot::state::Key<int64_t> priority_key_;
+  plainroot::state::Key<std::string> search_query_key_;
+  plainroot::state::Key<int64_t> sort_by_key_;
+  plainroot::state::Key<int64_t> sort_order_key_;
   plainroot::state::Key<uint64_t> editing_id_key_;
   plainroot::state::Key<std::string> title_error_key_;
   plainroot::state::Key<std::string> description_error_key_;
@@ -95,12 +105,17 @@ class TodoListView final {
   plainroot_ui_widget* form_priority_dropdown_ = nullptr;
   plainroot_ui_widget* form_title_control_ = nullptr;
   plainroot_ui_widget* form_description_control_ = nullptr;
+  plainroot_ui_widget* search_field_ = nullptr;
+  plainroot_ui_widget* sort_by_dropdown_ = nullptr;
+  plainroot_ui_widget* sort_order_dropdown_ = nullptr;
   plainroot_ui_widget* save_button_ = nullptr;
   plainroot_ui_widget* cancel_button_ = nullptr;
   plainroot_ui_widget* status_label_ = nullptr;
   plainroot_ui_widget* empty_label_ = nullptr;
+  plainroot_ui_widget* no_results_label_ = nullptr;
   plainroot_ui_widget* todo_count_label_ = nullptr;
   plainroot_ui_widget* todos_container_ = nullptr;
+  bool initializing_list_controls_ = false;
   std::vector<plainroot_ui_widget*> todo_rows_;
   std::unordered_map<plainroot_ui_widget*, uint64_t> todo_ids_by_widget_;
 };
