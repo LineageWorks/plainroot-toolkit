@@ -2,6 +2,7 @@
 
 #include "demo_datetime.hpp"
 #include "demo_range_media.hpp"
+#include "demo_todos.hpp"
 
 #include <plainroot/ui/widgets.h>
 #include <plainroot/system_info/system_info.h>
@@ -164,6 +165,7 @@ private:
   bool rtl_ = false;
   std::string language_tag_ = "en";
   std::unique_ptr<DateTimeShowcase> date_time_demo_;
+  TodoListShowcase todo_list_demo_;
   plainroot_ui_widget* cpu_info_label_ = nullptr;
   plainroot_ui_widget* memory_info_label_ = nullptr;
   plainroot_ui_widget* modal_root_ = nullptr;

@@ -1825,3 +1825,191 @@ msgstr "Semantische Farbrollen"
 #: examples/showcase/demo_styling.cpp
 msgid "Pair button labels with their matching on-colors. Keep regular text on surface roles; use error for destructive actions. Success, warning, and info are additional Plainroot status roles."
 msgstr "Verwenden Sie für Button-Texte die passende On-Farbe zur Füllfarbe. Allgemeiner Text nutzt Oberflächenrollen; Fehler kennzeichnet destruktive Aktionen. Erfolg, Warnung und Info sind zusätzliche Plainroot-Statusrollen."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Unable to build the todo list example."
+msgstr "Das Aufgabenlisten-Beispiel konnte nicht erstellt werden."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Enter a valid title."
+msgstr "Geben Sie einen gültigen Titel ein."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Enter a valid description."
+msgstr "Geben Sie eine gültige Beschreibung ein."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Check the title and try again."
+msgstr "Überprüfen Sie den Titel und versuchen Sie es erneut."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Check the description and try again."
+msgstr "Überprüfen Sie die Beschreibung und versuchen Sie es erneut."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Enter a title."
+msgstr "Geben Sie einen Titel ein."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Title must be at most 80 characters and 256 bytes."
+msgstr "Der Titel darf höchstens 80 Zeichen und 256 Byte umfassen."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Description must be at most 2048 bytes."
+msgstr "Die Beschreibung darf höchstens 2048 Byte umfassen."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Unable to create todo application state."
+msgstr "Der Zustand der Aufgabenanwendung konnte nicht erstellt werden."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Unable to initialize todo application state."
+msgstr "Der Zustand der Aufgabenanwendung konnte nicht initialisiert werden."
+
+#: examples/showcase/demo_todos.cpp examples/showcase/demo_ui.cpp
+msgid "Tasks"
+msgstr "Aufgaben"
+
+#: examples/showcase/demo_todos.cpp
+msgid "Create and manage tasks with a title, an optional description, and a priority."
+msgstr "Erstellen und verwalten Sie Aufgaben mit Titel, optionaler Beschreibung und Priorität."
+
+#: examples/showcase/demo_todos.cpp
+msgid "New task"
+msgstr "Neue Aufgabe"
+
+#: examples/showcase/demo_todos.cpp
+msgid "Task list"
+msgstr "Aufgabenliste"
+
+#: examples/showcase/demo_todos.cpp
+msgid "No tasks yet. Add one above."
+msgstr "Noch keine Aufgaben. Fügen Sie oben eine hinzu."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Unable to update task state."
+msgstr "Der Aufgabenstatus konnte nicht aktualisiert werden."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Unable to read the todo form state."
+msgstr "Der Zustand des Aufgabenformulars konnte nicht gelesen werden."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Title"
+msgstr "Titel"
+
+#: examples/showcase/demo_todos.cpp
+msgid "Description"
+msgstr "Beschreibung"
+
+#: examples/showcase/demo_todos.cpp
+msgid "Priority"
+msgstr "Priorität"
+
+#: examples/showcase/demo_todos.cpp
+msgid "Choose how urgent this task is."
+msgstr "Wählen Sie die Dringlichkeit dieser Aufgabe."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Choose a priority"
+msgstr "Priorität auswählen"
+
+#: examples/showcase/demo_todos.cpp
+msgid "What needs to be done?"
+msgstr "Was muss erledigt werden?"
+
+#: examples/showcase/demo_todos.cpp
+msgid "Add a few details"
+msgstr "Ein paar Details hinzufügen"
+
+#: examples/showcase/demo_todos.cpp
+msgid "Unable to build the todo task form."
+msgstr "Das Aufgabenformular konnte nicht erstellt werden."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Low"
+msgstr "Niedrig"
+
+#: examples/showcase/demo_todos.cpp
+msgid "Medium"
+msgstr "Mittel"
+
+#: examples/showcase/demo_todos.cpp
+msgid "High"
+msgstr "Hoch"
+
+#: examples/showcase/demo_todos.cpp
+msgid "Edit task"
+msgstr "Aufgabe bearbeiten"
+
+#: examples/showcase/demo_todos.cpp
+msgid "Unable to read the todo list state."
+msgstr "Der Zustand der Aufgabenliste konnte nicht gelesen werden."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Unable to update the todo list view."
+msgstr "Die Aufgabenliste konnte nicht aktualisiert werden."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Tasks: "
+msgstr "Aufgaben: "
+
+#: examples/showcase/demo_todos.cpp
+msgid "No description provided."
+msgstr "Keine Beschreibung angegeben."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Low priority"
+msgstr "Niedrige Priorität"
+
+#: examples/showcase/demo_todos.cpp
+msgid "High priority"
+msgstr "Hohe Priorität"
+
+#: examples/showcase/demo_todos.cpp
+msgid "Medium priority"
+msgstr "Mittlere Priorität"
+
+#: examples/showcase/demo_todos.cpp
+msgid "Edit"
+msgstr "Bearbeiten"
+
+#: examples/showcase/demo_todos.cpp
+msgid "Remove"
+msgstr "Entfernen"
+
+#: examples/showcase/demo_todos.cpp
+msgid "Fix the marked fields before saving."
+msgstr "Korrigieren Sie die markierten Felder, bevor Sie speichern."
+
+#: examples/showcase/demo_todos.cpp
+msgid "The task list can contain up to 50 tasks."
+msgstr "Die Aufgabenliste kann bis zu 50 Aufgaben enthalten."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Task updated."
+msgstr "Aufgabe aktualisiert."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Task added."
+msgstr "Aufgabe hinzugefügt."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Editing canceled."
+msgstr "Bearbeitung abgebrochen."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Task completed."
+msgstr "Aufgabe erledigt."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Task reopened."
+msgstr "Aufgabe wieder geöffnet."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Editing task."
+msgstr "Aufgabe wird bearbeitet."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Task removed."
+msgstr "Aufgabe entfernt."

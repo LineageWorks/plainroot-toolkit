@@ -170,6 +170,7 @@ if get_option('build_showcase')
   system_info_dep = dependency('plainroot-system-info', version: '>= 0.1.0')
   i18n_dep = dependency('plainroot-i18n', version: '>= 0.1.0')
   mdviewer_dep = dependency('plainroot-ui-mdviewer', version: '>= 0.1.0')
+  showcase_validation_dep = dependency('plainroot-validation', version: '>= 0.1.0')
   threads_dep = dependency('threads')
   showcase_readme_path = meson.current_source_dir() / 'README.md'
   showcase_stylesheet_path = meson.current_source_dir() / \
@@ -185,6 +186,7 @@ if get_option('build_showcase')
       'examples/showcase/demo_app_bar.cpp',
       'examples/showcase/demo_datetime.cpp',
       'examples/showcase/demo_cards.cpp',
+      'examples/showcase/demo_todos.cpp',
       'examples/showcase/demo_dialogs.cpp',
       'examples/showcase/demo_sheets.cpp',
       'examples/showcase/demo_menus.cpp',
@@ -201,7 +203,8 @@ if get_option('build_showcase')
       toolkit_lua_showcase_cpp_args,
     link_with: [toolkit_library] + toolkit_lua_showcase_link_with,
     dependencies: [ui_dep, mdviewer_dep, system_info_dep, core_dep, i18n_dep,
-                   threads_dep] + toolkit_lua_showcase_dependencies,
+                   state_dep, showcase_validation_dep, threads_dep] +
+      toolkit_lua_showcase_dependencies,
     install: false,
   )
 endif

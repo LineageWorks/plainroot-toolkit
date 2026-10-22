@@ -1,0 +1,999 @@
+#include "demo_todos.hpp"
+#include "demo_text.hpp"
+#include "i18n.hpp"
+
+#include <plainroot/validation/validation.hpp>
+
+#include <algorithm>
+#include <charconv>
+#include <limits>
+#include <optional>
+#include <string_view>
+
+namespace showcase {
+namespace {
+
+constexpr uint64_t kMaximumTodos = 50;
+constexpr uint32_t kMaximumTitleBytes = 256;
+constexpr uint32_t kMaximumDescriptionBytes = 2048;
+constexpr uint32_t kMaximumTitleCharacters = 80;
+
+bool add_child(plainroot_ui_widget* parent, plainroot_ui_widget* child,
+               std::string* error) {
+  if (parent != nullptr && child != nullptr &&
+      plainroot_ui_widget_add_child_v1(parent, child) == PLAINROOT_UI_RESULT_OK)
+    return true;
+  if (error != nullptr) *error = _("Unable to build the todo list example.");
+  return false;
+}
+
+plainroot_ui_widget* label(plainroot_ui_context* context, const char* text,
+                           uint32_t color_role) {
+  return plainroot_ui_label_create_v1(
+      context, text, static_cast<uint32_t>(std::string_view(text).size()),
+      color_role, 0.0F);
+}
+
+plainroot_ui_widget* paragraph(plainroot_ui_context* context,
+                               const char* text) {
+  return showcase::detail::make_paragraph(
+      context, text, PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
+}
+
+plainroot_ui_widget* button(plainroot_ui_context* context, const char* text,
+                            uint32_t style,
+                            plainroot_ui_button_activated_fn activated,
+                            void* user_data) {
+  auto* result = plainroot_ui_button_create_v1(
+      context, text, static_cast<uint32_t>(std::string_view(text).size()),
+      0.0F, activated, user_data);
+  if (result == nullptr ||
+      plainroot_ui_button_set_style_v1(result, style) !=
+          PLAINROOT_UI_RESULT_OK)
+    return nullptr;
+  return result;
+}
+
+void append_number(std::string& output, uint64_t number) {
+  char buffer[32]{};
+  const auto result = std::to_chars(buffer, buffer + sizeof(buffer), number);
+  if (result.ec == std::errc{})
+    output.append(buffer, static_cast<size_t>(result.ptr - buffer));
+}
+
+bool parse_number(std::string_view input, size_t& offset, char delimiter,
+                  uint64_t& value) {
+  const size_t end = input.find(delimiter, offset);
+  if (end == std::string_view::npos || end == offset) return false;
+  const auto result = std::from_chars(input.data() + offset,
+                                      input.data() + end, value);
+  if (result.ec != std::errc{} || result.ptr != input.data() + end)
+    return false;
+  offset = end + 1;
+  return true;
+}
+
+bool parse_line_number(std::string_view input, size_t& offset,
+                       uint64_t& value) {
+  return parse_number(input, offset, '\n', value);
+}
+
+std::string encode_todos(const std::vector<TodoListShowcase::Todo>& todos) {
+  // The state library stores typed scalar values. This versioned, byte-counted
+  // text value gives this example a compact dynamic collection without making
+  // the shared state schema depend on todo-specific data structures.
+  std::string output("PRTODO1\n");
+  append_number(output, todos.size());
+  output.push_back('\n');
+  for (const auto& todo : todos) {
+    append_number(output, todo.id);
+    output.push_back(' ');
+    append_number(output, static_cast<uint64_t>(todo.priority));
+    output.push_back(' ');
+    append_number(output, todo.done ? 1 : 0);
+    output.push_back(' ');
+    append_number(output, todo.title.size());
+    output.push_back(' ');
+    append_number(output, todo.description.size());
+    output.push_back('\n');
+    output.append(todo.title);
+    output.append(todo.description);
+    output.push_back('\n');
+  }
+  return output;
+}
+
+bool decode_todos(std::string_view input,
+                  std::vector<TodoListShowcase::Todo>& todos) {
+  constexpr std::string_view version = "PRTODO1\n";
+  if (!input.starts_with(version)) return false;
+  size_t offset = version.size();
+  uint64_t count = 0;
+  if (!parse_line_number(input, offset, count) || count > kMaximumTodos)
+    return false;
+
+  std::vector<TodoListShowcase::Todo> decoded;
+  decoded.reserve(static_cast<size_t>(count));
+  for (uint64_t index = 0; index < count; ++index) {
+    const size_t header_end = input.find('\n', offset);
+    if (header_end == std::string_view::npos) return false;
+    const auto header = input.substr(offset, header_end - offset);
+    size_t header_offset = 0;
+    uint64_t id = 0;
+    uint64_t priority = 0;
+    uint64_t done = 0;
+    uint64_t title_size = 0;
+    uint64_t description_size = 0;
+    if (!parse_number(header, header_offset, ' ', id) ||
+        !parse_number(header, header_offset, ' ', priority) ||
+        !parse_number(header, header_offset, ' ', done) ||
+        !parse_number(header, header_offset, ' ', title_size) ||
+        header_offset >= header.size())
+      return false;
+    const auto size_result = std::from_chars(
+        header.data() + header_offset, header.data() + header.size(),
+        description_size);
+    if (size_result.ec != std::errc{} ||
+        size_result.ptr != header.data() + header.size() || id == 0 ||
+        priority > 2 || done > 1 || title_size > kMaximumTitleBytes ||
+        description_size > kMaximumDescriptionBytes)
+      return false;
+    offset = header_end + 1;
+    const uint64_t body_size = title_size + description_size;
+    if (body_size > input.size() - offset) return false;
+    TodoListShowcase::Todo todo;
+    todo.id = id;
+    todo.priority = static_cast<int64_t>(priority);
+    todo.done = done != 0;
+    todo.title.assign(input.data() + offset,
+                      static_cast<size_t>(title_size));
+    offset += static_cast<size_t>(title_size);
+    todo.description.assign(input.data() + offset,
+                            static_cast<size_t>(description_size));
+    offset += static_cast<size_t>(description_size);
+    if (offset >= input.size() || input[offset] != '\n') return false;
+    ++offset;
+    decoded.push_back(std::move(todo));
+  }
+  if (offset != input.size()) return false;
+  todos = std::move(decoded);
+  return true;
+}
+
+std::string validation_message(
+    const plainroot::validation::ValidationResult& result,
+    bool title_field) {
+  using plainroot::validation::Issue;
+  if (result.status() != PLAINROOT_VALIDATION_OK)
+    return title_field ? _("Enter a valid title.")
+                       : _("Enter a valid description.");
+  size_t count = 0;
+  if (result.issue_count(count) != PLAINROOT_VALIDATION_OK || count == 0)
+    return title_field ? _("Check the title and try again.")
+                       : _("Check the description and try again.");
+  Issue issue;
+  if (result.issue(0, issue) != PLAINROOT_VALIDATION_OK)
+    return title_field ? _("Check the title and try again.")
+                       : _("Check the description and try again.");
+  if (issue.code == PLAINROOT_VALIDATION_ISSUE_REQUIRED ||
+      issue.code == PLAINROOT_VALIDATION_ISSUE_BLANK)
+    return _("Enter a title.");
+  if (title_field)
+    return _("Title must be at most 80 characters and 256 bytes.");
+  return _("Description must be at most 2048 bytes.");
+}
+
+bool get_text(const plainroot::state::Snapshot& snapshot,
+              const plainroot::state::Key<std::string>& key,
+              std::string& output) {
+  std::optional<std::string> value;
+  const auto result = snapshot.get(key, value);
+  if (result == PLAINROOT_STATE_NOT_SET) {
+    output.clear();
+    return true;
+  }
+  if (result != PLAINROOT_STATE_OK || !value) return false;
+  output = std::move(*value);
+  return true;
+}
+
+bool get_unsigned(const plainroot::state::Snapshot& snapshot,
+                  const plainroot::state::Key<uint64_t>& key,
+                  uint64_t& output) {
+  std::optional<uint64_t> value;
+  const auto result = snapshot.get(key, value);
+  if (result == PLAINROOT_STATE_NOT_SET) {
+    output = 0;
+    return true;
+  }
+  if (result != PLAINROOT_STATE_OK || !value) return false;
+  output = *value;
+  return true;
+}
+
+bool get_signed(const plainroot::state::Snapshot& snapshot,
+                const plainroot::state::Key<int64_t>& key,
+                int64_t& output) {
+  std::optional<int64_t> value;
+  const auto result = snapshot.get(key, value);
+  if (result == PLAINROOT_STATE_NOT_SET) {
+    output = 1;
+    return true;
+  }
+  if (result != PLAINROOT_STATE_OK || !value) return false;
+  output = *value;
+  return true;
+}
+
+}  // namespace
+
+void TodoListShowcase::reset_view() noexcept {
+  context_ = nullptr;
+  form_card_ = nullptr;
+  form_heading_ = nullptr;
+  form_title_field_ = nullptr;
+  form_description_field_ = nullptr;
+  form_priority_dropdown_ = nullptr;
+  form_title_control_ = nullptr;
+  form_description_control_ = nullptr;
+  save_button_ = nullptr;
+  cancel_button_ = nullptr;
+  status_label_ = nullptr;
+  empty_label_ = nullptr;
+  todo_count_label_ = nullptr;
+  todos_container_ = nullptr;
+  todo_rows_.clear();
+  todo_ids_by_widget_.clear();
+}
+
+void TodoListShowcase::set_error(std::string* error,
+                                 std::string_view message) const {
+  if (error != nullptr) *error = message;
+}
+
+bool TodoListShowcase::initialize_state(std::string* error) {
+  if (state_.valid())
+    return todos_key_.valid() && next_id_key_.valid() && title_key_.valid() &&
+           description_key_.valid() && priority_key_.valid() &&
+           editing_id_key_.valid() && title_error_key_.valid() &&
+           description_error_key_.valid();
+  using namespace plainroot::state;
+  StoreOptions options{};
+  options.maximum_keys = 8;
+  options.maximum_text_bytes = 256U * 1024U;
+  options.maximum_snapshot_bytes = 512U * 1024U;
+  if (Store::create(
+          {{"todo.items", PLAINROOT_STATE_VALUE_TEXT},
+           {"todo.next_id", PLAINROOT_STATE_VALUE_U64},
+           {"form.title", PLAINROOT_STATE_VALUE_TEXT},
+           {"form.description", PLAINROOT_STATE_VALUE_TEXT},
+           {"form.priority", PLAINROOT_STATE_VALUE_I64},
+           {"form.editing_id", PLAINROOT_STATE_VALUE_U64},
+           {"form.title_error", PLAINROOT_STATE_VALUE_TEXT},
+           {"form.description_error", PLAINROOT_STATE_VALUE_TEXT}},
+          state_, options) != PLAINROOT_STATE_OK ||
+      state_.key("todo.items", todos_key_) != PLAINROOT_STATE_OK ||
+      state_.key("todo.next_id", next_id_key_) != PLAINROOT_STATE_OK ||
+      state_.key("form.title", title_key_) != PLAINROOT_STATE_OK ||
+      state_.key("form.description", description_key_) != PLAINROOT_STATE_OK ||
+      state_.key("form.priority", priority_key_) != PLAINROOT_STATE_OK ||
+      state_.key("form.editing_id", editing_id_key_) != PLAINROOT_STATE_OK ||
+      state_.key("form.title_error", title_error_key_) != PLAINROOT_STATE_OK ||
+      state_.key("form.description_error", description_error_key_) !=
+          PLAINROOT_STATE_OK) {
+    set_error(error, _("Unable to create todo application state."));
+    return false;
+  }
+
+  UpdateCallbacks initial{};
+  initial.transform = [this](const Snapshot&, Transaction& transaction) {
+    const auto empty_todos = encode_todos({});
+    Result result = transaction.set_text(todos_key_, empty_todos);
+    if (result == PLAINROOT_STATE_OK)
+      result = transaction.set(next_id_key_, uint64_t{1});
+    if (result == PLAINROOT_STATE_OK)
+      result = transaction.set_text(title_key_, {});
+    if (result == PLAINROOT_STATE_OK)
+      result = transaction.set_text(description_key_, {});
+    if (result == PLAINROOT_STATE_OK)
+      result = transaction.set(priority_key_, int64_t{1});
+    if (result == PLAINROOT_STATE_OK)
+      result = transaction.set(editing_id_key_, uint64_t{0});
+    if (result == PLAINROOT_STATE_OK)
+      result = transaction.set_text(title_error_key_, {});
+    if (result == PLAINROOT_STATE_OK)
+      result = transaction.set_text(description_error_key_, {});
+    return result;
+  };
+  uint64_t revision = 0;
+  if (state_.update(initial, revision) != PLAINROOT_STATE_OK) {
+    set_error(error, _("Unable to initialize todo application state."));
+    return false;
+  }
+  return true;
+}
+
+bool TodoListShowcase::append(plainroot_ui_context* context,
+                              plainroot_ui_widget* parent,
+                              std::string* error) {
+  if (context == nullptr || parent == nullptr || !initialize_state(error))
+    return false;
+  reset_view();
+  context_ = context;
+
+  const char* title = _("Tasks");
+  const char* introduction_text =
+      _("Create and manage tasks with a title, an optional description, and a priority.");
+  auto* heading = label(context_, title, PLAINROOT_UI_COLOR_ON_SURFACE_V3);
+  auto* introduction = paragraph(context_, introduction_text);
+  auto* columns = plainroot_ui_adaptive_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, PLAINROOT_UI_AXIS_HORIZONTAL,
+      860.0F, 20.0F, 0.0F);
+  auto* form_card = plainroot_ui_card_create_v1(
+      context_, PLAINROOT_UI_CARD_ELEVATED, 0.85F);
+  form_card_ = form_card;
+  auto* task_section = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 10.0F, 1.15F);
+  form_heading_ = label(context_, _("New task"),
+                        PLAINROOT_UI_COLOR_ON_SURFACE_V3);
+  auto* tasks_heading = label(context_, _("Task list"),
+                              PLAINROOT_UI_COLOR_ON_SURFACE_V3);
+  todo_count_label_ = label(context_, "",
+                            PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
+  empty_label_ = paragraph(context_, _("No tasks yet. Add one above."));
+  todos_container_ = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
+  status_label_ = label(context_, "",
+                        PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
+  if (heading == nullptr || introduction == nullptr || columns == nullptr ||
+      form_card == nullptr || task_section == nullptr || form_heading_ == nullptr ||
+      tasks_heading == nullptr || todo_count_label_ == nullptr ||
+      empty_label_ == nullptr || todos_container_ == nullptr ||
+      status_label_ == nullptr ||
+      !add_child(parent, heading, error) ||
+      !add_child(parent, introduction, error) ||
+      !add_child(parent, columns, error) ||
+      !add_child(columns, form_card, error) ||
+      !add_child(columns, task_section, error) ||
+      !add_child(form_card, form_heading_, error) ||
+      !add_child(form_card, status_label_, error) ||
+      !add_child(task_section, tasks_heading, error) ||
+      !add_child(task_section, todo_count_label_, error) ||
+      !add_child(task_section, empty_label_, error) ||
+      !add_child(task_section, todos_container_, error) ||
+      !build_form(error) || !render_todos(error))
+    return false;
+  set_status({});
+  return true;
+}
+
+bool TodoListShowcase::update_state(
+    const std::function<plainroot::state::Result(
+        const plainroot::state::Snapshot&,
+        plainroot::state::Transaction&)>& transform) {
+  plainroot::state::UpdateCallbacks callbacks{};
+  callbacks.transform = transform;
+  uint64_t revision = 0;
+  const auto result = state_.update(callbacks, revision);
+  if (result == PLAINROOT_STATE_OK) return true;
+  set_status(_("Unable to update task state."));
+  return false;
+}
+
+bool TodoListShowcase::read_form(FormState& form) const {
+  plainroot::state::Snapshot snapshot;
+  if (state_.snapshot(snapshot) != PLAINROOT_STATE_OK) return false;
+  return get_text(snapshot, title_key_, form.title) &&
+         get_text(snapshot, description_key_, form.description) &&
+         get_text(snapshot, title_error_key_, form.title_error) &&
+         get_text(snapshot, description_error_key_, form.description_error) &&
+         get_signed(snapshot, priority_key_, form.priority) &&
+         get_unsigned(snapshot, editing_id_key_, form.editing_id);
+}
+
+bool TodoListShowcase::read_todos(std::vector<Todo>& todos) const {
+  plainroot::state::Snapshot snapshot;
+  if (state_.snapshot(snapshot) != PLAINROOT_STATE_OK) return false;
+  std::string document;
+  return get_text(snapshot, todos_key_, document) &&
+         decode_todos(document, todos);
+}
+
+bool TodoListShowcase::write_form(const FormState& form) {
+  return update_state([this, &form](const plainroot::state::Snapshot&,
+                                   plainroot::state::Transaction& transaction) {
+    auto result = transaction.set_text(title_key_, form.title);
+    if (result == PLAINROOT_STATE_OK)
+      result = transaction.set_text(description_key_, form.description);
+    if (result == PLAINROOT_STATE_OK)
+      result = transaction.set(priority_key_, form.priority);
+    if (result == PLAINROOT_STATE_OK)
+      result = transaction.set(editing_id_key_, form.editing_id);
+    if (result == PLAINROOT_STATE_OK)
+      result = transaction.set_text(title_error_key_, form.title_error);
+    if (result == PLAINROOT_STATE_OK)
+      result = transaction.set_text(description_error_key_,
+                                    form.description_error);
+    return result;
+  });
+}
+
+bool TodoListShowcase::build_form(std::string* error) {
+  FormState form;
+  if (!read_form(form)) {
+    set_error(error, _("Unable to read the todo form state."));
+    return false;
+  }
+
+  const char* title_label = _("Title");
+  const char* description_label = _("Description");
+  const char* priority_label = _("Priority");
+  const char* priority_description = _("Choose how urgent this task is.");
+  const char* choose_priority = _("Choose a priority");
+  auto* title_field = plainroot_ui_form_field_create_v1(
+      context_, title_label,
+      static_cast<uint32_t>(std::string_view(title_label).size()), nullptr, 0,
+      6.0F, 0.0F);
+  auto* title_input = plainroot_ui_text_field_create_v1(
+      context_, form.title.data(), static_cast<uint32_t>(form.title.size()),
+      _("What needs to be done?"),
+      static_cast<uint32_t>(std::string_view(_("What needs to be done?"))
+                                .size()),
+      kMaximumTitleBytes, 0.0F, title_changed, this);
+  auto* description_field = plainroot_ui_form_field_create_v1(
+      context_, description_label,
+      static_cast<uint32_t>(std::string_view(description_label).size()),
+      nullptr, 0, 6.0F, 0.0F);
+  auto* description_input = plainroot_ui_text_area_create_v1(
+      context_, form.description.data(),
+      static_cast<uint32_t>(form.description.size()),
+      _("Add a few details"),
+      static_cast<uint32_t>(std::string_view(_("Add a few details")).size()),
+      kMaximumDescriptionBytes, 3, 0.0F, description_changed, this);
+  auto* priority_field = plainroot_ui_form_field_create_v1(
+      context_, priority_label,
+      static_cast<uint32_t>(std::string_view(priority_label).size()),
+      priority_description,
+      static_cast<uint32_t>(std::string_view(priority_description).size()),
+      6.0F, 0.0F);
+  auto* dropdown = plainroot_ui_dropdown_create_v1(
+      context_, choose_priority,
+      static_cast<uint32_t>(std::string_view(choose_priority).size()), 0.0F,
+      priority_changed, this);
+  auto* actions = plainroot_ui_alignment_create_v1(
+      context_, PLAINROOT_UI_ALIGN_END, PLAINROOT_UI_ALIGN_CENTER, 0.0F);
+  auto* action_row = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_HORIZONTAL, 8.0F, 0.0F);
+  save_button_ = button(context_, form.editing_id == 0 ? _("Add") : _("Save"),
+                        PLAINROOT_UI_BUTTON_STYLE_FILLED, save_activated, this);
+  cancel_button_ = button(context_, _("Cancel"), PLAINROOT_UI_BUTTON_STYLE_TEXT,
+                          cancel_activated, this);
+  if (title_field == nullptr || title_input == nullptr ||
+      description_field == nullptr || description_input == nullptr ||
+      priority_field == nullptr || dropdown == nullptr || actions == nullptr ||
+      action_row == nullptr || save_button_ == nullptr || cancel_button_ == nullptr ||
+      plainroot_ui_form_field_set_error_v1(
+          title_field, form.title_error.data(),
+          static_cast<uint32_t>(form.title_error.size())) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_form_field_set_error_v1(
+          description_field, form.description_error.data(),
+          static_cast<uint32_t>(form.description_error.size())) !=
+          PLAINROOT_UI_RESULT_OK ||
+      !add_child(form_title_field_ = title_field, title_input, error) ||
+      !add_child(form_description_field_ = description_field,
+                 description_input, error) ||
+      !add_child(priority_field, dropdown, error)) {
+    if (error != nullptr && error->empty())
+      *error = _("Unable to build the todo task form.");
+    return false;
+  }
+  form_priority_dropdown_ = dropdown;
+  form_title_control_ = title_input;
+  form_description_control_ = description_input;
+  const char* priority_names[] = {_("Low"), _("Medium"), _("High")};
+  for (int32_t index = 0; index < 3; ++index) {
+    const char* name = priority_names[index];
+    auto* option = plainroot_ui_list_box_option_create_v1(
+        context_, name, static_cast<uint32_t>(std::string_view(name).size()),
+        index, 0.0F);
+    if (!add_child(dropdown, option, error)) return false;
+  }
+  if (plainroot_ui_dropdown_set_value_v1(
+          dropdown, static_cast<int32_t>(std::clamp<int64_t>(form.priority, 0, 2))) !=
+          PLAINROOT_UI_RESULT_OK ||
+      !add_child(action_row, save_button_, error) ||
+      !add_child(action_row, cancel_button_, error) ||
+      !add_child(actions, action_row, error)) {
+    set_error(error, _("Unable to build the todo task form."));
+    return false;
+  }
+  if (!add_child(form_card_, title_field, error) ||
+      !add_child(form_card_, description_field, error) ||
+      !add_child(form_card_, priority_field, error) ||
+      !add_child(form_card_, actions, error))
+    return false;
+  (void)plainroot_ui_widget_set_visible_v1(cancel_button_,
+                                            form.editing_id != 0);
+  (void)plainroot_ui_widget_set_text_v1(
+      form_heading_, form.editing_id == 0 ? _("New task") : _("Edit task"),
+      static_cast<uint32_t>(std::string_view(
+          form.editing_id == 0 ? _("New task") : _("Edit task")).size()));
+  return true;
+}
+
+bool TodoListShowcase::render_todos(std::string* error) {
+  if (todos_container_ == nullptr) return false;
+  for (auto* row : todo_rows_) {
+    if (row == nullptr) continue;
+    (void)plainroot_ui_widget_remove_child_v1(todos_container_, row);
+    (void)plainroot_ui_widget_destroy_subtree_v1(row);
+  }
+  todo_rows_.clear();
+  todo_ids_by_widget_.clear();
+
+  std::vector<Todo> todos;
+  if (!read_todos(todos)) {
+    set_error(error, _("Unable to read the todo list state."));
+    return false;
+  }
+  const bool has_todos = !todos.empty();
+  if (plainroot_ui_widget_set_visible_v1(empty_label_, !has_todos) !=
+          PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_set_visible_v1(todos_container_, has_todos) !=
+          PLAINROOT_UI_RESULT_OK) {
+    set_error(error, _("Unable to update the todo list view."));
+    return false;
+  }
+  std::string count_text(_("Tasks: "));
+  count_text += showcase::i18n::format_number(
+      static_cast<double>(todos.size()));
+  if (plainroot_ui_widget_set_text_v1(
+          todo_count_label_, count_text.data(),
+          static_cast<uint32_t>(count_text.size())) != PLAINROOT_UI_RESULT_OK) {
+    set_error(error, _("Unable to update the todo list view."));
+    return false;
+  }
+  for (const auto& todo : todos)
+    if (!append_todo_row(todo, error)) return false;
+  return true;
+}
+
+bool TodoListShowcase::append_todo_row(const Todo& todo, std::string* error) {
+  auto* card = plainroot_ui_card_create_v1(
+      context_, PLAINROOT_UI_CARD_OUTLINED, 0.0F);
+  auto* checkbox = plainroot_ui_checkbox_create_v1(
+      context_, todo.title.data(), static_cast<uint32_t>(todo.title.size()),
+      todo.done ? 1U : 0U, 0.0F, checked_changed, this);
+  const char* description_text = todo.description.empty()
+                                    ? _("No description provided.")
+                                    : todo.description.c_str();
+  auto* description = paragraph(context_, description_text);
+  const char* priority_text = todo.priority == 0
+                                  ? _("Low priority")
+                                  : todo.priority == 2 ? _("High priority")
+                                                       : _("Medium priority");
+  auto* priority = label(context_, priority_text,
+                         PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
+  auto* actions = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_HORIZONTAL, 8.0F, 0.0F);
+  auto* edit = button(context_, _("Edit"), PLAINROOT_UI_BUTTON_STYLE_OUTLINED,
+                      edit_activated, this);
+  auto* remove = button(context_, _("Remove"), PLAINROOT_UI_BUTTON_STYLE_TEXT,
+                        remove_activated, this);
+  if (card == nullptr || checkbox == nullptr || description == nullptr ||
+      priority == nullptr || actions == nullptr || edit == nullptr ||
+      remove == nullptr || !add_child(card, checkbox, error) ||
+      !add_child(card, description, error) || !add_child(card, priority, error) ||
+      !add_child(card, actions, error) || !add_child(actions, edit, error) ||
+      !add_child(actions, remove, error) || !add_child(todos_container_, card, error)) {
+    if (card != nullptr)
+      (void)plainroot_ui_widget_destroy_subtree_v1(card);
+    return false;
+  }
+  todo_rows_.push_back(card);
+  todo_ids_by_widget_.emplace(checkbox, todo.id);
+  todo_ids_by_widget_.emplace(edit, todo.id);
+  todo_ids_by_widget_.emplace(remove, todo.id);
+  return true;
+}
+
+void TodoListShowcase::title_changed(void* data, plainroot_ui_widget* field) {
+  auto* self = static_cast<TodoListShowcase*>(data);
+  if (self == nullptr) return;
+  try {
+    self->on_text_changed(field, self->title_key_, self->title_error_key_,
+                          self->form_title_field_);
+  } catch (...) {
+    self->set_status(_("Unable to update task state."));
+  }
+}
+
+void TodoListShowcase::description_changed(void* data,
+                                           plainroot_ui_widget* field) {
+  auto* self = static_cast<TodoListShowcase*>(data);
+  if (self == nullptr) return;
+  try {
+    self->on_text_changed(field, self->description_key_,
+                          self->description_error_key_,
+                          self->form_description_field_);
+  } catch (...) {
+    self->set_status(_("Unable to update task state."));
+  }
+}
+
+void TodoListShowcase::priority_changed(void* data,
+                                        plainroot_ui_widget* dropdown) {
+  auto* self = static_cast<TodoListShowcase*>(data);
+  if (self == nullptr) return;
+  try {
+    self->on_priority_changed(dropdown);
+  } catch (...) {
+    self->set_status(_("Unable to update task state."));
+  }
+}
+
+void TodoListShowcase::save_activated(void* data, plainroot_ui_widget*) {
+  auto* self = static_cast<TodoListShowcase*>(data);
+  if (self == nullptr) return;
+  try {
+    self->on_save();
+  } catch (...) {
+    self->set_status(_("Unable to update task state."));
+  }
+}
+
+void TodoListShowcase::cancel_activated(void* data, plainroot_ui_widget*) {
+  auto* self = static_cast<TodoListShowcase*>(data);
+  if (self == nullptr) return;
+  try {
+    self->on_cancel();
+  } catch (...) {
+    self->set_status(_("Unable to update task state."));
+  }
+}
+
+void TodoListShowcase::checked_changed(void* data,
+                                      plainroot_ui_widget* checkbox) {
+  auto* self = static_cast<TodoListShowcase*>(data);
+  if (self == nullptr) return;
+  try {
+    self->on_checked_changed(checkbox);
+  } catch (...) {
+    self->set_status(_("Unable to update task state."));
+  }
+}
+
+void TodoListShowcase::edit_activated(void* data, plainroot_ui_widget* button) {
+  auto* self = static_cast<TodoListShowcase*>(data);
+  if (self == nullptr) return;
+  try {
+    self->on_edit(button);
+  } catch (...) {
+    self->set_status(_("Unable to update task state."));
+  }
+}
+
+void TodoListShowcase::remove_activated(void* data,
+                                        plainroot_ui_widget* button) {
+  auto* self = static_cast<TodoListShowcase*>(data);
+  if (self == nullptr) return;
+  try {
+    self->on_remove(button);
+  } catch (...) {
+    self->set_status(_("Unable to update task state."));
+  }
+}
+
+void TodoListShowcase::on_text_changed(
+    plainroot_ui_widget* field,
+    const plainroot::state::Key<std::string>& value_key,
+    const plainroot::state::Key<std::string>& error_key,
+    plainroot_ui_widget* form_field) {
+  const char* text = nullptr;
+  uint32_t length = 0;
+  if (field == nullptr || plainroot_ui_text_field_get_text_v1(
+                              field, &text, &length) != PLAINROOT_UI_RESULT_OK)
+    return;
+  const std::string value(text == nullptr ? "" : text, length);
+  const auto result = update_state(
+      [this, &value, error_key, value_key](const plainroot::state::Snapshot&,
+                                          plainroot::state::Transaction& tx) {
+        auto status = tx.set_text(value_key, value);
+        if (status == PLAINROOT_STATE_OK)
+          status = tx.set_text(error_key, {});
+        return status;
+      });
+  if (result && form_field != nullptr)
+    (void)plainroot_ui_form_field_set_error_v1(form_field, "", 0);
+  if (result) set_status({});
+}
+
+void TodoListShowcase::on_priority_changed(plainroot_ui_widget* dropdown) {
+  int32_t value = 1;
+  uint32_t has_value = 0;
+  if (dropdown == nullptr ||
+      plainroot_ui_dropdown_get_value_v1(dropdown, &value, &has_value) !=
+          PLAINROOT_UI_RESULT_OK ||
+      has_value == 0 || value < 0 || value > 2)
+    return;
+  if (update_state([this, value](const plainroot::state::Snapshot&,
+                                 plainroot::state::Transaction& tx) {
+        return tx.set(priority_key_, static_cast<int64_t>(value));
+      }))
+    set_status({});
+}
+
+void TodoListShowcase::on_save() {
+  bool saved = false;
+  bool invalid = false;
+  bool limit_reached = false;
+  bool updated_existing = false;
+  std::string title_error;
+  std::string description_error;
+  const bool update_ok = update_state(
+      [this, &saved, &invalid, &limit_reached, &updated_existing,
+       &title_error, &description_error](
+          const plainroot::state::Snapshot& snapshot,
+          plainroot::state::Transaction& transaction) {
+        FormState form;
+        if (!get_text(snapshot, title_key_, form.title) ||
+            !get_text(snapshot, description_key_, form.description) ||
+            !get_text(snapshot, title_error_key_, form.title_error) ||
+            !get_text(snapshot, description_error_key_, form.description_error) ||
+            !get_signed(snapshot, priority_key_, form.priority) ||
+            !get_unsigned(snapshot, editing_id_key_, form.editing_id))
+          return PLAINROOT_STATE_CALLBACK_FAILED;
+
+        const auto title_validation =
+            plainroot::validation::Validators::Text::with(form.title)
+                .isNotBlank()
+                .hasLength(1, kMaximumTitleCharacters)
+                .hasMaximumBytes(kMaximumTitleBytes)
+                .validate("title");
+        const auto description_validation =
+            plainroot::validation::Validators::Text::with(form.description)
+                .hasMaximumBytes(kMaximumDescriptionBytes)
+                .validate("description");
+        title_error = title_validation.valid()
+                          ? std::string{}
+                          : validation_message(title_validation, true);
+        description_error = description_validation.valid()
+                                ? std::string{}
+                                : validation_message(description_validation,
+                                                     false);
+        if (!title_error.empty() || !description_error.empty()) {
+          invalid = true;
+          auto result = transaction.set_text(title_error_key_, title_error);
+          if (result == PLAINROOT_STATE_OK)
+            result = transaction.set_text(description_error_key_,
+                                          description_error);
+          return result;
+        }
+
+        std::string document;
+        uint64_t next_id = 0;
+        std::vector<Todo> todos;
+        if (!get_text(snapshot, todos_key_, document) ||
+            !get_unsigned(snapshot, next_id_key_, next_id) ||
+            !decode_todos(document, todos))
+          return PLAINROOT_STATE_CALLBACK_FAILED;
+        const auto existing = std::find_if(
+            todos.begin(), todos.end(), [&form](const Todo& todo) {
+              return todo.id == form.editing_id;
+            });
+        if (form.editing_id == 0) {
+          if (todos.size() >= kMaximumTodos || next_id == 0 ||
+              next_id == std::numeric_limits<uint64_t>::max()) {
+            limit_reached = true;
+            return PLAINROOT_STATE_CALLBACK_FAILED;
+          }
+          Todo todo;
+          todo.id = next_id++;
+          todo.title = std::move(form.title);
+          todo.description = std::move(form.description);
+          todo.priority = std::clamp<int64_t>(form.priority, 0, 2);
+          todos.push_back(std::move(todo));
+          updated_existing = false;
+        } else {
+          if (existing == todos.end()) return PLAINROOT_STATE_CALLBACK_FAILED;
+          existing->title = std::move(form.title);
+          existing->description = std::move(form.description);
+          existing->priority = std::clamp<int64_t>(form.priority, 0, 2);
+          updated_existing = true;
+        }
+        auto result = transaction.set_text(todos_key_, encode_todos(todos));
+        if (result == PLAINROOT_STATE_OK)
+          result = transaction.set(next_id_key_, next_id);
+        if (result == PLAINROOT_STATE_OK)
+          result = transaction.set_text(title_key_, {});
+        if (result == PLAINROOT_STATE_OK)
+          result = transaction.set_text(description_key_, {});
+        if (result == PLAINROOT_STATE_OK)
+          result = transaction.set(priority_key_, int64_t{1});
+        if (result == PLAINROOT_STATE_OK)
+          result = transaction.set(editing_id_key_, uint64_t{0});
+        if (result == PLAINROOT_STATE_OK)
+          result = transaction.set_text(title_error_key_, {});
+        if (result == PLAINROOT_STATE_OK)
+          result = transaction.set_text(description_error_key_, {});
+        saved = result == PLAINROOT_STATE_OK;
+        return result;
+      });
+
+  if (invalid) {
+    (void)plainroot_ui_form_field_set_error_v1(
+        form_title_field_, title_error.data(),
+        static_cast<uint32_t>(title_error.size()));
+    (void)plainroot_ui_form_field_set_error_v1(
+        form_description_field_, description_error.data(),
+        static_cast<uint32_t>(description_error.size()));
+    set_status(_("Fix the marked fields before saving."));
+    return;
+  }
+  if (!update_ok || !saved) {
+    if (limit_reached)
+      set_status(_("The task list can contain up to 50 tasks."));
+    return;
+  }
+  refresh_form_from_state();
+  std::string error;
+  if (!render_todos(&error)) {
+    set_status(error);
+    return;
+  }
+  set_status(updated_existing ? _("Task updated.") : _("Task added."));
+}
+
+void TodoListShowcase::on_cancel() {
+  FormState form;
+  form.priority = 1;
+  if (write_form(form)) {
+    refresh_form_from_state();
+    set_status(_("Editing canceled."));
+  }
+}
+
+void TodoListShowcase::refresh_form_from_state() {
+  FormState form;
+  if (!read_form(form)) return;
+  (void)plainroot_ui_widget_set_text_v1(
+      form_title_control_, form.title.data(),
+      static_cast<uint32_t>(form.title.size()));
+  (void)plainroot_ui_widget_set_text_v1(
+      form_description_control_, form.description.data(),
+      static_cast<uint32_t>(form.description.size()));
+  (void)plainroot_ui_dropdown_set_value_v1(
+      form_priority_dropdown_,
+      static_cast<int32_t>(std::clamp<int64_t>(form.priority, 0, 2)));
+  (void)plainroot_ui_form_field_set_error_v1(
+      form_title_field_, form.title_error.data(),
+      static_cast<uint32_t>(form.title_error.size()));
+  (void)plainroot_ui_form_field_set_error_v1(
+      form_description_field_, form.description_error.data(),
+      static_cast<uint32_t>(form.description_error.size()));
+  (void)plainroot_ui_widget_set_visible_v1(cancel_button_,
+                                            form.editing_id != 0);
+  const char* button_text = form.editing_id == 0 ? _("Add") : _("Save");
+  (void)plainroot_ui_widget_set_text_v1(
+      save_button_, button_text,
+      static_cast<uint32_t>(std::string_view(button_text).size()));
+  const char* heading = form.editing_id == 0 ? _("New task") : _("Edit task");
+  (void)plainroot_ui_widget_set_text_v1(
+      form_heading_, heading,
+      static_cast<uint32_t>(std::string_view(heading).size()));
+}
+
+bool TodoListShowcase::mutate_todo(
+    uint64_t id, const std::function<void(Todo&)>& mutation) {
+  return update_state([this, id, &mutation](
+                          const plainroot::state::Snapshot& snapshot,
+                          plainroot::state::Transaction& transaction) {
+    std::string document;
+    std::vector<Todo> todos;
+    if (!get_text(snapshot, todos_key_, document) ||
+        !decode_todos(document, todos))
+      return PLAINROOT_STATE_CALLBACK_FAILED;
+    const auto found = std::find_if(
+        todos.begin(), todos.end(), [id](const Todo& todo) {
+          return todo.id == id;
+        });
+    if (found == todos.end()) return PLAINROOT_STATE_CALLBACK_FAILED;
+    mutation(*found);
+    return transaction.set_text(todos_key_, encode_todos(todos));
+  });
+}
+
+bool TodoListShowcase::remove_todo(uint64_t id) {
+  return update_state([this, id](const plainroot::state::Snapshot& snapshot,
+                                plainroot::state::Transaction& transaction) {
+    std::string document;
+    std::vector<Todo> todos;
+    uint64_t editing_id = 0;
+    if (!get_text(snapshot, todos_key_, document) ||
+        !get_unsigned(snapshot, editing_id_key_, editing_id) ||
+        !decode_todos(document, todos))
+      return PLAINROOT_STATE_CALLBACK_FAILED;
+    const auto found = std::find_if(
+        todos.begin(), todos.end(), [id](const Todo& todo) {
+          return todo.id == id;
+        });
+    if (found == todos.end()) return PLAINROOT_STATE_CALLBACK_FAILED;
+    todos.erase(found);
+    auto result = transaction.set_text(todos_key_, encode_todos(todos));
+    if (result == PLAINROOT_STATE_OK && editing_id == id)
+      result = transaction.set_text(title_key_, {});
+    if (result == PLAINROOT_STATE_OK && editing_id == id)
+      result = transaction.set_text(description_key_, {});
+    if (result == PLAINROOT_STATE_OK && editing_id == id)
+      result = transaction.set(priority_key_, int64_t{1});
+    if (result == PLAINROOT_STATE_OK && editing_id == id)
+      result = transaction.set(editing_id_key_, uint64_t{0});
+    if (result == PLAINROOT_STATE_OK && editing_id == id)
+      result = transaction.set_text(title_error_key_, {});
+    if (result == PLAINROOT_STATE_OK && editing_id == id)
+      result = transaction.set_text(description_error_key_, {});
+    return result;
+  });
+}
+
+void TodoListShowcase::on_checked_changed(plainroot_ui_widget* checkbox) {
+  const auto found = todo_ids_by_widget_.find(checkbox);
+  if (found == todo_ids_by_widget_.end()) return;
+  const uint64_t id = found->second;
+  uint32_t checked = 0;
+  if (plainroot_ui_checkbox_get_checked_v1(checkbox, &checked) !=
+      PLAINROOT_UI_RESULT_OK)
+    return;
+  if (!mutate_todo(id, [checked](Todo& todo) { todo.done = checked != 0; }))
+    return;
+  std::string error;
+  if (!render_todos(&error)) {
+    set_status(error);
+    return;
+  }
+  set_status(checked != 0 ? _("Task completed.") : _("Task reopened."));
+}
+
+void TodoListShowcase::on_edit(plainroot_ui_widget* button_widget) {
+  const auto found_id = todo_ids_by_widget_.find(button_widget);
+  if (found_id == todo_ids_by_widget_.end()) return;
+  std::vector<Todo> todos;
+  if (!read_todos(todos)) return;
+  const auto found = std::find_if(
+      todos.begin(), todos.end(), [&found_id](const Todo& todo) {
+        return todo.id == found_id->second;
+      });
+  if (found == todos.end()) return;
+  FormState form;
+  form.title = found->title;
+  form.description = found->description;
+  form.priority = found->priority;
+  form.editing_id = found->id;
+  if (!write_form(form)) return;
+  refresh_form_from_state();
+  set_status(_("Editing task."));
+}
+
+void TodoListShowcase::on_remove(plainroot_ui_widget* button_widget) {
+  const auto found = todo_ids_by_widget_.find(button_widget);
+  if (found == todo_ids_by_widget_.end()) return;
+  const uint64_t id = found->second;
+  if (!remove_todo(id)) return;
+  refresh_form_from_state();
+  std::string error;
+  if (!render_todos(&error)) {
+    set_status(error);
+    return;
+  }
+  set_status(_("Task removed."));
+}
+
+void TodoListShowcase::set_status(std::string_view message) {
+  if (status_label_ == nullptr) return;
+  (void)plainroot_ui_widget_set_text_v1(
+      status_label_, message.data(), static_cast<uint32_t>(message.size()));
+  (void)plainroot_ui_widget_set_visible_v1(
+      status_label_, message.empty() ? 0U : 1U);
+}
+
+}  // namespace showcase

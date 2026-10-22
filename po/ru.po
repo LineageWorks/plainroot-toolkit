@@ -1822,3 +1822,191 @@ msgstr "Семантические цветовые роли"
 #: examples/showcase/demo_styling.cpp
 msgid "Pair button labels with their matching on-colors. Keep regular text on surface roles; use error for destructive actions. Success, warning, and info are additional Plainroot status roles."
 msgstr "Используйте парные роли on-* для текста кнопок. Обычный текст размещайте на ролях поверхности; ошибку используйте для опасных действий. Успех, предупреждение и информация — дополнительные роли статуса Plainroot."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Unable to build the todo list example."
+msgstr "Не удалось создать пример списка задач."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Enter a valid title."
+msgstr "Введите корректное название."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Enter a valid description."
+msgstr "Введите корректное описание."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Check the title and try again."
+msgstr "Проверьте название и попробуйте снова."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Check the description and try again."
+msgstr "Проверьте описание и попробуйте снова."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Enter a title."
+msgstr "Введите название."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Title must be at most 80 characters and 256 bytes."
+msgstr "Название должно содержать не более 80 символов и занимать не более 256 байт."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Description must be at most 2048 bytes."
+msgstr "Описание должно занимать не более 2048 байт."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Unable to create todo application state."
+msgstr "Не удалось создать состояние приложения задач."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Unable to initialize todo application state."
+msgstr "Не удалось инициализировать состояние приложения задач."
+
+#: examples/showcase/demo_todos.cpp examples/showcase/demo_ui.cpp
+msgid "Tasks"
+msgstr "Задачи"
+
+#: examples/showcase/demo_todos.cpp
+msgid "Create and manage tasks with a title, an optional description, and a priority."
+msgstr "Создавайте задачи с названием, описанием и приоритетом и управляйте ими."
+
+#: examples/showcase/demo_todos.cpp
+msgid "New task"
+msgstr "Новая задача"
+
+#: examples/showcase/demo_todos.cpp
+msgid "Task list"
+msgstr "Список задач"
+
+#: examples/showcase/demo_todos.cpp
+msgid "No tasks yet. Add one above."
+msgstr "Задач пока нет. Добавьте задачу выше."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Unable to update task state."
+msgstr "Не удалось обновить состояние задачи."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Unable to read the todo form state."
+msgstr "Не удалось прочитать состояние формы задачи."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Title"
+msgstr "Название"
+
+#: examples/showcase/demo_todos.cpp
+msgid "Description"
+msgstr "Описание"
+
+#: examples/showcase/demo_todos.cpp
+msgid "Priority"
+msgstr "Приоритет"
+
+#: examples/showcase/demo_todos.cpp
+msgid "Choose how urgent this task is."
+msgstr "Выберите срочность задачи."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Choose a priority"
+msgstr "Выберите приоритет"
+
+#: examples/showcase/demo_todos.cpp
+msgid "What needs to be done?"
+msgstr "Что нужно сделать?"
+
+#: examples/showcase/demo_todos.cpp
+msgid "Add a few details"
+msgstr "Добавьте подробности"
+
+#: examples/showcase/demo_todos.cpp
+msgid "Unable to build the todo task form."
+msgstr "Не удалось создать форму задачи."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Low"
+msgstr "Низкий"
+
+#: examples/showcase/demo_todos.cpp
+msgid "Medium"
+msgstr "Средний"
+
+#: examples/showcase/demo_todos.cpp
+msgid "High"
+msgstr "Высокий"
+
+#: examples/showcase/demo_todos.cpp
+msgid "Edit task"
+msgstr "Редактирование задачи"
+
+#: examples/showcase/demo_todos.cpp
+msgid "Unable to read the todo list state."
+msgstr "Не удалось прочитать состояние списка задач."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Unable to update the todo list view."
+msgstr "Не удалось обновить список задач."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Tasks: "
+msgstr "Задачи: "
+
+#: examples/showcase/demo_todos.cpp
+msgid "No description provided."
+msgstr "Описание не указано."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Low priority"
+msgstr "Низкий приоритет"
+
+#: examples/showcase/demo_todos.cpp
+msgid "High priority"
+msgstr "Высокий приоритет"
+
+#: examples/showcase/demo_todos.cpp
+msgid "Medium priority"
+msgstr "Средний приоритет"
+
+#: examples/showcase/demo_todos.cpp
+msgid "Edit"
+msgstr "Изменить"
+
+#: examples/showcase/demo_todos.cpp
+msgid "Remove"
+msgstr "Удалить"
+
+#: examples/showcase/demo_todos.cpp
+msgid "Fix the marked fields before saving."
+msgstr "Исправьте отмеченные поля перед сохранением."
+
+#: examples/showcase/demo_todos.cpp
+msgid "The task list can contain up to 50 tasks."
+msgstr "Список может содержать до 50 задач."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Task updated."
+msgstr "Задача обновлена."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Task added."
+msgstr "Задача добавлена."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Editing canceled."
+msgstr "Редактирование отменено."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Task completed."
+msgstr "Задача выполнена."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Task reopened."
+msgstr "Задача снова открыта."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Editing task."
+msgstr "Редактирование задачи."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Task removed."
+msgstr "Задача удалена."

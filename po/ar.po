@@ -1792,3 +1792,191 @@ msgstr "أدوار الألوان الدلالية"
 #: examples/showcase/demo_styling.cpp
 msgid "Pair button labels with their matching on-colors. Keep regular text on surface roles; use error for destructive actions. Success, warning, and info are additional Plainroot status roles."
 msgstr "استخدم لون on المقابل لنص كل زر. استخدم أدوار السطح للنص العادي، ولون الخطأ للإجراءات المدمرة. النجاح والتحذير والمعلومات أدوار حالة إضافية في Plainroot."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Unable to build the todo list example."
+msgstr "تعذّر إنشاء مثال قائمة المهام."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Enter a valid title."
+msgstr "أدخل عنوانًا صالحًا."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Enter a valid description."
+msgstr "أدخل وصفًا صالحًا."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Check the title and try again."
+msgstr "تحقّق من العنوان وحاول مرة أخرى."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Check the description and try again."
+msgstr "تحقّق من الوصف وحاول مرة أخرى."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Enter a title."
+msgstr "أدخل عنوانًا."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Title must be at most 80 characters and 256 bytes."
+msgstr "يجب ألا يتجاوز العنوان 80 حرفًا و256 بايت."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Description must be at most 2048 bytes."
+msgstr "يجب ألا يتجاوز الوصف 2048 بايت."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Unable to create todo application state."
+msgstr "تعذّر إنشاء حالة تطبيق المهام."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Unable to initialize todo application state."
+msgstr "تعذّر تهيئة حالة تطبيق المهام."
+
+#: examples/showcase/demo_todos.cpp examples/showcase/demo_ui.cpp
+msgid "Tasks"
+msgstr "المهام"
+
+#: examples/showcase/demo_todos.cpp
+msgid "Create and manage tasks with a title, an optional description, and a priority."
+msgstr "أنشئ المهام وأدرها باستخدام عنوان ووصف اختياري وأولوية."
+
+#: examples/showcase/demo_todos.cpp
+msgid "New task"
+msgstr "مهمة جديدة"
+
+#: examples/showcase/demo_todos.cpp
+msgid "Task list"
+msgstr "قائمة المهام"
+
+#: examples/showcase/demo_todos.cpp
+msgid "No tasks yet. Add one above."
+msgstr "لا توجد مهام بعد. أضف مهمة من الأعلى."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Unable to update task state."
+msgstr "تعذّر تحديث حالة المهمة."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Unable to read the todo form state."
+msgstr "تعذّرت قراءة حالة نموذج المهمة."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Title"
+msgstr "العنوان"
+
+#: examples/showcase/demo_todos.cpp
+msgid "Description"
+msgstr "الوصف"
+
+#: examples/showcase/demo_todos.cpp
+msgid "Priority"
+msgstr "الأولوية"
+
+#: examples/showcase/demo_todos.cpp
+msgid "Choose how urgent this task is."
+msgstr "اختر مدى إلحاح هذه المهمة."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Choose a priority"
+msgstr "اختر أولوية"
+
+#: examples/showcase/demo_todos.cpp
+msgid "What needs to be done?"
+msgstr "ما المطلوب إنجازه؟"
+
+#: examples/showcase/demo_todos.cpp
+msgid "Add a few details"
+msgstr "أضف بعض التفاصيل"
+
+#: examples/showcase/demo_todos.cpp
+msgid "Unable to build the todo task form."
+msgstr "تعذّر إنشاء نموذج المهمة."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Low"
+msgstr "منخفضة"
+
+#: examples/showcase/demo_todos.cpp
+msgid "Medium"
+msgstr "متوسطة"
+
+#: examples/showcase/demo_todos.cpp
+msgid "High"
+msgstr "عالية"
+
+#: examples/showcase/demo_todos.cpp
+msgid "Edit task"
+msgstr "تعديل المهمة"
+
+#: examples/showcase/demo_todos.cpp
+msgid "Unable to read the todo list state."
+msgstr "تعذّرت قراءة حالة قائمة المهام."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Unable to update the todo list view."
+msgstr "تعذّر تحديث عرض قائمة المهام."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Tasks: "
+msgstr "المهام: "
+
+#: examples/showcase/demo_todos.cpp
+msgid "No description provided."
+msgstr "لم يُضف وصف."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Low priority"
+msgstr "أولوية منخفضة"
+
+#: examples/showcase/demo_todos.cpp
+msgid "High priority"
+msgstr "أولوية عالية"
+
+#: examples/showcase/demo_todos.cpp
+msgid "Medium priority"
+msgstr "أولوية متوسطة"
+
+#: examples/showcase/demo_todos.cpp
+msgid "Edit"
+msgstr "تعديل"
+
+#: examples/showcase/demo_todos.cpp
+msgid "Remove"
+msgstr "إزالة"
+
+#: examples/showcase/demo_todos.cpp
+msgid "Fix the marked fields before saving."
+msgstr "أصلح الحقول المحددة قبل الحفظ."
+
+#: examples/showcase/demo_todos.cpp
+msgid "The task list can contain up to 50 tasks."
+msgstr "يمكن أن تحتوي قائمة المهام على 50 مهمة كحد أقصى."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Task updated."
+msgstr "تم تحديث المهمة."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Task added."
+msgstr "تمت إضافة المهمة."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Editing canceled."
+msgstr "تم إلغاء التعديل."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Task completed."
+msgstr "اكتملت المهمة."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Task reopened."
+msgstr "أُعيد فتح المهمة."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Editing task."
+msgstr "جارٍ تعديل المهمة."
+
+#: examples/showcase/demo_todos.cpp
+msgid "Task removed."
+msgstr "تمت إزالة المهمة."
