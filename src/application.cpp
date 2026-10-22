@@ -169,7 +169,7 @@ plainroot_toolkit_application_run_v1(plainroot_toolkit_application *application,
               "unable to advance UI motion animations");
           return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
         }
-        if (needs_redraw != 0U) {
+        if (needs_redraw != 0U && window->configured) {
           const auto refresh_result = plainroot::toolkit::refresh_window_ui(
               window.get(), error_buffer, error_buffer_size);
           if (refresh_result != PLAINROOT_TOOLKIT_RESULT_OK)
