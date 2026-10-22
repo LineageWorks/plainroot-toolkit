@@ -56,6 +56,60 @@ typedef const char *(*plainroot_toolkit_lua_translate_fn)(
 typedef void (*plainroot_toolkit_lua_action_fn)(
     void *user_data, const char *action_id_utf8, uint32_t action_id_length);
 
+typedef enum plainroot_toolkit_lua_action_value_type_v1 {
+  PLAINROOT_TOOLKIT_LUA_ACTION_VALUE_TEXT = 1,
+  PLAINROOT_TOOLKIT_LUA_ACTION_VALUE_BOOL = 2,
+  PLAINROOT_TOOLKIT_LUA_ACTION_VALUE_I64 = 3,
+  PLAINROOT_TOOLKIT_LUA_ACTION_VALUE_U64 = 4,
+  PLAINROOT_TOOLKIT_LUA_ACTION_VALUE_F64 = 5,
+} plainroot_toolkit_lua_action_value_type_v1;
+
+typedef struct plainroot_toolkit_lua_action_argument_definition_v1 {
+  uint32_t struct_size;
+  const char *name_utf8;
+  uint32_t name_length;
+  uint32_t value_type;
+} plainroot_toolkit_lua_action_argument_definition_v1;
+
+typedef struct plainroot_toolkit_lua_action_definition_v1 {
+  uint32_t struct_size;
+  const char *action_id_utf8;
+  uint32_t action_id_length;
+  const plainroot_toolkit_lua_action_argument_definition_v1 *arguments;
+  uint32_t argument_count;
+} plainroot_toolkit_lua_action_definition_v1;
+
+typedef struct plainroot_toolkit_lua_action_argument_v1 {
+  uint32_t struct_size;
+  uint32_t value_type;
+  const char *name_utf8;
+  uint32_t name_length;
+  union {
+    struct {
+      const char *data;
+      uint32_t size;
+    } text;
+    uint32_t boolean;
+    int64_t i64;
+    uint64_t u64;
+    double f64;
+  } value;
+} plainroot_toolkit_lua_action_argument_v1;
+
+typedef struct plainroot_toolkit_lua_action_event_v1 {
+  uint32_t struct_size;
+  const char *action_id_utf8;
+  uint32_t action_id_length;
+  const plainroot_toolkit_lua_action_argument_v1 *arguments;
+  uint32_t argument_count;
+} plainroot_toolkit_lua_action_event_v1;
+
+/* Invoked on the UI thread for an allowlisted action. Event data and text
+ * arguments are borrowed only for the callback. Do not throw across this C
+ * callback boundary. */
+typedef void (*plainroot_toolkit_lua_action_event_fn)(
+    void *user_data, const plainroot_toolkit_lua_action_event_v1 *event);
+
 /* Reports edits to a bound text field on the UI thread. Binding and value
  * bytes are borrowed only for this callback. */
 typedef void (*plainroot_toolkit_lua_string_changed_fn)(
@@ -83,6 +137,12 @@ typedef struct plainroot_toolkit_lua_view_options_v1 {
    * must outlive the view. */
   plainroot_toolkit_application *application;
   plainroot_state_store *state_store;
+  /* Optional additive action API. When set, every document action must match
+   * one of these copied definitions. Existing v1 action callbacks remain
+   * supported when this callback is null. */
+  plainroot_toolkit_lua_action_event_fn action_event;
+  const plainroot_toolkit_lua_action_definition_v1 *action_definitions;
+  uint32_t action_definition_count;
 } plainroot_toolkit_lua_view_options_v1;
 
 PLAINROOT_TOOLKIT_LUA_API uint32_t plainroot_toolkit_lua_abi_version(void);
@@ -103,8 +163,12 @@ PLAINROOT_TOOLKIT_LUA_API uint32_t plainroot_toolkit_lua_abi_version(void);
  * booleans, or localized text records. Components expand to ordinary widgets
  * during validation, with the same depth and node limits; recursive component
  * references are rejected.
- * Buttons name a host action with `action = "stable.action.id"`; Lua functions
- * are not retained or called. Text may be a UTF-8 string or
+ * Buttons name a host action with `action = "stable.action.id"`; an optional
+ * `arguments` object supplies scalar literal arguments whose names and types
+ * must match the host's action definition. With `action_event`, each button
+ * action must be registered in `action_definitions`, including actions with
+ * no arguments. Argument names and value types must match exactly. Lua
+ * functions are not retained or called. Text may be a UTF-8 string or
  * { message = "...", context = "..." } for host localization. CSS classes
  * are passed to plainroot-ui's stylesheet system. Labels and text fields may
  * share a string `binding`; the text field's `value` is its initial value and

@@ -91,6 +91,16 @@ std::string make_form_document(const std::string &default_value,
          "} } }";
 }
 
+std::string make_action_document(uint64_t task_id, const std::string &note,
+                                 const std::string &amount_literal,
+                                 const std::string &action = "tasks.remove") {
+  return "return { api_version = 1, root = { type = 'column', children = {"
+         "{ type = 'button', text = 'Remove', action = '" + action + "', "
+         "arguments = { task_id = " + std::to_string(task_id) +
+         ", note = '" + note + "', force = true, offset = -3, amount = " +
+         amount_literal + " } } } } }";
+}
+
 bool write_file(const std::filesystem::path &path, const std::string &content) {
   std::ofstream output(path, std::ios::binary | std::ios::trunc);
   output << content;
@@ -175,7 +185,12 @@ struct Fixture {
     }
   }
 
-  bool initialize(const std::string &document) {
+  bool initialize(
+      const std::string &document,
+      plainroot_toolkit_lua_action_event_fn action_event = nullptr,
+      const plainroot_toolkit_lua_action_definition_v1 *action_definitions =
+          nullptr,
+      uint32_t action_definition_count = 0, void *action_user_data = nullptr) {
     plainroot_ui_context_options_v1 ui_options{};
     ui_options.struct_size = sizeof(ui_options);
     ui_options.font_data = font.data();
@@ -228,6 +243,11 @@ struct Fixture {
     options.struct_size = sizeof(options);
     options.application = &application;
     options.state_store = store;
+    options.action_event = action_event;
+    options.action_definitions = action_definitions;
+    options.action_definition_count = action_definition_count;
+    if (action_event != nullptr)
+      options.user_data = action_user_data;
     std::array<char, 1024> error{};
     const auto result = plainroot_toolkit_lua_view_create_v1(
         context, parent, path.c_str(), &options, &view, error.data(),
@@ -314,6 +334,82 @@ bool widget_is_invalid(plainroot_ui_widget *widget, bool *invalid) {
     return false;
   *invalid = (info.state & PLAINROOT_UI_WIDGET_STATE_INVALID) != 0;
   return true;
+}
+
+struct ActionCapture {
+  uint32_t calls = 0;
+  std::string action_id;
+  uint64_t task_id = 0;
+  std::string note;
+  bool force = false;
+  int64_t offset = 0;
+  double amount = 0.0;
+  bool valid_payload = false;
+};
+
+void capture_action(void *user_data,
+                    const plainroot_toolkit_lua_action_event_v1 *event) {
+  auto *capture = static_cast<ActionCapture *>(user_data);
+  if (capture == nullptr || event == nullptr) return;
+  ++capture->calls;
+  capture->valid_payload = event->struct_size >= sizeof(*event) &&
+      event->action_id_utf8 != nullptr && event->arguments != nullptr &&
+      event->argument_count == 5;
+  if (!capture->valid_payload) return;
+  capture->action_id.assign(event->action_id_utf8, event->action_id_length);
+  for (uint32_t index = 0; index < event->argument_count; ++index) {
+    const auto &argument = event->arguments[index];
+    if (argument.struct_size < sizeof(argument) ||
+        argument.name_utf8 == nullptr) {
+      capture->valid_payload = false;
+      return;
+    }
+    const std::string_view name(argument.name_utf8, argument.name_length);
+    switch (argument.value_type) {
+      case PLAINROOT_TOOLKIT_LUA_ACTION_VALUE_TEXT:
+        if (name == "note" && argument.value.text.data != nullptr)
+          capture->note.assign(argument.value.text.data,
+                               argument.value.text.size);
+        else
+          capture->valid_payload = false;
+        break;
+      case PLAINROOT_TOOLKIT_LUA_ACTION_VALUE_BOOL:
+        if (name == "force")
+          capture->force = argument.value.boolean != 0;
+        else
+          capture->valid_payload = false;
+        break;
+      case PLAINROOT_TOOLKIT_LUA_ACTION_VALUE_I64:
+        if (name == "offset")
+          capture->offset = argument.value.i64;
+        else
+          capture->valid_payload = false;
+        break;
+      case PLAINROOT_TOOLKIT_LUA_ACTION_VALUE_U64:
+        if (name == "task_id")
+          capture->task_id = argument.value.u64;
+        else
+          capture->valid_payload = false;
+        break;
+      case PLAINROOT_TOOLKIT_LUA_ACTION_VALUE_F64:
+        if (name == "amount")
+          capture->amount = argument.value.f64;
+        else
+          capture->valid_payload = false;
+        break;
+      default:
+        capture->valid_payload = false;
+        break;
+    }
+  }
+}
+
+bool activate_action_button(plainroot_toolkit_lua_view *view) {
+  auto *button = view_child(view, 0);
+  return button != nullptr &&
+      plainroot_ui_widget_accessibility_perform_action_v1(
+          button, PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT) ==
+          PLAINROOT_UI_RESULT_OK;
 }
 
 bool dispatch_state(Fixture &fixture) {
@@ -650,11 +746,99 @@ bool test_old_options_prefix() {
                  "destroys a view created with the previous options prefix");
 }
 
+bool test_typed_host_actions_and_reload() {
+  Fixture fixture;
+  ActionCapture capture;
+  const char action_id[] = "tasks.remove";
+  const char task_id_name[] = "task_id";
+  const char note_name[] = "note";
+  const char force_name[] = "force";
+  const char offset_name[] = "offset";
+  const char amount_name[] = "amount";
+  const std::array arguments{
+      plainroot_toolkit_lua_action_argument_definition_v1{
+          sizeof(plainroot_toolkit_lua_action_argument_definition_v1),
+          task_id_name, sizeof(task_id_name) - 1,
+          PLAINROOT_TOOLKIT_LUA_ACTION_VALUE_U64},
+      plainroot_toolkit_lua_action_argument_definition_v1{
+          sizeof(plainroot_toolkit_lua_action_argument_definition_v1),
+          note_name, sizeof(note_name) - 1,
+          PLAINROOT_TOOLKIT_LUA_ACTION_VALUE_TEXT},
+      plainroot_toolkit_lua_action_argument_definition_v1{
+          sizeof(plainroot_toolkit_lua_action_argument_definition_v1),
+          force_name, sizeof(force_name) - 1,
+          PLAINROOT_TOOLKIT_LUA_ACTION_VALUE_BOOL},
+      plainroot_toolkit_lua_action_argument_definition_v1{
+          sizeof(plainroot_toolkit_lua_action_argument_definition_v1),
+          offset_name, sizeof(offset_name) - 1,
+          PLAINROOT_TOOLKIT_LUA_ACTION_VALUE_I64},
+      plainroot_toolkit_lua_action_argument_definition_v1{
+          sizeof(plainroot_toolkit_lua_action_argument_definition_v1),
+          amount_name, sizeof(amount_name) - 1,
+          PLAINROOT_TOOLKIT_LUA_ACTION_VALUE_F64},
+  };
+  const plainroot_toolkit_lua_action_definition_v1 definition{
+      sizeof(plainroot_toolkit_lua_action_definition_v1), action_id,
+      sizeof(action_id) - 1, arguments.data(),
+      static_cast<uint32_t>(arguments.size())};
+  if (fixture.font.empty() ||
+      !require(fixture.initialize(make_action_document(17, "initial", "2.5"),
+                                  capture_action, &definition, 1, &capture),
+               "creates a view with a typed, allowlisted host action"))
+    return false;
+
+  if (!require(activate_action_button(fixture.view) && capture.calls == 1 &&
+                   capture.valid_payload && capture.action_id == action_id &&
+                   capture.task_id == 17 && capture.note == "initial" &&
+                   capture.force && capture.offset == -3 &&
+                   std::abs(capture.amount - 2.5) < 1e-9,
+               "dispatches copied typed scalar arguments to the host"))
+    return false;
+
+  std::array<char, 512> error{};
+  if (!require(write_file(fixture.path,
+                          make_action_document(99, "invalid", "'not-a-number'")) &&
+                   plainroot_toolkit_lua_view_reload_v1(
+                       fixture.view, error.data(), error.size()) ==
+                       PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT &&
+                   activate_action_button(fixture.view) &&
+                   capture.calls == 2 && capture.valid_payload &&
+                   capture.task_id == 17 && capture.note == "initial",
+               "rejects an invalid action reload and keeps the live action"))
+    return false;
+
+  if (!require(write_file(fixture.path,
+                          make_action_document(99, "unregistered", "4.0",
+                                               "tasks.erase")) &&
+                   plainroot_toolkit_lua_view_reload_v1(
+                       fixture.view, error.data(), error.size()) ==
+                       PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT &&
+                   activate_action_button(fixture.view) &&
+                   capture.calls == 3 && capture.valid_payload &&
+                   capture.task_id == 17 && capture.note == "initial",
+               "rejects actions outside the host allowlist"))
+    return false;
+
+  if (!require(write_file(fixture.path,
+                          make_action_document(42, "reloaded", "7.25")) &&
+                   plainroot_toolkit_lua_view_reload_v1(
+                       fixture.view, error.data(), error.size()) ==
+                       PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
+                   activate_action_button(fixture.view) &&
+                   capture.calls == 4 && capture.valid_payload &&
+                   capture.task_id == 42 && capture.note == "reloaded" &&
+                   std::abs(capture.amount - 7.25) < 1e-9,
+               "retains host action schemas across a successful reload"))
+    return false;
+  return true;
+}
+
 } // namespace
 
 int main() {
   if (!test_external_state_and_reload() ||
-      !test_form_validation_and_reload() || !test_old_options_prefix())
+      !test_form_validation_and_reload() || !test_old_options_prefix() ||
+      !test_typed_host_actions_and_reload())
     return 1;
   std::cout << "Toolkit Lua state tests passed\n";
   return 0;

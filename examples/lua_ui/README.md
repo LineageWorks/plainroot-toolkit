@@ -41,6 +41,61 @@ alive while its widgets can receive input.
 After the event loop stops, destroy the view before clearing or destroying its
 UI context.
 
+## Typed host actions
+
+For app views that need parameters, register the allowed action IDs and their
+argument schemas with the host. Lua documents can then provide only scalar
+literals that match those schemas. This keeps commands and domain behavior in
+the host and prevents a document from choosing arbitrary host operations:
+
+```lua
+{
+  type = "button",
+  text = "Remove example task",
+  action = "tasks.remove",
+  arguments = { task_id = 17 },
+}
+```
+
+Set `action_event` and `action_definitions` on the view options instead of the
+legacy `action` callback. Every button action must be registered, even when it
+has no arguments. Argument names and types must match exactly. Supported value
+types are UTF-8 text, boolean, signed 64-bit integer, unsigned 64-bit integer,
+and finite 64-bit number. Document integer literals are limited by the config
+reader to signed 64-bit range; an unsigned argument must therefore be a
+nonnegative literal in that range. Lua action arguments are bounded scalar
+values; they cannot contain tables, functions, or executable code. The adapter
+copies the definitions and document arguments when creating the view. The
+event and its argument text are borrowed only until the callback returns.
+
+For example, a host can register `tasks.remove` with one unsigned `task_id`
+argument and handle the event on the UI thread:
+
+```c
+static const char remove_id[] = "tasks.remove";
+static const char task_id_name[] = "task_id";
+static const plainroot_toolkit_lua_action_argument_definition_v1 remove_args[] = {
+    {sizeof(plainroot_toolkit_lua_action_argument_definition_v1),
+     task_id_name, sizeof(task_id_name) - 1,
+     PLAINROOT_TOOLKIT_LUA_ACTION_VALUE_U64},
+};
+static const plainroot_toolkit_lua_action_definition_v1 action_definitions[] = {
+    {sizeof(plainroot_toolkit_lua_action_definition_v1),
+     remove_id, sizeof(remove_id) - 1, remove_args, 1},
+};
+
+options.action = NULL;
+options.action_event = dispatch_typed_action;
+options.action_definitions = action_definitions;
+options.action_definition_count = 1;
+```
+
+Document arguments are validated before the replacement widget tree is
+attached. A reload that adds an unregistered command or changes an argument's
+shape fails while the existing view stays active. Collection-backed repeated
+rows and host-supplied dynamic task IDs are a later roadmap step; this initial
+contract supports literal arguments and establishes the host command boundary.
+
 Development tooling can explicitly rebuild the view from its original file:
 
 ```c
