@@ -68,6 +68,9 @@ void watch_source(std::stop_token stop_token,
       return;
     }
     report_startup({});
+    std::fprintf(stderr,
+                 "plainroot-toolkit-showcase: watching Lua UI source: %s\n",
+                 source_path.c_str());
 
     while (!stop_token.stop_requested()) {
       int timeout_ms = document.next_timeout_ms();

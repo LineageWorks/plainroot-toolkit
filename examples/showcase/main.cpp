@@ -11,7 +11,9 @@
 #include <array>
 #include <cstdint>
 #include <cstdio>
+#include <filesystem>
 #include <string>
+#include <system_error>
 
 namespace {
 
@@ -83,7 +85,7 @@ int main(int argc, char **argv) {
   }
   std::string error;
 #ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
-  bool watch_lua = false;
+  bool watch_lua = true;
 #endif
   bool font_path_provided = false;
   std::string font_path;
@@ -97,6 +99,14 @@ int main(int argc, char **argv) {
                            "not enabled in this build.\n");
       return 2;
 #endif
+    } else if (argument == "--no-watch-lua") {
+#ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
+      watch_lua = false;
+#else
+      std::fprintf(stderr, "plainroot-toolkit-showcase: Lua UI hot reload is "
+                           "not enabled in this build.\n");
+      return 2;
+#endif
     } else if (!font_path_provided) {
       font_path = argument;
       font_path_provided = true;
@@ -104,7 +114,8 @@ int main(int argc, char **argv) {
 #ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
       std::fprintf(
           stderr,
-          "Usage: plainroot-toolkit-showcase [FONT_PATH] [--watch-lua]\n");
+          "Usage: plainroot-toolkit-showcase [FONT_PATH] [--watch-lua | "
+          "--no-watch-lua]\n");
 #else
       std::fprintf(stderr, "Usage: plainroot-toolkit-showcase [FONT_PATH]\n");
 #endif
@@ -212,8 +223,17 @@ int main(int argc, char **argv) {
 
 #ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
   showcase::LuaViewHotReload lua_view_hot_reload;
-  if (watch_lua && !lua_view_hot_reload.start(
-                       application, SHOWCASE_LUA_VIEW_PATH, &ui, &error)) {
+  std::error_code lua_source_error;
+  const bool lua_source_available = std::filesystem::is_regular_file(
+      SHOWCASE_LUA_VIEW_PATH, lua_source_error);
+  if (watch_lua && !lua_source_available) {
+    std::fprintf(stderr,
+                 "plainroot-toolkit-showcase: Lua UI source is unavailable; "
+                 "hot reload is disabled (%s)\n",
+                 SHOWCASE_LUA_VIEW_PATH);
+  } else if (watch_lua && !lua_view_hot_reload.start(
+                              application, SHOWCASE_LUA_VIEW_PATH, &ui,
+                              &error)) {
     std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n", error.c_str());
     plainroot_toolkit_window_destroy(window);
     plainroot_toolkit_application_destroy(application);
