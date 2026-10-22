@@ -34,6 +34,20 @@ owned by the native host. Keep `view` alive while its widgets can receive input.
 After the event loop stops, destroy the view before clearing or destroying its
 UI context.
 
+Development tooling can explicitly rebuild the view from its original file:
+
+```c
+plainroot_toolkit_lua_view_reload_v1(view, error, sizeof(error));
+```
+
+Call reload on the UI thread after the current UI callback has returned. A file
+watcher running on a worker thread should post a task to the toolkit application
+and perform the reload from that task. A successful reload keeps compatible
+binding values and registered change callbacks, then replaces the widget tree;
+fetch the root again if the application cached its widget pointer. A failed
+reload keeps the old tree active. File watching itself remains the host's
+responsibility.
+
 Register an optional host notification for edits and update the binding from
 native code like this:
 
@@ -129,5 +143,5 @@ actions. Lua functions are not retained or executed.
 The adapter delegates layout, focus, keyboard and pointer interaction, semantic
 colors, text shaping, and theme behavior to `plainroot-ui`. A `classes`
 property applies CSS classes from the host's existing stylesheet. Bindings
-support UTF-8 strings, booleans, and numbers; script callback execution and
-development reload are later stages.
+support UTF-8 strings, booleans, and numbers. The adapter remains data-only:
+Lua functions are not retained or invoked during interaction.

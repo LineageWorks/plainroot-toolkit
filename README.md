@@ -92,8 +92,12 @@ dispatch stops and before its UI context is destroyed.
 
 The initial example is in [`examples/lua_ui/settings.ui.lua`](examples/lua_ui/settings.ui.lua),
 with the embedding contract in [`examples/lua_ui/README.md`](examples/lua_ui/README.md).
-Bindings support UTF-8 strings, booleans, and numbers. Script callback
-execution and development reload remain future stages.
+Bindings support UTF-8 strings, booleans, and numbers. The host can explicitly
+reload a view with `plainroot_toolkit_lua_view_reload_v1`; compatible live
+binding values and registered host change callbacks are retained. A failed
+reload leaves the current tree active. This is the reload primitive for a
+development file watcher; automatic watching is host-owned. Lua functions
+remain data-only and are not executed as callbacks.
 
 The application owns its windows. A window borrows its UI context, which must
 remain alive until that window is destroyed. Calls and callbacks run on the

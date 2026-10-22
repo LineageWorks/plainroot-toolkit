@@ -132,6 +132,21 @@ PLAINROOT_TOOLKIT_LUA_API plainroot_ui_widget *
 plainroot_toolkit_lua_view_get_root_v1(
     const plainroot_toolkit_lua_view *view);
 
+/* Reloads the view's original document path using its original translation,
+ * action, and resource-limit options. On success the view handle remains
+ * stable, its widget subtree is replaced, and string/boolean bindings plus
+ * numeric bindings with unchanged range and step keep their current values.
+ * New or incompatible bindings use the new document's initial values. Change
+ * callback registrations are retained. On failure the existing view remains
+ * available. Call on the UI thread after the current UI callback and command
+ * emission have returned; do not reload from inside a widget callback. The
+ * old root and all widget pointers into it become invalid on success; fetch
+ * the new root with plainroot_toolkit_lua_view_get_root_v1. */
+PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_reload_v1(
+    plainroot_toolkit_lua_view *view, char *error_buffer,
+    size_t error_buffer_size);
+
 /* Sets the optional native notification for user edits to bound text fields.
  * Call on the UI thread before input dispatch begins. The callback must not
  * destroy the view or its UI context. Its user_data must remain valid until

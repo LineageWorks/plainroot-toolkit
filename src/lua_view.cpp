@@ -14,6 +14,7 @@
 #include <new>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -54,7 +55,12 @@ struct plainroot_toolkit_lua_action_binding {
 
 struct plainroot_toolkit_lua_view {
   plainroot_ui_context *context = nullptr;
+  plainroot_ui_widget *parent = nullptr;
   plainroot_ui_widget *root = nullptr;
+  std::string source_path;
+  uint32_t maximum_nodes = 0;
+  uint32_t maximum_depth = 0;
+  plainroot_toolkit_lua_translate_fn translate = nullptr;
   plainroot_toolkit_lua_action_fn action = nullptr;
   void *user_data = nullptr;
   plainroot_toolkit_lua_string_changed_fn string_changed = nullptr;
@@ -905,8 +911,13 @@ void dispatch_action(void *user_data, plainroot_ui_widget *) {
   if (binding == nullptr || binding->view == nullptr ||
       binding->view->action == nullptr)
     return;
-  binding->view->action(binding->view->user_data, binding->action_id.data(),
-                        static_cast<uint32_t>(binding->action_id.size()));
+  try {
+    binding->view->action(binding->view->user_data,
+                          binding->action_id.data(),
+                          static_cast<uint32_t>(binding->action_id.size()));
+  } catch (...) {
+    // Never propagate exceptions across the public callback boundary.
+  }
 }
 
 plainroot_toolkit_lua_binding *find_binding(
@@ -1372,6 +1383,66 @@ plainroot_ui_widget *build_node(
   return guard.release();
 }
 
+plainroot_toolkit_lua_result_v1 copy_compatible_binding_state(
+    const plainroot_toolkit_lua_view *source,
+    plainroot_toolkit_lua_view *destination, char *error_buffer,
+    size_t error_buffer_size) {
+  for (const auto &[id, binding] : source->bindings) {
+    if (!destination->bindings.contains(id)) continue;
+    const auto result = plainroot_toolkit_lua_view_set_string_v1(
+        destination, id.data(), static_cast<uint32_t>(id.size()),
+        binding->value.data(), static_cast<uint32_t>(binding->value.size()),
+        error_buffer, error_buffer_size);
+    if (result != PLAINROOT_TOOLKIT_LUA_RESULT_OK) return result;
+  }
+
+  for (const auto &[id, binding] : source->boolean_bindings) {
+    if (!destination->boolean_bindings.contains(id)) continue;
+    const auto result = plainroot_toolkit_lua_view_set_boolean_v1(
+        destination, id.data(), static_cast<uint32_t>(id.size()),
+        binding->value ? 1U : 0U, error_buffer, error_buffer_size);
+    if (result != PLAINROOT_TOOLKIT_LUA_RESULT_OK) return result;
+  }
+
+  for (const auto &[id, binding] : source->number_bindings) {
+    const auto found = destination->number_bindings.find(id);
+    if (found == destination->number_bindings.end() ||
+        found->second->minimum != binding->minimum ||
+        found->second->maximum != binding->maximum ||
+        found->second->step != binding->step)
+      continue;
+    const auto result = plainroot_toolkit_lua_view_set_number_v1(
+        destination, id.data(), static_cast<uint32_t>(id.size()),
+        binding->value, error_buffer, error_buffer_size);
+    if (result != PLAINROOT_TOOLKIT_LUA_RESULT_OK) return result;
+  }
+
+  return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
+}
+
+void rebind_view_callbacks(plainroot_toolkit_lua_view *view) noexcept {
+  for (auto &action : view->actions) action->view = view;
+  for (auto &entry : view->bindings) entry.second->view = view;
+  for (auto &entry : view->boolean_bindings) entry.second->view = view;
+  for (auto &entry : view->number_bindings) entry.second->view = view;
+}
+
+void discard_replacement(
+    std::unique_ptr<plainroot_toolkit_lua_view> &replacement,
+    plainroot_ui_widget *parent) noexcept {
+  if (replacement == nullptr || replacement->root == nullptr) return;
+  (void)plainroot_ui_widget_remove_child_v1(parent, replacement->root);
+  if (plainroot_ui_widget_destroy_subtree_v1(replacement->root) ==
+      PLAINROOT_UI_RESULT_OK) {
+    replacement->root = nullptr;
+  } else {
+    // Keep callback records alive if the UI refuses destruction. The view is
+    // not published, but leaking it is safer than leaving widget callbacks
+    // pointing at freed records.
+    (void)replacement.release();
+  }
+}
+
 }  // namespace
 
 extern "C" uint32_t plainroot_toolkit_lua_abi_version(void) {
@@ -1485,6 +1556,11 @@ plainroot_toolkit_lua_view_create_v1(
 
     auto view = std::make_unique<plainroot_toolkit_lua_view>();
     view->context = context;
+    view->parent = parent;
+    view->source_path = path_utf8;
+    view->maximum_nodes = maximum_nodes;
+    view->maximum_depth = maximum_depth;
+    view->translate = options == nullptr ? nullptr : options->translate;
     view->action = options == nullptr ? nullptr : options->action;
     view->user_data = options == nullptr ? nullptr : options->user_data;
     if (!collect_field_bindings(view.get(), descriptor, "root", &error) ||
@@ -1526,6 +1602,76 @@ plainroot_toolkit_lua_view_create_v1(
 extern "C" plainroot_ui_widget *plainroot_toolkit_lua_view_get_root_v1(
     const plainroot_toolkit_lua_view *view) {
   return view == nullptr ? nullptr : view->root;
+}
+
+extern "C" plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_reload_v1(
+    plainroot_toolkit_lua_view *view, char *error_buffer,
+    size_t error_buffer_size) {
+  if (view == nullptr || view->context == nullptr || view->parent == nullptr ||
+      view->root == nullptr || view->source_path.empty()) {
+    set_error(error_buffer, error_buffer_size,
+              "toolkit Lua view is not reloadable");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
+  }
+
+  std::unique_ptr<plainroot_toolkit_lua_view> replacement;
+  try {
+    plainroot_toolkit_lua_view_options_v1 options{};
+    options.struct_size = sizeof(options);
+    options.maximum_nodes = view->maximum_nodes;
+    options.maximum_depth = view->maximum_depth;
+    options.translate = view->translate;
+    options.action = view->action;
+    options.user_data = view->user_data;
+
+    plainroot_toolkit_lua_view *replacement_raw = nullptr;
+    const auto create_result = plainroot_toolkit_lua_view_create_v1(
+        view->context, view->parent, view->source_path.c_str(), &options,
+        &replacement_raw, error_buffer, error_buffer_size);
+    if (create_result != PLAINROOT_TOOLKIT_LUA_RESULT_OK) return create_result;
+    replacement.reset(replacement_raw);
+
+    const auto state_result = copy_compatible_binding_state(
+        view, replacement.get(), error_buffer, error_buffer_size);
+    if (state_result != PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
+      discard_replacement(replacement, view->parent);
+      return state_result;
+    }
+
+    replacement->string_changed = view->string_changed;
+    replacement->string_changed_user_data = view->string_changed_user_data;
+    replacement->boolean_changed = view->boolean_changed;
+    replacement->boolean_changed_user_data = view->boolean_changed_user_data;
+    replacement->number_changed = view->number_changed;
+    replacement->number_changed_user_data = view->number_changed_user_data;
+
+    if (plainroot_ui_widget_destroy_subtree_v1(view->root) !=
+        PLAINROOT_UI_RESULT_OK) {
+      discard_replacement(replacement, view->parent);
+      set_error(error_buffer, error_buffer_size,
+                "unable to replace toolkit Lua view while its subtree is active");
+      return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
+    }
+
+    static_assert(std::is_nothrow_move_assignable_v<
+                  plainroot_toolkit_lua_view>);
+    *view = std::move(*replacement);
+    replacement->root = nullptr;
+    rebind_view_callbacks(view);
+    set_error(error_buffer, error_buffer_size, "");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
+  } catch (const std::bad_alloc &) {
+    discard_replacement(replacement, view->parent);
+    set_error(error_buffer, error_buffer_size,
+              "out of memory while reloading toolkit Lua view");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_OUT_OF_MEMORY;
+  } catch (...) {
+    discard_replacement(replacement, view->parent);
+    set_error(error_buffer, error_buffer_size,
+              "unexpected error while reloading toolkit Lua view");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
+  }
 }
 
 extern "C" plainroot_toolkit_lua_result_v1
