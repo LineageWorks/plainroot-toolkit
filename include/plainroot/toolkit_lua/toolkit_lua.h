@@ -39,7 +39,8 @@ typedef enum plainroot_toolkit_lua_result_v1 {
 
 /* Called synchronously while a view is being created. Return UTF-8 whose bytes
  * remain readable until the adapter copies them immediately after this
- * callback returns. Returning NULL uses the source message. */
+ * callback returns. Returning NULL or an empty string uses the source
+ * message. */
 typedef const char *(*plainroot_toolkit_lua_translate_fn)(
     void *user_data, const char *message_utf8, uint32_t message_length,
     const char *context_utf8, uint32_t context_length,

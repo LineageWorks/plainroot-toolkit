@@ -1058,6 +1058,7 @@ bool DemoUi::build_screen(std::string *error) {
     set_error(error, lua_error.data());
     return false;
   }
+  sync_lua_view_values();
 #endif
 
   const char *name_label = _("Display name");

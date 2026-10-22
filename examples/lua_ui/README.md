@@ -28,9 +28,10 @@ plainroot_toolkit_lua_result_v1 result = plainroot_toolkit_lua_view_create_v1(
     error, sizeof(error));
 ```
 
-The translation callback receives the source message and context. The action
-callback receives IDs such as `settings.save`; application behavior remains
-owned by the native host. Keep `view` alive while its widgets can receive input.
+The translation callback receives the source message and context. Returning
+`NULL` or an empty translation uses the source message. The action callback
+receives IDs such as `settings.save`; application behavior remains owned by the
+native host. Keep `view` alive while its widgets can receive input.
 After the event loop stops, destroy the view before clearing or destroying its
 UI context.
 

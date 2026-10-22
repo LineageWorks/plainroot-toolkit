@@ -342,7 +342,7 @@ bool resolve_text(Value value, const plainroot_toolkit_lua_view_options_v1 *opti
         options->user_data, message.data(),
         static_cast<uint32_t>(message.size()), context.data(),
         static_cast<uint32_t>(context.size()), &translated_length);
-    if (translated != nullptr) {
+    if (translated != nullptr && translated_length != 0) {
       const std::string_view result(translated, translated_length);
       if (result.size() > kMaximumTextBytes || !valid_utf8(result)) {
         *error = std::string(path) + " translated to invalid UTF-8 text";
