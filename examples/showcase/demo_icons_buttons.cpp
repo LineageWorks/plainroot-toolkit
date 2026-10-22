@@ -28,6 +28,48 @@ plainroot_ui_widget *label(plainroot_ui_context *context, const char *text,
       color_role, 0.0F);
 }
 
+bool set_classes(plainroot_ui_widget *widget, std::string_view classes) {
+  return widget != nullptr &&
+         plainroot_ui_widget_set_style_classes_v1(
+             widget, classes.data(), static_cast<uint32_t>(classes.size())) ==
+             PLAINROOT_UI_RESULT_OK;
+}
+
+struct ColorRoleSample {
+  const char *text;
+  std::string_view style_class;
+};
+
+bool append_color_button(plainroot_ui_context *context,
+                         plainroot_ui_widget *parent,
+                         const ColorRoleSample &sample, std::string *error) {
+  const std::string_view text(sample.text);
+  auto *button = plainroot_ui_button_create_v1(
+      context, text.data(), static_cast<uint32_t>(text.size()), 0.0F, nullptr,
+      nullptr);
+  if (button == nullptr ||
+      plainroot_ui_button_set_style_v1(
+          button, PLAINROOT_UI_BUTTON_STYLE_FILLED) != PLAINROOT_UI_RESULT_OK ||
+      !set_classes(button, sample.style_class)) {
+    if (error != nullptr)
+      *error = _("unable to build the icons and buttons page");
+    return false;
+  }
+  return add_child(parent, button, error);
+}
+
+bool append_color_label(plainroot_ui_context *context,
+                        plainroot_ui_widget *parent,
+                        const ColorRoleSample &sample, std::string *error) {
+  auto *text = label(context, sample.text, PLAINROOT_UI_COLOR_ON_SURFACE_V3);
+  if (text == nullptr || !set_classes(text, sample.style_class)) {
+    if (error != nullptr)
+      *error = _("unable to build the icons and buttons page");
+    return false;
+  }
+  return add_child(parent, text, error);
+}
+
 void activate_fab(void *user_data, plainroot_ui_widget *) {
   auto *status = static_cast<plainroot_ui_widget *>(user_data);
   const std::string_view message = _("Primary action activated.");
@@ -77,6 +119,35 @@ bool append_icons_buttons_view(plainroot_ui_context *context,
       context, _("Text"),
       static_cast<uint32_t>(std::string_view(_("Text")).size()), 0.0F,
       nullptr, nullptr);
+  auto *button_roles_heading =
+      label(context, _("Button color roles"),
+            PLAINROOT_UI_COLOR_ON_SURFACE_V3);
+  auto *button_roles_row =
+      plainroot_ui_wrap_create_v1(context, 8.0F, 8.0F, 0.0F);
+  auto *text_roles_heading =
+      label(context, _("Text color roles"),
+            PLAINROOT_UI_COLOR_ON_SURFACE_V3);
+  auto *text_roles_row =
+      plainroot_ui_wrap_create_v1(context, 8.0F, 8.0F, 0.0F);
+  const std::array button_role_samples{
+      ColorRoleSample{_("Primary"), "role-primary"},
+      ColorRoleSample{_("Secondary"), "role-secondary"},
+      ColorRoleSample{_("Tertiary"), "role-tertiary"},
+      ColorRoleSample{_("Danger"), "role-danger"},
+      ColorRoleSample{_("Success"), "role-success"},
+      ColorRoleSample{_("Warning"), "role-warning"},
+      ColorRoleSample{_("Info"), "role-info"},
+  };
+  const std::array text_role_samples{
+      ColorRoleSample{_("On surface"), "text-on-surface"},
+      ColorRoleSample{_("On surface variant"), "text-on-surface-variant"},
+      ColorRoleSample{_("Primary"), "text-primary"},
+      ColorRoleSample{_("Tertiary"), "text-tertiary"},
+      ColorRoleSample{_("Error"), "text-danger"},
+      ColorRoleSample{_("Success"), "text-success"},
+      ColorRoleSample{_("Warning"), "text-warning"},
+      ColorRoleSample{_("Info"), "text-info"},
+  };
   auto *icon_heading = label(context, _("Material Symbols Outlined"),
                              PLAINROOT_UI_COLOR_ON_SURFACE_V3);
   auto *icon_row = plainroot_ui_wrap_create_v1(context, 20.0F, 12.0F, 0.0F);
@@ -136,7 +207,10 @@ bool append_icons_buttons_view(plainroot_ui_context *context,
   if (content == nullptr || title == nullptr || detail == nullptr ||
       button_heading == nullptr || button_row == nullptr || filled == nullptr ||
       tonal == nullptr || elevated == nullptr || outlined == nullptr ||
-      text == nullptr || disabled == nullptr || icon_heading == nullptr || icon_row == nullptr ||
+      text == nullptr || disabled == nullptr ||
+      button_roles_heading == nullptr || button_roles_row == nullptr ||
+      text_roles_heading == nullptr ||
+      text_roles_row == nullptr || icon_heading == nullptr || icon_row == nullptr ||
       icon_buttons_heading == nullptr || icon_buttons_row == nullptr ||
       fab_heading == nullptr || fab_detail == nullptr || fab_row == nullptr ||
       fab_status == nullptr || more_button == nullptr ||
@@ -184,6 +258,10 @@ bool append_icons_buttons_view(plainroot_ui_context *context,
       !add_child(button_row, outlined, error) ||
       !add_child(button_row, text, error) ||
       !add_child(button_row, disabled, error) ||
+      !add_child(content, button_roles_heading, error) ||
+      !add_child(content, button_roles_row, error) ||
+      !add_child(content, text_roles_heading, error) ||
+      !add_child(content, text_roles_row, error) ||
       !add_child(content, icon_heading, error) ||
       !add_child(content, icon_row, error) ||
       !std::all_of(icon_widgets.begin(), icon_widgets.end(),
@@ -202,6 +280,13 @@ bool append_icons_buttons_view(plainroot_ui_context *context,
       !add_child(fab_row, extended_fab, error) ||
       !add_child(content, fab_status, error))
     return false;
+
+  for (const auto &sample : button_role_samples)
+    if (!append_color_button(context, button_roles_row, sample, error))
+      return false;
+  for (const auto &sample : text_role_samples)
+    if (!append_color_label(context, text_roles_row, sample, error))
+      return false;
   return true;
 }
 
