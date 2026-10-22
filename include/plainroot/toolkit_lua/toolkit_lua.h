@@ -134,8 +134,11 @@ plainroot_toolkit_lua_view_get_root_v1(
 
 /* Reloads the view's original document path using its original translation,
  * action, and resource-limit options. On success the view handle remains
- * stable, its widget subtree is replaced, and string/boolean bindings plus
- * numeric bindings with unchanged range and step keep their current values.
+ * stable and its widget subtree is replaced. Unchanged bindings use the new
+ * document's initial values. Changed string and boolean bindings, plus changed
+ * numeric bindings with unchanged range and step, keep their current values.
+ * A binding is changed while its value differs from the initial value in the
+ * currently loaded document.
  * New or incompatible bindings use the new document's initial values. Change
  * callback registrations are retained. On failure the existing view remains
  * available. Call on the UI thread after the current UI callback and command
@@ -145,6 +148,15 @@ plainroot_toolkit_lua_view_get_root_v1(
 PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
 plainroot_toolkit_lua_view_reload_v1(
     plainroot_toolkit_lua_view *view, char *error_buffer,
+    size_t error_buffer_size);
+
+/* Resets one binding to the initial value in the view's current document.
+ * Resetting does not invoke change callbacks. Calls must be made on the UI
+ * thread. */
+PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_reset_binding_v1(
+    plainroot_toolkit_lua_view *view, const char *binding_id_utf8,
+    uint32_t binding_id_length, char *error_buffer,
     size_t error_buffer_size);
 
 /* Sets the optional native notification for user edits to bound text fields.

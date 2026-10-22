@@ -25,7 +25,9 @@ struct plainroot_toolkit_lua_binding {
   plainroot_toolkit_lua_view *view = nullptr;
   std::string id;
   std::string value;
+  std::string initial_value;
   bool value_from_field = false;
+  bool dirty = false;
   std::vector<plainroot_ui_widget *> widgets;
 };
 
@@ -33,6 +35,8 @@ struct plainroot_toolkit_lua_boolean_binding {
   plainroot_toolkit_lua_view *view = nullptr;
   std::string id;
   bool value = false;
+  bool initial_value = false;
+  bool dirty = false;
   bool updating_widgets = false;
   std::vector<plainroot_ui_widget *> widgets;
 };
@@ -41,9 +45,11 @@ struct plainroot_toolkit_lua_number_binding {
   plainroot_toolkit_lua_view *view = nullptr;
   std::string id;
   double value = 0.0;
+  double initial_value = 0.0;
   double minimum = 0.0;
   double maximum = 0.0;
   double step = 0.0;
+  bool dirty = false;
   bool updating_widgets = false;
   std::vector<std::pair<plainroot_ui_widget *, bool>> widgets;
 };
@@ -973,6 +979,7 @@ bool collect_field_bindings(plainroot_toolkit_lua_view *view, const Node &node,
       binding->view = view;
       binding->id = node.binding;
       binding->value = node.text;
+      binding->initial_value = node.text;
       binding->value_from_field = true;
       const std::string binding_id = binding->id;
       view->bindings.emplace(binding_id, std::move(binding));
@@ -1005,6 +1012,7 @@ bool collect_label_bindings(plainroot_toolkit_lua_view *view, const Node &node,
       binding->view = view;
       binding->id = node.binding;
       binding->value = node.text;
+      binding->initial_value = node.text;
       const std::string binding_id = binding->id;
       view->bindings.emplace(binding_id, std::move(binding));
     } else if (!found->second->value_from_field && node.has_text &&
@@ -1039,6 +1047,7 @@ bool collect_boolean_bindings(plainroot_toolkit_lua_view *view,
       binding->view = view;
       binding->id = node.binding;
       binding->value = node.checked;
+      binding->initial_value = node.checked;
       const std::string binding_id = binding->id;
       view->boolean_bindings.emplace(binding_id, std::move(binding));
     } else if (found->second->value != node.checked) {
@@ -1075,6 +1084,7 @@ bool collect_number_bindings(plainroot_toolkit_lua_view *view,
       binding->view = view;
       binding->id = node.binding;
       binding->value = node.number_value;
+      binding->initial_value = node.number_value;
       binding->minimum = node.minimum;
       binding->maximum = node.maximum;
       binding->step = node.step;
@@ -1113,6 +1123,7 @@ void dispatch_string_changed(void *user_data, plainroot_ui_widget *source) {
   try {
     std::string value(value_utf8 == nullptr ? "" : value_utf8, value_length);
     binding->value.swap(value);
+    binding->dirty = binding->value != binding->initial_value;
     for (auto *widget : binding->widgets) {
       if (widget != source)
         (void)plainroot_ui_widget_set_text_v1(
@@ -1143,6 +1154,7 @@ void dispatch_boolean_changed(void *user_data, plainroot_ui_widget *source) {
       PLAINROOT_UI_RESULT_OK)
     return;
   binding->value = checked != 0;
+  binding->dirty = binding->value != binding->initial_value;
   binding->updating_widgets = true;
   for (auto *widget : binding->widgets) {
     if (widget != source)
@@ -1178,6 +1190,7 @@ void dispatch_number_changed(void *user_data, plainroot_ui_widget *source) {
       !std::isfinite(value))
     return;
   binding->value = value;
+  binding->dirty = binding->value != binding->initial_value;
   binding->updating_widgets = true;
   for (const auto &[widget, stepper] : binding->widgets)
     if (widget != source) (void)set_number_widget(widget, stepper, value);
@@ -1388,7 +1401,7 @@ plainroot_toolkit_lua_result_v1 copy_compatible_binding_state(
     plainroot_toolkit_lua_view *destination, char *error_buffer,
     size_t error_buffer_size) {
   for (const auto &[id, binding] : source->bindings) {
-    if (!destination->bindings.contains(id)) continue;
+    if (!binding->dirty || !destination->bindings.contains(id)) continue;
     const auto result = plainroot_toolkit_lua_view_set_string_v1(
         destination, id.data(), static_cast<uint32_t>(id.size()),
         binding->value.data(), static_cast<uint32_t>(binding->value.size()),
@@ -1397,7 +1410,7 @@ plainroot_toolkit_lua_result_v1 copy_compatible_binding_state(
   }
 
   for (const auto &[id, binding] : source->boolean_bindings) {
-    if (!destination->boolean_bindings.contains(id)) continue;
+    if (!binding->dirty || !destination->boolean_bindings.contains(id)) continue;
     const auto result = plainroot_toolkit_lua_view_set_boolean_v1(
         destination, id.data(), static_cast<uint32_t>(id.size()),
         binding->value ? 1U : 0U, error_buffer, error_buffer_size);
@@ -1406,7 +1419,7 @@ plainroot_toolkit_lua_result_v1 copy_compatible_binding_state(
 
   for (const auto &[id, binding] : source->number_bindings) {
     const auto found = destination->number_bindings.find(id);
-    if (found == destination->number_bindings.end() ||
+    if (!binding->dirty || found == destination->number_bindings.end() ||
         found->second->minimum != binding->minimum ||
         found->second->maximum != binding->maximum ||
         found->second->step != binding->step)
@@ -1812,6 +1825,7 @@ plainroot_toolkit_lua_view_set_string_v1(
       }
     }
     binding->value.swap(new_value);
+    binding->dirty = binding->value != binding->initial_value;
     set_error(error_buffer, error_buffer_size, "");
     return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
   } catch (const std::bad_alloc &) {
@@ -1911,6 +1925,7 @@ plainroot_toolkit_lua_view_set_boolean_v1(
       }
     }
     binding->value = new_value;
+    binding->dirty = binding->value != binding->initial_value;
     binding->updating_widgets = false;
     set_error(error_buffer, error_buffer_size, "");
     return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
@@ -2018,6 +2033,7 @@ plainroot_toolkit_lua_view_set_number_v1(
       return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
     }
     binding->value = normalized_value;
+    binding->dirty = binding->value != binding->initial_value;
     binding->updating_widgets = false;
     set_error(error_buffer, error_buffer_size, "");
     return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
@@ -2032,6 +2048,54 @@ plainroot_toolkit_lua_view_set_number_v1(
       rollback_number_widgets(binding, old_value);
     set_error(error_buffer, error_buffer_size,
               "unexpected error while updating toolkit Lua numeric binding");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
+  }
+}
+
+extern "C" plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_reset_binding_v1(
+    plainroot_toolkit_lua_view *view, const char *binding_id_utf8,
+    uint32_t binding_id_length, char *error_buffer,
+    size_t error_buffer_size) {
+  if (view == nullptr || binding_id_utf8 == nullptr || binding_id_length == 0 ||
+      binding_id_length > kMaximumBindingBytes ||
+      !valid_utf8(std::string_view(binding_id_utf8, binding_id_length))) {
+    set_error(error_buffer, error_buffer_size,
+              "invalid toolkit Lua binding reset arguments");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
+  }
+
+  try {
+    const std::string_view binding_id(binding_id_utf8, binding_id_length);
+    if (auto *binding = find_binding(view, binding_id); binding != nullptr) {
+      return plainroot_toolkit_lua_view_set_string_v1(
+          view, binding_id_utf8, binding_id_length,
+          binding->initial_value.data(),
+          static_cast<uint32_t>(binding->initial_value.size()), error_buffer,
+          error_buffer_size);
+    }
+    if (auto *binding = find_boolean_binding(view, binding_id);
+        binding != nullptr) {
+      return plainroot_toolkit_lua_view_set_boolean_v1(
+          view, binding_id_utf8, binding_id_length,
+          binding->initial_value ? 1U : 0U, error_buffer, error_buffer_size);
+    }
+    if (auto *binding = find_number_binding(view, binding_id);
+        binding != nullptr) {
+      return plainroot_toolkit_lua_view_set_number_v1(
+          view, binding_id_utf8, binding_id_length, binding->initial_value,
+          error_buffer, error_buffer_size);
+    }
+    set_error(error_buffer, error_buffer_size,
+              "toolkit Lua binding was not found");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_BINDING_NOT_FOUND;
+  } catch (const std::bad_alloc &) {
+    set_error(error_buffer, error_buffer_size,
+              "out of memory while resetting toolkit Lua binding");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_OUT_OF_MEMORY;
+  } catch (...) {
+    set_error(error_buffer, error_buffer_size,
+              "unexpected error while resetting toolkit Lua binding");
     return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
   }
 }

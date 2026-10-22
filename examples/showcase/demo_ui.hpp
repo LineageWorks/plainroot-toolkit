@@ -90,6 +90,7 @@ private:
   static void dispatch_lua_number_changed(
       void* data, const char* binding_id_utf8, uint32_t binding_id_length,
       double value);
+  void sync_lua_view_values() noexcept;
 #endif
   static void show_action_snackbar_activated(void* data,
                                              plainroot_ui_widget* button);

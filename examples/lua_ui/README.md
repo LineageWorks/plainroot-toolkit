@@ -42,14 +42,19 @@ plainroot_toolkit_lua_view_reload_v1(view, error, sizeof(error));
 
 Call reload on the UI thread after the current UI callback has returned. A file
 watcher running on a worker thread should post a task to the toolkit application
-and perform the reload from that task. A successful reload keeps compatible
-binding values and registered change callbacks, then replaces the widget tree;
-fetch the root again if the application cached its widget pointer. A failed
-reload keeps the old tree active. File watching itself remains the host's
+and perform the reload from that task. A successful reload keeps changed,
+compatible binding values and registered change callbacks, then replaces the
+widget tree. Unchanged bindings use the new document's initial values. Fetch
+the root again if the application cached its widget pointer. A failed reload
+keeps the old tree active. File watching itself remains the host's
 responsibility. The showcase includes an optional watcher for its root Lua UI
 document; run `plainroot-toolkit-showcase --watch-lua` to enable it. It debounces
 file changes, reloads on the application thread, and reports rejected documents
 to stderr. Included Lua files are not watched independently.
+
+Hosts can reset one binding to the initial value in the currently loaded
+document with `plainroot_toolkit_lua_view_reset_binding_v1`. This lets a Cancel
+action use updated Lua defaults after a source reload.
 
 Register an optional host notification for edits and update the binding from
 native code like this:
