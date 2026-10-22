@@ -47,8 +47,10 @@ class TodoListView final {
   static void search_changed(void* data, plainroot_ui_widget* field);
   static void sort_by_changed(void* data, plainroot_ui_widget* dropdown);
   static void sort_order_changed(void* data, plainroot_ui_widget* dropdown);
+  static void add_activated(void* data, plainroot_ui_widget* button);
   static void save_activated(void* data, plainroot_ui_widget* button);
   static void cancel_activated(void* data, plainroot_ui_widget* button);
+  static void dialog_dismissed(void* data, uint32_t reason);
   static void checked_changed(void* data, plainroot_ui_widget* checkbox);
   static void edit_activated(void* data, plainroot_ui_widget* button);
   static void remove_activated(void* data, plainroot_ui_widget* button);
@@ -72,6 +74,9 @@ class TodoListView final {
   void on_search_changed(plainroot_ui_widget* field);
   void on_sort_changed(plainroot_ui_widget* dropdown,
                        const plainroot::state::Key<int64_t>& key);
+  void on_add();
+  void open_form_dialog();
+  void on_dialog_dismissed(uint32_t reason);
   void on_save();
   void on_cancel();
   void on_checked_changed(plainroot_ui_widget* checkbox);
@@ -98,7 +103,7 @@ class TodoListView final {
   plainroot::state::Key<std::string> description_error_key_;
 
   plainroot_ui_context* context_ = nullptr;
-  plainroot_ui_widget* form_card_ = nullptr;
+  plainroot_ui_widget* dialog_content_ = nullptr;
   plainroot_ui_widget* form_heading_ = nullptr;
   plainroot_ui_widget* form_title_field_ = nullptr;
   plainroot_ui_widget* form_description_field_ = nullptr;
@@ -110,12 +115,16 @@ class TodoListView final {
   plainroot_ui_widget* sort_order_dropdown_ = nullptr;
   plainroot_ui_widget* save_button_ = nullptr;
   plainroot_ui_widget* cancel_button_ = nullptr;
+  plainroot_ui_widget* add_task_button_ = nullptr;
   plainroot_ui_widget* status_label_ = nullptr;
+  plainroot_ui_widget* form_status_label_ = nullptr;
   plainroot_ui_widget* empty_label_ = nullptr;
   plainroot_ui_widget* no_results_label_ = nullptr;
   plainroot_ui_widget* todo_count_label_ = nullptr;
   plainroot_ui_widget* todos_container_ = nullptr;
   bool initializing_list_controls_ = false;
+  bool dialog_open_ = false;
+  bool dialog_save_completed_ = false;
   std::vector<plainroot_ui_widget*> todo_rows_;
   std::unordered_map<plainroot_ui_widget*, uint64_t> todo_ids_by_widget_;
 };

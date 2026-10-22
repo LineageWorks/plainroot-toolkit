@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-toolkit-todos 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-22 21:00+0300\n"
+"POT-Creation-Date: 2026-10-22 21:13+0300\n"
 "PO-Revision-Date: 2026-10-15 16:50+0300\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -39,7 +39,7 @@ msgstr "Не удалось создать представление списк
 msgid "Unable to follow the active theme."
 msgstr "Не удалось применить активную тему."
 
-#: examples/todos/main.cpp:149 examples/todos/todo_list.cpp:422
+#: examples/todos/main.cpp:149 examples/todos/todo_list.cpp:427
 msgid "Tasks"
 msgstr "Задачи"
 
@@ -84,237 +84,253 @@ msgstr ""
 msgid "Description must be at most 2048 bytes."
 msgstr "Описание должно занимать не более 2048 байт."
 
-#: examples/todos/todo_list.cpp:360
+#: examples/todos/todo_list.cpp:365
 msgid "Unable to create todo application state."
 msgstr "Не удалось создать состояние приложения задач."
 
-#: examples/todos/todo_list.cpp:392
+#: examples/todos/todo_list.cpp:397
 msgid "Unable to initialize todo application state."
 msgstr "Не удалось инициализировать состояние приложения задач."
 
-#: examples/todos/todo_list.cpp:414 examples/todos/todo_list.cpp:727
+#: examples/todos/todo_list.cpp:419 examples/todos/todo_list.cpp:743
 msgid "Unable to read task list settings."
 msgstr "Не удалось прочитать настройки списка задач."
 
-#: examples/todos/todo_list.cpp:424
+#: examples/todos/todo_list.cpp:429
 msgid ""
 "Create and manage tasks with a title, an optional description, and a "
 "priority."
 msgstr ""
 "Создавайте задачи с названием, описанием и приоритетом и управляйте ими."
 
-#: examples/todos/todo_list.cpp:435 examples/todos/todo_list.cpp:697
-#: examples/todos/todo_list.cpp:699 examples/todos/todo_list.cpp:1195
+#: examples/todos/todo_list.cpp:436 examples/todos/todo_list.cpp:713
+#: examples/todos/todo_list.cpp:715 examples/todos/todo_list.cpp:1280
 msgid "New task"
 msgstr "Новая задача"
 
-#: examples/todos/todo_list.cpp:437
+#: examples/todos/todo_list.cpp:438
 msgid "Task list"
 msgstr "Список задач"
 
-#: examples/todos/todo_list.cpp:441
+#: examples/todos/todo_list.cpp:442
+msgid "Add task"
+msgstr "Добавить задачу"
+
+#: examples/todos/todo_list.cpp:449
 msgid "Search tasks"
 msgstr "Поиск задач"
 
-#: examples/todos/todo_list.cpp:443
+#: examples/todos/todo_list.cpp:451
 msgid "Search task titles and descriptions."
 msgstr "Поиск по названиям и описаниям задач."
 
-#: examples/todos/todo_list.cpp:450
+#: examples/todos/todo_list.cpp:458
 msgid "Search title or description"
 msgstr "Поиск по названию или описанию"
 
-#: examples/todos/todo_list.cpp:459
+#: examples/todos/todo_list.cpp:467
 msgid "Sort by"
 msgstr "Сортировать по"
 
-#: examples/todos/todo_list.cpp:460
+#: examples/todos/todo_list.cpp:468
 msgid "Choose priority or creation time."
 msgstr "Выберите приоритет или время создания."
 
-#: examples/todos/todo_list.cpp:468 examples/todos/todo_list.cpp:469
-#: examples/todos/todo_list.cpp:520 examples/todos/todo_list.cpp:609
+#: examples/todos/todo_list.cpp:476 examples/todos/todo_list.cpp:477
+#: examples/todos/todo_list.cpp:534 examples/todos/todo_list.cpp:626
 msgid "Priority"
 msgstr "Приоритет"
 
-#: examples/todos/todo_list.cpp:471
+#: examples/todos/todo_list.cpp:479
 msgid "Order"
 msgstr "Порядок"
 
-#: examples/todos/todo_list.cpp:472
+#: examples/todos/todo_list.cpp:480
 msgid "Choose ascending or descending order."
 msgstr "Выберите порядок по возрастанию или убыванию."
 
-#: examples/todos/todo_list.cpp:480 examples/todos/todo_list.cpp:481
-#: examples/todos/todo_list.cpp:528
+#: examples/todos/todo_list.cpp:488 examples/todos/todo_list.cpp:489
+#: examples/todos/todo_list.cpp:542
 msgid "Ascending"
 msgstr "По возрастанию"
 
-#: examples/todos/todo_list.cpp:483
+#: examples/todos/todo_list.cpp:491
 msgid "No tasks yet. Add one above."
 msgstr "Задач пока нет. Добавьте задачу выше."
 
-#: examples/todos/todo_list.cpp:484
+#: examples/todos/todo_list.cpp:492
 msgid "No tasks match your search."
 msgstr "Нет задач, соответствующих поиску."
 
-#: examples/todos/todo_list.cpp:520
+#: examples/todos/todo_list.cpp:534
 msgid "Creation time"
 msgstr "Время создания"
 
-#: examples/todos/todo_list.cpp:528
+#: examples/todos/todo_list.cpp:542
 msgid "Descending"
 msgstr "По убыванию"
 
-#: examples/todos/todo_list.cpp:542
+#: examples/todos/todo_list.cpp:558
 msgid "Unable to initialize task sorting."
 msgstr "Не удалось настроить сортировку задач."
 
-#: examples/todos/todo_list.cpp:558 examples/todos/todo_list.cpp:840
-#: examples/todos/todo_list.cpp:853 examples/todos/todo_list.cpp:864
-#: examples/todos/todo_list.cpp:874 examples/todos/todo_list.cpp:885
-#: examples/todos/todo_list.cpp:896 examples/todos/todo_list.cpp:906
-#: examples/todos/todo_list.cpp:916 examples/todos/todo_list.cpp:927
-#: examples/todos/todo_list.cpp:937 examples/todos/todo_list.cpp:948
+#: examples/todos/todo_list.cpp:575 examples/todos/todo_list.cpp:856
+#: examples/todos/todo_list.cpp:869 examples/todos/todo_list.cpp:880
+#: examples/todos/todo_list.cpp:890 examples/todos/todo_list.cpp:901
+#: examples/todos/todo_list.cpp:912 examples/todos/todo_list.cpp:922
+#: examples/todos/todo_list.cpp:932 examples/todos/todo_list.cpp:945
+#: examples/todos/todo_list.cpp:955 examples/todos/todo_list.cpp:966
+#: examples/todos/todo_list.cpp:976 examples/todos/todo_list.cpp:987
+#: examples/todos/todo_list.cpp:1223
 msgid "Unable to update task state."
 msgstr "Не удалось обновить состояние задачи."
 
-#: examples/todos/todo_list.cpp:603
+#: examples/todos/todo_list.cpp:620
 msgid "Unable to read the todo form state."
 msgstr "Не удалось прочитать состояние формы задачи."
 
-#: examples/todos/todo_list.cpp:607
+#: examples/todos/todo_list.cpp:624
 msgid "Title"
 msgstr "Название"
 
-#: examples/todos/todo_list.cpp:608
+#: examples/todos/todo_list.cpp:625
 msgid "Description"
 msgstr "Описание"
 
-#: examples/todos/todo_list.cpp:610
+#: examples/todos/todo_list.cpp:627
 msgid "Choose how urgent this task is."
 msgstr "Выберите срочность задачи."
 
-#: examples/todos/todo_list.cpp:611
+#: examples/todos/todo_list.cpp:628
 msgid "Choose a priority"
 msgstr "Выберите приоритет"
 
-#: examples/todos/todo_list.cpp:618 examples/todos/todo_list.cpp:619
+#: examples/todos/todo_list.cpp:635 examples/todos/todo_list.cpp:636
 msgid "What needs to be done?"
 msgstr "Что нужно сделать?"
 
-#: examples/todos/todo_list.cpp:629 examples/todos/todo_list.cpp:630
+#: examples/todos/todo_list.cpp:646 examples/todos/todo_list.cpp:647
 msgid "Add a few details"
 msgstr "Добавьте подробности"
 
-#: examples/todos/todo_list.cpp:646 examples/todos/todo_list.cpp:1191
+#: examples/todos/todo_list.cpp:663 examples/todos/todo_list.cpp:1276
 msgid "Add"
 msgstr "Добавить"
 
-#: examples/todos/todo_list.cpp:646 examples/todos/todo_list.cpp:1191
+#: examples/todos/todo_list.cpp:663 examples/todos/todo_list.cpp:1276
 msgid "Save"
 msgstr "Сохранить"
 
-#: examples/todos/todo_list.cpp:648
+#: examples/todos/todo_list.cpp:665
 msgid "Cancel"
 msgstr "Отмена"
 
-#: examples/todos/todo_list.cpp:666 examples/todos/todo_list.cpp:686
+#: examples/todos/todo_list.cpp:683 examples/todos/todo_list.cpp:703
 msgid "Unable to build the todo task form."
 msgstr "Не удалось создать форму задачи."
 
-#: examples/todos/todo_list.cpp:672
+#: examples/todos/todo_list.cpp:689
 msgid "Low"
 msgstr "Низкий"
 
-#: examples/todos/todo_list.cpp:672
+#: examples/todos/todo_list.cpp:689
 msgid "Medium"
 msgstr "Средний"
 
-#: examples/todos/todo_list.cpp:672
+#: examples/todos/todo_list.cpp:689
 msgid "High"
 msgstr "Высокий"
 
-#: examples/todos/todo_list.cpp:697 examples/todos/todo_list.cpp:699
-#: examples/todos/todo_list.cpp:1195
+#: examples/todos/todo_list.cpp:713 examples/todos/todo_list.cpp:715
+#: examples/todos/todo_list.cpp:1280
 msgid "Edit task"
 msgstr "Редактирование задачи"
 
-#: examples/todos/todo_list.cpp:715
+#: examples/todos/todo_list.cpp:731
 msgid "Unable to read the todo list state."
 msgstr "Не удалось прочитать состояние списка задач."
 
-#: examples/todos/todo_list.cpp:769 examples/todos/todo_list.cpp:780
+#: examples/todos/todo_list.cpp:785 examples/todos/todo_list.cpp:796
 msgid "Unable to update the todo list view."
 msgstr "Не удалось обновить список задач."
 
-#: examples/todos/todo_list.cpp:772
+#: examples/todos/todo_list.cpp:788
 msgid "Showing %1 of %2 tasks"
 msgstr "Показано задач: %1 из %2"
 
-#: examples/todos/todo_list.cpp:795
+#: examples/todos/todo_list.cpp:811
 msgid "No description provided."
 msgstr "Описание не указано."
 
-#: examples/todos/todo_list.cpp:798
+#: examples/todos/todo_list.cpp:814
 msgid "Created: %1"
 msgstr "Создано: %1"
 
-#: examples/todos/todo_list.cpp:804
+#: examples/todos/todo_list.cpp:820
 msgid "Low priority"
 msgstr "Низкий приоритет"
 
-#: examples/todos/todo_list.cpp:805
+#: examples/todos/todo_list.cpp:821
 msgid "High priority"
 msgstr "Высокий приоритет"
 
-#: examples/todos/todo_list.cpp:806
+#: examples/todos/todo_list.cpp:822
 msgid "Medium priority"
 msgstr "Средний приоритет"
 
-#: examples/todos/todo_list.cpp:811
+#: examples/todos/todo_list.cpp:827
 msgid "Edit"
 msgstr "Изменить"
 
-#: examples/todos/todo_list.cpp:813
+#: examples/todos/todo_list.cpp:829
 msgid "Remove"
 msgstr "Удалить"
 
-#: examples/todos/todo_list.cpp:1145
+#: examples/todos/todo_list.cpp:943 examples/todos/todo_list.cpp:1199
+msgid "Unable to close the task form."
+msgstr "Не удалось закрыть форму задачи."
+
+#: examples/todos/todo_list.cpp:1184
 msgid "Fix the marked fields before saving."
 msgstr "Исправьте отмеченные поля перед сохранением."
 
-#: examples/todos/todo_list.cpp:1150
+#: examples/todos/todo_list.cpp:1189
 msgid "The task list can contain up to 50 tasks."
 msgstr "Список может содержать до 50 задач."
 
-#: examples/todos/todo_list.cpp:1159
+#: examples/todos/todo_list.cpp:1206
 msgid "Task updated."
 msgstr "Задача обновлена."
 
-#: examples/todos/todo_list.cpp:1159
+#: examples/todos/todo_list.cpp:1206
 msgid "Task added."
 msgstr "Задача добавлена."
 
-#: examples/todos/todo_list.cpp:1167
-msgid "Editing canceled."
-msgstr "Редактирование отменено."
+#: examples/todos/todo_list.cpp:1214
+msgid "Task form canceled."
+msgstr "Форма задачи отменена."
 
-#: examples/todos/todo_list.cpp:1269
+#: examples/todos/todo_list.cpp:1241
+msgid "Unable to open the task form."
+msgstr "Не удалось открыть форму задачи."
+
+#: examples/todos/todo_list.cpp:1354
 msgid "Task completed."
 msgstr "Задача выполнена."
 
-#: examples/todos/todo_list.cpp:1269
+#: examples/todos/todo_list.cpp:1354
 msgid "Task reopened."
 msgstr "Задача снова открыта."
 
-#: examples/todos/todo_list.cpp:1289
-msgid "Editing task."
-msgstr "Редактирование задачи."
-
-#: examples/todos/todo_list.cpp:1303
+#: examples/todos/todo_list.cpp:1389
 msgid "Task removed."
 msgstr "Задача удалена."
+
+#~ msgid "Editing canceled."
+#~ msgstr "Редактирование отменено."
+
+#~ msgid "Editing task."
+#~ msgstr "Редактирование задачи."
 
 #~ msgid "Tasks: "
 #~ msgstr "Задачи: "

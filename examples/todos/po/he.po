@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-toolkit-todos 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-22 21:00+0300\n"
+"POT-Creation-Date: 2026-10-22 21:13+0300\n"
 "PO-Revision-Date: 2026-10-15 16:50+0300\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -37,7 +37,7 @@ msgstr "לא ניתן ליצור את תצוגת רשימת המשימות."
 msgid "Unable to follow the active theme."
 msgstr "לא ניתן להחיל את ערכת הנושא הפעילה."
 
-#: examples/todos/main.cpp:149 examples/todos/todo_list.cpp:422
+#: examples/todos/main.cpp:149 examples/todos/todo_list.cpp:427
 msgid "Tasks"
 msgstr "משימות"
 
@@ -81,236 +81,252 @@ msgstr "הכותרת יכולה להכיל עד 80 תווים ו־256 בתים."
 msgid "Description must be at most 2048 bytes."
 msgstr "התיאור יכול להכיל עד 2048 בתים."
 
-#: examples/todos/todo_list.cpp:360
+#: examples/todos/todo_list.cpp:365
 msgid "Unable to create todo application state."
 msgstr "לא ניתן ליצור את מצב יישום המשימות."
 
-#: examples/todos/todo_list.cpp:392
+#: examples/todos/todo_list.cpp:397
 msgid "Unable to initialize todo application state."
 msgstr "לא ניתן לאתחל את מצב יישום המשימות."
 
-#: examples/todos/todo_list.cpp:414 examples/todos/todo_list.cpp:727
+#: examples/todos/todo_list.cpp:419 examples/todos/todo_list.cpp:743
 msgid "Unable to read task list settings."
 msgstr "לא ניתן לקרוא את הגדרות רשימת המשימות."
 
-#: examples/todos/todo_list.cpp:424
+#: examples/todos/todo_list.cpp:429
 msgid ""
 "Create and manage tasks with a title, an optional description, and a "
 "priority."
 msgstr "יצירה וניהול של משימות עם כותרת, תיאור אופציונלי ועדיפות."
 
-#: examples/todos/todo_list.cpp:435 examples/todos/todo_list.cpp:697
-#: examples/todos/todo_list.cpp:699 examples/todos/todo_list.cpp:1195
+#: examples/todos/todo_list.cpp:436 examples/todos/todo_list.cpp:713
+#: examples/todos/todo_list.cpp:715 examples/todos/todo_list.cpp:1280
 msgid "New task"
 msgstr "משימה חדשה"
 
-#: examples/todos/todo_list.cpp:437
+#: examples/todos/todo_list.cpp:438
 msgid "Task list"
 msgstr "רשימת משימות"
 
-#: examples/todos/todo_list.cpp:441
+#: examples/todos/todo_list.cpp:442
+msgid "Add task"
+msgstr "הוספת משימה"
+
+#: examples/todos/todo_list.cpp:449
 msgid "Search tasks"
 msgstr "חיפוש משימות"
 
-#: examples/todos/todo_list.cpp:443
+#: examples/todos/todo_list.cpp:451
 msgid "Search task titles and descriptions."
 msgstr "חיפוש בכותרות ובתיאורים של משימות."
 
-#: examples/todos/todo_list.cpp:450
+#: examples/todos/todo_list.cpp:458
 msgid "Search title or description"
 msgstr "חיפוש בכותרת או בתיאור"
 
-#: examples/todos/todo_list.cpp:459
+#: examples/todos/todo_list.cpp:467
 msgid "Sort by"
 msgstr "מיון לפי"
 
-#: examples/todos/todo_list.cpp:460
+#: examples/todos/todo_list.cpp:468
 msgid "Choose priority or creation time."
 msgstr "בחירת עדיפות או זמן יצירה."
 
-#: examples/todos/todo_list.cpp:468 examples/todos/todo_list.cpp:469
-#: examples/todos/todo_list.cpp:520 examples/todos/todo_list.cpp:609
+#: examples/todos/todo_list.cpp:476 examples/todos/todo_list.cpp:477
+#: examples/todos/todo_list.cpp:534 examples/todos/todo_list.cpp:626
 msgid "Priority"
 msgstr "עדיפות"
 
-#: examples/todos/todo_list.cpp:471
+#: examples/todos/todo_list.cpp:479
 msgid "Order"
 msgstr "סדר"
 
-#: examples/todos/todo_list.cpp:472
+#: examples/todos/todo_list.cpp:480
 msgid "Choose ascending or descending order."
 msgstr "בחירת סדר עולה או יורד."
 
-#: examples/todos/todo_list.cpp:480 examples/todos/todo_list.cpp:481
-#: examples/todos/todo_list.cpp:528
+#: examples/todos/todo_list.cpp:488 examples/todos/todo_list.cpp:489
+#: examples/todos/todo_list.cpp:542
 msgid "Ascending"
 msgstr "עולה"
 
-#: examples/todos/todo_list.cpp:483
+#: examples/todos/todo_list.cpp:491
 msgid "No tasks yet. Add one above."
 msgstr "עדיין אין משימות. אפשר להוסיף אחת למעלה."
 
-#: examples/todos/todo_list.cpp:484
+#: examples/todos/todo_list.cpp:492
 msgid "No tasks match your search."
 msgstr "לא נמצאו משימות התואמות לחיפוש."
 
-#: examples/todos/todo_list.cpp:520
+#: examples/todos/todo_list.cpp:534
 msgid "Creation time"
 msgstr "זמן יצירה"
 
-#: examples/todos/todo_list.cpp:528
+#: examples/todos/todo_list.cpp:542
 msgid "Descending"
 msgstr "יורד"
 
-#: examples/todos/todo_list.cpp:542
+#: examples/todos/todo_list.cpp:558
 msgid "Unable to initialize task sorting."
 msgstr "לא ניתן לאתחל את מיון המשימות."
 
-#: examples/todos/todo_list.cpp:558 examples/todos/todo_list.cpp:840
-#: examples/todos/todo_list.cpp:853 examples/todos/todo_list.cpp:864
-#: examples/todos/todo_list.cpp:874 examples/todos/todo_list.cpp:885
-#: examples/todos/todo_list.cpp:896 examples/todos/todo_list.cpp:906
-#: examples/todos/todo_list.cpp:916 examples/todos/todo_list.cpp:927
-#: examples/todos/todo_list.cpp:937 examples/todos/todo_list.cpp:948
+#: examples/todos/todo_list.cpp:575 examples/todos/todo_list.cpp:856
+#: examples/todos/todo_list.cpp:869 examples/todos/todo_list.cpp:880
+#: examples/todos/todo_list.cpp:890 examples/todos/todo_list.cpp:901
+#: examples/todos/todo_list.cpp:912 examples/todos/todo_list.cpp:922
+#: examples/todos/todo_list.cpp:932 examples/todos/todo_list.cpp:945
+#: examples/todos/todo_list.cpp:955 examples/todos/todo_list.cpp:966
+#: examples/todos/todo_list.cpp:976 examples/todos/todo_list.cpp:987
+#: examples/todos/todo_list.cpp:1223
 msgid "Unable to update task state."
 msgstr "לא ניתן לעדכן את מצב המשימה."
 
-#: examples/todos/todo_list.cpp:603
+#: examples/todos/todo_list.cpp:620
 msgid "Unable to read the todo form state."
 msgstr "לא ניתן לקרוא את מצב טופס המשימה."
 
-#: examples/todos/todo_list.cpp:607
+#: examples/todos/todo_list.cpp:624
 msgid "Title"
 msgstr "כותרת"
 
-#: examples/todos/todo_list.cpp:608
+#: examples/todos/todo_list.cpp:625
 msgid "Description"
 msgstr "תיאור"
 
-#: examples/todos/todo_list.cpp:610
+#: examples/todos/todo_list.cpp:627
 msgid "Choose how urgent this task is."
 msgstr "בחירת רמת הדחיפות של המשימה."
 
-#: examples/todos/todo_list.cpp:611
+#: examples/todos/todo_list.cpp:628
 msgid "Choose a priority"
 msgstr "בחירת עדיפות"
 
-#: examples/todos/todo_list.cpp:618 examples/todos/todo_list.cpp:619
+#: examples/todos/todo_list.cpp:635 examples/todos/todo_list.cpp:636
 msgid "What needs to be done?"
 msgstr "מה צריך לעשות?"
 
-#: examples/todos/todo_list.cpp:629 examples/todos/todo_list.cpp:630
+#: examples/todos/todo_list.cpp:646 examples/todos/todo_list.cpp:647
 msgid "Add a few details"
 msgstr "הוספת פרטים"
 
-#: examples/todos/todo_list.cpp:646 examples/todos/todo_list.cpp:1191
+#: examples/todos/todo_list.cpp:663 examples/todos/todo_list.cpp:1276
 msgid "Add"
 msgstr "הוספה"
 
-#: examples/todos/todo_list.cpp:646 examples/todos/todo_list.cpp:1191
+#: examples/todos/todo_list.cpp:663 examples/todos/todo_list.cpp:1276
 msgid "Save"
 msgstr "שמירה"
 
-#: examples/todos/todo_list.cpp:648
+#: examples/todos/todo_list.cpp:665
 msgid "Cancel"
 msgstr "ביטול"
 
-#: examples/todos/todo_list.cpp:666 examples/todos/todo_list.cpp:686
+#: examples/todos/todo_list.cpp:683 examples/todos/todo_list.cpp:703
 msgid "Unable to build the todo task form."
 msgstr "לא ניתן ליצור את טופס המשימה."
 
-#: examples/todos/todo_list.cpp:672
+#: examples/todos/todo_list.cpp:689
 msgid "Low"
 msgstr "נמוכה"
 
-#: examples/todos/todo_list.cpp:672
+#: examples/todos/todo_list.cpp:689
 msgid "Medium"
 msgstr "בינונית"
 
-#: examples/todos/todo_list.cpp:672
+#: examples/todos/todo_list.cpp:689
 msgid "High"
 msgstr "גבוהה"
 
-#: examples/todos/todo_list.cpp:697 examples/todos/todo_list.cpp:699
-#: examples/todos/todo_list.cpp:1195
+#: examples/todos/todo_list.cpp:713 examples/todos/todo_list.cpp:715
+#: examples/todos/todo_list.cpp:1280
 msgid "Edit task"
 msgstr "עריכת משימה"
 
-#: examples/todos/todo_list.cpp:715
+#: examples/todos/todo_list.cpp:731
 msgid "Unable to read the todo list state."
 msgstr "לא ניתן לקרוא את מצב רשימת המשימות."
 
-#: examples/todos/todo_list.cpp:769 examples/todos/todo_list.cpp:780
+#: examples/todos/todo_list.cpp:785 examples/todos/todo_list.cpp:796
 msgid "Unable to update the todo list view."
 msgstr "לא ניתן לעדכן את תצוגת רשימת המשימות."
 
-#: examples/todos/todo_list.cpp:772
+#: examples/todos/todo_list.cpp:788
 msgid "Showing %1 of %2 tasks"
 msgstr "מוצגות %1 מתוך %2 משימות"
 
-#: examples/todos/todo_list.cpp:795
+#: examples/todos/todo_list.cpp:811
 msgid "No description provided."
 msgstr "לא נוסף תיאור."
 
-#: examples/todos/todo_list.cpp:798
+#: examples/todos/todo_list.cpp:814
 msgid "Created: %1"
 msgstr "נוצר: %1"
 
-#: examples/todos/todo_list.cpp:804
+#: examples/todos/todo_list.cpp:820
 msgid "Low priority"
 msgstr "עדיפות נמוכה"
 
-#: examples/todos/todo_list.cpp:805
+#: examples/todos/todo_list.cpp:821
 msgid "High priority"
 msgstr "עדיפות גבוהה"
 
-#: examples/todos/todo_list.cpp:806
+#: examples/todos/todo_list.cpp:822
 msgid "Medium priority"
 msgstr "עדיפות בינונית"
 
-#: examples/todos/todo_list.cpp:811
+#: examples/todos/todo_list.cpp:827
 msgid "Edit"
 msgstr "עריכה"
 
-#: examples/todos/todo_list.cpp:813
+#: examples/todos/todo_list.cpp:829
 msgid "Remove"
 msgstr "הסרה"
 
-#: examples/todos/todo_list.cpp:1145
+#: examples/todos/todo_list.cpp:943 examples/todos/todo_list.cpp:1199
+msgid "Unable to close the task form."
+msgstr "לא ניתן לסגור את טופס המשימה."
+
+#: examples/todos/todo_list.cpp:1184
 msgid "Fix the marked fields before saving."
 msgstr "יש לתקן את השדות המסומנים לפני השמירה."
 
-#: examples/todos/todo_list.cpp:1150
+#: examples/todos/todo_list.cpp:1189
 msgid "The task list can contain up to 50 tasks."
 msgstr "רשימת המשימות יכולה להכיל עד 50 משימות."
 
-#: examples/todos/todo_list.cpp:1159
+#: examples/todos/todo_list.cpp:1206
 msgid "Task updated."
 msgstr "המשימה עודכנה."
 
-#: examples/todos/todo_list.cpp:1159
+#: examples/todos/todo_list.cpp:1206
 msgid "Task added."
 msgstr "המשימה נוספה."
 
-#: examples/todos/todo_list.cpp:1167
-msgid "Editing canceled."
-msgstr "העריכה בוטלה."
+#: examples/todos/todo_list.cpp:1214
+msgid "Task form canceled."
+msgstr "טופס המשימה בוטל."
 
-#: examples/todos/todo_list.cpp:1269
+#: examples/todos/todo_list.cpp:1241
+msgid "Unable to open the task form."
+msgstr "לא ניתן לפתוח את טופס המשימה."
+
+#: examples/todos/todo_list.cpp:1354
 msgid "Task completed."
 msgstr "המשימה הושלמה."
 
-#: examples/todos/todo_list.cpp:1269
+#: examples/todos/todo_list.cpp:1354
 msgid "Task reopened."
 msgstr "המשימה נפתחה מחדש."
 
-#: examples/todos/todo_list.cpp:1289
-msgid "Editing task."
-msgstr "המשימה בעריכה."
-
-#: examples/todos/todo_list.cpp:1303
+#: examples/todos/todo_list.cpp:1389
 msgid "Task removed."
 msgstr "המשימה הוסרה."
+
+#~ msgid "Editing canceled."
+#~ msgstr "העריכה בוטלה."
+
+#~ msgid "Editing task."
+#~ msgstr "המשימה בעריכה."
 
 #~ msgid "Tasks: "
 #~ msgstr "משימות: "

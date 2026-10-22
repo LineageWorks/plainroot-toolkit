@@ -293,7 +293,7 @@ bool get_signed(const plainroot::state::Snapshot& snapshot,
 
 void TodoListView::reset_view() noexcept {
   context_ = nullptr;
-  form_card_ = nullptr;
+  dialog_content_ = nullptr;
   form_heading_ = nullptr;
   form_title_field_ = nullptr;
   form_description_field_ = nullptr;
@@ -305,12 +305,16 @@ void TodoListView::reset_view() noexcept {
   sort_order_dropdown_ = nullptr;
   save_button_ = nullptr;
   cancel_button_ = nullptr;
+  add_task_button_ = nullptr;
   status_label_ = nullptr;
+  form_status_label_ = nullptr;
   empty_label_ = nullptr;
   no_results_label_ = nullptr;
   todo_count_label_ = nullptr;
   todos_container_ = nullptr;
   initializing_list_controls_ = false;
+  dialog_open_ = false;
+  dialog_save_completed_ = false;
   todo_rows_.clear();
   todo_ids_by_widget_.clear();
 }
@@ -425,18 +429,21 @@ bool TodoListView::append(plainroot_ui_context* context,
       _("Create and manage tasks with a title, an optional description, and a priority.");
   auto* heading = label(context_, title, PLAINROOT_UI_COLOR_ON_SURFACE_V3);
   auto* introduction = paragraph(context_, introduction_text);
-  auto* columns = plainroot_ui_adaptive_box_create_v1(
-      context_, PLAINROOT_UI_AXIS_VERTICAL, PLAINROOT_UI_AXIS_HORIZONTAL,
-      860.0F, 20.0F, 0.0F);
-  auto* form_card = plainroot_ui_card_create_v1(
-      context_, PLAINROOT_UI_CARD_ELEVATED, 0.85F);
-  form_card_ = form_card;
   auto* task_section = plainroot_ui_box_create_v1(
-      context_, PLAINROOT_UI_AXIS_VERTICAL, 10.0F, 1.15F);
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 10.0F, 1.0F);
+  auto* task_header = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_HORIZONTAL, 12.0F, 0.0F);
   form_heading_ = label(context_, _("New task"),
                         PLAINROOT_UI_COLOR_ON_SURFACE_V3);
   auto* tasks_heading = label(context_, _("Task list"),
                               PLAINROOT_UI_COLOR_ON_SURFACE_V3);
+  auto* add_button_alignment = plainroot_ui_alignment_create_v1(
+      context_, PLAINROOT_UI_ALIGN_END, PLAINROOT_UI_ALIGN_CENTER, 1.0F);
+  add_task_button_ = button(context_, _("Add task"),
+                            PLAINROOT_UI_BUTTON_STYLE_FILLED,
+                            add_activated, this);
+  dialog_content_ = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 16.0F, 0.0F);
   todo_count_label_ = label(context_, "",
                             PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
   const char* search_label = _("Search tasks");
@@ -487,23 +494,26 @@ bool TodoListView::append(plainroot_ui_context* context,
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
   status_label_ = label(context_, "",
                         PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
-  if (heading == nullptr || introduction == nullptr || columns == nullptr ||
-      form_card == nullptr || task_section == nullptr || form_heading_ == nullptr ||
-      tasks_heading == nullptr || todo_count_label_ == nullptr ||
+  form_status_label_ = label(context_, "",
+                             PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
+  if (heading == nullptr || introduction == nullptr || task_section == nullptr ||
+      task_header == nullptr || tasks_heading == nullptr ||
+      add_button_alignment == nullptr || add_task_button_ == nullptr ||
+      dialog_content_ == nullptr || form_heading_ == nullptr ||
+      todo_count_label_ == nullptr ||
       search_form_field == nullptr || search_field_ == nullptr ||
       sort_controls == nullptr || sort_by_field == nullptr ||
       sort_by_dropdown_ == nullptr || sort_order_field == nullptr ||
       sort_order_dropdown_ == nullptr || empty_label_ == nullptr ||
       no_results_label_ == nullptr || todos_container_ == nullptr ||
-      status_label_ == nullptr ||
+      status_label_ == nullptr || form_status_label_ == nullptr ||
       !add_child(parent, heading, error) ||
       !add_child(parent, introduction, error) ||
-      !add_child(parent, columns, error) ||
-      !add_child(columns, form_card, error) ||
-      !add_child(columns, task_section, error) ||
-      !add_child(form_card, form_heading_, error) ||
-      !add_child(form_card, status_label_, error) ||
-      !add_child(task_section, tasks_heading, error) ||
+      !add_child(parent, task_section, error) ||
+      !add_child(task_section, task_header, error) ||
+      !add_child(task_header, tasks_heading, error) ||
+      !add_child(task_header, add_button_alignment, error) ||
+      !add_child(add_button_alignment, add_task_button_, error) ||
       !add_child(task_section, todo_count_label_, error) ||
       !add_child(task_section, search_form_field, error) ||
       !add_child(search_form_field, search_field_, error) ||
@@ -514,7 +524,10 @@ bool TodoListView::append(plainroot_ui_context* context,
       !add_child(sort_order_field, sort_order_dropdown_, error) ||
       !add_child(task_section, empty_label_, error) ||
       !add_child(task_section, no_results_label_, error) ||
+      !add_child(task_section, status_label_, error) ||
       !add_child(task_section, todos_container_, error) ||
+      !add_child(dialog_content_, form_heading_, error) ||
+      !add_child(dialog_content_, form_status_label_, error) ||
       !build_form(error))
     return false;
 
@@ -690,13 +703,12 @@ bool TodoListView::build_form(std::string* error) {
     set_error(error, _("Unable to build the todo task form."));
     return false;
   }
-  if (!add_child(form_card_, title_field, error) ||
-      !add_child(form_card_, description_field, error) ||
-      !add_child(form_card_, priority_field, error) ||
-      !add_child(form_card_, actions, error))
+  if (!add_child(dialog_content_, title_field, error) ||
+      !add_child(dialog_content_, description_field, error) ||
+      !add_child(dialog_content_, priority_field, error) ||
+      !add_child(dialog_content_, actions, error))
     return false;
-  (void)plainroot_ui_widget_set_visible_v1(cancel_button_,
-                                            form.editing_id != 0);
+  (void)plainroot_ui_widget_set_visible_v1(cancel_button_, 1);
   (void)plainroot_ui_widget_set_text_v1(
       form_heading_, form.editing_id == 0 ? _("New task") : _("Edit task"),
       static_cast<uint32_t>(std::string_view(
@@ -901,6 +913,16 @@ void TodoListView::sort_order_changed(void* data,
   }
 }
 
+void TodoListView::add_activated(void* data, plainroot_ui_widget*) {
+  auto* self = static_cast<TodoListView*>(data);
+  if (self == nullptr) return;
+  try {
+    self->on_add();
+  } catch (...) {
+    self->set_status(_("Unable to update task state."));
+  }
+}
+
 void TodoListView::save_activated(void* data, plainroot_ui_widget*) {
   auto* self = static_cast<TodoListView*>(data);
   if (self == nullptr) return;
@@ -915,7 +937,20 @@ void TodoListView::cancel_activated(void* data, plainroot_ui_widget*) {
   auto* self = static_cast<TodoListView*>(data);
   if (self == nullptr) return;
   try {
-    self->on_cancel();
+    if (self->dialog_open_ &&
+        plainroot_ui_context_dismiss_modal_v1(self->context_) !=
+            PLAINROOT_UI_RESULT_OK)
+      self->set_status(_("Unable to close the task form."));
+  } catch (...) {
+    self->set_status(_("Unable to update task state."));
+  }
+}
+
+void TodoListView::dialog_dismissed(void* data, uint32_t reason) {
+  auto* self = static_cast<TodoListView*>(data);
+  if (self == nullptr) return;
+  try {
+    self->on_dialog_dismissed(reason);
   } catch (...) {
     self->set_status(_("Unable to update task state."));
   }
@@ -1156,7 +1191,15 @@ void TodoListView::on_save() {
   }
   refresh_form_from_state();
   std::string error;
-  if (!render_todos(&error)) {
+  const bool rendered = render_todos(&error);
+  dialog_save_completed_ = true;
+  const auto dismiss_result = plainroot_ui_context_dismiss_modal_v1(context_);
+  if (dismiss_result != PLAINROOT_UI_RESULT_OK) {
+    dialog_save_completed_ = false;
+    set_status(_("Unable to close the task form."));
+    return;
+  }
+  if (!rendered) {
     set_status(error);
     return;
   }
@@ -1168,8 +1211,47 @@ void TodoListView::on_cancel() {
   form.priority = 1;
   if (write_form(form)) {
     refresh_form_from_state();
-    set_status(_("Editing canceled."));
+    set_status(_("Task form canceled."));
   }
+}
+
+void TodoListView::on_add() {
+  if (dialog_open_) return;
+  FormState form;
+  form.priority = 1;
+  if (!write_form(form)) {
+    set_status(_("Unable to update task state."));
+    return;
+  }
+  refresh_form_from_state();
+  open_form_dialog();
+}
+
+void TodoListView::open_form_dialog() {
+  if (context_ == nullptr || dialog_content_ == nullptr || dialog_open_)
+    return;
+  plainroot_ui_modal_options_v1 options{};
+  options.struct_size = sizeof(options);
+  options.dismiss_on_escape = 1;
+  options.dismiss_on_backdrop = 1;
+  options.width = 560.0F;
+  if (plainroot_ui_context_show_modal_v1(
+          context_, dialog_content_, &options, dialog_dismissed, this) !=
+      PLAINROOT_UI_RESULT_OK) {
+    set_status(_("Unable to open the task form."));
+    return;
+  }
+  dialog_open_ = true;
+  set_status({});
+}
+
+void TodoListView::on_dialog_dismissed(uint32_t) {
+  dialog_open_ = false;
+  if (dialog_save_completed_) {
+    dialog_save_completed_ = false;
+    return;
+  }
+  on_cancel();
 }
 
 void TodoListView::refresh_form_from_state() {
@@ -1190,8 +1272,7 @@ void TodoListView::refresh_form_from_state() {
   (void)plainroot_ui_form_field_set_error_v1(
       form_description_field_, form.description_error.data(),
       static_cast<uint32_t>(form.description_error.size()));
-  (void)plainroot_ui_widget_set_visible_v1(cancel_button_,
-                                            form.editing_id != 0);
+  (void)plainroot_ui_widget_set_visible_v1(cancel_button_, 1);
   const char* button_text = form.editing_id == 0 ? _("Add") : _("Save");
   (void)plainroot_ui_widget_set_text_v1(
       save_button_, button_text,
@@ -1274,6 +1355,7 @@ void TodoListView::on_checked_changed(plainroot_ui_widget* checkbox) {
 }
 
 void TodoListView::on_edit(plainroot_ui_widget* button_widget) {
+  if (dialog_open_) return;
   const auto found_id = todo_ids_by_widget_.find(button_widget);
   if (found_id == todo_ids_by_widget_.end()) return;
   std::vector<Todo> todos;
@@ -1290,7 +1372,7 @@ void TodoListView::on_edit(plainroot_ui_widget* button_widget) {
   form.editing_id = found->id;
   if (!write_form(form)) return;
   refresh_form_from_state();
-  set_status(_("Editing task."));
+  open_form_dialog();
 }
 
 void TodoListView::on_remove(plainroot_ui_widget* button_widget) {
@@ -1308,11 +1390,15 @@ void TodoListView::on_remove(plainroot_ui_widget* button_widget) {
 }
 
 void TodoListView::set_status(std::string_view message) {
-  if (status_label_ == nullptr) return;
-  (void)plainroot_ui_widget_set_text_v1(
-      status_label_, message.data(), static_cast<uint32_t>(message.size()));
-  (void)plainroot_ui_widget_set_visible_v1(
-      status_label_, message.empty() ? 0U : 1U);
+  const auto update = [message](plainroot_ui_widget* label_widget) {
+    if (label_widget == nullptr) return;
+    (void)plainroot_ui_widget_set_text_v1(
+        label_widget, message.data(), static_cast<uint32_t>(message.size()));
+    (void)plainroot_ui_widget_set_visible_v1(
+        label_widget, message.empty() ? 0U : 1U);
+  };
+  update(status_label_);
+  update(form_status_label_);
 }
 
 }  // namespace todos

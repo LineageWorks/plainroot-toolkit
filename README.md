@@ -300,7 +300,8 @@ Press F1 to invoke the application-level Help action and open the showcase
 dialog.
 
 The standalone todo-list example in `examples/todos` demonstrates state-backed
-task creation, editing, priorities, completion, removal, and validated input.
+task creation and editing through a shared dialog, priorities, completion,
+removal, and validated input.
 Its task list can be searched by title or description and sorted by priority or
 creation time in ascending or descending order. Each task shows its localized
 local creation date and time. Run it with `just run-todos` from the desktop
