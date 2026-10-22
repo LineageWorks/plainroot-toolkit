@@ -571,7 +571,8 @@ bool TodoListView::update_state(
   callbacks.transform = transform;
   uint64_t revision = 0;
   const auto result = state_.update(callbacks, revision);
-  if (result == PLAINROOT_STATE_OK) return true;
+  if (result == PLAINROOT_STATE_OK || result == PLAINROOT_STATE_UNCHANGED)
+    return true;
   set_status(_("Unable to update task state."));
   return false;
 }
