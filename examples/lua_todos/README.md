@@ -1,19 +1,20 @@
 # Lua todo example
 
 `tasks.ui.lua` declares the view with the toolkit's data-only Lua format. It
-contains the title form, empty state, and keyed row template. The native host
-owns task records, stable IDs, typed add/toggle/remove commands, title
-validation, and the collection projection supplied to the view.
+contains the title and description form, empty state, and keyed row template.
+The native host owns task records, stable IDs, typed add/toggle/remove commands,
+title and description validation, and the collection projection supplied to
+the view.
 
 The collection is bounded to 50 in-memory tasks. The title must contain 3–80
 Unicode characters and no more than 256 bytes. The Lua form provides localized
 validation feedback, and the host repeats the same validation before accepting
-a title. Add and edit use the same form: Edit loads a task into the draft and
-accepts that value as its cancel baseline; Save commits the task and advances
-the baseline; Cancel restores the baseline and leaves the task collection
-unchanged. Commands are posted to the toolkit application queue before they
-replace the model snapshot, so view updates happen after widget callbacks have
-returned.
+values. Descriptions are optional, multiline, and limited to 2,048 bytes. Add
+and edit use the same form: Edit loads a task into the draft and accepts those
+values as its cancel baseline; Save commits the task and advances the baseline;
+Cancel restores the baseline and leaves the task collection unchanged.
+Commands are posted to the toolkit application queue before they replace the
+model snapshot, so view updates happen after widget callbacks have returned.
 
 Run it from the desktop workspace with:
 
@@ -23,6 +24,5 @@ just run-lua-todos
 
 Select another locale with `just --set locale ar run-lua-todos`. For view
 experiments, pass `--ui FILE` to load a different trusted document. This is an
-incremental Phase 2 implementation. Multiline descriptions, priority selection,
-search, sorting, persistence, and a dedicated dialog-based editor remain future
-work.
+incremental Phase 2 implementation. Priority selection, search, sorting,
+persistence, and a dedicated dialog-based editor remain future work.

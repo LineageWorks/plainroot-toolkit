@@ -92,6 +92,28 @@ std::string make_form_document(const std::string &default_value,
          "} } }";
 }
 
+std::string make_multiline_form_document(std::string_view initial_value) {
+  std::string escaped;
+  escaped.reserve(initial_value.size());
+  for (char character : initial_value) {
+    if (character == '\\' || character == '\'') escaped.push_back('\\');
+    if (character == '\n') {
+      escaped += "\\n";
+    } else {
+      escaped.push_back(character);
+    }
+  }
+  return "return { api_version = 1, root = { type = 'column', children = {"
+         "{ type = 'form_field', label = 'Description', "
+         "description = 'Add a few details', binding = 'description', rules = {"
+         "{ type = 'max_bytes', maximum = 2048, "
+         "message = 'Description is too long' } }, children = { "
+         "{ type = 'text_area', binding = 'description', value = '" +
+         escaped + "', visible_lines = 4, max_bytes = 2048, "
+         "placeholder = 'Add details', accessible_name = 'Description' } } }"
+         "} } }";
+}
+
 std::string make_action_document(uint64_t task_id, const std::string &note,
                                  const std::string &amount_literal,
                                  const std::string &action = "tasks.remove") {
@@ -861,6 +883,97 @@ bool test_form_validation_and_reload() {
   return true;
 }
 
+bool test_multiline_form_field() {
+  Fixture fixture;
+  const std::string initial = "first line\nsecond line";
+  if (!require(fixture.initialize(make_multiline_form_document(initial)),
+               "creates a form field backed by a multiline text area"))
+    return false;
+
+  auto *field = view_child(fixture.view, 0);
+  auto *text_area = widget_child(field, 1);
+  plainroot_ui_accessibility_info_v1 information{};
+  information.struct_size = sizeof(information);
+  const char *widget_text = nullptr;
+  uint32_t widget_text_length = 0;
+  std::string value;
+  if (!require(text_area != nullptr,
+               "form field exposes its multiline child"))
+    return false;
+  const auto accessibility_result =
+      plainroot_ui_widget_accessibility_v1(text_area, &information);
+  if (!require(accessibility_result == PLAINROOT_UI_RESULT_OK &&
+                   information.role == PLAINROOT_UI_WIDGET_TEXT_AREA,
+               "multiline child has text area accessibility role"))
+    return false;
+  if (!require(plainroot_ui_text_field_get_text_v1(
+                   text_area, &widget_text, &widget_text_length) ==
+                   PLAINROOT_UI_RESULT_OK &&
+                   std::string_view(widget_text, widget_text_length) == initial,
+               "text area exposes its initial multiline content"))
+    return false;
+  if (!require(get_string(fixture.view, "description", &value) &&
+                   value == initial,
+               "text area initializes its local string binding"))
+    return false;
+
+  const std::string edited = "edited first line\nedited second line\nthird";
+  std::array<char, 512> error{};
+  uint32_t valid = 0;
+  plainroot_state_form_snapshot *snapshot = nullptr;
+  uint8_t dirty = 0;
+  uint8_t snapshot_valid = 0;
+  uint8_t pending = 0;
+  plainroot_state_form_field_v1 form_value{};
+  form_value.struct_size = sizeof(form_value);
+  if (!require(set_string(fixture.view, "description", edited) &&
+                   plainroot_toolkit_lua_view_validate_v1(
+                       fixture.view, &valid, error.data(), error.size()) ==
+                       PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
+                   valid == 1 &&
+                   plainroot_toolkit_lua_view_form_snapshot_v1(
+                       fixture.view, &snapshot, error.data(), error.size()) ==
+                       PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
+                   plainroot_state_form_snapshot_status_v1(
+                       snapshot, &dirty, &snapshot_valid, &pending) ==
+                       PLAINROOT_STATE_OK &&
+                   dirty == 1 &&
+                   plainroot_state_form_snapshot_field_v1(
+                       snapshot, 0, &form_value) == PLAINROOT_STATE_OK &&
+                   std::string_view(form_value.draft, form_value.draft_size) ==
+                       edited,
+               "multiline edits validate and appear in the typed form snapshot")) {
+    plainroot_state_form_snapshot_release_v1(snapshot);
+    return false;
+  }
+  plainroot_state_form_snapshot_release_v1(snapshot);
+
+  if (!require(plainroot_toolkit_lua_view_form_accept_v1(
+                   fixture.view, error.data(), error.size()) ==
+                   PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
+                   set_string(fixture.view, "description", "temporary") &&
+                   plainroot_toolkit_lua_view_form_reset_v1(
+                       fixture.view, error.data(), error.size()) ==
+                       PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
+                   get_string(fixture.view, "description", &value) &&
+                   value == edited,
+               "accept and reset preserve the full multiline value"))
+    return false;
+
+  const std::string reloaded_draft = "edited after reset\nsecond line";
+  if (!require(set_string(fixture.view, "description", reloaded_draft) &&
+                   write_file(fixture.path,
+                          make_multiline_form_document("new default\nline")) &&
+                   plainroot_toolkit_lua_view_reload_v1(
+                       fixture.view, error.data(), error.size()) ==
+                       PLAINROOT_TOOLKIT_LUA_RESULT_OK,
+               "reloads a replacement multiline form document"))
+    return false;
+  return require(get_string(fixture.view, "description", &value) &&
+                     value == reloaded_draft,
+                 "reload preserves a dirty multiline form draft");
+}
+
 bool test_old_options_prefix() {
   Fixture fixture;
   if (fixture.font.empty())
@@ -1304,7 +1417,8 @@ bool test_repeat_expansion_byte_limit() {
 
 int main() {
   if (!test_external_state_and_reload() ||
-      !test_form_validation_and_reload() || !test_old_options_prefix() ||
+      !test_form_validation_and_reload() || !test_multiline_form_field() ||
+      !test_old_options_prefix() ||
       !test_typed_host_actions_and_reload() ||
       !test_host_model_repeat_and_refresh() ||
       !test_repeat_expansion_byte_limit())

@@ -358,11 +358,11 @@ workspace or use the build-tree executable shown below.
 
 The standalone Lua todo example in `examples/lua_todos` exercises the same
 host-owned collection boundary with a data-only `tasks.ui.lua` view. The native
-host owns task IDs, add/complete/remove commands, title validation, and the
-bounded model projection. It includes English-source, German, Russian, Arabic,
-and Hebrew catalogs. Run it with `just run-lua-todos`; pass `--ui FILE` to load
-another trusted view document. The phase-one example keeps tasks in memory and
-covers add, completion, removal, and the empty state.
+host owns task IDs, add/edit/complete/remove commands, title and description
+validation, and the bounded model projection. Task descriptions are optional,
+multiline, and limited to 2,048 bytes. It includes English-source, German,
+Russian, Arabic, and Hebrew catalogs. Run it with `just run-lua-todos`; pass
+`--ui FILE` to load another trusted view document. Tasks remain in memory.
 
 ## Build from the project-family checkout
 

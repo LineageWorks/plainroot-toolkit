@@ -243,6 +243,7 @@ enum class NodeType {
   paragraph,
   form_field,
   text_field,
+  text_area,
   switch_control,
   slider_control,
   number_stepper,
@@ -301,6 +302,8 @@ struct Node {
   double number_value = 0.0;
   uint32_t style = PLAINROOT_UI_BUTTON_STYLE_FILLED;
   uint32_t typography = PLAINROOT_UI_LABEL_BODY;
+  uint32_t visible_lines = 3;
+  uint32_t maximum_bytes = static_cast<uint32_t>(kMaximumTextBytes);
   std::vector<TextRule> validation_rules;
   std::vector<ActionArgumentLiteral> action_arguments;
   std::vector<Node> children;
@@ -370,6 +373,8 @@ void append_node_signature(std::string *signature, const Node &node) {
                                std::bit_cast<uint64_t>(node.number_value));
   append_node_signature_number(signature, node.style);
   append_node_signature_number(signature, node.typography);
+  append_node_signature_number(signature, node.visible_lines);
+  append_node_signature_number(signature, node.maximum_bytes);
   append_node_signature_number(signature, node.validation_rules.size());
   for (const auto &rule : node.validation_rules) {
     append_node_signature_number(signature, static_cast<uint64_t>(rule.type));
@@ -1553,6 +1558,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   else if (type == "paragraph") output->type = NodeType::paragraph;
   else if (type == "form_field") output->type = NodeType::form_field;
   else if (type == "text_field") output->type = NodeType::text_field;
+  else if (type == "text_area") output->type = NodeType::text_area;
   else if (type == "switch") output->type = NodeType::switch_control;
   else if (type == "slider") output->type = NodeType::slider_control;
   else if (type == "number_stepper") output->type = NodeType::number_stepper;
@@ -1567,6 +1573,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   if (item_scope != nullptr &&
       (output->type == NodeType::form_field ||
        output->type == NodeType::text_field ||
+       output->type == NodeType::text_area ||
        output->type == NodeType::switch_control ||
        output->type == NodeType::slider_control ||
        output->type == NodeType::number_stepper)) {
@@ -1613,6 +1620,14 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       if (!object_keys_are(value,
                            {"type", "value", "placeholder", "binding",
                             "state_key", "accessible_name", "flex", "classes"},
+                           path, error))
+        return false;
+      break;
+    case NodeType::text_area:
+      if (!object_keys_are(value,
+                           {"type", "value", "placeholder", "binding",
+                            "state_key", "accessible_name", "visible_lines",
+                            "max_bytes", "flex", "classes"},
                            path, error))
         return false;
       break;
@@ -1757,7 +1772,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
     if (!object_has(value, "label") || !object_has(value, "binding") ||
         !object_has(value, "children")) {
       *error = std::string(path) +
-               " form_field requires label, binding, and one text_field child";
+               " form_field requires label, binding, and one text input child";
       return false;
     }
     if (!resolve_text(field("label"), options, &output->text,
@@ -1783,7 +1798,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
          children.type() != PLAINROOT_CONFIG_VALUE_EMPTY_TABLE) ||
         children.size() != 1) {
       *error = std::string(path) +
-               ".children must contain exactly one text_field";
+               ".children must contain exactly one text input";
       return false;
     }
     output->children.emplace_back();
@@ -1793,11 +1808,12 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
                     parameters, component_stack,
                     &output->children.back(), error))
       return false;
-    if (output->children.front().type != NodeType::text_field ||
+    if ((output->children.front().type != NodeType::text_field &&
+         output->children.front().type != NodeType::text_area) ||
         output->children.front().binding != output->binding ||
         !output->children.front().state_key.empty()) {
       *error = std::string(path) +
-               " must contain one local text_field using the same binding";
+               " must contain one local text input using the same binding";
       return false;
     }
     if (object_has(value, "rules")) {
@@ -1894,6 +1910,56 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
                       &output->placeholder,
                       std::string(path) + ".placeholder", error))
       return false;
+  } else if (output->type == NodeType::text_area) {
+    if (object_has(value, "children") || object_has(value, "spacing") ||
+        object_has(value, "padding") || !object_has(value, "value") ||
+        !object_has(value, "binding") || !object_has(value, "accessible_name")) {
+      *error = std::string(path) +
+               " text_area requires value, binding, and accessible_name";
+      return false;
+    }
+    if (!read_string(field("value"), &output->text,
+                     std::string(path) + ".value", kMaximumTextBytes, error) ||
+        !read_string(field("binding"), &output->binding,
+                     std::string(path) + ".binding", kMaximumBindingBytes,
+                     error, false) ||
+        !resolve_text(field("accessible_name"), options,
+                      &output->accessible_name,
+                      std::string(path) + ".accessible_name", error))
+      return false;
+    if (object_has(value, "placeholder") &&
+        !resolve_text(field("placeholder"), options,
+                      &output->placeholder,
+                      std::string(path) + ".placeholder", error))
+      return false;
+    if (object_has(value, "visible_lines")) {
+      float lines = 0.0F;
+      if (!read_number(field("visible_lines"), &lines,
+                       std::string(path) + ".visible_lines", 1.0F, 100.0F,
+                       error) ||
+          std::floor(lines) != lines) {
+        if (error->empty())
+          *error = std::string(path) + ".visible_lines must be an integer";
+        return false;
+      }
+      output->visible_lines = static_cast<uint32_t>(lines);
+    }
+    if (object_has(value, "max_bytes")) {
+      float maximum_bytes = 0.0F;
+      if (!read_number(field("max_bytes"), &maximum_bytes,
+                       std::string(path) + ".max_bytes", 1.0F,
+                       static_cast<float>(kMaximumTextBytes), error) ||
+          std::floor(maximum_bytes) != maximum_bytes) {
+        if (error->empty())
+          *error = std::string(path) + ".max_bytes must be a positive integer";
+        return false;
+      }
+      output->maximum_bytes = static_cast<uint32_t>(maximum_bytes);
+      if (output->text.size() > output->maximum_bytes) {
+        *error = std::string(path) + ".value exceeds max_bytes";
+        return false;
+      }
+    }
   } else if (output->type == NodeType::switch_control) {
     if (object_has(value, "children") || object_has(value, "spacing") ||
         object_has(value, "padding") || !object_has(value, "text") ||
@@ -2889,7 +2955,7 @@ void rollback_number_widgets(
 
 bool collect_field_bindings(plainroot_toolkit_lua_view *view, const Node &node,
                             std::string_view path, std::string *error) {
-  if (node.type == NodeType::text_field) {
+  if (node.type == NodeType::text_field || node.type == NodeType::text_area) {
     auto found = view->bindings.find(node.binding);
     if (found == view->bindings.end()) {
       auto binding = std::make_unique<plainroot_toolkit_lua_binding>();
@@ -3611,6 +3677,31 @@ plainroot_ui_widget *build_node(
               PLAINROOT_UI_RESULT_OK) {
         *error = std::string(path) +
                  " could not set text field accessible name";
+        return nullptr;
+      }
+      if (guard.widget != nullptr) binding->widgets.push_back(guard.widget);
+      break;
+    }
+    case NodeType::text_area: {
+      auto *binding = find_binding(view, node.binding);
+      if (binding == nullptr) {
+        *error = std::string(path) + " refers to a missing string binding";
+        return nullptr;
+      }
+      guard.widget = plainroot_ui_text_area_create_v1(
+          view->context, binding->value.data(),
+          static_cast<uint32_t>(binding->value.size()),
+          node.placeholder.data(),
+          static_cast<uint32_t>(node.placeholder.size()),
+          node.maximum_bytes, node.visible_lines, node.flex,
+          dispatch_string_changed, binding);
+      if (guard.widget != nullptr && !node.accessible_name.empty() &&
+          plainroot_ui_widget_set_accessible_name_v1(
+              guard.widget, node.accessible_name.data(),
+              static_cast<uint32_t>(node.accessible_name.size())) !=
+              PLAINROOT_UI_RESULT_OK) {
+        *error = std::string(path) +
+                 " could not set text area accessible name";
         return nullptr;
       }
       if (guard.widget != nullptr) binding->widgets.push_back(guard.widget);

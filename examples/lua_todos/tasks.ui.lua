@@ -83,6 +83,45 @@ return {
             },
           },
           {
+            type = "form_field",
+            label = {
+              message = "Description",
+              context = "Lua tasks description field label",
+            },
+            description = {
+              message = "Optional details for this task.",
+              context = "Lua tasks description field help",
+            },
+            binding = "task_description",
+            rules = {
+              {
+                type = "max_bytes",
+                maximum = 2048,
+                message = {
+                  message = "Task description is too long.",
+                  context = "Lua tasks description validation",
+                },
+              },
+            },
+            children = {
+              {
+                type = "text_area",
+                value = "",
+                visible_lines = 3,
+                max_bytes = 2048,
+                placeholder = {
+                  message = "Add details (optional)",
+                  context = "Lua tasks description placeholder",
+                },
+                binding = "task_description",
+                accessible_name = {
+                  message = "Task description",
+                  context = "Lua tasks description accessible name",
+                },
+              },
+            },
+          },
+          {
             type = "row",
             spacing = 12,
             children = {
@@ -135,6 +174,10 @@ return {
                   type = "label",
                   text = { item = "title" },
                   typography = "title_medium",
+                },
+                {
+                  type = "paragraph",
+                  text = { item = "description" },
                 },
                 {
                   type = "row",

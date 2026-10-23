@@ -209,10 +209,11 @@ PLAINROOT_TOOLKIT_LUA_API uint32_t plainroot_toolkit_lua_abi_version(void);
  *   { api_version = 1, root = { type = "column", children = { ... } } }
  *
  * Supported nodes are column, row, padding, label, paragraph, form_field,
- * text_field, switch, slider, number_stepper, button, and repeat. Documents may define
- * reusable components in `components`; each component has a `parameters`
- * object of default values and a `root` node. A `{ param = "name" }` value in a
- * component root refers to one of its parameters. Use a component with
+ * text_field, text_area, switch, slider, number_stepper, button, and repeat.
+ * Documents may define reusable components in `components`; each component
+ * has a `parameters` object of default values and a `root` node. A
+ * `{ param = "name" }` value in a component root refers to one of its
+ * parameters. Use a component with
  * `{ type = "component", name = "...", parameters = { ... } }`; supplied
  * parameter values override defaults. Parameter values are strings, numbers,
  * booleans, or localized text records. Components expand to ordinary widgets
@@ -225,8 +226,8 @@ PLAINROOT_TOOLKIT_LUA_API uint32_t plainroot_toolkit_lua_abi_version(void);
  * no arguments. Argument names and value types must match exactly. Lua
  * functions are not retained or called. Text may be a UTF-8 string or
  * { message = "...", context = "..." } for host localization. CSS classes
- * are passed to plainroot-ui's stylesheet system. Labels and text fields may
- * share a string `binding`; the text field's `value` is its initial value and
+ * are passed to plainroot-ui's stylesheet system. Labels and text inputs may
+ * share a string `binding`; a text input's `value` is its initial value and
  * labels display that value (a bound label may omit `text`). A label-only
  * binding can use its `text` as the initial value. Native code can update it.
  * Switches use `checked` and `binding` for boolean state; repeated switches
@@ -269,11 +270,14 @@ PLAINROOT_TOOLKIT_LUA_API uint32_t plainroot_toolkit_lua_abi_version(void);
  * live.
  *
  * A `form_field` has a localized `label`, optional localized `description`, a
- * `binding`, and exactly one child `text_field` with the same binding. Its
+ * `binding`, and exactly one child `text_field` or `text_area` with the same
+ * binding. A `text_area` is multiline and accepts `visible_lines` (default 3,
+ * range 1–100) and `max_bytes` (default 4096). Its `value`, `placeholder`,
+ * `binding`, and `accessible_name` work like a text field. Its
  * optional `rules` array accepts `required`, `nonblank`, `email`, `length`
  * (`minimum` and `maximum` Unicode scalar values), `max_bytes` (`maximum`),
  * and bounded RE2 `pattern` rules. Every rule requires a localized `message`.
- * Form text fields are local drafts and cannot use `state_key`; the host
+ * Form text inputs are local drafts and cannot use `state_key`; the host
  * decides when validated values should be committed to app state. Call
  * `plainroot_toolkit_lua_view_validate_v1` before a submit action. It returns
  * OK with `valid = 0` for invalid input and displays the first failing message

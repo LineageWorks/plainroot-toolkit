@@ -25,7 +25,9 @@ namespace {
 constexpr uint64_t kMaximumTasks = 50;
 constexpr uint32_t kMaximumTitleBytes = 256;
 constexpr uint32_t kMaximumTitleCharacters = 80;
+constexpr uint32_t kMaximumDescriptionBytes = 2048;
 constexpr char kTaskTitleBinding[] = "task_title";
+constexpr char kTaskDescriptionBinding[] = "task_description";
 constexpr char kTaskListStatusBinding[] = "task_list_status";
 constexpr char kTaskCollectionName[] = "tasks";
 constexpr char kTaskIdArgument[] = "task_id";
@@ -34,6 +36,7 @@ struct Task {
   uint64_t id = 0;
   bool done = false;
   std::string title;
+  std::string description;
 };
 
 struct Resources {
@@ -149,7 +152,7 @@ plainroot_toolkit_lua_model_value_v1 model_u64(uint64_t value) {
   return result;
 }
 
-const std::array<plainroot_toolkit_lua_model_field_definition_v1, 4>
+const std::array<plainroot_toolkit_lua_model_field_definition_v1, 5>
     kTaskFields{{
         {sizeof(plainroot_toolkit_lua_model_field_definition_v1), "title", 5,
          PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_TEXT},
@@ -159,6 +162,8 @@ const std::array<plainroot_toolkit_lua_model_field_definition_v1, 4>
          "toggle_label", 12, PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_TEXT},
         {sizeof(plainroot_toolkit_lua_model_field_definition_v1),
          "edit_label", 10, PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_TEXT},
+        {sizeof(plainroot_toolkit_lua_model_field_definition_v1),
+         "description", 11, PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_TEXT},
     }};
 
 plainroot_toolkit_lua_model_collection_v1 empty_task_collection() {
@@ -296,7 +301,7 @@ private:
     std::vector<std::string> statuses;
     std::vector<std::string> toggle_labels;
     std::vector<std::string> edit_labels;
-    std::vector<std::array<plainroot_toolkit_lua_model_value_v1, 4>> values;
+    std::vector<std::array<plainroot_toolkit_lua_model_value_v1, 5>> values;
     std::vector<plainroot_toolkit_lua_model_item_v1> items;
     statuses.reserve(tasks.size());
     toggle_labels.reserve(tasks.size());
@@ -315,7 +320,8 @@ private:
       values.push_back({model_text(tasks[index].title),
                         model_text(statuses[index]),
                         model_text(toggle_labels[index]),
-                        model_text(edit_labels[index])});
+                        model_text(edit_labels[index]),
+                        model_text(tasks[index].description)});
       plainroot_toolkit_lua_model_item_v1 item{};
       item.struct_size = sizeof(item);
       item.key = model_u64(tasks[index].id);
@@ -362,6 +368,20 @@ private:
     return false;
   }
 
+  bool set_description(std::string_view description) {
+    std::array<char, 512> error{};
+    const auto result = plainroot_toolkit_lua_view_set_string_v1(
+        resources_->view, kTaskDescriptionBinding,
+        static_cast<uint32_t>(sizeof(kTaskDescriptionBinding) - 1),
+        description.data(), static_cast<uint32_t>(description.size()),
+        error.data(), error.size());
+    if (result == PLAINROOT_TOOLKIT_LUA_RESULT_OK)
+      return true;
+    std::fprintf(stderr, "plainroot-toolkit-lua-todos: %s: %s\n",
+                 _("Unable to update the task description."), error.data());
+    return false;
+  }
+
   bool accept_form() {
     std::array<char, 512> error{};
     const auto result = plainroot_toolkit_lua_view_form_accept_v1(
@@ -381,6 +401,8 @@ private:
       return;
     std::array<char, 512> error{};
     if (!set_title(found->title))
+      return;
+    if (!set_description(found->description))
       return;
     if (plainroot_toolkit_lua_view_reset_validation_v1(
             resources_->view, error.data(), error.size()) !=
@@ -405,7 +427,7 @@ private:
       return;
     }
     editing_task_id_ = 0;
-    if (!set_title("") || !accept_form())
+    if (!set_title("") || !set_description("") || !accept_form())
       return;
     error.fill('\0');
     if (plainroot_toolkit_lua_view_reset_validation_v1(
@@ -444,6 +466,29 @@ private:
     }
     const std::string title(title_data == nullptr ? "" : title_data,
                             title_length);
+    const char *description_data = nullptr;
+    uint32_t description_length = 0;
+    const auto description_result = plainroot_toolkit_lua_view_get_string_v1(
+        resources_->view, kTaskDescriptionBinding,
+        static_cast<uint32_t>(sizeof(kTaskDescriptionBinding) - 1),
+        &description_data, &description_length, error.data(), error.size());
+    if (description_result != PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
+      std::fprintf(stderr, "plainroot-toolkit-lua-todos: %s: %s\n",
+                   _("Unable to read the task description."), error.data());
+      return;
+    }
+    const std::string description(
+        description_data == nullptr ? "" : description_data,
+        description_length);
+    const auto description_validation =
+        plainroot::validation::Validators::Text::with(description)
+            .hasMaximumBytes(kMaximumDescriptionBytes)
+            .validate("description");
+    if (!description_validation.valid()) {
+      set_list_status(localized("Lua tasks description validation",
+                                "Task description is too long."));
+      return;
+    }
     const auto domain_validation =
         plainroot::validation::Validators::Text::with(title)
             .isNotBlank()
@@ -468,6 +513,7 @@ private:
         return;
       }
       found->title = title;
+      found->description = description;
       feedback = localized("Lua tasks action feedback", "Task updated.");
     } else {
       if (tasks_.size() >= kMaximumTasks) {
@@ -480,7 +526,7 @@ private:
                                   "Unable to update the task list."));
         return;
       }
-      candidate.push_back(Task{next_id_, false, title});
+      candidate.push_back(Task{next_id_, false, title, description});
       feedback = localized("Lua tasks action feedback", "Task added.");
     }
     if (!commit_tasks(std::move(candidate), feedback))
@@ -493,7 +539,7 @@ private:
     (void)plainroot_toolkit_lua_view_reset_validation_v1(
         resources_->view, error.data(), error.size());
     error.fill('\0');
-    if (!set_title("") || !accept_form())
+    if (!set_title("") || !set_description("") || !accept_form())
       return;
     set_list_status(feedback);
   }
