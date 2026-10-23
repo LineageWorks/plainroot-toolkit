@@ -152,6 +152,10 @@ if not toolkit_lua_feature.disabled()
       install_dir: get_option('datadir') / 'plainroot-toolkit/examples/lua_ui',
     )
 
+    lua_todos_view_path = meson.current_source_dir() / \
+      'examples/lua_todos/tasks.ui.lua'
+    lua_todos_editor_view_path = meson.current_source_dir() / \
+      'examples/lua_todos/task_editor.ui.lua'
     lua_todos_i18n_dep = dependency('plainroot-i18n', version: '>= 0.1.0')
     subdir('examples/lua_todos')
 
@@ -159,7 +163,9 @@ if not toolkit_lua_feature.disabled()
       'plainroot-toolkit-lua-state-tests',
       ['tests/lua_state_test.cpp', 'src/application_tasks.cpp'],
       cpp_args: ['-DPLAINROOT_TOOLKIT_LUA_TODOS_VIEW_PATH="' +
-                 lua_todos_view_path + '"'],
+                 lua_todos_view_path + '"',
+                 '-DPLAINROOT_TOOLKIT_LUA_TODOS_EDITOR_VIEW_PATH="' +
+                 lua_todos_editor_view_path + '"'],
       dependencies: [ui_dep, config_dep, state_dep, validation_dep, wayland_dep,
                      gfx_vulkan_dep, vulkan_dep, xkbcommon_dep, fontconfig_dep],
       include_directories: [include_directories('include'),

@@ -15,6 +15,7 @@
 #include <iterator>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 plainroot_toolkit_application::~plainroot_toolkit_application() = default;
@@ -214,6 +215,7 @@ struct Fixture {
   plainroot_ui_widget *parent = nullptr;
   plainroot_state_store *store = nullptr;
   plainroot_toolkit_lua_view *view = nullptr;
+  plainroot_toolkit_lua_view *secondary_view = nullptr;
   std::filesystem::path path;
   plainroot_state_key_v1 name_key{};
   plainroot_state_key_v1 enabled_key{};
@@ -231,6 +233,9 @@ struct Fixture {
     if (view != nullptr)
       (void)plainroot_toolkit_lua_view_destroy_v1(view, error.data(),
                                                   error.size());
+    if (secondary_view != nullptr)
+      (void)plainroot_toolkit_lua_view_destroy_v1(
+          secondary_view, error.data(), error.size());
     if (context != nullptr)
       plainroot_ui_context_destroy(context);
     if (store != nullptr) {
@@ -505,6 +510,18 @@ void capture_model_action(
       std::string_view(argument.name_utf8, argument.name_length) == "task_id" &&
       argument.value_type == PLAINROOT_TOOLKIT_LUA_ACTION_VALUE_U64;
   if (capture->valid) capture->task_id = argument.value.u64;
+}
+
+struct ModalDismissCapture {
+  bool called = false;
+  uint32_t reason = 0;
+};
+
+void capture_modal_dismiss(void *user_data, uint32_t reason) {
+  auto *capture = static_cast<ModalDismissCapture *>(user_data);
+  if (capture == nullptr) return;
+  capture->called = true;
+  capture->reason = reason;
 }
 
 bool activate_model_row(plainroot_toolkit_lua_view *view, size_t row_index) {
@@ -1062,11 +1079,8 @@ bool test_lua_todos_view_document() {
       PLAINROOT_TOOLKIT_LUA_ACTION_VALUE_U64};
   const std::array actions{
       plainroot_toolkit_lua_action_definition_v1{
-          sizeof(plainroot_toolkit_lua_action_definition_v1), "tasks.save", 10,
+          sizeof(plainroot_toolkit_lua_action_definition_v1), "tasks.add", 9,
           nullptr, 0},
-      plainroot_toolkit_lua_action_definition_v1{
-          sizeof(plainroot_toolkit_lua_action_definition_v1), "tasks.cancel",
-          12, nullptr, 0},
       plainroot_toolkit_lua_action_definition_v1{
           sizeof(plainroot_toolkit_lua_action_definition_v1), "tasks.edit", 10,
           &task_id_argument, 1},
@@ -1106,8 +1120,93 @@ bool test_lua_todos_view_document() {
     std::cerr << "Lua todo fixture setup failed (result="
               << static_cast<int>(fixture.create_result)
               << ", error='" << fixture.create_error << "')\n";
-  return require(initialized,
-                 "loads the complete Lua todo document with sort dropdowns");
+  if (!require(initialized,
+               "loads the complete Lua todo list document with sorting"))
+    return false;
+
+#ifndef PLAINROOT_TOOLKIT_LUA_TODOS_EDITOR_VIEW_PATH
+  return require(false, "build provides the Lua todo editor source path");
+#else
+  std::string editor_document;
+  if (!require(read_file(PLAINROOT_TOOLKIT_LUA_TODOS_EDITOR_VIEW_PATH,
+                        &editor_document),
+               "reads the Lua todo editor source"))
+    return false;
+  const std::array editor_actions{
+      plainroot_toolkit_lua_action_definition_v1{
+          sizeof(plainroot_toolkit_lua_action_definition_v1), "tasks.save", 10,
+          nullptr, 0},
+      plainroot_toolkit_lua_action_definition_v1{
+          sizeof(plainroot_toolkit_lua_action_definition_v1), "tasks.cancel",
+          12, nullptr, 0},
+  };
+  auto *editor_host = plainroot_ui_box_create_v1(
+      fixture.context, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 0.0F);
+  if (!require(editor_host != nullptr &&
+                   plainroot_ui_widget_add_child_v1(fixture.parent,
+                                                    editor_host) ==
+                       PLAINROOT_UI_RESULT_OK,
+               "creates the editor view host beside the task list"))
+    return false;
+  plainroot_toolkit_lua_view_options_v1 editor_view_options{};
+  editor_view_options.struct_size = sizeof(editor_view_options);
+  editor_view_options.application = &fixture.application;
+  editor_view_options.action_event = capture_model_action;
+  editor_view_options.action_definitions = editor_actions.data();
+  editor_view_options.action_definition_count =
+      static_cast<uint32_t>(editor_actions.size());
+  editor_view_options.user_data = &capture;
+  std::array<char, 1024> editor_error{};
+  if (!require(plainroot_toolkit_lua_view_create_v1(
+                   fixture.context, editor_host,
+                   PLAINROOT_TOOLKIT_LUA_TODOS_EDITOR_VIEW_PATH,
+                   &editor_view_options, &fixture.secondary_view,
+                   editor_error.data(), editor_error.size()) ==
+                   PLAINROOT_TOOLKIT_LUA_RESULT_OK,
+               "loads the Lua todo dialog form with registered actions"))
+    return false;
+
+  auto *editor_root =
+      plainroot_toolkit_lua_view_get_root_v1(fixture.secondary_view);
+  if (!require(editor_root != nullptr &&
+                   plainroot_ui_widget_remove_child_v1(editor_host,
+                                                       editor_root) ==
+                       PLAINROOT_UI_RESULT_OK,
+               "detaches the Lua editor for modal presentation"))
+    return false;
+  plainroot_ui_modal_options_v1 modal_options{};
+  modal_options.struct_size = sizeof(modal_options);
+  modal_options.dismiss_on_escape = 1;
+  modal_options.dismiss_on_backdrop = 1;
+  modal_options.width = 560.0F;
+  ModalDismissCapture dismissed;
+  if (!require(plainroot_ui_context_show_modal_v1(
+                   fixture.context, editor_root, &modal_options,
+                   capture_modal_dismiss, &dismissed) == PLAINROOT_UI_RESULT_OK,
+               "presents the Lua editor as a modal"))
+    return false;
+
+  for (const auto &[width, height] :
+       std::array<std::pair<float, float>, 3>{{{390.0F, 844.0F},
+                                               {768.0F, 1024.0F},
+                                               {1366.0F, 768.0F}}}) {
+    plainroot_ui_rect_v1 bounds{};
+    bounds.struct_size = sizeof(bounds);
+    bounds.width = width;
+    bounds.height = height;
+    if (!require(plainroot_ui_context_layout_v1(fixture.context,
+                                               &bounds) ==
+                     PLAINROOT_UI_RESULT_OK,
+                 "lays out the Lua task editor at adaptive reference sizes"))
+      return false;
+  }
+  const bool dismissed_ok =
+      plainroot_ui_context_dismiss_modal_v1(fixture.context) ==
+          PLAINROOT_UI_RESULT_OK &&
+      dismissed.called;
+  return require(dismissed_ok,
+                 "dismisses the Lua editor and returns modal completion");
+#endif
 #endif
 }
 

@@ -24,6 +24,10 @@
 #include <utility>
 #include <vector>
 
+#ifndef LUA_TODOS_EDITOR_VIEW_PATH
+#define LUA_TODOS_EDITOR_VIEW_PATH "examples/lua_todos/task_editor.ui.lua"
+#endif
+
 #define _(message)                                                             \
   localized("plainroot-toolkit-lua-todos error", message).c_str()
 
@@ -40,6 +44,8 @@ constexpr char kTaskSearchBinding[] = "task_search";
 constexpr char kTaskSortByBinding[] = "task_sort_by";
 constexpr char kTaskSortOrderBinding[] = "task_sort_order";
 constexpr char kTaskListStatusBinding[] = "task_list_status";
+constexpr char kTaskDialogHeadingBinding[] = "task_dialog_heading";
+constexpr char kTaskEditorStatusBinding[] = "task_editor_status";
 constexpr char kTaskCollectionName[] = "tasks";
 constexpr char kTaskIdArgument[] = "task_id";
 
@@ -58,12 +64,21 @@ struct Resources {
   plainroot_toolkit_application *application = nullptr;
   plainroot_toolkit_window *window = nullptr;
   plainroot_toolkit_lua_view *view = nullptr;
+  plainroot_toolkit_lua_view *editor_view = nullptr;
+  plainroot_ui_widget *editor_host = nullptr;
 
   ~Resources() {
+    if (context != nullptr)
+      (void)plainroot_ui_context_dismiss_modal_v1(context);
     if (view != nullptr) {
       std::array<char, 256> error{};
       (void)plainroot_toolkit_lua_view_destroy_v1(view, error.data(),
                                                   error.size());
+    }
+    if (editor_view != nullptr) {
+      std::array<char, 256> error{};
+      (void)plainroot_toolkit_lua_view_destroy_v1(
+          editor_view, error.data(), error.size());
     }
     if (window != nullptr)
       plainroot_toolkit_window_destroy(window);
@@ -235,7 +250,7 @@ plainroot_toolkit_lua_model_collection_v1 empty_task_collection() {
   return collection;
 }
 
-enum class ActionKind { save, cancel, edit, toggle, remove };
+enum class ActionKind { add, save, cancel, edit, toggle, remove };
 
 class TasksApplication;
 
@@ -260,6 +275,8 @@ class TasksApplication final {
 public:
   explicit TasksApplication(Resources *resources) : resources_(resources) {}
 
+  void set_editor_root(plainroot_ui_widget *root) { editor_root_ = root; }
+
   void queue_action(const plainroot_toolkit_lua_action_event_v1 *event) {
     if (event == nullptr || event->action_id_utf8 == nullptr)
       return;
@@ -267,7 +284,9 @@ public:
                                   event->action_id_length);
     ActionKind kind{};
     uint64_t task_id = 0;
-    if (action == "tasks.save") {
+    if (action == "tasks.add") {
+      kind = ActionKind::add;
+    } else if (action == "tasks.save") {
       kind = ActionKind::save;
     } else if (action == "tasks.cancel") {
       kind = ActionKind::cancel;
@@ -308,6 +327,10 @@ public:
   }
 
   void run(ActionKind kind, uint64_t task_id) {
+    if (kind == ActionKind::add) {
+      begin_add();
+      return;
+    }
     if (kind == ActionKind::save) {
       save_task();
       return;
@@ -524,7 +547,7 @@ private:
   bool set_title(std::string_view title) {
     std::array<char, 512> error{};
     const auto result = plainroot_toolkit_lua_view_set_string_v1(
-        resources_->view, kTaskTitleBinding,
+        resources_->editor_view, kTaskTitleBinding,
         static_cast<uint32_t>(sizeof(kTaskTitleBinding) - 1), title.data(),
         static_cast<uint32_t>(title.size()), error.data(), error.size());
     if (result == PLAINROOT_TOOLKIT_LUA_RESULT_OK)
@@ -537,7 +560,7 @@ private:
   bool set_description(std::string_view description) {
     std::array<char, 512> error{};
     const auto result = plainroot_toolkit_lua_view_set_string_v1(
-        resources_->view, kTaskDescriptionBinding,
+        resources_->editor_view, kTaskDescriptionBinding,
         static_cast<uint32_t>(sizeof(kTaskDescriptionBinding) - 1),
         description.data(), static_cast<uint32_t>(description.size()),
         error.data(), error.size());
@@ -551,7 +574,7 @@ private:
   bool set_priority(int64_t priority) {
     std::array<char, 512> error{};
     const auto result = plainroot_toolkit_lua_view_set_number_v1(
-        resources_->view, kTaskPriorityBinding,
+        resources_->editor_view, kTaskPriorityBinding,
         static_cast<uint32_t>(sizeof(kTaskPriorityBinding) - 1),
         static_cast<double>(priority), error.data(), error.size());
     if (result == PLAINROOT_TOOLKIT_LUA_RESULT_OK)
@@ -564,7 +587,7 @@ private:
   bool accept_form() {
     std::array<char, 512> error{};
     const auto result = plainroot_toolkit_lua_view_form_accept_v1(
-        resources_->view, error.data(), error.size());
+        resources_->editor_view, error.data(), error.size());
     if (result == PLAINROOT_TOOLKIT_LUA_RESULT_OK)
       return true;
     std::fprintf(stderr, "plainroot-toolkit-lua-todos: %s: %s\n",
@@ -586,7 +609,7 @@ private:
     if (!set_priority(found->priority))
       return;
     if (plainroot_toolkit_lua_view_reset_validation_v1(
-            resources_->view, error.data(), error.size()) !=
+            resources_->editor_view, error.data(), error.size()) !=
         PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
       std::fprintf(stderr, "plainroot-toolkit-lua-todos: %s: %s\n",
                    _("Unable to reset the task form."), error.data());
@@ -595,13 +618,100 @@ private:
     if (!accept_form())
       return;
     editing_task_id_ = task_id;
+    if (!set_editor_status({}))
+      return;
+    const auto heading =
+        localized("Lua tasks editor heading", "Edit task");
+    if (!set_editor_heading(heading) || !open_editor_dialog())
+      return;
     set_list_status(localized("Lua tasks action feedback", "Editing task."));
   }
 
+  void begin_add() {
+    if (dialog_open_)
+      return;
+    editing_task_id_ = 0;
+    std::array<char, 512> error{};
+    if (plainroot_toolkit_lua_view_reset_validation_v1(
+            resources_->editor_view, error.data(), error.size()) !=
+        PLAINROOT_TOOLKIT_LUA_RESULT_OK ||
+        !set_title("") || !set_description("") || !set_priority(1) ||
+        !accept_form()) {
+      std::fprintf(stderr, "plainroot-toolkit-lua-todos: %s: %s\n",
+                   _("Unable to reset the task form."), error.data());
+      return;
+    }
+    if (!set_editor_status({}))
+      return;
+    const auto heading = localized("Lua tasks editor heading", "New task");
+    if (!set_editor_heading(heading) || !open_editor_dialog())
+      return;
+    set_list_status({});
+  }
+
+  bool set_editor_heading(std::string_view heading) {
+    std::array<char, 512> error{};
+    const auto result = plainroot_toolkit_lua_view_set_string_v1(
+        resources_->editor_view, kTaskDialogHeadingBinding,
+        static_cast<uint32_t>(sizeof(kTaskDialogHeadingBinding) - 1),
+        heading.data(), static_cast<uint32_t>(heading.size()), error.data(),
+        error.size());
+    if (result == PLAINROOT_TOOLKIT_LUA_RESULT_OK)
+      return true;
+    std::fprintf(stderr, "plainroot-toolkit-lua-todos: %s: %s\n",
+                 _("Unable to update the task editor."), error.data());
+    return false;
+  }
+
+  bool set_editor_status(std::string_view message) {
+    std::array<char, 512> error{};
+    const auto result = plainroot_toolkit_lua_view_set_string_v1(
+        resources_->editor_view, kTaskEditorStatusBinding,
+        static_cast<uint32_t>(sizeof(kTaskEditorStatusBinding) - 1),
+        message.data(), static_cast<uint32_t>(message.size()), error.data(),
+        error.size());
+    if (result == PLAINROOT_TOOLKIT_LUA_RESULT_OK)
+      return true;
+    std::fprintf(stderr, "plainroot-toolkit-lua-todos: %s: %s\n",
+                 _("Unable to update the task editor."), error.data());
+    return false;
+  }
+
+  bool open_editor_dialog() {
+    if (resources_ == nullptr || resources_->context == nullptr ||
+        resources_->editor_view == nullptr || dialog_open_)
+      return false;
+    plainroot_ui_modal_options_v1 options{};
+    options.struct_size = sizeof(options);
+    options.dismiss_on_escape = 1;
+    options.dismiss_on_backdrop = 1;
+    options.width = 560.0F;
+    options.height = 0.0F;
+    if (plainroot_ui_context_show_modal_v1(
+            resources_->context, editor_root_, &options, editor_dismissed,
+            this) != PLAINROOT_UI_RESULT_OK) {
+      set_list_status(localized("plainroot-toolkit-lua-todos error",
+                                "Unable to open the task editor."));
+      return false;
+    }
+    dialog_open_ = true;
+    return true;
+  }
+
   void cancel_edit() {
+    if (!dialog_open_)
+      return;
+    if (plainroot_ui_context_dismiss_modal_v1(resources_->context) !=
+        PLAINROOT_UI_RESULT_OK)
+      set_list_status(localized("plainroot-toolkit-lua-todos error",
+                                "Unable to close the task editor."));
+  }
+
+  void editor_dismissed(uint32_t) {
+    dialog_open_ = false;
     std::array<char, 512> error{};
     const auto reset = plainroot_toolkit_lua_view_form_reset_v1(
-        resources_->view, error.data(), error.size());
+        resources_->editor_view, error.data(), error.size());
     if (reset != PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
       std::fprintf(stderr, "plainroot-toolkit-lua-todos: %s: %s\n",
                    _("Unable to reset the task form."), error.data());
@@ -613,23 +723,29 @@ private:
       return;
     error.fill('\0');
     if (plainroot_toolkit_lua_view_reset_validation_v1(
-            resources_->view, error.data(), error.size()) !=
+            resources_->editor_view, error.data(), error.size()) !=
         PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
       std::fprintf(stderr, "plainroot-toolkit-lua-todos: %s: %s\n",
                    _("Unable to reset the task form."), error.data());
       return;
     }
-    set_list_status(localized("Lua tasks action feedback", "Changes canceled."));
+    if (!save_completed_)
+      set_result_status(
+          localized("Lua tasks action feedback", "Changes canceled."));
+    save_completed_ = false;
   }
 
   void save_task() {
     std::array<char, 512> error{};
     uint32_t valid = 0;
     const auto validation = plainroot_toolkit_lua_view_validate_v1(
-        resources_->view, &valid, error.data(), error.size());
+        resources_->editor_view, &valid, error.data(), error.size());
     if (validation != PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
       std::fprintf(stderr, "plainroot-toolkit-lua-todos: %s: %s\n",
                    _("Unable to validate the task title."), error.data());
+      (void)set_editor_status(
+          localized("plainroot-toolkit-lua-todos error",
+                    "Unable to validate the task title."));
       return;
     }
     if (valid == 0)
@@ -638,7 +754,7 @@ private:
     const char *title_data = nullptr;
     uint32_t title_length = 0;
     const auto read_result = plainroot_toolkit_lua_view_get_string_v1(
-        resources_->view, kTaskTitleBinding,
+        resources_->editor_view, kTaskTitleBinding,
         static_cast<uint32_t>(sizeof(kTaskTitleBinding) - 1), &title_data,
         &title_length, error.data(), error.size());
     if (read_result != PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
@@ -651,7 +767,7 @@ private:
     const char *description_data = nullptr;
     uint32_t description_length = 0;
     const auto description_result = plainroot_toolkit_lua_view_get_string_v1(
-        resources_->view, kTaskDescriptionBinding,
+        resources_->editor_view, kTaskDescriptionBinding,
         static_cast<uint32_t>(sizeof(kTaskDescriptionBinding) - 1),
         &description_data, &description_length, error.data(), error.size());
     if (description_result != PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
@@ -667,13 +783,13 @@ private:
             .hasMaximumBytes(kMaximumDescriptionBytes)
             .validate("description");
     if (!description_validation.valid()) {
-      set_list_status(localized("Lua tasks description validation",
-                                "Task description is too long."));
+      (void)set_editor_status(localized("Lua tasks description validation",
+                                        "Task description is too long."));
       return;
     }
     double priority_number = -1.0;
     const auto priority_read = plainroot_toolkit_lua_view_get_number_v1(
-        resources_->view, kTaskPriorityBinding,
+        resources_->editor_view, kTaskPriorityBinding,
         static_cast<uint32_t>(sizeof(kTaskPriorityBinding) - 1),
         &priority_number, error.data(), error.size());
     if (priority_read != PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
@@ -699,8 +815,8 @@ private:
                   .isInRange(0, 2)
                   .validate("priority");
     if (!priority_integral || !priority_validation.valid()) {
-      set_list_status(localized("Lua tasks priority validation",
-                                "Choose a priority."));
+      (void)set_editor_status(localized("Lua tasks priority validation",
+                                        "Choose a priority."));
       return;
     }
     const auto domain_validation =
@@ -710,8 +826,9 @@ private:
             .hasMaximumBytes(kMaximumTitleBytes)
             .validate("title");
     if (!domain_validation.valid()) {
-      set_list_status(localized("Lua tasks title validation",
-                                "Title must be between 3 and 80 characters."));
+      (void)set_editor_status(localized(
+          "Lua tasks title validation",
+          "Title must be between 3 and 80 characters."));
       return;
     }
     auto candidate = tasks_;
@@ -722,8 +839,8 @@ private:
             return task.id == editing_task_id_;
           });
       if (found == candidate.end()) {
-        set_list_status(localized("Lua tasks action feedback",
-                                  "The task is no longer available."));
+        (void)set_editor_status(localized("Lua tasks action feedback",
+                                          "The task is no longer available."));
         return;
       }
       found->title = title;
@@ -732,13 +849,13 @@ private:
       feedback = localized("Lua tasks action feedback", "Task updated.");
     } else {
       if (tasks_.size() >= kMaximumTasks) {
-        set_list_status(localized("Lua tasks action feedback",
-                                  "You can add up to 50 tasks."));
+        (void)set_editor_status(localized("Lua tasks action feedback",
+                                          "You can add up to 50 tasks."));
         return;
       }
       if (next_id_ == 0 || next_id_ == std::numeric_limits<uint64_t>::max()) {
-        set_list_status(localized("Lua tasks action feedback",
-                                  "Unable to update the task list."));
+        (void)set_editor_status(localized("Lua tasks action feedback",
+                                          "Unable to update the task list."));
         return;
       }
       plainroot::core::datetime::Instant created_at{};
@@ -753,19 +870,23 @@ private:
                                created_at.nanoseconds});
       feedback = localized("Lua tasks action feedback", "Task added.");
     }
-    if (!commit_tasks(std::move(candidate), feedback))
+    if (!commit_tasks(std::move(candidate), feedback)) {
+      (void)set_editor_status(localized("Lua tasks action feedback",
+                                        "Unable to update the task list."));
       return;
+    }
 
     if (editing_task_id_ == 0)
       ++next_id_;
     editing_task_id_ = 0;
-    error.fill('\0');
-    (void)plainroot_toolkit_lua_view_reset_validation_v1(
-        resources_->view, error.data(), error.size());
-    error.fill('\0');
-    if (!set_title("") || !set_description("") || !set_priority(1) ||
-        !accept_form())
+    save_completed_ = true;
+    if (plainroot_ui_context_dismiss_modal_v1(resources_->context) !=
+        PLAINROOT_UI_RESULT_OK) {
+      save_completed_ = false;
+      set_list_status(localized("plainroot-toolkit-lua-todos error",
+                                "Unable to close the task editor."));
       return;
+    }
     set_result_status(feedback);
   }
 
@@ -784,6 +905,11 @@ private:
   }
 
   Resources *resources_ = nullptr;
+  static void editor_dismissed(void *user_data, uint32_t reason) {
+    auto *owner = static_cast<TasksApplication *>(user_data);
+    if (owner != nullptr)
+      owner->editor_dismissed(reason);
+  }
   std::vector<Task> tasks_;
   std::string search_query_;
   uint64_t next_id_ = 1;
@@ -791,6 +917,9 @@ private:
   int64_t sort_by_ = plainroot::toolkit_lua_todos::kSortByPriority;
   int64_t sort_order_ = plainroot::toolkit_lua_todos::kSortAscending;
   bool search_refresh_pending_ = false;
+  bool dialog_open_ = false;
+  bool save_completed_ = false;
+  plainroot_ui_widget *editor_root_ = nullptr;
 };
 
 void run_pending_action(void *user_data) {
@@ -960,16 +1089,23 @@ int main(int argc, char **argv) {
                  _("Unable to create task-list UI containers."));
     return 1;
   }
+  resources.editor_host = plainroot_ui_box_create_v1(
+      resources.context, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 0.0F);
+  if (resources.editor_host == nullptr ||
+      plainroot_ui_widget_add_child_v1(host, resources.editor_host) !=
+          PLAINROOT_UI_RESULT_OK) {
+    std::fprintf(stderr, "plainroot-toolkit-lua-todos: %s\n",
+                 _("Unable to create task-list UI containers."));
+    return 1;
+  }
 
   TasksApplication tasks(&resources);
   const char task_id_name[] = "task_id";
   const plainroot_toolkit_lua_action_argument_definition_v1 task_id_argument{
       sizeof(plainroot_toolkit_lua_action_argument_definition_v1), task_id_name,
       sizeof(task_id_name) - 1, PLAINROOT_TOOLKIT_LUA_ACTION_VALUE_U64};
-  const plainroot_toolkit_lua_action_definition_v1 action_definitions[]{
-      {sizeof(plainroot_toolkit_lua_action_definition_v1), "tasks.save", 10,
-       nullptr, 0},
-      {sizeof(plainroot_toolkit_lua_action_definition_v1), "tasks.cancel", 12,
+  const plainroot_toolkit_lua_action_definition_v1 main_action_definitions[]{
+      {sizeof(plainroot_toolkit_lua_action_definition_v1), "tasks.add", 9,
        nullptr, 0},
       {sizeof(plainroot_toolkit_lua_action_definition_v1), "tasks.edit", 10,
        &task_id_argument, 1},
@@ -985,9 +1121,9 @@ int main(int argc, char **argv) {
   view_options.user_data = &tasks;
   view_options.application = resources.application;
   view_options.action_event = action_event;
-  view_options.action_definitions = action_definitions;
+  view_options.action_definitions = main_action_definitions;
   view_options.action_definition_count =
-      static_cast<uint32_t>(std::size(action_definitions));
+      static_cast<uint32_t>(std::size(main_action_definitions));
   view_options.model_collections = &task_collection;
   view_options.model_collection_count = 1;
   if (host == nullptr ||
@@ -1012,6 +1148,40 @@ int main(int argc, char **argv) {
                  _("Unable to observe the sorting controls."), error.data());
     return 1;
   }
+
+  const plainroot_toolkit_lua_action_definition_v1 editor_action_definitions[]{
+      {sizeof(plainroot_toolkit_lua_action_definition_v1), "tasks.save", 10,
+       nullptr, 0},
+      {sizeof(plainroot_toolkit_lua_action_definition_v1), "tasks.cancel", 12,
+       nullptr, 0},
+  };
+  plainroot_toolkit_lua_view_options_v1 editor_options{};
+  editor_options.struct_size = sizeof(editor_options);
+  editor_options.translate = translate_lua_message;
+  editor_options.user_data = &tasks;
+  editor_options.application = resources.application;
+  editor_options.action_event = action_event;
+  editor_options.action_definitions = editor_action_definitions;
+  editor_options.action_definition_count =
+      static_cast<uint32_t>(std::size(editor_action_definitions));
+  if (plainroot_toolkit_lua_view_create_v1(
+          resources.context, resources.editor_host, LUA_TODOS_EDITOR_VIEW_PATH,
+          &editor_options, &resources.editor_view, error.data(),
+          error.size()) != PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
+    std::fprintf(stderr, "plainroot-toolkit-lua-todos: %s: %s\n",
+                 _("Unable to create the Lua task editor."), error.data());
+    return 1;
+  }
+  auto *editor_root =
+      plainroot_toolkit_lua_view_get_root_v1(resources.editor_view);
+  if (editor_root == nullptr ||
+      plainroot_ui_widget_remove_child_v1(resources.editor_host, editor_root) !=
+          PLAINROOT_UI_RESULT_OK) {
+    std::fprintf(stderr, "plainroot-toolkit-lua-todos: %s\n",
+                 _("Unable to prepare the task editor dialog."));
+    return 1;
+  }
+  tasks.set_editor_root(editor_root);
 
   plainroot_toolkit_window_options_v1 window_options{};
   window_options.struct_size = sizeof(window_options);
@@ -1038,9 +1208,10 @@ int main(int argc, char **argv) {
     return 1;
   }
 
-  if (plainroot_toolkit_application_run_v1(resources.application, error.data(),
-                                           error.size()) !=
-      PLAINROOT_TOOLKIT_RESULT_OK) {
+  const auto run_result = plainroot_toolkit_application_run_v1(
+      resources.application, error.data(), error.size());
+  (void)plainroot_ui_context_dismiss_modal_v1(resources.context);
+  if (run_result != PLAINROOT_TOOLKIT_RESULT_OK) {
     std::fprintf(stderr, "plainroot-toolkit-lua-todos: %s\n",
                  error[0] == '\0' ? _("The application stopped unexpectedly.")
                                   : error.data());

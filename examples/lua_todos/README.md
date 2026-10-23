@@ -1,8 +1,8 @@
 # Lua todo example
 
-`tasks.ui.lua` declares the view with the toolkit's data-only Lua format. It
-contains the title, description, and priority controls, empty state, and keyed
-row template.
+`tasks.ui.lua` declares the task-list controls, filtering, sorting, empty state,
+and keyed row template with the toolkit's data-only Lua format.
+`task_editor.ui.lua` declares the shared add/edit dialog form.
 The native host owns task records, stable IDs, typed add/edit/toggle/remove
 commands, title and description validation, and the collection projection
 supplied to the view.
@@ -18,7 +18,8 @@ and support sorting by priority or creation time, in ascending or descending
 order. Add and edit use the same form: Edit loads a task
 into the draft and accepts those values as its cancel baseline; Save commits
 the task and advances the baseline; Cancel restores the baseline and leaves the
-task collection unchanged.
+task collection unchanged. The modal keeps dropdown menus inside the editor and
+returns keyboard focus to the invoking control when it closes.
 Commands are posted to the toolkit application queue before they replace the
 model snapshot, so view updates happen after widget callbacks have returned.
 
@@ -30,5 +31,4 @@ just run-lua-todos
 
 Select another locale with `just --set locale ar run-lua-todos`. For view
 experiments, pass `--ui FILE` to load a different trusted document. This is an
-incremental Phase 2 implementation. Persistence and a dedicated dialog-based
-editor remain future work.
+incremental Phase 2 implementation. Persistence remains future work.

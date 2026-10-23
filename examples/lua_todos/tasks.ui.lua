@@ -30,94 +30,26 @@ return {
             },
           },
           {
-            type = "form_field",
-            label = {
-              message = "Task title",
-              context = "Lua tasks title field label",
-            },
-            description = {
-              message = "Create a task or edit the selected task.",
-              context = "Lua tasks title field help",
-            },
-            binding = "task_title",
-            rules = {
-              {
-                type = "nonblank",
-                message = {
-                  message = "Enter a title.",
-                  context = "Lua tasks title validation",
-                },
-              },
-              {
-                type = "length",
-                minimum = 3,
-                maximum = 80,
-                message = {
-                  message = "Title must be between 3 and 80 characters.",
-                  context = "Lua tasks title validation",
-                },
-              },
-              {
-                type = "max_bytes",
-                maximum = 256,
-                message = {
-                  message = "Task title is too long.",
-                  context = "Lua tasks title validation",
-                },
-              },
-            },
+            type = "row",
+            spacing = 8,
             children = {
               {
-                type = "text_field",
-                value = "",
-                placeholder = {
-                  message = "Enter a short task title",
-                  context = "Lua tasks title field placeholder",
+                type = "label",
+                text = {
+                  message = "Task list",
+                  context = "Lua tasks list heading",
                 },
-                binding = "task_title",
-                accessible_name = {
-                  message = "Task title",
-                  context = "Lua tasks title field accessible name",
-                },
+                typography = "title_medium",
+                flex = 1,
               },
-            },
-          },
-          {
-            type = "form_field",
-            label = {
-              message = "Description",
-              context = "Lua tasks description field label",
-            },
-            description = {
-              message = "Optional details for this task.",
-              context = "Lua tasks description field help",
-            },
-            binding = "task_description",
-            rules = {
               {
-                type = "max_bytes",
-                maximum = 2048,
-                message = {
-                  message = "Task description is too long.",
-                  context = "Lua tasks description validation",
+                type = "button",
+                text = {
+                  message = "Add task",
+                  context = "Lua tasks add action",
                 },
-              },
-            },
-            children = {
-              {
-                type = "text_area",
-                value = "",
-                visible_lines = 3,
-                max_bytes = 2048,
-                placeholder = {
-                  message = "Add details (optional)",
-                  context = "Lua tasks description placeholder",
-                },
-                binding = "task_description",
-                accessible_name = {
-                  message = "Task description",
-                  context = "Lua tasks description accessible name",
-                },
+                action = "tasks.add",
+                style = "filled",
               },
             },
           },
@@ -170,30 +102,6 @@ return {
                     value = 2,
                   },
                 },
-              },
-            },
-          },
-          {
-            type = "row",
-            spacing = 12,
-            children = {
-              {
-                type = "button",
-                text = {
-                  message = "Save task",
-                  context = "Lua tasks save action",
-                },
-                action = "tasks.save",
-                style = "filled",
-              },
-              {
-                type = "button",
-                text = {
-                  message = "Cancel",
-                  context = "Lua tasks cancel action",
-                },
-                action = "tasks.cancel",
-                style = "text",
               },
             },
           },
@@ -275,14 +183,6 @@ return {
               message = "Search tasks",
               context = "Lua tasks search field",
             },
-          },
-          {
-            type = "label",
-            text = {
-              message = "Task list",
-              context = "Lua tasks list heading",
-            },
-            typography = "title_medium",
           },
           {
             type = "label",
