@@ -158,6 +158,8 @@ if not toolkit_lua_feature.disabled()
     toolkit_lua_state_tests = executable(
       'plainroot-toolkit-lua-state-tests',
       ['tests/lua_state_test.cpp', 'src/application_tasks.cpp'],
+      cpp_args: ['-DPLAINROOT_TOOLKIT_LUA_TODOS_VIEW_PATH="' +
+                 lua_todos_view_path + '"'],
       dependencies: [ui_dep, config_dep, state_dep, validation_dep, wayland_dep,
                      gfx_vulkan_dep, vulkan_dep, xkbcommon_dep, fontconfig_dep],
       include_directories: [include_directories('include'),

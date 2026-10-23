@@ -5,9 +5,13 @@
 #include <plainroot/validation/validation.hpp>
 
 #include "task_search.hpp"
+#include "task_sort.hpp"
+
+#include <plainroot/core/datetime.hpp>
 
 #include <algorithm>
 #include <array>
+#include <charconv>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -33,6 +37,8 @@ constexpr char kTaskTitleBinding[] = "task_title";
 constexpr char kTaskDescriptionBinding[] = "task_description";
 constexpr char kTaskPriorityBinding[] = "task_priority";
 constexpr char kTaskSearchBinding[] = "task_search";
+constexpr char kTaskSortByBinding[] = "task_sort_by";
+constexpr char kTaskSortOrderBinding[] = "task_sort_order";
 constexpr char kTaskListStatusBinding[] = "task_list_status";
 constexpr char kTaskCollectionName[] = "tasks";
 constexpr char kTaskIdArgument[] = "task_id";
@@ -43,6 +49,8 @@ struct Task {
   std::string title;
   std::string description;
   int64_t priority = 1;
+  int64_t created_at_unix_seconds = 0;
+  uint32_t created_at_nanoseconds = 0;
 };
 
 struct Resources {
@@ -158,7 +166,47 @@ plainroot_toolkit_lua_model_value_v1 model_u64(uint64_t value) {
   return result;
 }
 
-const std::array<plainroot_toolkit_lua_model_field_definition_v1, 6>
+std::string format_number(double value, uint32_t minimum_digits = 1) {
+  std::array<char, 128> buffer{};
+  size_t length = 0;
+  if (plainroot_i18n_format_number_for_tag_v1(
+          nullptr, value, minimum_digits, 0, 0, 0, buffer.data(),
+          buffer.size(), &length) == PLAINROOT_I18N_RESULT_OK)
+    return std::string(buffer.data(), length);
+  std::array<char, 64> fallback{};
+  const auto result = std::to_chars(fallback.data(),
+                                    fallback.data() + fallback.size(), value,
+                                    std::chars_format::general, 6);
+  return result.ec == std::errc{} ? std::string(fallback.data(), result.ptr)
+                                 : std::string("0");
+}
+
+std::string created_at_text(const Task &task) {
+  using namespace plainroot::core::datetime;
+  TimeZone time_zone;
+  ZonedDateTime local;
+  const Instant instant{task.created_at_unix_seconds,
+                        task.created_at_nanoseconds};
+  if (TimeZone::local(time_zone) != PLAINROOT_CORE_DATETIME_OK ||
+      time_zone.to_local(instant, local) != PLAINROOT_CORE_DATETIME_OK)
+    return localized("Lua tasks creation time",
+                     "Creation time unavailable.");
+
+  const auto &date = local.local.date;
+  const auto &time = local.local.time;
+  const std::string formatted =
+      format_number(date.year, 4) + "-" + format_number(date.month, 2) + "-" +
+      format_number(date.day, 2) + " " + format_number(time.hour, 2) + ":" +
+      format_number(time.minute, 2) + ":" + format_number(time.second, 2);
+  std::string label =
+      localized("Lua tasks creation time", "Created: %1");
+  const auto placeholder = label.find("%1");
+  if (placeholder != std::string::npos)
+    label.replace(placeholder, 2, formatted);
+  return label;
+}
+
+const std::array<plainroot_toolkit_lua_model_field_definition_v1, 7>
     kTaskFields{{
         {sizeof(plainroot_toolkit_lua_model_field_definition_v1), "title", 5,
          PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_TEXT},
@@ -172,6 +220,8 @@ const std::array<plainroot_toolkit_lua_model_field_definition_v1, 6>
          "description", 11, PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_TEXT},
         {sizeof(plainroot_toolkit_lua_model_field_definition_v1),
          "priority", 8, PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_TEXT},
+        {sizeof(plainroot_toolkit_lua_model_field_definition_v1),
+         "created_at", 10, PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_TEXT},
     }};
 
 plainroot_toolkit_lua_model_collection_v1 empty_task_collection() {
@@ -203,6 +253,8 @@ void run_pending_action(void *user_data);
 void destroy_pending_action(void *user_data);
 void run_pending_search_refresh(void *user_data);
 void destroy_pending_search_refresh(void *user_data);
+void number_changed(void *user_data, const char *binding_id,
+                    uint32_t binding_id_length, double value);
 
 class TasksApplication final {
 public:
@@ -294,13 +346,30 @@ public:
 
   void search_changed(std::string_view query) {
     search_query_.assign(query);
+    queue_list_refresh();
+  }
+
+  void sort_changed(std::string_view binding_id, double value) {
+    if (!std::isfinite(value) || std::floor(value) != value || value < 0.0 ||
+        value > 1.0)
+      return;
+    if (binding_id == kTaskSortByBinding)
+      sort_by_ = static_cast<int64_t>(value);
+    else if (binding_id == kTaskSortOrderBinding)
+      sort_order_ = static_cast<int64_t>(value);
+    else
+      return;
+    queue_list_refresh();
+  }
+
+  void queue_list_refresh() {
     if (search_refresh_pending_)
       return;
     auto pending = std::unique_ptr<PendingSearchRefresh>(
         new (std::nothrow) PendingSearchRefresh{this});
     if (!pending) {
       std::fprintf(stderr, "plainroot-toolkit-lua-todos: %s\n",
-                   _("Unable to queue search refresh."));
+                   _("Unable to queue task list refresh."));
       return;
     }
     const auto result = plainroot_toolkit_application_post_v1(
@@ -308,7 +377,7 @@ public:
         destroy_pending_search_refresh);
     if (result != PLAINROOT_TOOLKIT_RESULT_OK) {
       std::fprintf(stderr, "plainroot-toolkit-lua-todos: %s (%d)\n",
-                   _("Unable to queue search refresh."),
+                   _("Unable to queue task list refresh."),
                    static_cast<int>(result));
       return;
     }
@@ -350,18 +419,32 @@ private:
     std::vector<std::string> toggle_labels;
     std::vector<std::string> edit_labels;
     std::vector<std::string> priority_labels;
-    std::vector<std::array<plainroot_toolkit_lua_model_value_v1, 6>> values;
+    std::vector<std::string> creation_time_labels;
+    std::vector<std::array<plainroot_toolkit_lua_model_value_v1, 7>> values;
     std::vector<plainroot_toolkit_lua_model_item_v1> items;
     std::vector<const Task *> visible_tasks;
     for (const auto &task : tasks)
       if (plainroot::toolkit_lua_todos::matches_task_search(
               task.title, task.description, search_query_))
         visible_tasks.push_back(&task);
+    const auto sort_less = [this](const Task *left, const Task *right) {
+      return plainroot::toolkit_lua_todos::task_sort_less(
+          *left, *right, sort_by_);
+    };
+    if (sort_order_ == plainroot::toolkit_lua_todos::kSortDescending) {
+      std::stable_sort(visible_tasks.begin(), visible_tasks.end(),
+                       [&sort_less](const Task *left, const Task *right) {
+                         return sort_less(right, left);
+                       });
+    } else {
+      std::stable_sort(visible_tasks.begin(), visible_tasks.end(), sort_less);
+    }
     const size_t matching_count = visible_tasks.size();
     statuses.reserve(matching_count);
     toggle_labels.reserve(matching_count);
     edit_labels.reserve(matching_count);
     priority_labels.reserve(matching_count);
+    creation_time_labels.reserve(matching_count);
     values.reserve(matching_count);
     items.reserve(matching_count);
 
@@ -377,6 +460,7 @@ private:
                                     ? "Low priority"
                                     : task.priority == 2 ? "High priority"
                                                          : "Medium priority"));
+      creation_time_labels.push_back(created_at_text(task));
     }
     for (size_t index = 0; index < visible_tasks.size(); ++index) {
       const auto &task = *visible_tasks[index];
@@ -385,7 +469,8 @@ private:
                         model_text(toggle_labels[index]),
                         model_text(edit_labels[index]),
                         model_text(task.description),
-                        model_text(priority_labels[index])});
+                        model_text(priority_labels[index]),
+                        model_text(creation_time_labels[index])});
       plainroot_toolkit_lua_model_item_v1 item{};
       item.struct_size = sizeof(item);
       item.key = model_u64(task.id);
@@ -656,8 +741,16 @@ private:
                                   "Unable to update the task list."));
         return;
       }
-      candidate.push_back(
-          Task{next_id_, false, title, description, priority});
+      plainroot::core::datetime::Instant created_at{};
+      if (plainroot::core::datetime::now(created_at) !=
+          PLAINROOT_CORE_DATETIME_OK) {
+        set_list_status(localized("plainroot-toolkit-lua-todos error",
+                                  "Unable to record task creation time."));
+        return;
+      }
+      candidate.push_back(Task{next_id_, false, title, description, priority,
+                               created_at.unix_seconds,
+                               created_at.nanoseconds});
       feedback = localized("Lua tasks action feedback", "Task added.");
     }
     if (!commit_tasks(std::move(candidate), feedback))
@@ -695,6 +788,8 @@ private:
   std::string search_query_;
   uint64_t next_id_ = 1;
   uint64_t editing_task_id_ = 0;
+  int64_t sort_by_ = plainroot::toolkit_lua_todos::kSortByPriority;
+  int64_t sort_order_ = plainroot::toolkit_lua_todos::kSortAscending;
   bool search_refresh_pending_ = false;
 };
 
@@ -762,7 +857,20 @@ void string_changed(void *user_data, const char *binding_id,
         std::string_view(value == nullptr ? "" : value, value_length));
   } catch (...) {
     std::fprintf(stderr, "plainroot-toolkit-lua-todos: %s\n",
-                 _("Unable to queue search refresh."));
+                 _("Unable to queue task list refresh."));
+  }
+}
+
+void number_changed(void *user_data, const char *binding_id,
+                    uint32_t binding_id_length, double value) {
+  auto *owner = static_cast<TasksApplication *>(user_data);
+  if (owner == nullptr || binding_id == nullptr)
+    return;
+  try {
+    owner->sort_changed(std::string_view(binding_id, binding_id_length), value);
+  } catch (...) {
+    std::fprintf(stderr, "plainroot-toolkit-lua-todos: %s\n",
+                 _("Unable to queue task list refresh."));
   }
 }
 
@@ -895,6 +1003,13 @@ int main(int argc, char **argv) {
       PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
     std::fprintf(stderr, "plainroot-toolkit-lua-todos: %s: %s\n",
                  _("Unable to observe the search field."), error.data());
+    return 1;
+  }
+  if (plainroot_toolkit_lua_view_set_number_changed_v1(
+          resources.view, number_changed, &tasks, error.data(), error.size()) !=
+      PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
+    std::fprintf(stderr, "plainroot-toolkit-lua-todos: %s: %s\n",
+                 _("Unable to observe the sorting controls."), error.data());
     return 1;
   }
 

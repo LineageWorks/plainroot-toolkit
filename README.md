@@ -361,10 +361,11 @@ host-owned collection boundary with a data-only `tasks.ui.lua` view. The native
 host owns task IDs, add/edit/complete/remove commands, title and description
 validation, and the bounded model projection. Task descriptions are optional,
 multiline, and limited to 2,048 bytes. Tasks have Low, Medium, or High priority.
-Search filters by title and description, ignoring ASCII letter case. It includes
-English-source, German, Russian, Arabic, and Hebrew catalogs. Run it with `just
-run-lua-todos`; pass `--ui FILE` to load another trusted view document. Tasks
-remain in memory.
+Search filters by title and description, ignoring ASCII letter case. Tasks show
+their creation time in the local time zone and can be sorted by priority or
+creation time, ascending or descending. It includes English-source, German,
+Russian, Arabic, and Hebrew catalogs. Run it with `just run-lua-todos`; pass
+`--ui FILE` to load another trusted view document. Tasks remain in memory.
 
 ## Build from the project-family checkout
 

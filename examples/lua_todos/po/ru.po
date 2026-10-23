@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-toolkit-lua-todos 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-23 17:16+0300\n"
+"POT-Creation-Date: 2026-10-23 17:26+0300\n"
 "PO-Revision-Date: 2026-10-23 07:30+0300\n"
 "Last-Translator: PlainrootDE contributors\n"
 "Language-Team: Russian\n"
@@ -134,239 +134,301 @@ msgid "High priority"
 msgstr "Высокий приоритет"
 
 #: examples/lua_todos/translation_strings.cpp:32
+msgctxt "Lua tasks creation time"
+msgid "Created: %1"
+msgstr "Создано: %1"
+
+#: examples/lua_todos/translation_strings.cpp:33
+msgctxt "Lua tasks creation time"
+msgid "Creation time unavailable."
+msgstr "Время создания недоступно."
+
+#: examples/lua_todos/translation_strings.cpp:34
+msgctxt "Lua tasks sort by placeholder"
+msgid "Sort by"
+msgstr "Сортировать по"
+
+#: examples/lua_todos/translation_strings.cpp:35
+msgctxt "Lua tasks sort by accessible name"
+msgid "Sort tasks by"
+msgstr "Сортировать задачи по"
+
+#: examples/lua_todos/translation_strings.cpp:36
+msgctxt "Lua tasks sort by option"
+msgid "Priority"
+msgstr "Приоритет"
+
+#: examples/lua_todos/translation_strings.cpp:37
+msgctxt "Lua tasks sort by option"
+msgid "Creation time"
+msgstr "Время создания"
+
+#: examples/lua_todos/translation_strings.cpp:38
+msgctxt "Lua tasks sort order placeholder"
+msgid "Order"
+msgstr "Порядок"
+
+#: examples/lua_todos/translation_strings.cpp:39
+msgctxt "Lua tasks sort order accessible name"
+msgid "Sort order"
+msgstr "Порядок сортировки"
+
+#: examples/lua_todos/translation_strings.cpp:40
+msgctxt "Lua tasks sort order option"
+msgid "Ascending"
+msgstr "По возрастанию"
+
+#: examples/lua_todos/translation_strings.cpp:41
+msgctxt "Lua tasks sort order option"
+msgid "Descending"
+msgstr "По убыванию"
+
+#: examples/lua_todos/translation_strings.cpp:42
 msgctxt "Lua tasks search field"
 msgid "Search tasks"
 msgstr "Поиск задач"
 
-#: examples/lua_todos/translation_strings.cpp:33
+#: examples/lua_todos/translation_strings.cpp:43
 msgctxt "Lua tasks search feedback"
 msgid "No tasks match your search."
 msgstr "По запросу задачи не найдены."
 
-#: examples/lua_todos/translation_strings.cpp:34
+#: examples/lua_todos/translation_strings.cpp:44
 msgctxt "Lua tasks save action"
 msgid "Save task"
 msgstr "Сохранить задачу"
 
-#: examples/lua_todos/translation_strings.cpp:35
+#: examples/lua_todos/translation_strings.cpp:45
 msgctxt "Lua tasks cancel action"
 msgid "Cancel"
 msgstr "Отмена"
 
-#: examples/lua_todos/translation_strings.cpp:36
+#: examples/lua_todos/translation_strings.cpp:46
 msgctxt "Lua tasks edit action"
 msgid "Edit"
 msgstr "Изменить"
 
-#: examples/lua_todos/translation_strings.cpp:37
+#: examples/lua_todos/translation_strings.cpp:47
 msgctxt "Lua tasks list heading"
 msgid "Task list"
 msgstr "Список задач"
 
-#: examples/lua_todos/translation_strings.cpp:38
+#: examples/lua_todos/translation_strings.cpp:48
 msgctxt "Lua tasks empty state"
 msgid "No tasks yet. Add one above."
 msgstr "Пока задач нет. Добавьте задачу выше."
 
-#: examples/lua_todos/translation_strings.cpp:39
+#: examples/lua_todos/translation_strings.cpp:49
 msgctxt "Lua tasks row status"
 msgid "Active"
 msgstr "Активна"
 
-#: examples/lua_todos/translation_strings.cpp:40
+#: examples/lua_todos/translation_strings.cpp:50
 msgctxt "Lua tasks row status"
 msgid "Completed"
 msgstr "Выполнена"
 
-#: examples/lua_todos/translation_strings.cpp:41
+#: examples/lua_todos/translation_strings.cpp:51
 msgctxt "Lua tasks toggle action"
 msgid "Mark complete"
 msgstr "Завершить"
 
-#: examples/lua_todos/translation_strings.cpp:42
+#: examples/lua_todos/translation_strings.cpp:52
 msgctxt "Lua tasks toggle action"
 msgid "Reopen"
 msgstr "Возобновить"
 
-#: examples/lua_todos/translation_strings.cpp:43
+#: examples/lua_todos/translation_strings.cpp:53
 msgctxt "Lua tasks remove action"
 msgid "Remove"
 msgstr "Удалить"
 
-#: examples/lua_todos/translation_strings.cpp:44
+#: examples/lua_todos/translation_strings.cpp:54
 msgctxt "Lua tasks action feedback"
 msgid "Task added."
 msgstr "Задача добавлена."
 
-#: examples/lua_todos/translation_strings.cpp:45
+#: examples/lua_todos/translation_strings.cpp:55
 msgctxt "Lua tasks action feedback"
 msgid "Task updated."
 msgstr "Задача обновлена."
 
-#: examples/lua_todos/translation_strings.cpp:46
+#: examples/lua_todos/translation_strings.cpp:56
 msgctxt "Lua tasks action feedback"
 msgid "Editing task."
 msgstr "Редактирование задачи."
 
-#: examples/lua_todos/translation_strings.cpp:47
+#: examples/lua_todos/translation_strings.cpp:57
 msgctxt "Lua tasks action feedback"
 msgid "Changes canceled."
 msgstr "Изменения отменены."
 
-#: examples/lua_todos/translation_strings.cpp:48
+#: examples/lua_todos/translation_strings.cpp:58
 msgctxt "Lua tasks action feedback"
 msgid "The task is no longer available."
 msgstr "Задача больше недоступна."
 
-#: examples/lua_todos/translation_strings.cpp:49
+#: examples/lua_todos/translation_strings.cpp:59
 msgctxt "Lua tasks action feedback"
 msgid "Task marked complete."
 msgstr "Задача отмечена как выполненная."
 
-#: examples/lua_todos/translation_strings.cpp:50
+#: examples/lua_todos/translation_strings.cpp:60
 msgctxt "Lua tasks action feedback"
 msgid "Task reopened."
 msgstr "Задача снова открыта."
 
-#: examples/lua_todos/translation_strings.cpp:51
+#: examples/lua_todos/translation_strings.cpp:61
 msgctxt "Lua tasks action feedback"
 msgid "Task removed."
 msgstr "Задача удалена."
 
-#: examples/lua_todos/translation_strings.cpp:52
+#: examples/lua_todos/translation_strings.cpp:62
 msgctxt "Lua tasks action feedback"
 msgid "You can add up to 50 tasks."
 msgstr "Можно добавить не более 50 задач."
 
-#: examples/lua_todos/translation_strings.cpp:53
+#: examples/lua_todos/translation_strings.cpp:63
 msgctxt "Lua tasks action feedback"
 msgid "Unable to update the task list."
 msgstr "Не удалось обновить список задач."
 
-#: examples/lua_todos/translation_strings.cpp:54
+#: examples/lua_todos/translation_strings.cpp:64
 msgctxt "Lua tasks window title"
 msgid "Tasks"
 msgstr "Задачи"
 
-#: examples/lua_todos/translation_strings.cpp:56
+#: examples/lua_todos/translation_strings.cpp:66
 msgctxt "plainroot-toolkit-lua-todos CLI"
 msgid "Usage: plainroot-toolkit-lua-todos [--ui FILE]"
 msgstr "Использование: plainroot-toolkit-lua-todos [--ui ФАЙЛ]"
 
-#: examples/lua_todos/translation_strings.cpp:58
+#: examples/lua_todos/translation_strings.cpp:68
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "The task action had invalid arguments."
 msgstr "Действие с задачей получило неверные аргументы."
 
-#: examples/lua_todos/translation_strings.cpp:60
+#: examples/lua_todos/translation_strings.cpp:70
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "The task action is not supported."
 msgstr "Действие с задачей не поддерживается."
 
-#: examples/lua_todos/translation_strings.cpp:61
+#: examples/lua_todos/translation_strings.cpp:71
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "Unable to update the task list."
 msgstr "Не удалось обновить список задач."
 
-#: examples/lua_todos/translation_strings.cpp:62
+#: examples/lua_todos/translation_strings.cpp:72
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "Unable to queue the task action."
 msgstr "Не удалось поставить действие с задачей в очередь."
 
-#: examples/lua_todos/translation_strings.cpp:64
+#: examples/lua_todos/translation_strings.cpp:74
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "Unable to validate the task title."
 msgstr "Не удалось проверить название задачи."
 
-#: examples/lua_todos/translation_strings.cpp:65
+#: examples/lua_todos/translation_strings.cpp:75
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "Unable to read the task title."
 msgstr "Не удалось прочитать название задачи."
 
-#: examples/lua_todos/translation_strings.cpp:66
+#: examples/lua_todos/translation_strings.cpp:76
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "Unable to clear the task title."
 msgstr "Не удалось очистить название задачи."
 
-#: examples/lua_todos/translation_strings.cpp:68
+#: examples/lua_todos/translation_strings.cpp:78
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "Unable to update the task description."
 msgstr "Не удалось обновить описание задачи."
 
-#: examples/lua_todos/translation_strings.cpp:70
+#: examples/lua_todos/translation_strings.cpp:80
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "Unable to read the task description."
 msgstr "Не удалось прочитать описание задачи."
 
-#: examples/lua_todos/translation_strings.cpp:72
+#: examples/lua_todos/translation_strings.cpp:82
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "Unable to update task priority."
 msgstr "Не удалось обновить приоритет задачи."
 
-#: examples/lua_todos/translation_strings.cpp:74
+#: examples/lua_todos/translation_strings.cpp:84
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "Unable to read task priority."
 msgstr "Не удалось прочитать приоритет задачи."
 
-#: examples/lua_todos/translation_strings.cpp:75
-#, fuzzy
-msgctxt "plainroot-toolkit-lua-todos error"
-msgid "Unable to queue search refresh."
-msgstr "Не удалось запланировать обновление поиска."
-
-#: examples/lua_todos/translation_strings.cpp:77
+#: examples/lua_todos/translation_strings.cpp:86
 #, fuzzy
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "Unable to refresh search results."
 msgstr "Не удалось обновить результаты поиска."
 
-#: examples/lua_todos/translation_strings.cpp:79
+#: examples/lua_todos/translation_strings.cpp:88
 #, fuzzy
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "Unable to observe the search field."
 msgstr "Не удалось отслеживать поле поиска."
 
-#: examples/lua_todos/translation_strings.cpp:81
+#: examples/lua_todos/translation_strings.cpp:90
+#, fuzzy
+msgctxt "plainroot-toolkit-lua-todos error"
+msgid "Unable to queue task list refresh."
+msgstr "Не удалось запланировать обновление списка задач."
+
+#: examples/lua_todos/translation_strings.cpp:92
+#, fuzzy
+msgctxt "plainroot-toolkit-lua-todos error"
+msgid "Unable to observe the sorting controls."
+msgstr "Не удалось отслеживать параметры сортировки."
+
+#: examples/lua_todos/translation_strings.cpp:94
+#, fuzzy
+msgctxt "plainroot-toolkit-lua-todos error"
+msgid "Unable to record task creation time."
+msgstr "Не удалось сохранить время создания задачи."
+
+#: examples/lua_todos/translation_strings.cpp:96
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "Unable to update the task title."
 msgstr "Не удалось обновить название задачи."
 
-#: examples/lua_todos/translation_strings.cpp:83
+#: examples/lua_todos/translation_strings.cpp:98
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "Unable to accept the task form."
 msgstr "Не удалось принять форму задачи."
 
-#: examples/lua_todos/translation_strings.cpp:85
+#: examples/lua_todos/translation_strings.cpp:100
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "Unable to reset the task form."
 msgstr "Не удалось сбросить форму задачи."
 
-#: examples/lua_todos/translation_strings.cpp:86
+#: examples/lua_todos/translation_strings.cpp:101
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "Unable to update task feedback."
 msgstr "Не удалось обновить сообщение о задаче."
 
-#: examples/lua_todos/translation_strings.cpp:88
+#: examples/lua_todos/translation_strings.cpp:103
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "Unable to create a UI context for the active language."
 msgstr "Не удалось создать контекст интерфейса для текущего языка."
 
-#: examples/lua_todos/translation_strings.cpp:90
+#: examples/lua_todos/translation_strings.cpp:105
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "Unable to follow the active theme."
 msgstr "Не удалось применить активную тему."
 
-#: examples/lua_todos/translation_strings.cpp:92
+#: examples/lua_todos/translation_strings.cpp:107
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "Unable to create task-list UI containers."
 msgstr "Не удалось создать контейнеры интерфейса списка задач."
 
-#: examples/lua_todos/translation_strings.cpp:94
+#: examples/lua_todos/translation_strings.cpp:109
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "Unable to create the Lua task view."
 msgstr "Не удалось создать Lua-представление задач."
 
-#: examples/lua_todos/translation_strings.cpp:96
+#: examples/lua_todos/translation_strings.cpp:111
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "The application stopped unexpectedly."
 msgstr "Приложение неожиданно завершило работу."

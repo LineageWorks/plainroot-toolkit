@@ -151,6 +151,17 @@ bool write_file(const std::filesystem::path &path, const std::string &content) {
   return output.good();
 }
 
+bool read_file(const std::filesystem::path &path, std::string *content) {
+  if (content == nullptr)
+    return false;
+  std::ifstream input(path, std::ios::binary);
+  if (!input)
+    return false;
+  *content = std::string(std::istreambuf_iterator<char>(input),
+                         std::istreambuf_iterator<char>());
+  return input.good() || input.eof();
+}
+
 bool set_values(plainroot_state_store *store, plainroot_state_key_v1 name_key,
                 std::string_view name, plainroot_state_key_v1 enabled_key,
                 bool enabled, plainroot_state_key_v1 amount_key,
@@ -241,7 +252,8 @@ struct Fixture {
       const plainroot_toolkit_lua_model_collection_v1 *model_collections =
           nullptr,
       uint32_t model_collection_count = 0, uint32_t maximum_nodes = 0,
-      bool quiet_failure = false) {
+      bool quiet_failure = false, float layout_width = 640.0F,
+      float layout_height = 480.0F) {
     plainroot_ui_context_options_v1 ui_options{};
     ui_options.struct_size = sizeof(ui_options);
     ui_options.font_data = font.data();
@@ -315,8 +327,8 @@ struct Fixture {
       return false;
     plainroot_ui_rect_v1 bounds{};
     bounds.struct_size = sizeof(bounds);
-    bounds.width = 640.0F;
-    bounds.height = 480.0F;
+    bounds.width = layout_width;
+    bounds.height = layout_height;
     return plainroot_ui_context_layout_v1(context, &bounds) ==
            PLAINROOT_UI_RESULT_OK;
   }
@@ -1034,6 +1046,71 @@ bool test_dropdown_numeric_binding() {
                  "dropdown numeric bindings reject non-option values");
 }
 
+bool test_lua_todos_view_document() {
+#ifndef PLAINROOT_TOOLKIT_LUA_TODOS_VIEW_PATH
+  return require(false, "build provides the Lua todo view source path");
+#else
+  std::string document;
+  if (!require(read_file(PLAINROOT_TOOLKIT_LUA_TODOS_VIEW_PATH, &document),
+               "reads the Lua todo view source"))
+    return false;
+
+  const char task_id_name[] = "task_id";
+  const plainroot_toolkit_lua_action_argument_definition_v1 task_id_argument{
+      sizeof(plainroot_toolkit_lua_action_argument_definition_v1),
+      task_id_name, sizeof(task_id_name) - 1,
+      PLAINROOT_TOOLKIT_LUA_ACTION_VALUE_U64};
+  const std::array actions{
+      plainroot_toolkit_lua_action_definition_v1{
+          sizeof(plainroot_toolkit_lua_action_definition_v1), "tasks.save", 10,
+          nullptr, 0},
+      plainroot_toolkit_lua_action_definition_v1{
+          sizeof(plainroot_toolkit_lua_action_definition_v1), "tasks.cancel",
+          12, nullptr, 0},
+      plainroot_toolkit_lua_action_definition_v1{
+          sizeof(plainroot_toolkit_lua_action_definition_v1), "tasks.edit", 10,
+          &task_id_argument, 1},
+      plainroot_toolkit_lua_action_definition_v1{
+          sizeof(plainroot_toolkit_lua_action_definition_v1), "tasks.toggle",
+          12, &task_id_argument, 1},
+      plainroot_toolkit_lua_action_definition_v1{
+          sizeof(plainroot_toolkit_lua_action_definition_v1), "tasks.remove",
+          12, &task_id_argument, 1},
+  };
+  const char field_names[][16] = {"title", "status", "toggle_label",
+                                 "edit_label", "description", "priority",
+                                 "created_at"};
+  std::array<plainroot_toolkit_lua_model_field_definition_v1, 7> fields{};
+  for (size_t index = 0; index < fields.size(); ++index) {
+    fields[index].struct_size = sizeof(fields[index]);
+    fields[index].name_utf8 = field_names[index];
+    fields[index].name_length = static_cast<uint32_t>(
+        std::char_traits<char>::length(field_names[index]));
+    fields[index].value_type = PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_TEXT;
+  }
+  const char collection_name[] = "tasks";
+  plainroot_toolkit_lua_model_collection_v1 collection{};
+  collection.struct_size = sizeof(collection);
+  collection.name_utf8 = collection_name;
+  collection.name_length = sizeof(collection_name) - 1;
+  collection.key_type = PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_U64;
+  collection.fields = fields.data();
+  collection.field_count = static_cast<uint32_t>(fields.size());
+  ModelActionCapture capture;
+  Fixture fixture;
+  const bool initialized = fixture.initialize(
+      document, capture_model_action, actions.data(),
+      static_cast<uint32_t>(actions.size()), &capture, &collection, 1, 0,
+      false, 1600.0F, 2400.0F);
+  if (!initialized)
+    std::cerr << "Lua todo fixture setup failed (result="
+              << static_cast<int>(fixture.create_result)
+              << ", error='" << fixture.create_error << "')\n";
+  return require(initialized,
+                 "loads the complete Lua todo document with sort dropdowns");
+#endif
+}
+
 bool test_old_options_prefix() {
   Fixture fixture;
   if (fixture.font.empty())
@@ -1479,6 +1556,7 @@ int main() {
   if (!test_external_state_and_reload() ||
       !test_form_validation_and_reload() || !test_multiline_form_field() ||
       !test_dropdown_numeric_binding() ||
+      !test_lua_todos_view_document() ||
       !test_old_options_prefix() ||
       !test_typed_host_actions_and_reload() ||
       !test_host_model_repeat_and_refresh() ||

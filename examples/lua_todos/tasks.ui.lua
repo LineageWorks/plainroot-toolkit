@@ -198,6 +198,72 @@ return {
             },
           },
           {
+            type = "row",
+            spacing = 12,
+            children = {
+              {
+                type = "dropdown",
+                placeholder = {
+                  message = "Sort by",
+                  context = "Lua tasks sort by placeholder",
+                },
+                value = 0,
+                binding = "task_sort_by",
+                accessible_name = {
+                  message = "Sort tasks by",
+                  context = "Lua tasks sort by accessible name",
+                },
+                flex = 1,
+                options = {
+                  {
+                    label = {
+                      message = "Priority",
+                      context = "Lua tasks sort by option",
+                    },
+                    value = 0,
+                  },
+                  {
+                    label = {
+                      message = "Creation time",
+                      context = "Lua tasks sort by option",
+                    },
+                    value = 1,
+                  },
+                },
+              },
+              {
+                type = "dropdown",
+                placeholder = {
+                  message = "Order",
+                  context = "Lua tasks sort order placeholder",
+                },
+                value = 0,
+                binding = "task_sort_order",
+                accessible_name = {
+                  message = "Sort order",
+                  context = "Lua tasks sort order accessible name",
+                },
+                flex = 1,
+                options = {
+                  {
+                    label = {
+                      message = "Ascending",
+                      context = "Lua tasks sort order option",
+                    },
+                    value = 0,
+                  },
+                  {
+                    label = {
+                      message = "Descending",
+                      context = "Lua tasks sort order option",
+                    },
+                    value = 1,
+                  },
+                },
+              },
+            },
+          },
+          {
             type = "text_field",
             value = "",
             placeholder = {
@@ -247,6 +313,11 @@ return {
                 {
                   type = "label",
                   text = { item = "priority" },
+                  typography = "body_small",
+                },
+                {
+                  type = "label",
+                  text = { item = "created_at" },
                   typography = "body_small",
                 },
                 {
