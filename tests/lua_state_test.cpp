@@ -101,12 +101,13 @@ std::string make_action_document(uint64_t task_id, const std::string &note,
          amount_literal + " } } } } }";
 }
 
-std::string make_repeat_document() {
+std::string make_repeat_document(std::string_view button_text = "Remove") {
   return "return { api_version = 1, root = { type = 'column', children = {"
          "{ type = 'repeat', collection = 'tasks', spacing = 8, template = {"
          "type = 'row', spacing = 8, children = {"
          "{ type = 'label', text = { item = 'title' } },"
-         "{ type = 'button', text = 'Remove', action = 'tasks.remove', "
+         "{ type = 'button', text = '" + std::string(button_text) +
+         "', action = 'tasks.remove', "
          "arguments = { task_id = { key = true } } }"
          "} } } } } }";
 }
@@ -469,6 +470,38 @@ bool activate_model_row(plainroot_toolkit_lua_view *view, size_t row_index) {
       plainroot_ui_widget_accessibility_perform_action_v1(
           button, PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT) ==
           PLAINROOT_UI_RESULT_OK;
+}
+
+plainroot_ui_widget *model_row_widget(plainroot_toolkit_lua_view *view,
+                                      size_t row_index) {
+  return widget_child(view_child(view, 0), row_index);
+}
+
+plainroot_ui_widget *model_row_action(plainroot_toolkit_lua_view *view,
+                                      size_t row_index) {
+  return widget_child(model_row_widget(view, row_index), 1);
+}
+
+bool widget_accessibility_id(plainroot_ui_widget *widget, uint64_t *id) {
+  return widget != nullptr && id != nullptr &&
+      plainroot_ui_widget_get_accessibility_id_v1(widget, id) ==
+          PLAINROOT_UI_RESULT_OK;
+}
+
+bool focus_widget(plainroot_ui_widget *widget) {
+  return widget != nullptr &&
+      plainroot_ui_widget_accessibility_perform_action_v1(
+          widget, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS) ==
+          PLAINROOT_UI_RESULT_OK;
+}
+
+bool widget_is_focused(plainroot_ui_widget *widget) {
+  if (widget == nullptr) return false;
+  plainroot_ui_accessibility_info_v1 information{};
+  information.struct_size = sizeof(information);
+  return plainroot_ui_widget_accessibility_v1(widget, &information) ==
+          PLAINROOT_UI_RESULT_OK &&
+      (information.state & PLAINROOT_UI_WIDGET_STATE_FOCUSED) != 0;
 }
 
 bool activate_action_button(plainroot_toolkit_lua_view *view) {
@@ -977,6 +1010,46 @@ bool test_host_model_repeat_and_refresh() {
                "binds repeated row actions to each typed stable item key"))
     return false;
 
+  auto *row_eleven = model_row_widget(fixture.view, 0);
+  auto *row_twenty_two = model_row_widget(fixture.view, 1);
+  auto *button_twenty_two = model_row_action(fixture.view, 1);
+  uint64_t row_twenty_two_id = 0;
+  if (!require(row_eleven != nullptr && row_twenty_two != nullptr &&
+                   widget_accessibility_id(row_twenty_two,
+                                           &row_twenty_two_id) &&
+                   focus_widget(button_twenty_two),
+               "focuses a control inside a repeated row"))
+    return false;
+
+  std::array<char, 512> error{};
+  if (!require(plainroot_toolkit_lua_view_set_collection_v1(
+                   fixture.view, &collection, error.data(), error.size()) ==
+                   PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
+                   model_row_widget(fixture.view, 0) == row_eleven &&
+                   model_row_widget(fixture.view, 1) == row_twenty_two &&
+                   widget_is_focused(button_twenty_two),
+               "retains unchanged row widgets and focus across refresh"))
+    return false;
+
+  const std::array reordered_items{initial_items[1], initial_items[0]};
+  collection.items = reordered_items.data();
+  collection.item_count = static_cast<uint32_t>(reordered_items.size());
+  if (!require(plainroot_toolkit_lua_view_set_collection_v1(
+                   fixture.view, &collection, error.data(), error.size()) ==
+                   PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
+                   model_row_widget(fixture.view, 0) == row_twenty_two &&
+                   model_row_widget(fixture.view, 1) == row_eleven &&
+                   widget_is_focused(button_twenty_two),
+               "reorders keyed rows without transferring focus"))
+    return false;
+
+  if (!require(activate_model_row(fixture.view, 0) && capture.calls == 3 &&
+                   capture.valid && capture.task_id == 22 &&
+                   activate_model_row(fixture.view, 1) && capture.calls == 4 &&
+                   capture.valid && capture.task_id == 11,
+               "keeps keyed row actions attached to their original items"))
+    return false;
+
   const std::array updated_values{
       u64_value(22), text_value("Updated task twenty-two")};
   plainroot_toolkit_lua_model_item_v1 updated_item{};
@@ -984,15 +1057,62 @@ bool test_host_model_repeat_and_refresh() {
   updated_item.key = u64_value(22);
   updated_item.fields = updated_values.data();
   updated_item.field_count = static_cast<uint32_t>(updated_values.size());
-  collection.items = &updated_item;
-  collection.item_count = 1;
-  std::array<char, 512> error{};
+  const std::array changed_items{updated_item, initial_items[0]};
+  collection.items = changed_items.data();
+  collection.item_count = static_cast<uint32_t>(changed_items.size());
+  if (!require(focus_widget(button_twenty_two),
+               "keeps the intended row action focused before content update"))
+    return false;
+  const auto changed_result = plainroot_toolkit_lua_view_set_collection_v1(
+      fixture.view, &collection, error.data(), error.size());
+  if (!require(changed_result == PLAINROOT_TOOLKIT_LUA_RESULT_OK,
+               "refreshes a changed model row"))
+    return false;
+  uint64_t updated_row_twenty_two_id = 0;
+  if (!require(widget_accessibility_id(model_row_widget(fixture.view, 0),
+                                       &updated_row_twenty_two_id) &&
+                   updated_row_twenty_two_id != row_twenty_two_id &&
+                   model_row_widget(fixture.view, 1) == row_eleven,
+               "rebuilds changed rows while retaining unchanged rows"))
+    return false;
+  if (!require(widget_is_focused(model_row_action(fixture.view, 0)),
+               "restores focus to the same key after its row changes"))
+    return false;
+
+  if (!require(activate_model_row(fixture.view, 0) && capture.calls == 5 &&
+                   capture.valid && capture.task_id == 22 &&
+                   activate_model_row(fixture.view, 1) && capture.calls == 6 &&
+                   capture.valid && capture.task_id == 11,
+               "rebinds changed row actions to the updated model item"))
+    return false;
+
+  collection.items = initial_items.data();
+  collection.item_count = static_cast<uint32_t>(initial_items.size());
+  uint64_t reverted_row_twenty_two_id = 0;
   if (!require(plainroot_toolkit_lua_view_set_collection_v1(
                    fixture.view, &collection, error.data(), error.size()) ==
                    PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
-                   activate_model_row(fixture.view, 0) && capture.calls == 3 &&
-                   capture.valid && capture.task_id == 22,
-               "replaces a model snapshot and rebuilds the keyed rows"))
+                   model_row_widget(fixture.view, 0) == row_eleven &&
+                   widget_accessibility_id(model_row_widget(fixture.view, 1),
+                                           &reverted_row_twenty_two_id) &&
+                   reverted_row_twenty_two_id != row_twenty_two_id &&
+                   focus_widget(model_row_action(fixture.view, 1)),
+               "focuses the last row before testing previous-row fallback"))
+    return false;
+
+  collection.items = &initial_items[0];
+  collection.item_count = 1;
+  if (!require(plainroot_toolkit_lua_view_set_collection_v1(
+                   fixture.view, &collection, error.data(), error.size()) ==
+                   PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
+                   model_row_widget(fixture.view, 0) == row_eleven &&
+                   widget_is_focused(model_row_action(fixture.view, 0)),
+               "moves focus to the previous surviving row when the last row is removed"))
+    return false;
+
+  if (!require(activate_model_row(fixture.view, 0) && capture.calls == 7 &&
+                   capture.valid && capture.task_id == 11,
+               "preserves surviving row actions after removal"))
     return false;
 
   std::array<plainroot_toolkit_lua_model_item_v1, 2> duplicate_items{};
@@ -1012,19 +1132,41 @@ bool test_host_model_repeat_and_refresh() {
   const auto duplicate_result = plainroot_toolkit_lua_view_set_collection_v1(
       fixture.view, &collection, error.data(), error.size());
   if (!require(duplicate_result == PLAINROOT_TOOLKIT_LUA_RESULT_MODEL_ERROR &&
-                   activate_model_row(fixture.view, 0) && capture.calls == 4 &&
-                   capture.valid && capture.task_id == 22,
+                   activate_model_row(fixture.view, 0) && capture.calls == 8 &&
+                   capture.valid && capture.task_id == 11,
                "rejects duplicate keys without replacing the live rows"))
     return false;
 
-  collection.items = &updated_item;
-  collection.item_count = 1;
+  const auto *row_before_reload = model_row_widget(fixture.view, 0);
   if (!require(plainroot_toolkit_lua_view_reload_v1(
                    fixture.view, error.data(), error.size()) ==
                    PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
-                   activate_model_row(fixture.view, 0) && capture.calls == 5 &&
-                   capture.valid && capture.task_id == 22,
-               "retains the current host collection when reloading Lua"))
+                   model_row_widget(fixture.view, 0) == row_before_reload &&
+                   widget_is_focused(model_row_action(fixture.view, 0)) &&
+                   activate_model_row(fixture.view, 0) && capture.calls == 9 &&
+                   capture.valid && capture.task_id == 11,
+               "retains unchanged rows and the current model on Lua reload"))
+    return false;
+
+  auto *row_before_template_change = model_row_widget(fixture.view, 0);
+  uint64_t row_before_template_change_id = 0;
+  if (!require(widget_accessibility_id(row_before_template_change,
+                                      &row_before_template_change_id),
+               "reads the current row identity before template reload"))
+    return false;
+  uint64_t row_after_template_change_id = 0;
+  if (!require(write_file(fixture.path, make_repeat_document("Delete")) &&
+                   plainroot_toolkit_lua_view_reload_v1(
+                       fixture.view, error.data(), error.size()) ==
+                       PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
+                   widget_accessibility_id(model_row_widget(fixture.view, 0),
+                                           &row_after_template_change_id) &&
+                   row_after_template_change_id !=
+                       row_before_template_change_id &&
+                   widget_is_focused(model_row_action(fixture.view, 0)) &&
+                   activate_model_row(fixture.view, 0) && capture.calls == 10 &&
+                   capture.valid && capture.task_id == 11,
+               "rebuilds rows when their Lua template changes"))
     return false;
   return true;
 }

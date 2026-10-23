@@ -9,10 +9,12 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cmath>
 #include <cstring>
 #include <exception>
 #include <initializer_list>
+#include <limits>
 #include <memory>
 #include <new>
 #include <optional>
@@ -76,6 +78,7 @@ struct plainroot_toolkit_lua_number_binding {
 
 struct plainroot_toolkit_lua_action_binding {
   plainroot_toolkit_lua_view *view = nullptr;
+  plainroot_ui_widget *widget = nullptr;
   std::string action_id;
   struct Argument {
     std::string name;
@@ -124,11 +127,21 @@ struct plainroot_toolkit_lua_view {
   };
   struct ModelRowWidget {
     std::string collection;
+    std::string repeat_id;
     ModelScalar key;
+    size_t item_index = 0;
     plainroot_ui_widget *widget = nullptr;
+    plainroot_ui_widget *parent = nullptr;
+  };
+  struct ModelRepeatWidget {
+    std::string id;
+    plainroot_ui_widget *widget = nullptr;
+    plainroot_ui_widget *parent = nullptr;
   };
   std::vector<ModelCollection> model_collections;
   std::vector<ModelRowWidget> model_rows;
+  std::vector<ModelRepeatWidget> model_repeats;
+  std::unordered_map<std::string, std::string> model_repeat_templates;
   void *user_data = nullptr;
   plainroot_toolkit_lua_string_changed_fn string_changed = nullptr;
   void *string_changed_user_data = nullptr;
@@ -200,6 +213,8 @@ using Value = plainroot::config::ValueView;
 
 using ModelScalar = plainroot_toolkit_lua_view::ModelScalar;
 using ModelItem = plainroot_toolkit_lua_view::ModelItem;
+using ModelRowWidget = plainroot_toolkit_lua_view::ModelRowWidget;
+using ModelRepeatWidget = plainroot_toolkit_lua_view::ModelRepeatWidget;
 using ModelCollection = plainroot_toolkit_lua_view::ModelCollection;
 using ModelField = plainroot_toolkit_lua_view::ModelField;
 
@@ -254,8 +269,11 @@ struct Node {
   std::string state_key;
   std::string classes;
   std::string model_collection;
+  std::string repeat_id;
+  std::string model_repeat_id;
   std::string model_text_field;
   std::optional<ModelScalar> model_key;
+  std::optional<size_t> model_item_index;
   float flex = 0.0F;
   float spacing = 0.0F;
   bool has_text = false;
@@ -270,6 +288,96 @@ struct Node {
   std::vector<ActionArgumentLiteral> action_arguments;
   std::vector<Node> children;
 };
+
+void append_node_signature_part(std::string *signature,
+                                std::string_view value) {
+  signature->append(std::to_string(value.size()));
+  signature->push_back(':');
+  signature->append(value);
+}
+
+void append_node_signature_number(std::string *signature, uint64_t value) {
+  append_node_signature_part(signature, std::to_string(value));
+}
+
+void append_node_signature_scalar(std::string *signature,
+                                  const ModelScalar &value) {
+  append_node_signature_number(signature, value.index());
+  std::visit([signature](const auto &item) {
+    using T = std::decay_t<decltype(item)>;
+    if constexpr (std::is_same_v<T, std::string>) {
+      append_node_signature_part(signature, item);
+    } else if constexpr (std::is_same_v<T, bool>) {
+      append_node_signature_number(signature, item ? 1U : 0U);
+    } else if constexpr (std::is_same_v<T, double>) {
+      append_node_signature_number(signature, std::bit_cast<uint64_t>(item));
+    } else {
+      append_node_signature_part(signature, std::to_string(item));
+    }
+  }, value);
+}
+
+void append_node_signature(std::string *signature, const Node &node) {
+  append_node_signature_number(signature, static_cast<uint64_t>(node.type));
+  append_node_signature_part(signature, node.text);
+  append_node_signature_part(signature, node.placeholder);
+  append_node_signature_part(signature, node.accessible_name);
+  append_node_signature_part(signature, node.description);
+  append_node_signature_part(signature, node.action);
+  append_node_signature_part(signature, node.binding);
+  append_node_signature_part(signature, node.state_key);
+  append_node_signature_part(signature, node.classes);
+  append_node_signature_part(signature, node.model_collection);
+  append_node_signature_part(signature, node.repeat_id);
+  append_node_signature_part(signature, node.model_repeat_id);
+  append_node_signature_part(signature, node.model_text_field);
+  append_node_signature_number(signature, node.model_key.has_value() ? 1U : 0U);
+  if (node.model_key.has_value())
+    append_node_signature_scalar(signature, *node.model_key);
+  append_node_signature_number(signature,
+                               node.model_item_index.has_value() ? 1U : 0U);
+  if (node.model_item_index.has_value())
+    append_node_signature_number(signature, *node.model_item_index);
+  append_node_signature_number(signature, std::bit_cast<uint32_t>(node.flex));
+  append_node_signature_number(signature,
+                               std::bit_cast<uint32_t>(node.spacing));
+  append_node_signature_number(signature, node.has_text ? 1U : 0U);
+  append_node_signature_number(signature, node.checked ? 1U : 0U);
+  append_node_signature_number(signature,
+                               std::bit_cast<uint64_t>(node.minimum));
+  append_node_signature_number(signature,
+                               std::bit_cast<uint64_t>(node.maximum));
+  append_node_signature_number(signature,
+                               std::bit_cast<uint64_t>(node.step));
+  append_node_signature_number(signature,
+                               std::bit_cast<uint64_t>(node.number_value));
+  append_node_signature_number(signature, node.style);
+  append_node_signature_number(signature, node.typography);
+  append_node_signature_number(signature, node.validation_rules.size());
+  for (const auto &rule : node.validation_rules) {
+    append_node_signature_number(signature, static_cast<uint64_t>(rule.type));
+    append_node_signature_part(signature, rule.message);
+    append_node_signature_number(signature, rule.minimum);
+    append_node_signature_number(signature, rule.maximum);
+  }
+  append_node_signature_number(signature, node.action_arguments.size());
+  for (const auto &argument : node.action_arguments) {
+    append_node_signature_part(signature, argument.name);
+    append_node_signature_number(signature, argument.value_type);
+    append_node_signature_scalar(signature, argument.value);
+    append_node_signature_part(signature, argument.model_field);
+    append_node_signature_number(signature, argument.model_key ? 1U : 0U);
+  }
+  append_node_signature_number(signature, node.children.size());
+  for (const auto &child : node.children)
+    append_node_signature(signature, child);
+}
+
+std::string node_signature(const Node &node) {
+  std::string result;
+  append_node_signature(&result, node);
+  return result;
+}
 
 }  // namespace
 
@@ -1437,6 +1545,8 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
     *error = std::string(path) + ".type has unsupported value '" + type + "'";
     return false;
   }
+  if (output->type == NodeType::repeat)
+    output->repeat_id.assign(path);
   if (item_scope != nullptr &&
       (output->type == NodeType::form_field ||
        output->type == NodeType::text_field ||
@@ -2206,7 +2316,9 @@ bool apply_model_item(Node *node, const ModelCollection &collection,
 bool expand_repeats(Node *node,
                     const std::vector<ModelCollection> &collections,
                     uint32_t maximum_nodes, uint32_t *expanded_nodes,
-                    size_t *expanded_model_bytes, std::string *error) {
+                    size_t *expanded_model_bytes,
+                    std::unordered_map<std::string, std::string> *templates,
+                    std::string *error) {
   if (node->type == NodeType::repeat) {
     if (++*expanded_nodes > maximum_nodes) {
       *error = "expanded repeat templates exceed the maximum widget count";
@@ -2219,9 +2331,16 @@ bool expand_repeats(Node *node,
       return false;
     }
     Node template_node = std::move(node->children.front());
+    const std::string template_signature = node_signature(template_node);
+    if (!templates->emplace(node->repeat_id, template_signature).second) {
+      *error = "repeat template identifiers must be unique within a view";
+      return false;
+    }
     std::vector<Node> expanded_rows;
     expanded_rows.reserve(collection->items.size());
-    for (const auto &item : collection->items) {
+    for (size_t item_index = 0; item_index < collection->items.size();
+         ++item_index) {
+      const auto &item = collection->items[item_index];
       if (!charge_expanded_node_copy(template_node, expanded_model_bytes,
                                      error))
         return false;
@@ -2234,13 +2353,19 @@ bool expand_repeats(Node *node,
                                  collection->name.size(), error))
         return false;
       row.model_collection = collection->name;
+      if (!charge_expanded_model(expanded_model_bytes,
+                                 node->repeat_id.size(), error))
+        return false;
+      row.model_repeat_id = node->repeat_id;
       if (const auto *text_key = std::get_if<std::string>(&item.key);
           text_key != nullptr &&
           !charge_expanded_model(expanded_model_bytes, text_key->size(), error))
         return false;
       row.model_key = item.key;
+      row.model_item_index = item_index;
       if (!expand_repeats(&row, collections, maximum_nodes,
-                          expanded_nodes, expanded_model_bytes, error))
+                          expanded_nodes, expanded_model_bytes, templates,
+                          error))
         return false;
     }
     node->type = NodeType::column;
@@ -2255,7 +2380,8 @@ bool expand_repeats(Node *node,
   }
   for (auto &child : node->children)
     if (!expand_repeats(&child, collections, maximum_nodes,
-                        expanded_nodes, expanded_model_bytes, error))
+                        expanded_nodes, expanded_model_bytes, templates,
+                        error))
       return false;
   return true;
 }
@@ -3378,6 +3504,7 @@ plainroot_ui_widget *build_node(
           view->context, node.text.data(),
           static_cast<uint32_t>(node.text.size()), node.flex,
           dispatch_action, binding_pointer);
+      binding_pointer->widget = guard.widget;
       if (guard.widget != nullptr &&
           plainroot_ui_button_set_style_v1(guard.widget, node.style) !=
               PLAINROOT_UI_RESULT_OK) {
@@ -3410,18 +3537,39 @@ plainroot_ui_widget *build_node(
     *error = std::string(path) + " has invalid CSS classes";
     return nullptr;
   }
+  if (!node.repeat_id.empty())
+    view->model_repeats.push_back(
+        plainroot_toolkit_lua_view::ModelRepeatWidget{node.repeat_id,
+                                                      guard.widget});
 
   for (size_t index = 0; index < node.children.size(); ++index) {
     const std::string child_path = std::string(path) + ".children[" +
                                    std::to_string(index + 1) + "]";
     WidgetGuard child{build_node(view, node.children[index], child_path, error)};
     if (child.widget == nullptr) return nullptr;
+    auto *child_widget = child.widget;
     if (plainroot_ui_widget_add_child_v1(guard.widget, child.widget) !=
         PLAINROOT_UI_RESULT_OK) {
       *error = child_path + " cannot be attached to its parent";
       return nullptr;
     }
     (void)child.release();
+    if (node.children[index].model_key.has_value()) {
+      const auto row = std::find_if(
+          view->model_rows.begin(), view->model_rows.end(),
+          [child_widget](const auto &candidate) {
+            return candidate.widget == child_widget;
+          });
+      if (row != view->model_rows.end()) row->parent = guard.widget;
+    }
+    if (!node.children[index].repeat_id.empty()) {
+      const auto repeat = std::find_if(
+          view->model_repeats.begin(), view->model_repeats.end(),
+          [child_widget](const auto &candidate) {
+            return candidate.widget == child_widget;
+          });
+      if (repeat != view->model_repeats.end()) repeat->parent = guard.widget;
+    }
   }
   if (node.type == NodeType::form_field) {
     auto *field = find_form_field(view, node.binding);
@@ -3433,7 +3581,8 @@ plainroot_ui_widget *build_node(
   }
   if (node.model_key.has_value()) {
     view->model_rows.push_back(plainroot_toolkit_lua_view::ModelRowWidget{
-        node.model_collection, *node.model_key, guard.widget});
+        node.model_collection, node.model_repeat_id, *node.model_key,
+        node.model_item_index.value_or(0), guard.widget, nullptr});
   }
   return guard.release();
 }
@@ -3507,6 +3656,465 @@ void discard_replacement(
     // not published, but leaking it is safer than leaving widget callbacks
     // pointing at freed records.
     (void)replacement.release();
+  }
+}
+
+std::string model_row_identity(const ModelRowWidget &row) {
+  std::string result;
+  append_node_signature_part(&result, row.repeat_id);
+  append_node_signature_part(&result, row.collection);
+  append_node_signature_scalar(&result, row.key);
+  return result;
+}
+
+const ModelItem *model_row_item(const plainroot_toolkit_lua_view *view,
+                                const ModelRowWidget &row) {
+  const auto *collection = find_model_collection(view->model_collections,
+                                                  row.collection);
+  if (collection == nullptr || row.item_index >= collection->items.size())
+    return nullptr;
+  return &collection->items[row.item_index];
+}
+
+bool model_row_content_equal(const plainroot_toolkit_lua_view *left_view,
+                             const ModelRowWidget &left,
+                             const plainroot_toolkit_lua_view *right_view,
+                             const ModelRowWidget &right) {
+  if (left.repeat_id != right.repeat_id || left.collection != right.collection ||
+      left.key != right.key)
+    return false;
+  const auto left_template =
+      left_view->model_repeat_templates.find(left.repeat_id);
+  const auto right_template =
+      right_view->model_repeat_templates.find(right.repeat_id);
+  if (left_template == left_view->model_repeat_templates.end() ||
+      right_template == right_view->model_repeat_templates.end() ||
+      left_template->second != right_template->second)
+    return false;
+  const auto *left_item = model_row_item(left_view, left);
+  const auto *right_item = model_row_item(right_view, right);
+  return left_item != nullptr && right_item != nullptr &&
+      left_item->key == right_item->key &&
+      left_item->fields == right_item->fields;
+}
+
+bool widget_in_subtree(const plainroot_ui_widget *root,
+                       const plainroot_ui_widget *target) {
+  if (root == nullptr || target == nullptr) return false;
+  if (root == target) return true;
+  size_t child_count = 0;
+  if (plainroot_ui_widget_accessibility_child_count_v1(root, &child_count) !=
+      PLAINROOT_UI_RESULT_OK)
+    return false;
+  for (size_t index = 0; index < child_count; ++index) {
+    const plainroot_ui_widget *child = nullptr;
+    if (plainroot_ui_widget_accessibility_child_at_v1(root, index, &child) ==
+            PLAINROOT_UI_RESULT_OK &&
+        widget_in_subtree(child, target))
+      return true;
+  }
+  return false;
+}
+
+plainroot_ui_widget *focused_widget_in_subtree(plainroot_ui_widget *root) {
+  if (root == nullptr) return nullptr;
+  plainroot_ui_accessibility_info_v1 information{};
+  information.struct_size = sizeof(information);
+  if (plainroot_ui_widget_accessibility_v1(root, &information) ==
+          PLAINROOT_UI_RESULT_OK &&
+      (information.state & PLAINROOT_UI_WIDGET_STATE_FOCUSED) != 0)
+    return root;
+  size_t child_count = 0;
+  if (plainroot_ui_widget_accessibility_child_count_v1(root, &child_count) !=
+      PLAINROOT_UI_RESULT_OK)
+    return nullptr;
+  for (size_t index = 0; index < child_count; ++index) {
+    const plainroot_ui_widget *child = nullptr;
+    if (plainroot_ui_widget_accessibility_child_at_v1(root, index, &child) !=
+        PLAINROOT_UI_RESULT_OK)
+      continue;
+    if (auto *focused = focused_widget_in_subtree(
+            const_cast<plainroot_ui_widget *>(child));
+        focused != nullptr)
+      return focused;
+  }
+  return nullptr;
+}
+
+bool try_focus_subtree(plainroot_ui_widget *root, bool reverse) {
+  if (root == nullptr) return false;
+  if (!reverse &&
+      plainroot_ui_widget_accessibility_perform_action_v1(
+          root, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS) ==
+          PLAINROOT_UI_RESULT_OK)
+    return true;
+  size_t child_count = 0;
+  if (plainroot_ui_widget_accessibility_child_count_v1(root, &child_count) ==
+      PLAINROOT_UI_RESULT_OK) {
+    for (size_t step = 0; step < child_count; ++step) {
+      const size_t index = reverse ? child_count - step - 1 : step;
+      const plainroot_ui_widget *child = nullptr;
+      if (plainroot_ui_widget_accessibility_child_at_v1(root, index, &child) ==
+          PLAINROOT_UI_RESULT_OK &&
+          try_focus_subtree(const_cast<plainroot_ui_widget *>(child), reverse))
+        return true;
+    }
+  }
+  return reverse &&
+      plainroot_ui_widget_accessibility_perform_action_v1(
+          root, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS) ==
+          PLAINROOT_UI_RESULT_OK;
+}
+
+struct ModelFocusSnapshot {
+  bool valid = false;
+  std::string repeat_id;
+  ModelScalar key;
+  size_t position = 0;
+  plainroot_ui_widget *widget = nullptr;
+  std::vector<ModelScalar> old_keys;
+};
+
+ModelFocusSnapshot capture_model_focus(
+    const plainroot_toolkit_lua_view *view) {
+  ModelFocusSnapshot snapshot;
+  for (const auto &row : view->model_rows) {
+    auto *focused = focused_widget_in_subtree(row.widget);
+    if (focused == nullptr) continue;
+    snapshot.valid = true;
+    snapshot.repeat_id = row.repeat_id;
+    snapshot.key = row.key;
+    snapshot.widget = focused;
+    for (const auto &same_repeat : view->model_rows) {
+      if (same_repeat.repeat_id != row.repeat_id) continue;
+      if (same_repeat.widget == row.widget)
+        snapshot.position = snapshot.old_keys.size();
+      snapshot.old_keys.push_back(same_repeat.key);
+    }
+    return snapshot;
+  }
+  return snapshot;
+}
+
+size_t find_model_row(const plainroot_toolkit_lua_view *view,
+                      std::string_view repeat_id, const ModelScalar &key) {
+  for (size_t index = 0; index < view->model_rows.size(); ++index) {
+    const auto &row = view->model_rows[index];
+    if (row.repeat_id == repeat_id && row.key == key) return index;
+  }
+  return std::numeric_limits<size_t>::max();
+}
+
+const ModelRepeatWidget *find_model_repeat(
+    const plainroot_toolkit_lua_view *view, std::string_view repeat_id) {
+  const auto found = std::find_if(
+      view->model_repeats.begin(), view->model_repeats.end(),
+      [repeat_id](const auto &repeat) { return repeat.id == repeat_id; });
+  return found == view->model_repeats.end() ? nullptr : &*found;
+}
+
+void restore_model_focus(const plainroot_toolkit_lua_view *view,
+                         const ModelFocusSnapshot &snapshot) {
+  if (!snapshot.valid) return;
+  const size_t same_row = find_model_row(view, snapshot.repeat_id,
+                                         snapshot.key);
+  if (same_row != std::numeric_limits<size_t>::max()) {
+    auto *row = view->model_rows[same_row].widget;
+    if (widget_in_subtree(row, snapshot.widget) &&
+        plainroot_ui_widget_accessibility_perform_action_v1(
+            snapshot.widget, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS) ==
+            PLAINROOT_UI_RESULT_OK)
+      return;
+    if (try_focus_subtree(row, false)) return;
+  }
+
+  for (size_t index = snapshot.position + 1;
+       index < snapshot.old_keys.size(); ++index) {
+    const size_t target = find_model_row(view, snapshot.repeat_id,
+                                         snapshot.old_keys[index]);
+    if (target != std::numeric_limits<size_t>::max() &&
+        try_focus_subtree(view->model_rows[target].widget, false))
+      return;
+  }
+  for (size_t index = snapshot.position; index > 0; --index) {
+    const size_t target = find_model_row(view, snapshot.repeat_id,
+                                         snapshot.old_keys[index - 1]);
+    if (target != std::numeric_limits<size_t>::max() &&
+        try_focus_subtree(view->model_rows[target].widget, false))
+      return;
+  }
+
+  const auto *repeat = find_model_repeat(view, snapshot.repeat_id);
+  if (repeat == nullptr || repeat->parent == nullptr ||
+      repeat->widget == view->root)
+    return;
+  size_t sibling_count = 0;
+  if (plainroot_ui_widget_accessibility_child_count_v1(repeat->parent,
+                                                       &sibling_count) !=
+      PLAINROOT_UI_RESULT_OK)
+    return;
+  size_t repeat_index = sibling_count;
+  for (size_t index = 0; index < sibling_count; ++index) {
+    const plainroot_ui_widget *sibling = nullptr;
+    if (plainroot_ui_widget_accessibility_child_at_v1(repeat->parent, index,
+                                                      &sibling) ==
+            PLAINROOT_UI_RESULT_OK &&
+        sibling == repeat->widget) {
+      repeat_index = index;
+      break;
+    }
+  }
+  if (repeat_index == sibling_count) return;
+  for (size_t index = repeat_index + 1; index < sibling_count; ++index) {
+    const plainroot_ui_widget *sibling = nullptr;
+    if (plainroot_ui_widget_accessibility_child_at_v1(repeat->parent, index,
+                                                      &sibling) ==
+            PLAINROOT_UI_RESULT_OK &&
+        try_focus_subtree(const_cast<plainroot_ui_widget *>(sibling), false))
+      return;
+  }
+  for (size_t index = repeat_index; index > 0; --index) {
+    const plainroot_ui_widget *sibling = nullptr;
+    if (plainroot_ui_widget_accessibility_child_at_v1(repeat->parent,
+                                                      index - 1, &sibling) ==
+            PLAINROOT_UI_RESULT_OK &&
+        try_focus_subtree(const_cast<plainroot_ui_widget *>(sibling), true))
+      return;
+  }
+}
+
+struct ModelRowReconciliation {
+  std::vector<plainroot_ui_widget *> candidate_widgets;
+  std::vector<plainroot_ui_widget *> selected_widgets;
+  std::vector<uint8_t> candidate_alive;
+  std::vector<size_t> duplicate_candidate_indices;
+  std::vector<plainroot_toolkit_lua_action_binding *>
+      duplicate_candidate_actions;
+  std::vector<std::pair<size_t, plainroot_toolkit_lua_action_binding *>>
+      transferred_actions;
+  bool rows_applied = false;
+  bool actions_transferred = false;
+};
+
+bool prepare_model_row_reconciliation(
+    const plainroot_toolkit_lua_view *current,
+    plainroot_toolkit_lua_view *replacement,
+    ModelRowReconciliation *plan, std::string *error) {
+  std::unordered_map<std::string, size_t> old_rows_by_identity;
+  old_rows_by_identity.reserve(current->model_rows.size());
+  for (size_t index = 0; index < current->model_rows.size(); ++index) {
+    if (!old_rows_by_identity.emplace(
+             model_row_identity(current->model_rows[index]), index)
+             .second) {
+      *error = "current model rows contain duplicate repeat keys";
+      return false;
+    }
+  }
+
+  plan->candidate_widgets.reserve(replacement->model_rows.size());
+  plan->selected_widgets.reserve(replacement->model_rows.size());
+  plan->candidate_alive.assign(replacement->model_rows.size(), 1U);
+  for (const auto &row : replacement->model_rows) {
+    plan->candidate_widgets.push_back(row.widget);
+    plan->selected_widgets.push_back(row.widget);
+  }
+  std::vector<uint8_t> reused_old(current->model_rows.size(), 0U);
+  for (size_t new_index = 0; new_index < replacement->model_rows.size();
+       ++new_index) {
+    const auto &row = replacement->model_rows[new_index];
+    const auto found = old_rows_by_identity.find(model_row_identity(row));
+    if (found == old_rows_by_identity.end()) continue;
+    const size_t old_index = found->second;
+    if (!model_row_content_equal(current, current->model_rows[old_index],
+                                 replacement, row))
+      continue;
+    plan->selected_widgets[new_index] = current->model_rows[old_index].widget;
+    plan->duplicate_candidate_indices.push_back(new_index);
+    reused_old[old_index] = 1U;
+  }
+
+  for (const auto &action : replacement->actions) {
+    if (action == nullptr || action->widget == nullptr) continue;
+    for (const size_t new_index : plan->duplicate_candidate_indices) {
+      if (widget_in_subtree(plan->candidate_widgets[new_index],
+                            action->widget)) {
+        plan->duplicate_candidate_actions.push_back(action.get());
+        break;
+      }
+    }
+  }
+  for (size_t action_index = 0; action_index < current->actions.size();
+       ++action_index) {
+    const auto &action = current->actions[action_index];
+    if (action == nullptr || action->widget == nullptr) continue;
+    for (size_t old_index = 0; old_index < reused_old.size(); ++old_index) {
+      if (reused_old[old_index] != 0U &&
+          widget_in_subtree(current->model_rows[old_index].widget,
+                            action->widget)) {
+        plan->transferred_actions.emplace_back(action_index, action.get());
+        break;
+      }
+    }
+  }
+  replacement->actions.reserve(replacement->actions.size() +
+                                plan->transferred_actions.size());
+  return true;
+}
+
+void restore_candidate_rows(
+    plainroot_toolkit_lua_view *replacement,
+    const ModelRowReconciliation &plan) noexcept {
+  for (size_t index = 0; index < plan.candidate_widgets.size(); ++index) {
+    if (plan.candidate_alive[index] == 0U) continue;
+    const auto &row = replacement->model_rows[index];
+    (void)plainroot_ui_widget_add_child_v1(row.parent,
+                                           plan.candidate_widgets[index]);
+  }
+}
+
+void restore_current_rows(
+    plainroot_toolkit_lua_view *current) noexcept {
+  for (const auto &row : current->model_rows)
+    (void)plainroot_ui_widget_add_child_v1(row.parent, row.widget);
+}
+
+void reset_candidate_row_records(
+    plainroot_toolkit_lua_view *replacement,
+    const ModelRowReconciliation &plan) noexcept {
+  for (size_t index = 0; index < replacement->model_rows.size(); ++index) {
+    replacement->model_rows[index].widget = plan.candidate_widgets[index];
+    // The replacement's repeat wrapper remains the model row parent.
+  }
+}
+
+void rollback_model_rows(plainroot_toolkit_lua_view *current,
+                         plainroot_toolkit_lua_view *replacement,
+                         const ModelRowReconciliation &plan) noexcept {
+  for (size_t index = plan.selected_widgets.size(); index > 0; --index) {
+    const size_t row_index = index - 1;
+    (void)plainroot_ui_widget_remove_child_v1(
+        replacement->model_rows[row_index].parent,
+        plan.selected_widgets[row_index]);
+  }
+  restore_current_rows(current);
+  restore_candidate_rows(replacement, plan);
+  reset_candidate_row_records(replacement, plan);
+}
+
+void transfer_model_row_actions(
+    plainroot_toolkit_lua_view *current,
+    plainroot_toolkit_lua_view *replacement,
+    ModelRowReconciliation *plan) noexcept {
+  for (const auto &[index, binding] : plan->transferred_actions) {
+    (void)binding;
+    replacement->actions.push_back(std::move(current->actions[index]));
+  }
+  plan->actions_transferred = true;
+}
+
+void restore_model_row_actions(
+    plainroot_toolkit_lua_view *current,
+    plainroot_toolkit_lua_view *replacement,
+    ModelRowReconciliation *plan) noexcept {
+  if (!plan->actions_transferred) return;
+  for (const auto &[index, binding] : plan->transferred_actions) {
+    const auto found = std::find_if(
+        replacement->actions.begin(), replacement->actions.end(),
+        [binding](const auto &candidate) {
+          return candidate.get() == binding;
+        });
+    if (found != replacement->actions.end())
+      current->actions[index] = std::move(*found);
+  }
+  plan->actions_transferred = false;
+}
+
+bool apply_model_row_reconciliation(
+    plainroot_toolkit_lua_view *current,
+    plainroot_toolkit_lua_view *replacement,
+    ModelRowReconciliation *plan, std::string *error) {
+  for (const auto &row : current->model_rows) {
+    if (row.parent == nullptr || row.widget == nullptr) {
+      *error = "current model row has no attached repeat parent";
+      return false;
+    }
+  }
+  for (const auto &row : replacement->model_rows) {
+    if (row.parent == nullptr || row.widget == nullptr) {
+      *error = "replacement model row has no attached repeat parent";
+      return false;
+    }
+  }
+
+  for (size_t index = replacement->model_rows.size(); index > 0; --index) {
+    const auto &row = replacement->model_rows[index - 1];
+    if (plainroot_ui_widget_remove_child_v1(row.parent, row.widget) !=
+        PLAINROOT_UI_RESULT_OK) {
+      restore_candidate_rows(replacement, *plan);
+      *error = "unable to stage replacement model rows";
+      return false;
+    }
+  }
+  for (size_t index = current->model_rows.size(); index > 0; --index) {
+    const auto &row = current->model_rows[index - 1];
+    if (plainroot_ui_widget_remove_child_v1(row.parent, row.widget) !=
+        PLAINROOT_UI_RESULT_OK) {
+      restore_current_rows(current);
+      restore_candidate_rows(replacement, *plan);
+      *error = "unable to detach current model rows for reconciliation";
+      return false;
+    }
+  }
+
+  size_t attached_rows = 0;
+  for (size_t index = 0; index < replacement->model_rows.size(); ++index) {
+    const auto &row = replacement->model_rows[index];
+    if (plainroot_ui_widget_add_child_v1(row.parent,
+                                         plan->selected_widgets[index]) !=
+        PLAINROOT_UI_RESULT_OK) {
+      for (size_t attached = attached_rows; attached > 0; --attached) {
+        const size_t attached_index = attached - 1;
+        (void)plainroot_ui_widget_remove_child_v1(
+            replacement->model_rows[attached_index].parent,
+            plan->selected_widgets[attached_index]);
+      }
+      restore_current_rows(current);
+      restore_candidate_rows(replacement, *plan);
+      *error = "unable to order reconciled model rows";
+      return false;
+    }
+    ++attached_rows;
+  }
+  for (size_t index = 0; index < replacement->model_rows.size(); ++index)
+    replacement->model_rows[index].widget = plan->selected_widgets[index];
+
+  for (const size_t index : plan->duplicate_candidate_indices) {
+    if (plainroot_ui_widget_destroy_subtree_v1(
+            plan->candidate_widgets[index]) != PLAINROOT_UI_RESULT_OK) {
+      rollback_model_rows(current, replacement, *plan);
+      *error = "unable to discard superseded model row widgets";
+      return false;
+    }
+    plan->candidate_alive[index] = 0U;
+  }
+  std::erase_if(replacement->actions, [plan](const auto &action) {
+    return action != nullptr &&
+        std::find(plan->duplicate_candidate_actions.begin(),
+                  plan->duplicate_candidate_actions.end(), action.get()) !=
+            plan->duplicate_candidate_actions.end();
+  });
+  plan->rows_applied = true;
+  return true;
+}
+
+void rollback_model_row_reconciliation(
+    plainroot_toolkit_lua_view *current,
+    plainroot_toolkit_lua_view *replacement,
+    ModelRowReconciliation *plan) noexcept {
+  restore_model_row_actions(current, replacement, plan);
+  if (plan->rows_applied) {
+    rollback_model_rows(current, replacement, *plan);
+    plan->rows_applied = false;
   }
 }
 
@@ -3602,8 +4210,27 @@ plainroot_toolkit_lua_result_v1 replace_view(
       }
     }
 
+    const ModelFocusSnapshot focus_snapshot = capture_model_focus(view);
+    ModelRowReconciliation row_reconciliation;
+    std::string reconciliation_error;
+    if (!prepare_model_row_reconciliation(view, replacement.get(),
+                                          &row_reconciliation,
+                                          &reconciliation_error) ||
+        !apply_model_row_reconciliation(view, replacement.get(),
+                                        &row_reconciliation,
+                                        &reconciliation_error)) {
+      restore_model_focus(view, focus_snapshot);
+      discard_replacement(replacement, view->parent);
+      set_error(error_buffer, error_buffer_size, reconciliation_error);
+      return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
+    }
+    transfer_model_row_actions(view, replacement.get(), &row_reconciliation);
+
     if (plainroot_ui_widget_destroy_subtree_v1(view->root) !=
         PLAINROOT_UI_RESULT_OK) {
+      rollback_model_row_reconciliation(view, replacement.get(),
+                                         &row_reconciliation);
+      restore_model_focus(view, focus_snapshot);
       discard_replacement(replacement, view->parent);
       set_error(error_buffer, error_buffer_size,
                 "unable to replace toolkit Lua view while its subtree is active");
@@ -3615,6 +4242,7 @@ plainroot_toolkit_lua_result_v1 replace_view(
     *view = std::move(*replacement);
     replacement->root = nullptr;
     rebind_view_callbacks(view);
+    restore_model_focus(view, focus_snapshot);
     set_error(error_buffer, error_buffer_size, "");
     return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
   } catch (const std::bad_alloc &) {
@@ -3787,8 +4415,10 @@ plainroot_toolkit_lua_view_create_v1(
     }
     uint32_t expanded_nodes = 0;
     size_t expanded_model_bytes = 0;
+    std::unordered_map<std::string, std::string> model_repeat_templates;
     if (!expand_repeats(&descriptor, model_collections, maximum_nodes,
-                        &expanded_nodes, &expanded_model_bytes, &error)) {
+                        &expanded_nodes, &expanded_model_bytes,
+                        &model_repeat_templates, &error)) {
       set_error(error_buffer, error_buffer_size, error);
       return PLAINROOT_TOOLKIT_LUA_RESULT_MODEL_ERROR;
     }
@@ -3818,6 +4448,7 @@ plainroot_toolkit_lua_view_create_v1(
     view->action_event = options == nullptr ? nullptr : options->action_event;
     view->action_definitions = std::move(action_definitions);
     view->model_collections = std::move(model_collections);
+    view->model_repeat_templates = std::move(model_repeat_templates);
     view->user_data = options == nullptr ? nullptr : options->user_data;
     if (options != nullptr &&
         options->struct_size >=

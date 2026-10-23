@@ -108,9 +108,15 @@ collections, 32 fields and 256 items per collection, 128 bytes per text key,
 4096 bytes per text field, 1 MiB aggregate snapshot data, 4 MiB of expanded
 repeat data, and the view's expanded-node limit.
 `plainroot_toolkit_lua_view_set_collection_v1` updates an already registered
-collection without changing its schema. A successful update
-rebuilds the full view subtree; failed updates preserve the current view.
-Fine-grained row reuse and focus restoration are still pending.
+collection without changing its schema. Updates preserve a row's widget
+subtree and action bindings when its repeat location, stable key, template, and
+all model fields are unchanged. Reordering keeps those row instances attached
+to their keys. Changed items or templates replace the affected row, and a
+failed update preserves the current tree. Focus stays on an unchanged row; for
+a changed row it follows the same key when possible. Removing a focused row
+moves focus to the next surviving row in the old order, then the previous row.
+If no row survives, focus moves to the next focusable sibling after the repeat,
+then the previous sibling; if neither exists, focus is cleared.
 
 Text can be a literal string or a `{ message = "...", context = "..." }`
 record localized by a host callback. `classes` attaches CSS classes to the

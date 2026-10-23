@@ -92,9 +92,10 @@ options.action_definition_count = 1;
 
 Document arguments are validated before the replacement widget tree is
 attached. A reload that adds an unregistered command or changes an argument's
-shape fails while the existing view stays active. Collection-backed repeated
-rows and host-supplied dynamic task IDs are a later roadmap step; this initial
-contract supports literal arguments and establishes the host command boundary.
+shape fails while the existing view stays active. Repeat templates support
+host-supplied collection data and typed dynamic task IDs. Unchanged keyed rows
+keep their widgets and actions across refresh and reorder; changed rows rebuild
+from the current template and model snapshot.
 
 Development tooling can explicitly rebuild the view from its original file:
 
