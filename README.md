@@ -58,11 +58,12 @@ or leave the default `auto` setting to build it when `plainroot-config` and
 `plainroot-validation` are available.
 
 The view format supports `column`, `row`, `padding`, `label`, `paragraph`,
-`form_field`, `text_field`, `switch`, `slider`, `number_stepper`, `button`, and
-`repeat` nodes. A view can define named, parameterized components under `components`
-and use them as `{ type = "component", name = "...", parameters = { ... } }`
-nodes. Each definition is local to the document and has a `root` node and a
-`parameters` object containing default values; `{ param = "name" }` in the
+`form_field`, `text_field`, `switch`, `slider`, `number_stepper`, `button`,
+model-backed `table`, and `repeat` nodes. A view can define named, parameterized
+components under `components` and use them as
+`{ type = "component", name = "...", parameters = { ... } }` nodes. Each
+definition is local to the document and has a `root` node and a `parameters`
+object containing default values; `{ param = "name" }` in the
 component root reads a parameter. Calls override defaults by name. Parameters
 are literal strings, numbers, booleans, or localized text records. Components
 expand to native widgets during validation; unknown parameters, invalid
@@ -117,6 +118,11 @@ a changed row it follows the same key when possible. Removing a focused row
 moves focus to the next surviving row in the old order, then the previous row.
 If no row survives, focus moves to the next focusable sibling after the repeat,
 then the previous sibling; if neither exists, focus is cleared.
+
+A `table` renders selected text fields from one registered model collection
+with localized headers and an accessible name. It updates along with that
+collection and uses a horizontal scroll viewport when the columns exceed the
+available window width.
 
 Text can be a literal string or a `{ message = "...", context = "..." }`
 record localized by a host callback. `classes` attaches CSS classes to the

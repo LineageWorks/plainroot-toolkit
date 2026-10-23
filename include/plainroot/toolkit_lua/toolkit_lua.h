@@ -210,7 +210,7 @@ PLAINROOT_TOOLKIT_LUA_API uint32_t plainroot_toolkit_lua_abi_version(void);
  *
  * Supported nodes are column, row, padding, label, paragraph, form_field,
  * text_field, text_area, switch, slider, number_stepper, dropdown, button,
- * and repeat.
+ * table, and repeat.
  * Documents may define reusable components in `components`; each component
  * has a `parameters` object of default values and a `root` node. A
  * `{ param = "name" }` value in a component root refers to one of its
@@ -273,6 +273,25 @@ PLAINROOT_TOOLKIT_LUA_API uint32_t plainroot_toolkit_lua_abi_version(void);
  * action identities. Changed rows are replaced, and focus follows a stable
  * key where possible. Failed updates leave the current subtree and callbacks
  * live.
+ *
+ * A `table` displays a read-only model collection using the public plainroot-ui
+ * table widget. It requires a localized `accessible_name`, a `collection`, and
+ * a `columns` array. Each column specifies a text model `field`, localized
+ * `header`, and optional `width_weight` from 0 to 100 (default 1). At least
+ * one column must have a positive weight; a table supports up to 64 columns.
+ * For example:
+ *
+ *   { type = "table", collection = "standings", flex = 1,
+ *     accessible_name = { message = "Standings", context = "Table name" },
+ *     columns = {
+ *       { field = "rank", header = { message = "Rank", context = "Column" } },
+ *       { field = "player", header = { message = "Player", context = "Column" },
+ *         width_weight = 3 },
+ *     } }
+ *
+ * The model collection must be supplied to the view and every selected field
+ * must have text type. Table updates follow the host's transactional
+ * collection updates. Narrow tables use a horizontal scroll viewport.
  *
  * A `form_field` has a localized `label`, optional localized `description`, a
  * `binding`, and exactly one child `text_field` or `text_area` with the same

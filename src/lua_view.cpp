@@ -15,6 +15,7 @@
 #include <cstring>
 #include <exception>
 #include <initializer_list>
+#include <iterator>
 #include <limits>
 #include <memory>
 #include <new>
@@ -251,6 +252,7 @@ enum class NodeType {
   number_stepper,
   dropdown,
   button,
+  table,
   repeat
 };
 
@@ -274,6 +276,12 @@ struct TextRule {
 struct DropdownOption {
   std::string label;
   int32_t value = 0;
+};
+
+struct TableColumn {
+  std::string field;
+  std::string header;
+  float width_weight = 1.0F;
 };
 
 struct ActionArgumentLiteral {
@@ -309,6 +317,7 @@ struct Node {
   double step = 0.0;
   double number_value = 0.0;
   std::vector<DropdownOption> options;
+  std::vector<TableColumn> table_columns;
   uint32_t style = PLAINROOT_UI_BUTTON_STYLE_FILLED;
   uint32_t typography = PLAINROOT_UI_LABEL_BODY;
   uint32_t visible_lines = 3;
@@ -405,6 +414,13 @@ void append_node_signature(std::string *signature, const Node &node) {
     append_node_signature_number(signature,
                                  static_cast<uint64_t>(
                                      static_cast<int64_t>(option.value)));
+  }
+  append_node_signature_number(signature, node.table_columns.size());
+  for (const auto &column : node.table_columns) {
+    append_node_signature_part(signature, column.field);
+    append_node_signature_part(signature, column.header);
+    append_node_signature_number(signature,
+                                 std::bit_cast<uint32_t>(column.width_weight));
   }
   append_node_signature_number(signature, node.children.size());
   for (const auto &child : node.children)
@@ -1580,6 +1596,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   else if (type == "number_stepper") output->type = NodeType::number_stepper;
   else if (type == "dropdown") output->type = NodeType::dropdown;
   else if (type == "button") output->type = NodeType::button;
+  else if (type == "table") output->type = NodeType::table;
   else if (type == "repeat") output->type = NodeType::repeat;
   else {
     *error = std::string(path) + ".type has unsupported value '" + type + "'";
@@ -1680,6 +1697,13 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
                            path, error))
         return false;
       break;
+    case NodeType::table:
+      if (!object_keys_are(value,
+                           {"type", "collection", "columns",
+                            "accessible_name", "flex", "classes"},
+                           path, error))
+        return false;
+      break;
     case NodeType::repeat:
       if (item_scope != nullptr) {
         *error = std::string(path) + " cannot nest repeat nodes";
@@ -1743,6 +1767,107 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
                     components, model_collections, collection, parameters,
                     component_stack, &output->children.back(), error))
       return false;
+    return true;
+  }
+
+  if (output->type == NodeType::table) {
+    if (!object_has(value, "collection") || !object_has(value, "columns") ||
+        !object_has(value, "accessible_name")) {
+      *error = std::string(path) +
+               " table requires collection, columns, and accessible_name";
+      return false;
+    }
+    if (!read_string(field("collection"), &output->model_collection,
+                     std::string(path) + ".collection",
+                     kMaximumBindingBytes, error, false))
+      return false;
+    if (!valid_identifier(output->model_collection)) {
+      *error = std::string(path) + ".collection must be a model name";
+      return false;
+    }
+    if (!resolve_text(field("accessible_name"), options,
+                      &output->accessible_name,
+                      std::string(path) + ".accessible_name", error))
+      return false;
+    if (output->accessible_name.empty()) {
+      *error = std::string(path) + ".accessible_name must not be empty";
+      return false;
+    }
+    const auto *collection = find_model_collection(
+        model_collections, output->model_collection);
+    if (collection == nullptr) {
+      *error = std::string(path) + " refers to an unavailable model collection";
+      return false;
+    }
+    const Value columns = field("columns");
+    if ((columns.type() != PLAINROOT_CONFIG_VALUE_ARRAY &&
+         columns.type() != PLAINROOT_CONFIG_VALUE_EMPTY_TABLE) ||
+        columns.size() == 0 || columns.size() > 64) {
+      *error = std::string(path) + ".columns must contain 1 to 64 entries";
+      return false;
+    }
+    double total_weight = 0.0;
+    output->table_columns.reserve(columns.size());
+    for (size_t index = 0; index < columns.size(); ++index) {
+      const Value column_value = columns.at(index);
+      const std::string column_path = std::string(path) + ".columns[" +
+                                      std::to_string(index + 1) + "]";
+      if (!object_keys_are(column_value,
+                           {"field", "header", "width_weight"},
+                           column_path, error) ||
+          !object_has(column_value, "field") ||
+          !object_has(column_value, "header")) {
+        if (error->empty())
+          *error = column_path + " requires field and header";
+        return false;
+      }
+      TableColumn column;
+      const Value field_value = resolve_parameter(
+          column_value.get("field"), parameters, column_path + ".field",
+          error);
+      const Value header_value = resolve_parameter(
+          column_value.get("header"), parameters, column_path + ".header",
+          error);
+      if (!field_value.valid() || !header_value.valid() ||
+          !read_string(field_value, &column.field, column_path + ".field",
+                       kMaximumBindingBytes, error, false))
+        return false;
+      if (!valid_identifier(column.field)) {
+        *error = column_path + ".field must name a text model field";
+        return false;
+      }
+      if (!resolve_text(header_value, options, &column.header,
+                        column_path + ".header", error))
+        return false;
+      const auto *model_field = find_model_field(collection, column.field);
+      if (model_field == nullptr ||
+          model_field->value_type != PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_TEXT) {
+        *error = column_path +
+                 ".field must name a text field in the collection";
+        return false;
+      }
+      if (column.header.empty()) {
+        *error = column_path + ".header must not be empty";
+        return false;
+      }
+      if (object_has(column_value, "width_weight")) {
+        const Value width_value = resolve_parameter(
+            column_value.get("width_weight"), parameters,
+            column_path + ".width_weight", error);
+        if (!width_value.valid() ||
+            !read_number(width_value, &column.width_weight,
+                         column_path + ".width_weight", 0.0F, 100.0F,
+                         error))
+          return false;
+      }
+      total_weight += column.width_weight;
+      output->table_columns.push_back(std::move(column));
+    }
+    if (!std::isfinite(total_weight) || total_weight <= 0.0) {
+      *error = std::string(path) +
+               ".columns must have positive total width weight";
+      return false;
+    }
     return true;
   }
 
@@ -3999,6 +4124,98 @@ plainroot_ui_widget *build_node(
         *error = std::string(path) + " could not set button accessible name";
         return nullptr;
       }
+      break;
+    }
+    case NodeType::table: {
+      const auto *collection = find_model_collection(
+          view->model_collections, node.model_collection);
+      if (collection == nullptr) {
+        *error = std::string(path) + " lost its model collection";
+        return nullptr;
+      }
+      std::vector<plainroot_ui_table_column_v1> columns;
+      columns.reserve(node.table_columns.size());
+      std::vector<size_t> field_indexes;
+      field_indexes.reserve(node.table_columns.size());
+      for (const auto &source : node.table_columns) {
+        const auto *field = find_model_field(collection, source.field);
+        if (field == nullptr ||
+            field->value_type != PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_TEXT) {
+          *error = std::string(path) + " refers to an unavailable text field";
+          return nullptr;
+        }
+        field_indexes.push_back(static_cast<size_t>(
+            std::distance(collection->fields.data(), field)));
+        plainroot_ui_table_column_v1 column{};
+        column.struct_size = sizeof(column);
+        column.header_utf8 = source.header.data();
+        column.header_length = static_cast<uint32_t>(source.header.size());
+        column.width_weight = source.width_weight;
+        columns.push_back(column);
+      }
+      if (field_indexes.empty()) {
+        *error = std::string(path) + " has no table columns";
+        return nullptr;
+      }
+      WidgetGuard table{plainroot_ui_table_create_v1(
+          view->context, columns.data(),
+          static_cast<uint32_t>(columns.size()), node.accessible_name.data(),
+          static_cast<uint32_t>(node.accessible_name.size()), 0.0F)};
+      if (table.widget == nullptr) {
+        *error = std::string(path) + " could not create its table widget";
+        return nullptr;
+      }
+      if (!node.classes.empty() &&
+          plainroot_ui_widget_set_style_classes_v1(
+              table.widget, node.classes.data(),
+              static_cast<uint32_t>(node.classes.size())) !=
+              PLAINROOT_UI_RESULT_OK) {
+        *error = std::string(path) + " has invalid table CSS classes";
+        return nullptr;
+      }
+      if (collection->items.size() >
+          std::numeric_limits<size_t>::max() / field_indexes.size()) {
+        *error = std::string(path) + " table has too many cells";
+        return nullptr;
+      }
+      std::vector<plainroot_ui_table_cell_v1> cells;
+      cells.reserve(collection->items.size() * field_indexes.size());
+      for (const auto &item : collection->items) {
+        for (const size_t field_index : field_indexes) {
+          if (field_index >= item.fields.size()) {
+            *error = std::string(path) + " has an invalid model row";
+            return nullptr;
+          }
+          const auto *text =
+              std::get_if<std::string>(&item.fields[field_index]);
+          if (text == nullptr) {
+            *error = std::string(path) + " table cells must be text values";
+            return nullptr;
+          }
+          plainroot_ui_table_cell_v1 cell{};
+          cell.struct_size = sizeof(cell);
+          cell.utf8 = text->data();
+          cell.utf8_length = static_cast<uint32_t>(text->size());
+          cells.push_back(cell);
+        }
+      }
+      const auto set_rows = plainroot_ui_table_set_rows_v1(
+          table.widget, cells.empty() ? nullptr : cells.data(),
+          static_cast<uint32_t>(collection->items.size()),
+          static_cast<uint32_t>(field_indexes.size()));
+      if (set_rows != PLAINROOT_UI_RESULT_OK) {
+        *error = std::string(path) + " could not populate its table rows";
+        return nullptr;
+      }
+      guard.widget = plainroot_ui_horizontal_scroll_area_create_v1(
+          view->context, 0.0F, node.flex);
+      if (guard.widget == nullptr ||
+          plainroot_ui_widget_add_child_v1(guard.widget, table.widget) !=
+              PLAINROOT_UI_RESULT_OK) {
+        *error = std::string(path) + " could not create the table viewport";
+        return nullptr;
+      }
+      (void)table.release();
       break;
     }
     case NodeType::repeat:
