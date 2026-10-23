@@ -260,9 +260,12 @@ PLAINROOT_TOOLKIT_LUA_API uint32_t plainroot_toolkit_lua_abi_version(void);
  * stable key, and the host owns their contents and updates. Collection counts,
  * schema sizes, field values, aggregate snapshot bytes, expanded repeat data,
  * and expanded node counts have hard limits.
- * A successful collection update rebuilds the view subtree transactionally;
- * detailed keyed widget reconciliation and row-focus preservation are a later
- * capability. Failed updates leave the current subtree and its callbacks live.
+ * A successful collection update is applied transactionally. Repeated rows
+ * are reused when their repeat location, stable key, template signature, and
+ * complete field values are unchanged. Reordered rows keep their widget and
+ * action identities. Changed rows are replaced, and focus follows a stable
+ * key where possible. Failed updates leave the current subtree and callbacks
+ * live.
  *
  * A `form_field` has a localized `label`, optional localized `description`, a
  * `binding`, and exactly one child `text_field` with the same binding. Its

@@ -349,6 +349,14 @@ creation time in ascending or descending order. Each task shows its localized
 local creation date and time. Run it with `just run-todos` from the desktop
 workspace or use the build-tree executable shown below.
 
+The standalone Lua todo example in `examples/lua_todos` exercises the same
+host-owned collection boundary with a data-only `tasks.ui.lua` view. The native
+host owns task IDs, add/complete/remove commands, title validation, and the
+bounded model projection. It includes English-source, German, Russian, Arabic,
+and Hebrew catalogs. Run it with `just run-lua-todos`; pass `--ui FILE` to load
+another trusted view document. The phase-one example keeps tasks in memory and
+covers add, completion, removal, and the empty state.
+
 ## Build from the project-family checkout
 
 Build the dependencies, then configure this project against their uninstalled
@@ -375,12 +383,14 @@ meson compile -C builddir
 ./builddir/plainroot-toolkit-showcase
 # Run the standalone todo list example:
 ./builddir/examples/todos/plainroot-toolkit-todos
+# Run the Lua todo example when toolkit_lua is enabled:
+./builddir/examples/lua_todos/plainroot-toolkit-lua-todos
 ```
 
-The showcase and todo list example are not installed. An alternate font file
-may be passed as the first argument to either executable. The showcase styling
-page reads `examples/showcase/styles/showcase.css` at startup, so edits take
-effect on the next launch without rebuilding. Set
+The showcase and todo examples are not installed. The showcase accepts an
+alternate font file as its first argument. Its styling page reads
+`examples/showcase/styles/showcase.css` at startup, so edits take effect on the
+next launch without rebuilding. Set
 `PLAINROOT_TOOLKIT_SHOWCASE_STYLESHEET` to load a stylesheet from another path.
 
 Consumers can use the Meson/pkg-config `plainroot-toolkit` dependency and include

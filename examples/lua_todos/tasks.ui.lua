@@ -1,0 +1,166 @@
+return {
+  api_version = 1,
+  root = {
+    type = "padding",
+    padding = 16,
+    children = {
+      {
+        type = "column",
+        spacing = 20,
+        children = {
+          {
+            type = "column",
+            spacing = 8,
+            children = {
+              {
+                type = "label",
+                text = {
+                  message = "Tasks",
+                  context = "Lua tasks window heading",
+                },
+                typography = "headline_small",
+              },
+              {
+                type = "paragraph",
+                text = {
+                  message = "Keep track of a few tasks.",
+                  context = "Lua tasks introductory text",
+                },
+              },
+            },
+          },
+          {
+            type = "form_field",
+            label = {
+              message = "Task title",
+              context = "Lua tasks title field label",
+            },
+            description = {
+              message = "Add a task to your list.",
+              context = "Lua tasks title field help",
+            },
+            binding = "task_title",
+            rules = {
+              {
+                type = "nonblank",
+                message = {
+                  message = "Enter a title.",
+                  context = "Lua tasks title validation",
+                },
+              },
+              {
+                type = "length",
+                minimum = 3,
+                maximum = 80,
+                message = {
+                  message = "Title must be between 3 and 80 characters.",
+                  context = "Lua tasks title validation",
+                },
+              },
+              {
+                type = "max_bytes",
+                maximum = 256,
+                message = {
+                  message = "Task title is too long.",
+                  context = "Lua tasks title validation",
+                },
+              },
+            },
+            children = {
+              {
+                type = "text_field",
+                value = "",
+                placeholder = {
+                  message = "Enter a short task title",
+                  context = "Lua tasks title field placeholder",
+                },
+                binding = "task_title",
+                accessible_name = {
+                  message = "Task title",
+                  context = "Lua tasks title field accessible name",
+                },
+              },
+            },
+          },
+          {
+            type = "row",
+            spacing = 12,
+            children = {
+              {
+                type = "button",
+                text = {
+                  message = "Add task",
+                  context = "Lua tasks add action",
+                },
+                action = "tasks.add",
+                style = "filled",
+              },
+            },
+          },
+          {
+            type = "label",
+            text = {
+              message = "Task list",
+              context = "Lua tasks list heading",
+            },
+            typography = "title_medium",
+          },
+          {
+            type = "label",
+            text = {
+              message = "No tasks yet. Add one above.",
+              context = "Lua tasks empty state",
+            },
+            binding = "task_list_status",
+            typography = "body_medium",
+          },
+          {
+            type = "repeat",
+            collection = "tasks",
+            spacing = 12,
+            template = {
+              type = "column",
+              spacing = 8,
+              children = {
+                {
+                  type = "label",
+                  text = { item = "title" },
+                  typography = "title_medium",
+                },
+                {
+                  type = "row",
+                  spacing = 8,
+                  children = {
+                    {
+                      type = "label",
+                      text = { item = "status" },
+                      typography = "body_small",
+                      flex = 1,
+                    },
+                    {
+                      type = "button",
+                      text = { item = "toggle_label" },
+                      action = "tasks.toggle",
+                      arguments = { task_id = { key = true } },
+                      style = "tonal",
+                    },
+                    {
+                      type = "button",
+                      text = {
+                        message = "Remove",
+                        context = "Lua tasks remove action",
+                      },
+                      action = "tasks.remove",
+                      arguments = { task_id = { key = true } },
+                      style = "text",
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+}

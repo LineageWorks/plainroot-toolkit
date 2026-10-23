@@ -152,6 +152,9 @@ if not toolkit_lua_feature.disabled()
       install_dir: get_option('datadir') / 'plainroot-toolkit/examples/lua_ui',
     )
 
+    lua_todos_i18n_dep = dependency('plainroot-i18n', version: '>= 0.1.0')
+    subdir('examples/lua_todos')
+
     toolkit_lua_state_tests = executable(
       'plainroot-toolkit-lua-state-tests',
       ['tests/lua_state_test.cpp', 'src/application_tasks.cpp'],
