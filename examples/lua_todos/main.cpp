@@ -4,6 +4,8 @@
 #include <plainroot/ui/widgets.h>
 #include <plainroot/validation/validation.hpp>
 
+#include "task_search.hpp"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -30,6 +32,7 @@ constexpr uint32_t kMaximumDescriptionBytes = 2048;
 constexpr char kTaskTitleBinding[] = "task_title";
 constexpr char kTaskDescriptionBinding[] = "task_description";
 constexpr char kTaskPriorityBinding[] = "task_priority";
+constexpr char kTaskSearchBinding[] = "task_search";
 constexpr char kTaskListStatusBinding[] = "task_list_status";
 constexpr char kTaskCollectionName[] = "tasks";
 constexpr char kTaskIdArgument[] = "task_id";
@@ -192,8 +195,14 @@ struct PendingAction {
   uint64_t task_id = 0;
 };
 
+struct PendingSearchRefresh {
+  TasksApplication *owner = nullptr;
+};
+
 void run_pending_action(void *user_data);
 void destroy_pending_action(void *user_data);
+void run_pending_search_refresh(void *user_data);
+void destroy_pending_search_refresh(void *user_data);
 
 class TasksApplication final {
 public:
@@ -283,6 +292,40 @@ public:
     (void)commit_tasks(std::move(candidate), feedback);
   }
 
+  void search_changed(std::string_view query) {
+    search_query_.assign(query);
+    if (search_refresh_pending_)
+      return;
+    auto pending = std::unique_ptr<PendingSearchRefresh>(
+        new (std::nothrow) PendingSearchRefresh{this});
+    if (!pending) {
+      std::fprintf(stderr, "plainroot-toolkit-lua-todos: %s\n",
+                   _("Unable to queue search refresh."));
+      return;
+    }
+    const auto result = plainroot_toolkit_application_post_v1(
+        resources_->application, run_pending_search_refresh, pending.get(),
+        destroy_pending_search_refresh);
+    if (result != PLAINROOT_TOOLKIT_RESULT_OK) {
+      std::fprintf(stderr, "plainroot-toolkit-lua-todos: %s (%d)\n",
+                   _("Unable to queue search refresh."),
+                   static_cast<int>(result));
+      return;
+    }
+    search_refresh_pending_ = true;
+    (void)pending.release();
+  }
+
+  void refresh_search_results() {
+    search_refresh_pending_ = false;
+    if (!update_collection(tasks_)) {
+      set_list_status(localized("Lua tasks action feedback",
+                                "Unable to update the task list."));
+      return;
+    }
+    set_result_status({});
+  }
+
 private:
   static bool read_task_id(const plainroot_toolkit_lua_action_event_v1 *event,
                            uint64_t &task_id) {
@@ -309,14 +352,21 @@ private:
     std::vector<std::string> priority_labels;
     std::vector<std::array<plainroot_toolkit_lua_model_value_v1, 6>> values;
     std::vector<plainroot_toolkit_lua_model_item_v1> items;
-    statuses.reserve(tasks.size());
-    toggle_labels.reserve(tasks.size());
-    edit_labels.reserve(tasks.size());
-    priority_labels.reserve(tasks.size());
-    values.reserve(tasks.size());
-    items.reserve(tasks.size());
+    std::vector<const Task *> visible_tasks;
+    for (const auto &task : tasks)
+      if (plainroot::toolkit_lua_todos::matches_task_search(
+              task.title, task.description, search_query_))
+        visible_tasks.push_back(&task);
+    const size_t matching_count = visible_tasks.size();
+    statuses.reserve(matching_count);
+    toggle_labels.reserve(matching_count);
+    edit_labels.reserve(matching_count);
+    priority_labels.reserve(matching_count);
+    values.reserve(matching_count);
+    items.reserve(matching_count);
 
-    for (const auto &task : tasks) {
+    for (const auto *task_pointer : visible_tasks) {
+      const auto &task = *task_pointer;
       statuses.push_back(localized("Lua tasks row status",
                                    task.done ? "Completed" : "Active"));
       toggle_labels.push_back(localized(
@@ -328,16 +378,17 @@ private:
                                     : task.priority == 2 ? "High priority"
                                                          : "Medium priority"));
     }
-    for (size_t index = 0; index < tasks.size(); ++index) {
-      values.push_back({model_text(tasks[index].title),
+    for (size_t index = 0; index < visible_tasks.size(); ++index) {
+      const auto &task = *visible_tasks[index];
+      values.push_back({model_text(task.title),
                         model_text(statuses[index]),
                         model_text(toggle_labels[index]),
                         model_text(edit_labels[index]),
-                        model_text(tasks[index].description),
+                        model_text(task.description),
                         model_text(priority_labels[index])});
       plainroot_toolkit_lua_model_item_v1 item{};
       item.struct_size = sizeof(item);
-      item.key = model_u64(tasks[index].id);
+      item.key = model_u64(task.id);
       item.fields = values.back().data();
       item.field_count = static_cast<uint32_t>(values.back().size());
       items.push_back(item);
@@ -364,8 +415,25 @@ private:
       return false;
     }
     tasks_ = std::move(candidate);
-    set_list_status(feedback);
+    set_result_status(feedback);
     return true;
+  }
+
+  void set_result_status(std::string_view feedback) {
+    const auto matching_count = std::count_if(
+        tasks_.begin(), tasks_.end(), [this](const Task &task) {
+          return plainroot::toolkit_lua_todos::matches_task_search(
+              task.title, task.description, search_query_);
+        });
+    if (matching_count != 0) {
+      set_list_status(feedback);
+    } else if (tasks_.empty()) {
+      set_list_status(localized("Lua tasks empty state",
+                                "No tasks yet. Add one above."));
+    } else {
+      set_list_status(localized("Lua tasks search feedback",
+                                "No tasks match your search."));
+    }
   }
 
   bool set_title(std::string_view title) {
@@ -605,7 +673,7 @@ private:
     if (!set_title("") || !set_description("") || !set_priority(1) ||
         !accept_form())
       return;
-    set_list_status(feedback);
+    set_result_status(feedback);
   }
 
   void set_list_status(std::string_view message) {
@@ -624,8 +692,10 @@ private:
 
   Resources *resources_ = nullptr;
   std::vector<Task> tasks_;
+  std::string search_query_;
   uint64_t next_id_ = 1;
   uint64_t editing_task_id_ = 0;
+  bool search_refresh_pending_ = false;
 };
 
 void run_pending_action(void *user_data) {
@@ -647,6 +717,25 @@ void destroy_pending_action(void *user_data) {
   delete static_cast<PendingAction *>(user_data);
 }
 
+void run_pending_search_refresh(void *user_data) {
+  auto *pending = static_cast<PendingSearchRefresh *>(user_data);
+  if (pending == nullptr || pending->owner == nullptr)
+    return;
+  try {
+    pending->owner->refresh_search_results();
+  } catch (const std::exception &exception) {
+    std::fprintf(stderr, "plainroot-toolkit-lua-todos: %s: %s\n",
+                 _("Unable to refresh search results."), exception.what());
+  } catch (...) {
+    std::fprintf(stderr, "plainroot-toolkit-lua-todos: %s\n",
+                 _("Unable to refresh search results."));
+  }
+}
+
+void destroy_pending_search_refresh(void *user_data) {
+  delete static_cast<PendingSearchRefresh *>(user_data);
+}
+
 void action_event(void *user_data,
                   const plainroot_toolkit_lua_action_event_v1 *event) {
   auto *owner = static_cast<TasksApplication *>(user_data);
@@ -657,6 +746,23 @@ void action_event(void *user_data,
   } catch (...) {
     std::fprintf(stderr, "plainroot-toolkit-lua-todos: %s\n",
                  _("Unable to queue the task action."));
+  }
+}
+
+void string_changed(void *user_data, const char *binding_id,
+                    uint32_t binding_id_length, const char *value,
+                    uint32_t value_length) {
+  auto *owner = static_cast<TasksApplication *>(user_data);
+  if (owner == nullptr || binding_id == nullptr ||
+      (value == nullptr && value_length != 0) ||
+      std::string_view(binding_id, binding_id_length) != kTaskSearchBinding)
+    return;
+  try {
+    owner->search_changed(
+        std::string_view(value == nullptr ? "" : value, value_length));
+  } catch (...) {
+    std::fprintf(stderr, "plainroot-toolkit-lua-todos: %s\n",
+                 _("Unable to queue search refresh."));
   }
 }
 
@@ -782,6 +888,13 @@ int main(int argc, char **argv) {
           error.data(), error.size()) != PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
     std::fprintf(stderr, "plainroot-toolkit-lua-todos: %s: %s\n",
                  _("Unable to create the Lua task view."), error.data());
+    return 1;
+  }
+  if (plainroot_toolkit_lua_view_set_string_changed_v1(
+          resources.view, string_changed, &tasks, error.data(), error.size()) !=
+      PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
+    std::fprintf(stderr, "plainroot-toolkit-lua-todos: %s: %s\n",
+                 _("Unable to observe the search field."), error.data());
     return 1;
   }
 

@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-toolkit-lua-todos 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-23 17:07+0300\n"
+"POT-Creation-Date: 2026-10-23 17:16+0300\n"
 "PO-Revision-Date: 2026-10-23 07:30+0300\n"
 "Last-Translator: PlainrootDE contributors\n"
 "Language-Team: Hebrew\n"
@@ -133,211 +133,239 @@ msgid "High priority"
 msgstr "עדיפות גבוהה"
 
 #: examples/lua_todos/translation_strings.cpp:32
+msgctxt "Lua tasks search field"
+msgid "Search tasks"
+msgstr "חיפוש משימות"
+
+#: examples/lua_todos/translation_strings.cpp:33
+msgctxt "Lua tasks search feedback"
+msgid "No tasks match your search."
+msgstr "לא נמצאו משימות התואמות לחיפוש."
+
+#: examples/lua_todos/translation_strings.cpp:34
 msgctxt "Lua tasks save action"
 msgid "Save task"
 msgstr "שמירת משימה"
 
-#: examples/lua_todos/translation_strings.cpp:33
+#: examples/lua_todos/translation_strings.cpp:35
 msgctxt "Lua tasks cancel action"
 msgid "Cancel"
 msgstr "ביטול"
 
-#: examples/lua_todos/translation_strings.cpp:34
+#: examples/lua_todos/translation_strings.cpp:36
 msgctxt "Lua tasks edit action"
 msgid "Edit"
 msgstr "עריכה"
 
-#: examples/lua_todos/translation_strings.cpp:35
+#: examples/lua_todos/translation_strings.cpp:37
 msgctxt "Lua tasks list heading"
 msgid "Task list"
 msgstr "רשימת משימות"
 
-#: examples/lua_todos/translation_strings.cpp:36
+#: examples/lua_todos/translation_strings.cpp:38
 msgctxt "Lua tasks empty state"
 msgid "No tasks yet. Add one above."
 msgstr "עדיין אין משימות. הוסיפו אחת למעלה."
 
-#: examples/lua_todos/translation_strings.cpp:37
+#: examples/lua_todos/translation_strings.cpp:39
 msgctxt "Lua tasks row status"
 msgid "Active"
 msgstr "פעילה"
 
-#: examples/lua_todos/translation_strings.cpp:38
+#: examples/lua_todos/translation_strings.cpp:40
 msgctxt "Lua tasks row status"
 msgid "Completed"
 msgstr "הושלמה"
 
-#: examples/lua_todos/translation_strings.cpp:39
+#: examples/lua_todos/translation_strings.cpp:41
 msgctxt "Lua tasks toggle action"
 msgid "Mark complete"
 msgstr "סימון כהושלמה"
 
-#: examples/lua_todos/translation_strings.cpp:40
+#: examples/lua_todos/translation_strings.cpp:42
 msgctxt "Lua tasks toggle action"
 msgid "Reopen"
 msgstr "פתיחה מחדש"
 
-#: examples/lua_todos/translation_strings.cpp:41
+#: examples/lua_todos/translation_strings.cpp:43
 msgctxt "Lua tasks remove action"
 msgid "Remove"
 msgstr "הסרה"
 
-#: examples/lua_todos/translation_strings.cpp:42
+#: examples/lua_todos/translation_strings.cpp:44
 msgctxt "Lua tasks action feedback"
 msgid "Task added."
 msgstr "המשימה נוספה."
 
-#: examples/lua_todos/translation_strings.cpp:43
+#: examples/lua_todos/translation_strings.cpp:45
 msgctxt "Lua tasks action feedback"
 msgid "Task updated."
 msgstr "המשימה עודכנה."
 
-#: examples/lua_todos/translation_strings.cpp:44
+#: examples/lua_todos/translation_strings.cpp:46
 msgctxt "Lua tasks action feedback"
 msgid "Editing task."
 msgstr "המשימה בעריכה."
 
-#: examples/lua_todos/translation_strings.cpp:45
+#: examples/lua_todos/translation_strings.cpp:47
 msgctxt "Lua tasks action feedback"
 msgid "Changes canceled."
 msgstr "השינויים בוטלו."
 
-#: examples/lua_todos/translation_strings.cpp:46
+#: examples/lua_todos/translation_strings.cpp:48
 msgctxt "Lua tasks action feedback"
 msgid "The task is no longer available."
 msgstr "המשימה אינה זמינה עוד."
 
-#: examples/lua_todos/translation_strings.cpp:47
+#: examples/lua_todos/translation_strings.cpp:49
 msgctxt "Lua tasks action feedback"
 msgid "Task marked complete."
 msgstr "המשימה סומנה כהושלמה."
 
-#: examples/lua_todos/translation_strings.cpp:48
+#: examples/lua_todos/translation_strings.cpp:50
 msgctxt "Lua tasks action feedback"
 msgid "Task reopened."
 msgstr "המשימה נפתחה מחדש."
 
-#: examples/lua_todos/translation_strings.cpp:49
+#: examples/lua_todos/translation_strings.cpp:51
 msgctxt "Lua tasks action feedback"
 msgid "Task removed."
 msgstr "המשימה הוסרה."
 
-#: examples/lua_todos/translation_strings.cpp:50
+#: examples/lua_todos/translation_strings.cpp:52
 msgctxt "Lua tasks action feedback"
 msgid "You can add up to 50 tasks."
 msgstr "אפשר להוסיף עד 50 משימות."
 
-#: examples/lua_todos/translation_strings.cpp:51
+#: examples/lua_todos/translation_strings.cpp:53
 msgctxt "Lua tasks action feedback"
 msgid "Unable to update the task list."
 msgstr "לא ניתן לעדכן את רשימת המשימות."
 
-#: examples/lua_todos/translation_strings.cpp:52
+#: examples/lua_todos/translation_strings.cpp:54
 msgctxt "Lua tasks window title"
 msgid "Tasks"
 msgstr "משימות"
 
-#: examples/lua_todos/translation_strings.cpp:54
+#: examples/lua_todos/translation_strings.cpp:56
 msgctxt "plainroot-toolkit-lua-todos CLI"
 msgid "Usage: plainroot-toolkit-lua-todos [--ui FILE]"
 msgstr "שימוש: plainroot-toolkit-lua-todos [--ui FILE]"
 
-#: examples/lua_todos/translation_strings.cpp:56
+#: examples/lua_todos/translation_strings.cpp:58
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "The task action had invalid arguments."
 msgstr "פעולת המשימה קיבלה ארגומנטים לא תקינים."
 
-#: examples/lua_todos/translation_strings.cpp:58
+#: examples/lua_todos/translation_strings.cpp:60
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "The task action is not supported."
 msgstr "פעולת המשימה אינה נתמכת."
 
-#: examples/lua_todos/translation_strings.cpp:59
+#: examples/lua_todos/translation_strings.cpp:61
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "Unable to update the task list."
 msgstr "לא ניתן לעדכן את רשימת המשימות."
 
-#: examples/lua_todos/translation_strings.cpp:60
+#: examples/lua_todos/translation_strings.cpp:62
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "Unable to queue the task action."
 msgstr "לא ניתן להוסיף את פעולת המשימה לתור."
 
-#: examples/lua_todos/translation_strings.cpp:62
+#: examples/lua_todos/translation_strings.cpp:64
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "Unable to validate the task title."
 msgstr "לא ניתן לאמת את כותרת המשימה."
 
-#: examples/lua_todos/translation_strings.cpp:63
+#: examples/lua_todos/translation_strings.cpp:65
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "Unable to read the task title."
 msgstr "לא ניתן לקרוא את כותרת המשימה."
 
-#: examples/lua_todos/translation_strings.cpp:64
+#: examples/lua_todos/translation_strings.cpp:66
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "Unable to clear the task title."
 msgstr "לא ניתן לנקות את כותרת המשימה."
 
-#: examples/lua_todos/translation_strings.cpp:66
+#: examples/lua_todos/translation_strings.cpp:68
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "Unable to update the task description."
 msgstr "לא ניתן לעדכן את תיאור המשימה."
 
-#: examples/lua_todos/translation_strings.cpp:68
+#: examples/lua_todos/translation_strings.cpp:70
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "Unable to read the task description."
 msgstr "לא ניתן לקרוא את תיאור המשימה."
 
-#: examples/lua_todos/translation_strings.cpp:70
+#: examples/lua_todos/translation_strings.cpp:72
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "Unable to update task priority."
 msgstr "לא ניתן לעדכן את עדיפות המשימה."
 
-#: examples/lua_todos/translation_strings.cpp:72
+#: examples/lua_todos/translation_strings.cpp:74
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "Unable to read task priority."
 msgstr "לא ניתן לקרוא את עדיפות המשימה."
 
-#: examples/lua_todos/translation_strings.cpp:74
+#: examples/lua_todos/translation_strings.cpp:75
+#, fuzzy
+msgctxt "plainroot-toolkit-lua-todos error"
+msgid "Unable to queue search refresh."
+msgstr "לא ניתן לתזמן רענון של החיפוש."
+
+#: examples/lua_todos/translation_strings.cpp:77
+#, fuzzy
+msgctxt "plainroot-toolkit-lua-todos error"
+msgid "Unable to refresh search results."
+msgstr "לא ניתן לרענן את תוצאות החיפוש."
+
+#: examples/lua_todos/translation_strings.cpp:79
+#, fuzzy
+msgctxt "plainroot-toolkit-lua-todos error"
+msgid "Unable to observe the search field."
+msgstr "לא ניתן לעקוב אחר שדה החיפוש."
+
+#: examples/lua_todos/translation_strings.cpp:81
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "Unable to update the task title."
 msgstr "לא ניתן לעדכן את כותרת המשימה."
 
-#: examples/lua_todos/translation_strings.cpp:76
+#: examples/lua_todos/translation_strings.cpp:83
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "Unable to accept the task form."
 msgstr "לא ניתן לאשר את טופס המשימה."
 
-#: examples/lua_todos/translation_strings.cpp:78
+#: examples/lua_todos/translation_strings.cpp:85
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "Unable to reset the task form."
 msgstr "לא ניתן לאפס את טופס המשימה."
 
-#: examples/lua_todos/translation_strings.cpp:79
+#: examples/lua_todos/translation_strings.cpp:86
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "Unable to update task feedback."
 msgstr "לא ניתן לעדכן את המשוב על המשימה."
 
-#: examples/lua_todos/translation_strings.cpp:81
+#: examples/lua_todos/translation_strings.cpp:88
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "Unable to create a UI context for the active language."
 msgstr "לא ניתן ליצור הקשר ממשק לשפה הפעילה."
 
-#: examples/lua_todos/translation_strings.cpp:83
+#: examples/lua_todos/translation_strings.cpp:90
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "Unable to follow the active theme."
 msgstr "לא ניתן להחיל את ערכת העיצוב הפעילה."
 
-#: examples/lua_todos/translation_strings.cpp:85
+#: examples/lua_todos/translation_strings.cpp:92
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "Unable to create task-list UI containers."
 msgstr "לא ניתן ליצור את מכלי הממשק של רשימת המשימות."
 
-#: examples/lua_todos/translation_strings.cpp:87
+#: examples/lua_todos/translation_strings.cpp:94
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "Unable to create the Lua task view."
 msgstr "לא ניתן ליצור את תצוגת המשימות של Lua."
 
-#: examples/lua_todos/translation_strings.cpp:89
+#: examples/lua_todos/translation_strings.cpp:96
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "The application stopped unexpectedly."
 msgstr "היישום נעצר באופן בלתי צפוי."

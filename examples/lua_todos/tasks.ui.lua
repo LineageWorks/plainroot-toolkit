@@ -198,6 +198,19 @@ return {
             },
           },
           {
+            type = "text_field",
+            value = "",
+            placeholder = {
+              message = "Search tasks",
+              context = "Lua tasks search field",
+            },
+            binding = "task_search",
+            accessible_name = {
+              message = "Search tasks",
+              context = "Lua tasks search field",
+            },
+          },
+          {
             type = "label",
             text = {
               message = "Task list",

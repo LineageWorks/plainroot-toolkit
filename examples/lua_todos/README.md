@@ -12,7 +12,8 @@ Unicode characters and no more than 256 bytes. The Lua form provides localized
 validation feedback, and the host repeats the same validation before accepting
 values. Descriptions are optional, multiline, and limited to 2,048 bytes.
 Priority is selected from Low, Medium, or High, and the host validates its
-numeric value before saving. Add and edit use the same form: Edit loads a task
+numeric value before saving. Search filters by title or description and ignores
+ASCII letter case. Add and edit use the same form: Edit loads a task
 into the draft and accepts those values as its cancel baseline; Save commits
 the task and advances the baseline; Cancel restores the baseline and leaves the
 task collection unchanged.
@@ -27,5 +28,5 @@ just run-lua-todos
 
 Select another locale with `just --set locale ar run-lua-todos`. For view
 experiments, pass `--ui FILE` to load a different trusted document. This is an
-incremental Phase 2 implementation. Search, sorting, persistence, and a
+incremental Phase 2 implementation. Sorting, persistence, and a
 dedicated dialog-based editor remain future work.
