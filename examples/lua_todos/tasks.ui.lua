@@ -36,7 +36,7 @@ return {
               context = "Lua tasks title field label",
             },
             description = {
-              message = "Add a task to your list.",
+              message = "Create a task or edit the selected task.",
               context = "Lua tasks title field help",
             },
             binding = "task_title",
@@ -89,11 +89,20 @@ return {
               {
                 type = "button",
                 text = {
-                  message = "Add task",
-                  context = "Lua tasks add action",
+                  message = "Save task",
+                  context = "Lua tasks save action",
                 },
-                action = "tasks.add",
+                action = "tasks.save",
                 style = "filled",
+              },
+              {
+                type = "button",
+                text = {
+                  message = "Cancel",
+                  context = "Lua tasks cancel action",
+                },
+                action = "tasks.cancel",
+                style = "text",
               },
             },
           },
@@ -143,6 +152,13 @@ return {
                       action = "tasks.toggle",
                       arguments = { task_id = { key = true } },
                       style = "tonal",
+                    },
+                    {
+                      type = "button",
+                      text = { item = "edit_label" },
+                      action = "tasks.edit",
+                      arguments = { task_id = { key = true } },
+                      style = "text",
                     },
                     {
                       type = "button",
