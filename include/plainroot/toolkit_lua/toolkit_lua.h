@@ -27,6 +27,7 @@ extern "C" {
 typedef struct plainroot_toolkit_lua_view plainroot_toolkit_lua_view;
 typedef struct plainroot_toolkit_application plainroot_toolkit_application;
 typedef struct plainroot_state_store plainroot_state_store;
+typedef struct plainroot_state_form_snapshot plainroot_state_form_snapshot;
 
 typedef enum plainroot_toolkit_lua_result_v1 {
   PLAINROOT_TOOLKIT_LUA_RESULT_OK = 0,
@@ -312,6 +313,29 @@ plainroot_toolkit_lua_view_get_root_v1(
 PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
 plainroot_toolkit_lua_view_validate_v1(
     plainroot_toolkit_lua_view *view, uint32_t *valid, char *error_buffer,
+    size_t error_buffer_size);
+
+/* Acquires an immutable typed projection of the Lua view's form state. The
+ * returned snapshot is owned by the caller and released with
+ * plainroot_state_form_snapshot_release_v1. Views without form_field nodes
+ * return VALIDATION_ERROR. */
+PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_form_snapshot_v1(
+    const plainroot_toolkit_lua_view *view,
+    plainroot_state_form_snapshot **snapshot, char *error_buffer,
+    size_t error_buffer_size);
+
+/* Accepts the current drafts as the new local baseline after the host's save
+ * or command succeeds. The host must validate first. */
+PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_form_accept_v1(
+    plainroot_toolkit_lua_view *view, char *error_buffer,
+    size_t error_buffer_size);
+
+/* Restores accepted baselines to the view's form fields and clears feedback. */
+PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_form_reset_v1(
+    plainroot_toolkit_lua_view *view, char *error_buffer,
     size_t error_buffer_size);
 
 /* Clears form-field validation feedback without changing any binding values.

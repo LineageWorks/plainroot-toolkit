@@ -1,6 +1,7 @@
 #include <plainroot/toolkit_lua/toolkit_lua.h>
 
 #include <plainroot/config/config.hpp>
+#include <plainroot/state/form.h>
 #include <plainroot/state/state.h>
 #include <plainroot/toolkit/toolkit.h>
 #include <plainroot/validation/validation.hpp>
@@ -99,7 +100,20 @@ struct plainroot_toolkit_lua_action_definition {
 
 struct plainroot_toolkit_lua_form_field;
 
+struct FormControllerDeleter {
+  void operator()(plainroot_state_form *form) const noexcept {
+    plainroot_state_form_release_v1(form);
+  }
+};
+
 struct plainroot_toolkit_lua_view {
+  plainroot_toolkit_lua_view() = default;
+  plainroot_toolkit_lua_view(const plainroot_toolkit_lua_view &) = delete;
+  plainroot_toolkit_lua_view &
+  operator=(const plainroot_toolkit_lua_view &) = delete;
+  plainroot_toolkit_lua_view(plainroot_toolkit_lua_view &&) noexcept = default;
+  plainroot_toolkit_lua_view &
+  operator=(plainroot_toolkit_lua_view &&) noexcept = default;
   plainroot_ui_context *context = nullptr;
   plainroot_ui_widget *parent = nullptr;
   plainroot_ui_widget *root = nullptr;
@@ -114,7 +128,8 @@ struct plainroot_toolkit_lua_view {
     std::string name;
     uint32_t value_type = 0;
   };
-  using ModelScalar = std::variant<std::string, bool, int64_t, uint64_t, double>;
+  using ModelScalar =
+      std::variant<std::string, bool, int64_t, uint64_t, double>;
   struct ModelItem {
     ModelScalar key;
     std::vector<ModelScalar> fields;
@@ -154,14 +169,16 @@ struct plainroot_toolkit_lua_view {
   bool applying_external_state = false;
   std::vector<std::unique_ptr<plainroot_toolkit_lua_action_binding>> actions;
   std::unordered_map<std::string,
-                     std::unique_ptr<plainroot_toolkit_lua_binding>> bindings;
-  std::unordered_map<
-      std::string, std::unique_ptr<plainroot_toolkit_lua_boolean_binding>>
+                     std::unique_ptr<plainroot_toolkit_lua_binding>>
+      bindings;
+  std::unordered_map<std::string,
+                     std::unique_ptr<plainroot_toolkit_lua_boolean_binding>>
       boolean_bindings;
-  std::unordered_map<
-      std::string, std::unique_ptr<plainroot_toolkit_lua_number_binding>>
+  std::unordered_map<std::string,
+                     std::unique_ptr<plainroot_toolkit_lua_number_binding>>
       number_bindings;
   std::vector<std::unique_ptr<plainroot_toolkit_lua_form_field>> form_fields;
+  std::unique_ptr<plainroot_state_form, FormControllerDeleter> form_controller;
   bool validation_attempted = false;
   std::unique_ptr<plainroot_toolkit_lua_state_link> state_link;
 };
@@ -2509,8 +2526,8 @@ bool collect_form_fields(plainroot_toolkit_lua_view *view, const Node &node,
       return false;
     }
     if (find_form_field(view, node.binding) != nullptr) {
-      *error = std::string(path) + " repeats form binding '" + node.binding +
-               "'";
+      *error =
+          std::string(path) + " repeats form binding '" + node.binding + "'";
       return false;
     }
     auto field = std::make_unique<plainroot_toolkit_lua_form_field>();
@@ -2519,12 +2536,75 @@ bool collect_form_fields(plainroot_toolkit_lua_view *view, const Node &node,
     view->form_fields.push_back(std::move(field));
   }
   for (size_t index = 0; index < node.children.size(); ++index) {
-    const std::string child_path = std::string(path) + ".children[" +
-                                   std::to_string(index + 1) + "]";
+    const std::string child_path =
+        std::string(path) + ".children[" + std::to_string(index + 1) + "]";
     if (!collect_form_fields(view, node.children[index], child_path, error))
       return false;
   }
   return true;
+}
+
+plainroot_toolkit_lua_result_v1
+initialize_form_controller(plainroot_toolkit_lua_view *view,
+                           std::string *error) {
+  if (view->form_fields.empty())
+    return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
+  try {
+    std::vector<plainroot_state_form_field_definition_v1> definitions;
+    definitions.reserve(view->form_fields.size());
+    for (const auto &field : view->form_fields) {
+      const auto *binding = find_binding(view, field->binding_id);
+      if (binding == nullptr) {
+        *error = "form field string binding is not available";
+        return PLAINROOT_TOOLKIT_LUA_RESULT_BINDING_NOT_FOUND;
+      }
+      plainroot_state_form_field_definition_v1 definition{};
+      definition.struct_size = sizeof(definition);
+      definition.name = field->binding_id.data();
+      definition.name_size = field->binding_id.size();
+      definition.initial_value = binding->value.data();
+      definition.initial_value_size = binding->value.size();
+      definitions.push_back(definition);
+    }
+    plainroot_state_form *controller = nullptr;
+    const auto result = plainroot_state_form_create_v1(
+        definitions.data(), definitions.size(), nullptr, &controller);
+    if (result != PLAINROOT_STATE_OK) {
+      const char *name = plainroot_state_result_name_v1(result);
+      *error = "unable to create Lua form state";
+      if (name != nullptr)
+        *error += ": " + std::string(name);
+      return result == PLAINROOT_STATE_OUT_OF_MEMORY
+                 ? PLAINROOT_TOOLKIT_LUA_RESULT_OUT_OF_MEMORY
+                 : PLAINROOT_TOOLKIT_LUA_RESULT_STATE_ERROR;
+    }
+    view->form_controller.reset(controller);
+    return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
+  } catch (const std::bad_alloc &) {
+    *error = "out of memory while creating Lua form state";
+    return PLAINROOT_TOOLKIT_LUA_RESULT_OUT_OF_MEMORY;
+  }
+}
+
+plainroot_toolkit_lua_result_v1
+set_form_draft(plainroot_toolkit_lua_view *view, std::string_view binding_id,
+               std::string_view draft, bool mark_touched, std::string *error) {
+  if (view == nullptr || view->form_controller == nullptr ||
+      find_form_field(view, binding_id) == nullptr)
+    return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
+  uint64_t generation = 0;
+  const auto result = plainroot_state_form_set_draft_v1(
+      view->form_controller.get(), binding_id.data(), binding_id.size(),
+      draft.data(), draft.size(), mark_touched ? 1U : 0U, &generation);
+  if (result == PLAINROOT_STATE_OK || result == PLAINROOT_STATE_UNCHANGED)
+    return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
+  const char *name = plainroot_state_result_name_v1(result);
+  *error = "unable to update Lua form draft";
+  if (name != nullptr)
+    *error += ": " + std::string(name);
+  return result == PLAINROOT_STATE_OUT_OF_MEMORY
+             ? PLAINROOT_TOOLKIT_LUA_RESULT_OUT_OF_MEMORY
+             : PLAINROOT_TOOLKIT_LUA_RESULT_STATE_ERROR;
 }
 
 plainroot_validation_result_v1 evaluate_text_rule(
@@ -2576,10 +2656,61 @@ plainroot_validation_result_v1 evaluate_text_rule(
   return report.is_valid(*valid);
 }
 
-plainroot_toolkit_lua_result_v1 evaluate_form_field(
-    plainroot_toolkit_lua_view *view,
-    plainroot_toolkit_lua_form_field *field, bool *valid,
-    std::string *error) {
+std::string_view text_rule_code(TextRuleType type) noexcept {
+  switch (type) {
+  case TextRuleType::required:
+    return "required";
+  case TextRuleType::nonblank:
+    return "nonblank";
+  case TextRuleType::email:
+    return "email";
+  case TextRuleType::length:
+    return "length";
+  case TextRuleType::maximum_bytes:
+    return "max_bytes";
+  case TextRuleType::pattern:
+    return "pattern";
+  }
+  return "unknown";
+}
+
+plainroot_toolkit_lua_result_v1
+store_form_validation(plainroot_toolkit_lua_view *view,
+                      const plainroot_toolkit_lua_form_field *field, bool valid,
+                      std::string_view code, std::string_view message,
+                      std::string *error) {
+  if (view == nullptr || view->form_controller == nullptr)
+    return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
+  uint64_t generation = 0;
+  const auto begin_result = plainroot_state_form_begin_validation_v1(
+      view->form_controller.get(), field->binding_id.data(),
+      field->binding_id.size(), &generation);
+  if (begin_result != PLAINROOT_STATE_OK) {
+    *error = "unable to begin Lua form validation";
+    return PLAINROOT_TOOLKIT_LUA_RESULT_STATE_ERROR;
+  }
+  plainroot_state_form_diagnostic_v1 diagnostic{};
+  diagnostic.struct_size = sizeof(diagnostic);
+  diagnostic.code = code.data();
+  diagnostic.code_size = code.size();
+  diagnostic.message = message.data();
+  diagnostic.message_size = message.size();
+  uint8_t applied = 0;
+  const auto result = plainroot_state_form_complete_validation_v1(
+      view->form_controller.get(), field->binding_id.data(),
+      field->binding_id.size(), generation, valid ? 1U : 0U, nullptr,
+      valid ? nullptr : &diagnostic, valid ? 0U : 1U, &applied);
+  if (result != PLAINROOT_STATE_OK || applied == 0) {
+    *error = "unable to store Lua form validation result";
+    return PLAINROOT_TOOLKIT_LUA_RESULT_STATE_ERROR;
+  }
+  return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
+}
+
+plainroot_toolkit_lua_result_v1
+evaluate_form_field(plainroot_toolkit_lua_view *view,
+                    plainroot_toolkit_lua_form_field *field, bool *valid,
+                    std::string *error) {
   if (view == nullptr || field == nullptr || valid == nullptr ||
       field->widget == nullptr) {
     *error = "form field is not attached to the live Lua view";
@@ -2592,18 +2723,23 @@ plainroot_toolkit_lua_result_v1 evaluate_form_field(
   }
 
   *valid = true;
+  std::string diagnostic_code;
+  std::string diagnostic_message;
   for (const auto &rule : field->rules) {
     bool rule_valid = false;
-    const auto status = evaluate_text_rule(
-        rule, binding->value, field->binding_id, &rule_valid);
+    const auto status = evaluate_text_rule(rule, binding->value,
+                                           field->binding_id, &rule_valid);
     if (status != PLAINROOT_VALIDATION_OK) {
       const char *status_name = plainroot_validation_result_name_v1(status);
       *error = "unable to evaluate a form validation rule";
-      if (status_name != nullptr) *error += ": " + std::string(status_name);
+      if (status_name != nullptr)
+        *error += ": " + std::string(status_name);
       return PLAINROOT_TOOLKIT_LUA_RESULT_VALIDATION_ERROR;
     }
     if (!rule_valid) {
       *valid = false;
+      diagnostic_code.assign(text_rule_code(rule.type));
+      diagnostic_message = rule.message;
       if (plainroot_ui_form_field_set_error_v1(
               field->widget, rule.message.data(),
               static_cast<uint32_t>(rule.message.size())) !=
@@ -2611,7 +2747,9 @@ plainroot_toolkit_lua_result_v1 evaluate_form_field(
         *error = "unable to display a form validation message";
         return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
       }
-      return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
+      const auto state_result = store_form_validation(
+          view, field, false, diagnostic_code, diagnostic_message, error);
+      return state_result;
     }
   }
   if (plainroot_ui_form_field_set_error_v1(field->widget, "", 0) !=
@@ -2619,17 +2757,23 @@ plainroot_toolkit_lua_result_v1 evaluate_form_field(
     *error = "unable to clear a form validation message";
     return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
   }
+  const auto state_result = store_form_validation(
+      view, field, *valid, diagnostic_code, diagnostic_message, error);
+  if (state_result != PLAINROOT_TOOLKIT_LUA_RESULT_OK)
+    return state_result;
   return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
 }
 
-plainroot_toolkit_lua_result_v1 validate_form(
-    plainroot_toolkit_lua_view *view, bool *valid, std::string *error) {
+plainroot_toolkit_lua_result_v1 validate_form(plainroot_toolkit_lua_view *view,
+                                              bool *valid, std::string *error) {
   if (view == nullptr || valid == nullptr) {
     *error = "invalid toolkit Lua form validation arguments";
     return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
   }
   std::vector<std::string> messages;
+  std::vector<std::string> diagnostic_codes;
   messages.reserve(view->form_fields.size());
+  diagnostic_codes.reserve(view->form_fields.size());
   bool all_valid = true;
   for (auto &field : view->form_fields) {
     auto *binding = find_binding(view, field->binding_id);
@@ -2638,23 +2782,47 @@ plainroot_toolkit_lua_result_v1 validate_form(
       return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
     }
     std::string message;
+    std::string diagnostic_code;
     for (const auto &rule : field->rules) {
       bool rule_valid = false;
-      const auto status = evaluate_text_rule(
-          rule, binding->value, field->binding_id, &rule_valid);
+      const auto status = evaluate_text_rule(rule, binding->value,
+                                             field->binding_id, &rule_valid);
       if (status != PLAINROOT_VALIDATION_OK) {
         const char *status_name = plainroot_validation_result_name_v1(status);
         *error = "unable to evaluate a form validation rule";
-        if (status_name != nullptr) *error += ": " + std::string(status_name);
+        if (status_name != nullptr)
+          *error += ": " + std::string(status_name);
         return PLAINROOT_TOOLKIT_LUA_RESULT_VALIDATION_ERROR;
       }
       if (!rule_valid) {
         message = rule.message;
+        diagnostic_code = text_rule_code(rule.type);
         all_valid = false;
         break;
       }
     }
     messages.push_back(std::move(message));
+    diagnostic_codes.push_back(std::move(diagnostic_code));
+  }
+
+  if (view->form_controller != nullptr) {
+    for (size_t index = 0; index < view->form_fields.size(); ++index) {
+      const auto &field = view->form_fields[index];
+      const auto &message = messages[index];
+      const auto &code = diagnostic_codes[index];
+      auto state_result = plainroot_state_form_set_touched_v1(
+          view->form_controller.get(), field->binding_id.data(),
+          field->binding_id.size(), 1);
+      if (state_result != PLAINROOT_STATE_OK &&
+          state_result != PLAINROOT_STATE_UNCHANGED) {
+        *error = "unable to mark Lua form field touched";
+        return PLAINROOT_TOOLKIT_LUA_RESULT_STATE_ERROR;
+      }
+      const auto validation_result = store_form_validation(
+          view, field.get(), message.empty(), code, message, error);
+      if (validation_result != PLAINROOT_TOOLKIT_LUA_RESULT_OK)
+        return validation_result;
+    }
   }
 
   view->validation_attempted = true;
@@ -2667,6 +2835,12 @@ plainroot_toolkit_lua_result_v1 validate_form(
       continue;
     for (auto &field : view->form_fields)
       (void)plainroot_ui_form_field_set_error_v1(field->widget, "", 0);
+    if (view->form_controller != nullptr) {
+      for (const auto &field : view->form_fields)
+        (void)plainroot_state_form_clear_validation_v1(
+            view->form_controller.get(), field->binding_id.data(),
+            field->binding_id.size());
+    }
     view->validation_attempted = false;
     *error = "unable to update form validation messages";
     return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
@@ -2675,11 +2849,13 @@ plainroot_toolkit_lua_result_v1 validate_form(
   return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
 }
 
-void refresh_form_field_validation(
-    plainroot_toolkit_lua_view *view, std::string_view binding_id) {
-  if (view == nullptr || !view->validation_attempted) return;
+void refresh_form_field_validation(plainroot_toolkit_lua_view *view,
+                                   std::string_view binding_id) {
+  if (view == nullptr || !view->validation_attempted)
+    return;
   auto *field = find_form_field(view, binding_id);
-  if (field == nullptr) return;
+  if (field == nullptr)
+    return;
   bool valid = false;
   std::string error;
   (void)evaluate_form_field(view, field, &valid, &error);
@@ -3204,8 +3380,7 @@ void dispatch_string_changed(void *user_data, plainroot_ui_widget *source) {
     std::string previous = binding->value;
     binding->value.swap(value);
     binding->dirty = binding->value != binding->initial_value;
-    if (!binding->state_key_name.empty() &&
-        !view->applying_external_state) {
+    if (!binding->state_key_name.empty() && !view->applying_external_state) {
       plainroot_state_value_v1 state_value{};
       state_value.struct_size = sizeof(state_value);
       state_value.type = PLAINROOT_STATE_VALUE_TEXT;
@@ -3222,6 +3397,16 @@ void dispatch_string_changed(void *user_data, plainroot_ui_widget *source) {
         return;
       }
     }
+    std::string form_error;
+    if (set_form_draft(view, binding->id, binding->value, true, &form_error) !=
+        PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
+      binding->value.swap(previous);
+      binding->dirty = binding->value != binding->initial_value;
+      (void)plainroot_ui_widget_set_text_v1(
+          source, binding->value.data(),
+          static_cast<uint32_t>(binding->value.size()));
+      return;
+    }
     for (auto *widget : binding->widgets) {
       if (widget != source)
         (void)plainroot_ui_widget_set_text_v1(
@@ -3230,10 +3415,10 @@ void dispatch_string_changed(void *user_data, plainroot_ui_widget *source) {
     }
     refresh_form_field_validation(view, binding->id);
     if (view->string_changed != nullptr) {
-      view->string_changed(
-          view->string_changed_user_data, binding->id.data(),
-          static_cast<uint32_t>(binding->id.size()), binding->value.data(),
-          static_cast<uint32_t>(binding->value.size()));
+      view->string_changed(view->string_changed_user_data, binding->id.data(),
+                           static_cast<uint32_t>(binding->id.size()),
+                           binding->value.data(),
+                           static_cast<uint32_t>(binding->value.size()));
     }
   } catch (...) {
     // Never propagate exceptions across this C callback boundary.
@@ -3587,10 +3772,10 @@ plainroot_ui_widget *build_node(
   return guard.release();
 }
 
-plainroot_toolkit_lua_result_v1 copy_compatible_binding_state(
-    const plainroot_toolkit_lua_view *source,
-    plainroot_toolkit_lua_view *destination, char *error_buffer,
-    size_t error_buffer_size) {
+plainroot_toolkit_lua_result_v1
+copy_compatible_binding_state(const plainroot_toolkit_lua_view *source,
+                              plainroot_toolkit_lua_view *destination,
+                              char *error_buffer, size_t error_buffer_size) {
   for (const auto &[id, binding] : source->bindings) {
     const auto found = destination->bindings.find(id);
     if (!binding->dirty || binding->state_key_name.size() != 0 ||
@@ -3601,7 +3786,8 @@ plainroot_toolkit_lua_result_v1 copy_compatible_binding_state(
         destination, id.data(), static_cast<uint32_t>(id.size()),
         binding->value.data(), static_cast<uint32_t>(binding->value.size()),
         error_buffer, error_buffer_size);
-    if (result != PLAINROOT_TOOLKIT_LUA_RESULT_OK) return result;
+    if (result != PLAINROOT_TOOLKIT_LUA_RESULT_OK)
+      return result;
   }
 
   for (const auto &[id, binding] : source->boolean_bindings) {
@@ -3613,7 +3799,8 @@ plainroot_toolkit_lua_result_v1 copy_compatible_binding_state(
     const auto result = plainroot_toolkit_lua_view_set_boolean_v1(
         destination, id.data(), static_cast<uint32_t>(id.size()),
         binding->value ? 1U : 0U, error_buffer, error_buffer_size);
-    if (result != PLAINROOT_TOOLKIT_LUA_RESULT_OK) return result;
+    if (result != PLAINROOT_TOOLKIT_LUA_RESULT_OK)
+      return result;
   }
 
   for (const auto &[id, binding] : source->number_bindings) {
@@ -3628,7 +3815,46 @@ plainroot_toolkit_lua_result_v1 copy_compatible_binding_state(
     const auto result = plainroot_toolkit_lua_view_set_number_v1(
         destination, id.data(), static_cast<uint32_t>(id.size()),
         binding->value, error_buffer, error_buffer_size);
-    if (result != PLAINROOT_TOOLKIT_LUA_RESULT_OK) return result;
+    if (result != PLAINROOT_TOOLKIT_LUA_RESULT_OK)
+      return result;
+  }
+
+  if (source->form_controller != nullptr &&
+      destination->form_controller != nullptr) {
+    plainroot_state_form_snapshot *snapshot = nullptr;
+    auto state_result = plainroot_state_form_snapshot_acquire_v1(
+        source->form_controller.get(), &snapshot);
+    if (state_result != PLAINROOT_STATE_OK) {
+      set_error(error_buffer, error_buffer_size,
+                "unable to snapshot local form state for Lua reload");
+      return PLAINROOT_TOOLKIT_LUA_RESULT_STATE_ERROR;
+    }
+    size_t field_count = 0;
+    state_result =
+        plainroot_state_form_snapshot_field_count_v1(snapshot, &field_count);
+    for (size_t index = 0;
+         state_result == PLAINROOT_STATE_OK && index < field_count; ++index) {
+      plainroot_state_form_field_v1 field{};
+      field.struct_size = sizeof(field);
+      state_result =
+          plainroot_state_form_snapshot_field_v1(snapshot, index, &field);
+      if (state_result != PLAINROOT_STATE_OK)
+        break;
+      const std::string_view name(field.name, field.name_size);
+      if (find_form_field(destination, name) == nullptr)
+        continue;
+      state_result = plainroot_state_form_set_touched_v1(
+          destination->form_controller.get(), field.name, field.name_size,
+          field.touched);
+      if (state_result == PLAINROOT_STATE_UNCHANGED)
+        state_result = PLAINROOT_STATE_OK;
+    }
+    plainroot_state_form_snapshot_release_v1(snapshot);
+    if (state_result != PLAINROOT_STATE_OK) {
+      set_error(error_buffer, error_buffer_size,
+                "unable to preserve local form interaction state on reload");
+      return PLAINROOT_TOOLKIT_LUA_RESULT_STATE_ERROR;
+    }
   }
 
   return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
@@ -4468,6 +4694,11 @@ plainroot_toolkit_lua_view_create_v1(
       set_error(error_buffer, error_buffer_size, error);
       return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT;
     }
+    const auto form_result = initialize_form_controller(view.get(), &error);
+    if (form_result != PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
+      set_error(error_buffer, error_buffer_size, error);
+      return form_result;
+    }
     plainroot_toolkit_lua_result_v1 state_result =
         PLAINROOT_TOOLKIT_LUA_RESULT_OK;
     if (!initialize_external_state(view.get(), &error, &state_result)) {
@@ -4509,10 +4740,11 @@ extern "C" plainroot_ui_widget *plainroot_toolkit_lua_view_get_root_v1(
 }
 
 extern "C" plainroot_toolkit_lua_result_v1
-plainroot_toolkit_lua_view_validate_v1(
-    plainroot_toolkit_lua_view *view, uint32_t *valid, char *error_buffer,
-    size_t error_buffer_size) {
-  if (valid != nullptr) *valid = 0;
+plainroot_toolkit_lua_view_validate_v1(plainroot_toolkit_lua_view *view,
+                                       uint32_t *valid, char *error_buffer,
+                                       size_t error_buffer_size) {
+  if (valid != nullptr)
+    *valid = 0;
   if (view == nullptr || valid == nullptr) {
     set_error(error_buffer, error_buffer_size,
               "invalid toolkit Lua form validation arguments");
@@ -4538,15 +4770,213 @@ plainroot_toolkit_lua_view_validate_v1(
 }
 
 extern "C" plainroot_toolkit_lua_result_v1
-plainroot_toolkit_lua_view_reset_validation_v1(
-    plainroot_toolkit_lua_view *view, char *error_buffer,
+plainroot_toolkit_lua_view_form_snapshot_v1(
+    const plainroot_toolkit_lua_view *view,
+    plainroot_state_form_snapshot **snapshot, char *error_buffer,
     size_t error_buffer_size) {
+  if (snapshot != nullptr)
+    *snapshot = nullptr;
+  if (view == nullptr || snapshot == nullptr) {
+    set_error(error_buffer, error_buffer_size,
+              "invalid toolkit Lua form snapshot arguments");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
+  }
+  if (view->form_controller == nullptr) {
+    set_error(error_buffer, error_buffer_size,
+              "toolkit Lua view does not declare form fields");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_VALIDATION_ERROR;
+  }
+  const auto result = plainroot_state_form_snapshot_acquire_v1(
+      view->form_controller.get(), snapshot);
+  if (result != PLAINROOT_STATE_OK) {
+    set_error(error_buffer, error_buffer_size,
+              "unable to acquire toolkit Lua form snapshot");
+    return result == PLAINROOT_STATE_OUT_OF_MEMORY
+               ? PLAINROOT_TOOLKIT_LUA_RESULT_OUT_OF_MEMORY
+               : PLAINROOT_TOOLKIT_LUA_RESULT_STATE_ERROR;
+  }
+  set_error(error_buffer, error_buffer_size, "");
+  return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
+}
+
+extern "C" plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_form_accept_v1(plainroot_toolkit_lua_view *view,
+                                          char *error_buffer,
+                                          size_t error_buffer_size) {
+  if (view == nullptr || view->form_controller == nullptr) {
+    set_error(error_buffer, error_buffer_size,
+              "toolkit Lua view does not declare form fields");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
+  }
+  try {
+    plainroot_state_form_snapshot *snapshot_handle = nullptr;
+    auto state_result = plainroot_state_form_snapshot_acquire_v1(
+        view->form_controller.get(), &snapshot_handle);
+    if (state_result != PLAINROOT_STATE_OK) {
+      set_error(error_buffer, error_buffer_size,
+                "unable to snapshot toolkit Lua form before accept");
+      return PLAINROOT_TOOLKIT_LUA_RESULT_STATE_ERROR;
+    }
+    std::unique_ptr<plainroot_state_form_snapshot,
+                    decltype(&plainroot_state_form_snapshot_release_v1)>
+        snapshot(snapshot_handle, &plainroot_state_form_snapshot_release_v1);
+    std::vector<std::string> accepted_values;
+    accepted_values.reserve(view->form_fields.size());
+    for (size_t index = 0; index < view->form_fields.size(); ++index) {
+      plainroot_state_form_field_v1 field{};
+      field.struct_size = sizeof(field);
+      state_result =
+          plainroot_state_form_snapshot_field_v1(snapshot.get(), index, &field);
+      if (state_result != PLAINROOT_STATE_OK) {
+        set_error(error_buffer, error_buffer_size,
+                  "unable to read toolkit Lua form draft");
+        return PLAINROOT_TOOLKIT_LUA_RESULT_STATE_ERROR;
+      }
+      accepted_values.emplace_back(field.draft, field.draft_size);
+    }
+    state_result = plainroot_state_form_accept_v1(view->form_controller.get());
+    if (state_result != PLAINROOT_STATE_OK &&
+        state_result != PLAINROOT_STATE_UNCHANGED) {
+      set_error(
+          error_buffer, error_buffer_size,
+          "toolkit Lua form cannot be accepted before all fields validate");
+      return state_result == PLAINROOT_STATE_REJECTED
+                 ? PLAINROOT_TOOLKIT_LUA_RESULT_VALIDATION_ERROR
+                 : PLAINROOT_TOOLKIT_LUA_RESULT_STATE_ERROR;
+    }
+    for (size_t index = 0; index < view->form_fields.size(); ++index) {
+      auto *binding = find_binding(view, view->form_fields[index]->binding_id);
+      if (binding == nullptr)
+        continue;
+      binding->initial_value.swap(accepted_values[index]);
+      binding->dirty = binding->value != binding->initial_value;
+    }
+    set_error(error_buffer, error_buffer_size, "");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
+  } catch (const std::bad_alloc &) {
+    set_error(error_buffer, error_buffer_size,
+              "out of memory while accepting toolkit Lua form");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_OUT_OF_MEMORY;
+  } catch (...) {
+    set_error(error_buffer, error_buffer_size,
+              "unexpected error while accepting toolkit Lua form");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_STATE_ERROR;
+  }
+}
+
+extern "C" plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_form_reset_v1(plainroot_toolkit_lua_view *view,
+                                         char *error_buffer,
+                                         size_t error_buffer_size) {
+  if (view == nullptr || view->form_controller == nullptr) {
+    set_error(error_buffer, error_buffer_size,
+              "toolkit Lua view does not declare form fields");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
+  }
+  try {
+    plainroot_state_form_snapshot *snapshot_handle = nullptr;
+    auto state_result = plainroot_state_form_snapshot_acquire_v1(
+        view->form_controller.get(), &snapshot_handle);
+    if (state_result != PLAINROOT_STATE_OK) {
+      set_error(error_buffer, error_buffer_size,
+                "unable to snapshot toolkit Lua form before reset");
+      return PLAINROOT_TOOLKIT_LUA_RESULT_STATE_ERROR;
+    }
+    std::unique_ptr<plainroot_state_form_snapshot,
+                    decltype(&plainroot_state_form_snapshot_release_v1)>
+        snapshot(snapshot_handle, &plainroot_state_form_snapshot_release_v1);
+    std::vector<std::string> reset_values;
+    reset_values.reserve(view->form_fields.size());
+    for (size_t index = 0; index < view->form_fields.size(); ++index) {
+      plainroot_state_form_field_v1 field{};
+      field.struct_size = sizeof(field);
+      state_result =
+          plainroot_state_form_snapshot_field_v1(snapshot.get(), index, &field);
+      if (state_result != PLAINROOT_STATE_OK) {
+        set_error(error_buffer, error_buffer_size,
+                  "unable to read toolkit Lua form baseline");
+        return PLAINROOT_TOOLKIT_LUA_RESULT_STATE_ERROR;
+      }
+      reset_values.emplace_back(field.baseline, field.baseline_size);
+    }
+    const auto restore_widgets = [&]() noexcept {
+      for (const auto &field : view->form_fields) {
+        auto *binding = find_binding(view, field->binding_id);
+        if (binding == nullptr)
+          continue;
+        for (auto *widget : binding->widgets)
+          (void)plainroot_ui_widget_set_text_v1(
+              widget, binding->value.data(),
+              static_cast<uint32_t>(binding->value.size()));
+      }
+    };
+    for (size_t index = 0; index < view->form_fields.size(); ++index) {
+      auto *binding = find_binding(view, view->form_fields[index]->binding_id);
+      if (binding == nullptr)
+        continue;
+      for (auto *widget : binding->widgets) {
+        if (plainroot_ui_widget_set_text_v1(
+                widget, reset_values[index].data(),
+                static_cast<uint32_t>(reset_values[index].size())) !=
+            PLAINROOT_UI_RESULT_OK) {
+          restore_widgets();
+          set_error(error_buffer, error_buffer_size,
+                    "unable to restore toolkit Lua form widgets");
+          return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
+        }
+      }
+    }
+    state_result = plainroot_state_form_reset_v1(view->form_controller.get());
+    if (state_result != PLAINROOT_STATE_OK &&
+        state_result != PLAINROOT_STATE_UNCHANGED) {
+      restore_widgets();
+      set_error(error_buffer, error_buffer_size,
+                "unable to reset toolkit Lua form state");
+      return PLAINROOT_TOOLKIT_LUA_RESULT_STATE_ERROR;
+    }
+    for (size_t index = 0; index < view->form_fields.size(); ++index) {
+      auto *binding = find_binding(view, view->form_fields[index]->binding_id);
+      if (binding == nullptr)
+        continue;
+      binding->value.swap(reset_values[index]);
+      binding->dirty = false;
+      if (view->form_fields[index]->widget != nullptr)
+        (void)plainroot_ui_form_field_set_error_v1(
+            view->form_fields[index]->widget, "", 0);
+    }
+    view->validation_attempted = false;
+    set_error(error_buffer, error_buffer_size, "");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
+  } catch (const std::bad_alloc &) {
+    set_error(error_buffer, error_buffer_size,
+              "out of memory while resetting toolkit Lua form");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_OUT_OF_MEMORY;
+  } catch (...) {
+    set_error(error_buffer, error_buffer_size,
+              "unexpected error while resetting toolkit Lua form");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_STATE_ERROR;
+  }
+}
+
+extern "C" plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_reset_validation_v1(plainroot_toolkit_lua_view *view,
+                                               char *error_buffer,
+                                               size_t error_buffer_size) {
   if (view == nullptr) {
     set_error(error_buffer, error_buffer_size, "toolkit Lua view is null");
     return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
   }
-  view->validation_attempted = false;
   for (const auto &field : view->form_fields) {
+    if (view->form_controller != nullptr) {
+      const auto result = plainroot_state_form_clear_validation_v1(
+          view->form_controller.get(), field->binding_id.data(),
+          field->binding_id.size());
+      if (result != PLAINROOT_STATE_OK && result != PLAINROOT_STATE_UNCHANGED) {
+        set_error(error_buffer, error_buffer_size,
+                  "unable to clear toolkit Lua form state validation");
+        return PLAINROOT_TOOLKIT_LUA_RESULT_STATE_ERROR;
+      }
+    }
     if (field->widget != nullptr &&
         plainroot_ui_form_field_set_error_v1(field->widget, "", 0) !=
             PLAINROOT_UI_RESULT_OK) {
@@ -4555,6 +4985,7 @@ plainroot_toolkit_lua_view_reset_validation_v1(
       return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
     }
   }
+  view->validation_attempted = false;
   set_error(error_buffer, error_buffer_size, "");
   return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
 }
@@ -4725,8 +5156,8 @@ plainroot_toolkit_lua_view_set_string_v1(
     plainroot_toolkit_lua_view *view, const char *binding_id_utf8,
     uint32_t binding_id_length, const char *value_utf8, uint32_t value_length,
     char *error_buffer, size_t error_buffer_size) {
-  if (view == nullptr || binding_id_utf8 == nullptr ||
-      binding_id_length == 0 || binding_id_length > kMaximumBindingBytes ||
+  if (view == nullptr || binding_id_utf8 == nullptr || binding_id_length == 0 ||
+      binding_id_length > kMaximumBindingBytes ||
       value_length > kMaximumTextBytes ||
       (value_length != 0 && value_utf8 == nullptr) ||
       !valid_utf8(std::string_view(binding_id_utf8, binding_id_length)) ||
@@ -4743,8 +5174,9 @@ plainroot_toolkit_lua_view_set_string_v1(
     if (binding == nullptr) {
       if (find_boolean_binding(view, binding_id) != nullptr ||
           find_number_binding(view, binding_id) != nullptr) {
-        set_error(error_buffer, error_buffer_size,
-                  "toolkit Lua binding has another value type, not string type");
+        set_error(
+            error_buffer, error_buffer_size,
+            "toolkit Lua binding has another value type, not string type");
         return PLAINROOT_TOOLKIT_LUA_RESULT_BINDING_TYPE_MISMATCH;
       }
       set_error(error_buffer, error_buffer_size,
@@ -4752,7 +5184,8 @@ plainroot_toolkit_lua_view_set_string_v1(
       return PLAINROOT_TOOLKIT_LUA_RESULT_BINDING_NOT_FOUND;
     }
 
-    std::string new_value(value_utf8 == nullptr ? "" : value_utf8, value_length);
+    std::string new_value(value_utf8 == nullptr ? "" : value_utf8,
+                          value_length);
     for (auto *widget : binding->widgets) {
       if (plainroot_ui_widget_set_text_v1(
               widget, new_value.data(),
@@ -4788,6 +5221,19 @@ plainroot_toolkit_lua_view_set_string_v1(
         set_error(error_buffer, error_buffer_size, state_error);
         return PLAINROOT_TOOLKIT_LUA_RESULT_STATE_ERROR;
       }
+    }
+    std::string form_error;
+    const auto form_result =
+        set_form_draft(view, binding->id, binding->value, false, &form_error);
+    if (form_result != PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
+      binding->value.swap(new_value);
+      binding->dirty = binding->value != binding->initial_value;
+      for (auto *widget : binding->widgets)
+        (void)plainroot_ui_widget_set_text_v1(
+            widget, binding->value.data(),
+            static_cast<uint32_t>(binding->value.size()));
+      set_error(error_buffer, error_buffer_size, form_error);
+      return form_result;
     }
     refresh_form_field_validation(view, binding->id);
     set_error(error_buffer, error_buffer_size, "");

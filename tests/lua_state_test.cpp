@@ -1,6 +1,7 @@
 #include "internal.hpp"
 
 #include <plainroot/state/state.h>
+#include <plainroot/state/form.h>
 #include <plainroot/toolkit_lua/toolkit_lua.h>
 #include <plainroot/ui/widgets.h>
 
@@ -727,6 +728,38 @@ bool test_form_validation_and_reload() {
                "validation reports invalid input and marks the form field"))
     return false;
 
+  plainroot_state_form_snapshot *form_snapshot = nullptr;
+  uint8_t form_dirty = 1;
+  uint8_t form_valid = 1;
+  uint8_t form_pending = 1;
+  plainroot_state_form_field_v1 form_value{};
+  form_value.struct_size = sizeof(form_value);
+  plainroot_state_form_diagnostic_v1 diagnostic{};
+  diagnostic.struct_size = sizeof(diagnostic);
+  if (!require(plainroot_toolkit_lua_view_form_snapshot_v1(
+                   fixture.view, &form_snapshot, error.data(), error.size()) ==
+                       PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
+                   plainroot_state_form_snapshot_status_v1(
+                       form_snapshot, &form_dirty, &form_valid,
+                       &form_pending) == PLAINROOT_STATE_OK &&
+                   form_dirty == 0 && form_valid == 0 && form_pending == 0 &&
+                   plainroot_state_form_snapshot_field_v1(
+                       form_snapshot, 0, &form_value) == PLAINROOT_STATE_OK &&
+                   form_value.touched == 1 && form_value.dirty == 0 &&
+                   form_value.validation_state ==
+                       PLAINROOT_STATE_FORM_INVALID &&
+                   form_value.diagnostic_count == 1 &&
+                   plainroot_state_form_snapshot_diagnostic_v1(
+                       form_snapshot, 0, 0, &diagnostic) == PLAINROOT_STATE_OK &&
+                   std::string_view(diagnostic.code, diagnostic.code_size) ==
+                       "required",
+               "Lua form exposes typed validation and touch projections")) {
+    plainroot_state_form_snapshot_release_v1(form_snapshot);
+    return false;
+  }
+  plainroot_state_form_snapshot_release_v1(form_snapshot);
+  form_snapshot = nullptr;
+
   if (!require(set_string(fixture.view, "email", "not-an-email") &&
                    widget_is_invalid(form_field, &invalid) && invalid,
                "editing an invalid field keeps its feedback current"))
@@ -752,6 +785,25 @@ bool test_form_validation_and_reload() {
                    widget_is_invalid(form_field, &invalid) && !invalid,
                "reset clears messages without changing the draft or revalidating edits"))
     return false;
+
+  if (!require(plainroot_toolkit_lua_view_form_snapshot_v1(
+                   fixture.view, &form_snapshot, error.data(), error.size()) ==
+                       PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
+                   plainroot_state_form_snapshot_field_v1(
+                       form_snapshot, 0, &form_value) == PLAINROOT_STATE_OK &&
+                   form_value.draft_size ==
+                       std::string_view("invalid again").size() &&
+                   std::string_view(form_value.draft, form_value.draft_size) ==
+                       "invalid again" &&
+                   form_value.validation_state ==
+                       PLAINROOT_STATE_FORM_UNVALIDATED &&
+                   form_value.diagnostic_count == 0,
+               "reset validation clears state diagnostics but preserves draft")) {
+    plainroot_state_form_snapshot_release_v1(form_snapshot);
+    return false;
+  }
+  plainroot_state_form_snapshot_release_v1(form_snapshot);
+  form_snapshot = nullptr;
 
   if (!require(plainroot_toolkit_lua_view_validate_v1(
                    fixture.view, &valid, error.data(), error.size()) ==
@@ -785,6 +837,25 @@ bool test_form_validation_and_reload() {
                    set_string(fixture.view, "email", "person@example.org") &&
                    widget_is_invalid(form_field, &invalid) && !invalid,
                "an invalid rule set leaves the live form and feedback usable"))
+    return false;
+
+  if (!require(set_string(fixture.view, "email", "person@example.org") &&
+                   plainroot_toolkit_lua_view_validate_v1(
+                       fixture.view, &valid, error.data(), error.size()) ==
+                       PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
+                   valid == 1 &&
+                   plainroot_toolkit_lua_view_form_accept_v1(
+                       fixture.view, error.data(), error.size()) ==
+                       PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
+                   set_string(fixture.view, "email", "other@example.org") &&
+                   plainroot_toolkit_lua_view_form_reset_v1(
+                       fixture.view, error.data(), error.size()) ==
+                       PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
+                   get_string(fixture.view, "email", &value) &&
+                   value == "person@example.org" &&
+                   widget_is_invalid(view_child(fixture.view, 0), &invalid) &&
+                   !invalid,
+               "accept advances the baseline and reset restores it in the view"))
     return false;
 
   return true;

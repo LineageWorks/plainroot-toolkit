@@ -130,9 +130,9 @@ if not toolkit_lua_feature.disabled()
       requires: [
         'plainroot-toolkit >= 0.17.0',
         'plainroot-ui >= 0.24.0',
+        'plainroot-state >= 0.1.0',
       ],
       requires_private: ['plainroot-config >= 0.2.0',
-                         'plainroot-state >= 0.1.0',
                          'plainroot-validation >= 0.1.0'],
     )
 
