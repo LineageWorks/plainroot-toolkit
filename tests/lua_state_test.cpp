@@ -114,6 +114,16 @@ std::string make_multiline_form_document(std::string_view initial_value) {
          "} } }";
 }
 
+std::string make_dropdown_document() {
+  return "return { api_version = 1, root = { type = 'dropdown', "
+         "placeholder = 'Choose priority', value = 1, binding = 'priority', "
+         "accessible_name = 'Priority', options = {"
+         "{ label = 'Low', value = 0 },"
+         "{ label = 'Medium', value = 1 },"
+         "{ label = 'High', value = 2 }"
+         "} } }";
+}
+
 std::string make_action_document(uint64_t task_id, const std::string &note,
                                  const std::string &amount_literal,
                                  const std::string &action = "tasks.remove") {
@@ -974,6 +984,56 @@ bool test_multiline_form_field() {
                  "reload preserves a dirty multiline form draft");
 }
 
+bool test_dropdown_numeric_binding() {
+  Fixture fixture;
+  if (!require(fixture.initialize(make_dropdown_document()),
+               "creates a localized numeric dropdown"))
+    return false;
+
+  auto *dropdown = const_cast<plainroot_ui_widget *>(
+      plainroot_toolkit_lua_view_get_root_v1(fixture.view));
+  plainroot_ui_accessibility_info_v1 information{};
+  information.struct_size = sizeof(information);
+  int32_t selected = -1;
+  uint32_t has_selection = 0;
+  double binding_value = -1.0;
+  if (!require(dropdown != nullptr &&
+                   plainroot_ui_widget_accessibility_v1(dropdown,
+                                                        &information) ==
+                       PLAINROOT_UI_RESULT_OK &&
+                   information.role == PLAINROOT_UI_WIDGET_DROPDOWN,
+               "Lua dropdown has dropdown accessibility role"))
+    return false;
+  if (!require(plainroot_ui_dropdown_get_value_v1(
+                   dropdown, &selected, &has_selection) ==
+                   PLAINROOT_UI_RESULT_OK &&
+                   has_selection == 1 && selected == 1,
+               "Lua dropdown initializes its selected option"))
+    return false;
+  if (!require(get_number(fixture.view, "priority", &binding_value) &&
+                   binding_value == 1.0,
+               "Lua dropdown initializes its numeric binding"))
+    return false;
+
+  std::array<char, 512> error{};
+  if (!require(plainroot_toolkit_lua_view_set_number_v1(
+                   fixture.view, "priority", 8, 2.0, error.data(),
+                   error.size()) == PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
+                   plainroot_ui_dropdown_get_value_v1(
+                       dropdown, &selected, &has_selection) ==
+                       PLAINROOT_UI_RESULT_OK &&
+                   has_selection == 1 && selected == 2 &&
+                   get_number(fixture.view, "priority", &binding_value) &&
+                   binding_value == 2.0,
+               "native numeric updates select the matching dropdown option"))
+    return false;
+
+  return require(plainroot_toolkit_lua_view_set_number_v1(
+                     fixture.view, "priority", 8, 1.5, error.data(),
+                     error.size()) != PLAINROOT_TOOLKIT_LUA_RESULT_OK,
+                 "dropdown numeric bindings reject non-option values");
+}
+
 bool test_old_options_prefix() {
   Fixture fixture;
   if (fixture.font.empty())
@@ -1418,6 +1478,7 @@ bool test_repeat_expansion_byte_limit() {
 int main() {
   if (!test_external_state_and_reload() ||
       !test_form_validation_and_reload() || !test_multiline_form_field() ||
+      !test_dropdown_numeric_binding() ||
       !test_old_options_prefix() ||
       !test_typed_host_actions_and_reload() ||
       !test_host_model_repeat_and_refresh() ||

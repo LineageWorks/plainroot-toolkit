@@ -209,7 +209,8 @@ PLAINROOT_TOOLKIT_LUA_API uint32_t plainroot_toolkit_lua_abi_version(void);
  *   { api_version = 1, root = { type = "column", children = { ... } } }
  *
  * Supported nodes are column, row, padding, label, paragraph, form_field,
- * text_field, text_area, switch, slider, number_stepper, button, and repeat.
+ * text_field, text_area, switch, slider, number_stepper, dropdown, button,
+ * and repeat.
  * Documents may define reusable components in `components`; each component
  * has a `parameters` object of default values and a `root` node. A
  * `{ param = "name" }` value in a component root refers to one of its
@@ -235,8 +236,12 @@ PLAINROOT_TOOLKIT_LUA_API uint32_t plainroot_toolkit_lua_abi_version(void);
  * shared across string, boolean, and numeric value types. Sliders and number
  * steppers use `min`, `max`, `value`, and `binding`; `step` is optional for
  * sliders (zero means continuous) and required to be positive for number
- * steppers. Numeric controls may share a binding when their initial value,
- * range, and step agree. A binding ID can have only one value type.
+ * steppers. Dropdowns use a numeric `value`, numeric `binding`, localized
+ * `placeholder` and `accessible_name`, and an `options` array of localized
+ * `label` and integer `value` records. The selected value must match one
+ * option. Numeric controls may share a binding when their initial value,
+ * range, step, and selection kind agree. A binding ID can have only one value
+ * type.
  * A bindable node may add `state_key = "app.key"` to reference an
  * application-owned plainroot-state key. `binding` remains the local ID that
  * connects widgets; `state_key` selects the external source of truth. The

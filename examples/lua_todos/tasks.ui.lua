@@ -126,6 +126,58 @@ return {
             spacing = 12,
             children = {
               {
+                type = "label",
+                text = {
+                  message = "Priority",
+                  context = "Lua tasks priority field label",
+                },
+                typography = "title_small",
+                flex = 1,
+              },
+              {
+                type = "dropdown",
+                placeholder = {
+                  message = "Choose a priority",
+                  context = "Lua tasks priority placeholder",
+                },
+                value = 1,
+                binding = "task_priority",
+                accessible_name = {
+                  message = "Task priority",
+                  context = "Lua tasks priority accessible name",
+                },
+                flex = 1,
+                options = {
+                  {
+                    label = {
+                      message = "Low",
+                      context = "Lua tasks priority option",
+                    },
+                    value = 0,
+                  },
+                  {
+                    label = {
+                      message = "Medium",
+                      context = "Lua tasks priority option",
+                    },
+                    value = 1,
+                  },
+                  {
+                    label = {
+                      message = "High",
+                      context = "Lua tasks priority option",
+                    },
+                    value = 2,
+                  },
+                },
+              },
+            },
+          },
+          {
+            type = "row",
+            spacing = 12,
+            children = {
+              {
                 type = "button",
                 text = {
                   message = "Save task",
@@ -178,6 +230,11 @@ return {
                 {
                   type = "paragraph",
                   text = { item = "description" },
+                },
+                {
+                  type = "label",
+                  text = { item = "priority" },
+                  typography = "body_small",
                 },
                 {
                   type = "row",

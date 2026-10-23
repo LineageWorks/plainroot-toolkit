@@ -72,6 +72,8 @@ struct plainroot_toolkit_lua_number_binding {
   double minimum = 0.0;
   double maximum = 0.0;
   double step = 0.0;
+  bool selection = false;
+  std::vector<int32_t> selection_values;
   bool dirty = false;
   bool updating_widgets = false;
   std::vector<std::pair<plainroot_ui_widget *, bool>> widgets;
@@ -247,6 +249,7 @@ enum class NodeType {
   switch_control,
   slider_control,
   number_stepper,
+  dropdown,
   button,
   repeat
 };
@@ -266,6 +269,11 @@ struct TextRule {
   uint32_t minimum = 0;
   uint32_t maximum = 0;
   plainroot::validation::CompiledPattern pattern;
+};
+
+struct DropdownOption {
+  std::string label;
+  int32_t value = 0;
 };
 
 struct ActionArgumentLiteral {
@@ -300,6 +308,7 @@ struct Node {
   double maximum = 0.0;
   double step = 0.0;
   double number_value = 0.0;
+  std::vector<DropdownOption> options;
   uint32_t style = PLAINROOT_UI_BUTTON_STYLE_FILLED;
   uint32_t typography = PLAINROOT_UI_LABEL_BODY;
   uint32_t visible_lines = 3;
@@ -389,6 +398,13 @@ void append_node_signature(std::string *signature, const Node &node) {
     append_node_signature_scalar(signature, argument.value);
     append_node_signature_part(signature, argument.model_field);
     append_node_signature_number(signature, argument.model_key ? 1U : 0U);
+  }
+  append_node_signature_number(signature, node.options.size());
+  for (const auto &option : node.options) {
+    append_node_signature_part(signature, option.label);
+    append_node_signature_number(signature,
+                                 static_cast<uint64_t>(
+                                     static_cast<int64_t>(option.value)));
   }
   append_node_signature_number(signature, node.children.size());
   for (const auto &child : node.children)
@@ -1562,6 +1578,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   else if (type == "switch") output->type = NodeType::switch_control;
   else if (type == "slider") output->type = NodeType::slider_control;
   else if (type == "number_stepper") output->type = NodeType::number_stepper;
+  else if (type == "dropdown") output->type = NodeType::dropdown;
   else if (type == "button") output->type = NodeType::button;
   else if (type == "repeat") output->type = NodeType::repeat;
   else {
@@ -1576,7 +1593,8 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
        output->type == NodeType::text_area ||
        output->type == NodeType::switch_control ||
        output->type == NodeType::slider_control ||
-       output->type == NodeType::number_stepper)) {
+       output->type == NodeType::number_stepper ||
+       output->type == NodeType::dropdown)) {
     *error = std::string(path) +
              " cannot contain writable bindings inside a repeat template";
     return false;
@@ -1644,6 +1662,14 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
                            {"type", "text", "min", "max", "step", "value",
                             "binding", "state_key", "accessible_name", "flex",
                             "classes"},
+                           path, error))
+        return false;
+      break;
+    case NodeType::dropdown:
+      if (!object_keys_are(value,
+                           {"type", "placeholder", "value", "options",
+                            "binding", "state_key", "accessible_name",
+                            "flex", "classes"},
                            path, error))
         return false;
       break;
@@ -2037,6 +2063,94 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       return false;
     if (output->accessible_name.empty())
       output->accessible_name = output->text;
+  } else if (output->type == NodeType::dropdown) {
+    if (object_has(value, "children") || object_has(value, "spacing") ||
+        object_has(value, "padding") || !object_has(value, "placeholder") ||
+        !object_has(value, "value") || !object_has(value, "options") ||
+        !object_has(value, "binding") ||
+        !object_has(value, "accessible_name")) {
+      *error = std::string(path) +
+               " dropdown requires placeholder, value, options, binding, "
+               "and accessible_name";
+      return false;
+    }
+    double selected_value = 0.0;
+    if (!resolve_text(field("placeholder"), options, &output->placeholder,
+                      std::string(path) + ".placeholder", error) ||
+        !read_finite_number(field("value"), &selected_value,
+                            std::string(path) + ".value", error) ||
+        !read_string(field("binding"), &output->binding,
+                     std::string(path) + ".binding", kMaximumBindingBytes,
+                     error, false) ||
+        !resolve_text(field("accessible_name"), options,
+                      &output->accessible_name,
+                      std::string(path) + ".accessible_name", error))
+      return false;
+    if (std::floor(selected_value) != selected_value ||
+        selected_value < std::numeric_limits<int32_t>::min() ||
+        selected_value > std::numeric_limits<int32_t>::max()) {
+      *error = std::string(path) + ".value must be an integer option value";
+      return false;
+    }
+    const Value option_values = field("options");
+    if ((option_values.type() != PLAINROOT_CONFIG_VALUE_ARRAY &&
+         option_values.type() != PLAINROOT_CONFIG_VALUE_EMPTY_TABLE) ||
+        option_values.size() == 0 || option_values.size() > 64) {
+      *error = std::string(path) + ".options must contain 1 to 64 entries";
+      return false;
+    }
+    bool selected_found = false;
+    output->options.reserve(option_values.size());
+    for (size_t index = 0; index < option_values.size(); ++index) {
+      const Value option_value = option_values.at(index);
+      const std::string option_path = std::string(path) + ".options[" +
+                                      std::to_string(index + 1) + "]";
+      if (!object_keys_are(option_value, {"label", "value"}, option_path,
+                           error) ||
+          !object_has(option_value, "label") ||
+          !object_has(option_value, "value")) {
+        if (error->empty())
+          *error = option_path + " requires label and value";
+        return false;
+      }
+      DropdownOption option;
+      double numeric_value = 0.0;
+      if (!resolve_text(option_value.get("label"), options, &option.label,
+                        option_path + ".label", error) ||
+          !read_finite_number(option_value.get("value"), &numeric_value,
+                              option_path + ".value", error))
+        return false;
+      if (option.label.empty() || std::floor(numeric_value) != numeric_value ||
+          numeric_value < std::numeric_limits<int32_t>::min() ||
+          numeric_value > std::numeric_limits<int32_t>::max()) {
+        *error = option_path + " has an invalid label or integer value";
+        return false;
+      }
+      option.value = static_cast<int32_t>(numeric_value);
+      if (std::any_of(output->options.begin(), output->options.end(),
+                      [&option](const DropdownOption &existing) {
+                        return existing.value == option.value;
+                      })) {
+        *error = option_path + ".value duplicates an earlier option";
+        return false;
+      }
+      selected_found = selected_found ||
+                       numeric_value == selected_value;
+      output->options.push_back(std::move(option));
+    }
+    if (!selected_found) {
+      *error = std::string(path) + ".value does not match an option";
+      return false;
+    }
+    output->number_value = selected_value;
+    const auto [minimum, maximum] = std::minmax_element(
+        output->options.begin(), output->options.end(),
+        [](const DropdownOption &left, const DropdownOption &right) {
+          return left.value < right.value;
+        });
+    output->minimum = minimum->value;
+    output->maximum = maximum->value;
+    output->step = 0.0;
   } else if (output->type == NodeType::button) {
     if (object_has(value, "children") || object_has(value, "spacing") ||
         object_has(value, "padding") || object_has(value, "typography") ||
@@ -2930,6 +3044,19 @@ void refresh_form_field_validation(plainroot_toolkit_lua_view *view,
 plainroot_ui_result_v1 set_number_widget(plainroot_ui_widget *widget,
                                          bool stepper, double value) {
   if (widget == nullptr) return PLAINROOT_UI_RESULT_INVALID_ARGUMENT;
+  plainroot_ui_accessibility_info_v1 information{};
+  information.struct_size = sizeof(information);
+  if (plainroot_ui_widget_accessibility_v1(widget, &information) !=
+      PLAINROOT_UI_RESULT_OK)
+    return PLAINROOT_UI_RESULT_INVALID_ARGUMENT;
+  if (information.role == PLAINROOT_UI_WIDGET_DROPDOWN) {
+    if (!std::isfinite(value) || std::floor(value) != value ||
+        value < std::numeric_limits<int32_t>::min() ||
+        value > std::numeric_limits<int32_t>::max())
+      return PLAINROOT_UI_RESULT_INVALID_ARGUMENT;
+    return plainroot_ui_dropdown_set_value_v1(
+        widget, static_cast<int32_t>(value));
+  }
   return stepper ? plainroot_ui_number_stepper_set_value_v1(widget, value)
                  : plainroot_ui_slider_set_value_v1(widget, value);
 }
@@ -2937,6 +3064,23 @@ plainroot_ui_result_v1 set_number_widget(plainroot_ui_widget *widget,
 plainroot_ui_result_v1 get_number_widget(const plainroot_ui_widget *widget,
                                          bool stepper, double *value) {
   if (widget == nullptr) return PLAINROOT_UI_RESULT_INVALID_ARGUMENT;
+  plainroot_ui_accessibility_info_v1 information{};
+  information.struct_size = sizeof(information);
+  if (plainroot_ui_widget_accessibility_v1(widget, &information) !=
+      PLAINROOT_UI_RESULT_OK)
+    return PLAINROOT_UI_RESULT_INVALID_ARGUMENT;
+  if (information.role == PLAINROOT_UI_WIDGET_DROPDOWN) {
+    int32_t selected = 0;
+    uint32_t has_value = 0;
+    const auto result =
+        plainroot_ui_dropdown_get_value_v1(widget, &selected, &has_value);
+    if (result != PLAINROOT_UI_RESULT_OK || has_value == 0)
+      return result == PLAINROOT_UI_RESULT_OK
+                 ? PLAINROOT_UI_RESULT_INVALID_ARGUMENT
+                 : result;
+    *value = selected;
+    return PLAINROOT_UI_RESULT_OK;
+  }
   return stepper ? plainroot_ui_number_stepper_get_value_v1(widget, value)
                  : plainroot_ui_slider_get_value_v1(widget, value);
 }
@@ -3064,7 +3208,8 @@ bool collect_number_bindings(plainroot_toolkit_lua_view *view,
                              const Node &node, std::string_view path,
                              std::string *error) {
   if (node.type == NodeType::slider_control ||
-      node.type == NodeType::number_stepper) {
+      node.type == NodeType::number_stepper ||
+      node.type == NodeType::dropdown) {
     if (view->bindings.contains(node.binding) ||
         view->boolean_bindings.contains(node.binding)) {
       *error = std::string(path) +
@@ -3081,12 +3226,28 @@ bool collect_number_bindings(plainroot_toolkit_lua_view *view,
       binding->minimum = node.minimum;
       binding->maximum = node.maximum;
       binding->step = node.step;
+      binding->selection = node.type == NodeType::dropdown;
+      if (binding->selection) {
+        binding->selection_values.reserve(node.options.size());
+        for (const auto &option : node.options)
+          binding->selection_values.push_back(option.value);
+      }
       const std::string binding_id = binding->id;
       view->number_bindings.emplace(binding_id, std::move(binding));
     } else if (found->second->value != node.number_value ||
                found->second->minimum != node.minimum ||
                found->second->maximum != node.maximum ||
-               found->second->step != node.step) {
+               found->second->step != node.step ||
+               found->second->selection !=
+                   (node.type == NodeType::dropdown) ||
+               (node.type == NodeType::dropdown &&
+                found->second->selection_values != [&node] {
+                  std::vector<int32_t> values;
+                  values.reserve(node.options.size());
+                  for (const auto &option : node.options)
+                    values.push_back(option.value);
+                  return values;
+                }())) {
       *error = std::string(path) +
                " has numeric settings that conflict with its binding";
       return false;
@@ -3760,6 +3921,49 @@ plainroot_ui_widget *build_node(
       }
       if (guard.widget != nullptr)
         binding->widgets.emplace_back(guard.widget, stepper);
+      break;
+    }
+    case NodeType::dropdown: {
+      auto *binding = find_number_binding(view, node.binding);
+      if (binding == nullptr) {
+        *error = std::string(path) + " refers to a missing numeric binding";
+        return nullptr;
+      }
+      guard.widget = plainroot_ui_dropdown_create_v1(
+          view->context, node.placeholder.data(),
+          static_cast<uint32_t>(node.placeholder.size()), node.flex,
+          dispatch_number_changed, binding);
+      if (guard.widget != nullptr &&
+          plainroot_ui_widget_set_accessible_name_v1(
+              guard.widget, node.accessible_name.data(),
+              static_cast<uint32_t>(node.accessible_name.size())) !=
+              PLAINROOT_UI_RESULT_OK) {
+        *error = std::string(path) +
+                 " could not set dropdown accessible name";
+        return nullptr;
+      }
+      if (guard.widget == nullptr)
+        break;
+      for (const auto &option : node.options) {
+        WidgetGuard option_widget{plainroot_ui_list_box_option_create_v1(
+            view->context, option.label.data(),
+            static_cast<uint32_t>(option.label.size()), option.value, 0.0F)};
+        if (option_widget.widget == nullptr ||
+            plainroot_ui_widget_add_child_v1(guard.widget,
+                                             option_widget.widget) !=
+                PLAINROOT_UI_RESULT_OK) {
+          *error = std::string(path) + " could not create dropdown options";
+          return nullptr;
+        }
+        (void)option_widget.release();
+      }
+      if (plainroot_ui_dropdown_set_value_v1(
+              guard.widget, static_cast<int32_t>(binding->value)) !=
+          PLAINROOT_UI_RESULT_OK) {
+        *error = std::string(path) + " could not select its initial option";
+        return nullptr;
+      }
+      binding->widgets.emplace_back(guard.widget, false);
       break;
     }
     case NodeType::button: {
