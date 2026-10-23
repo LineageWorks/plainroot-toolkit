@@ -635,8 +635,7 @@ private:
     if (plainroot_toolkit_lua_view_reset_validation_v1(
             resources_->editor_view, error.data(), error.size()) !=
         PLAINROOT_TOOLKIT_LUA_RESULT_OK ||
-        !set_title("") || !set_description("") || !set_priority(1) ||
-        !accept_form()) {
+        !set_title("") || !set_description("") || !set_priority(1)) {
       std::fprintf(stderr, "plainroot-toolkit-lua-todos: %s: %s\n",
                    _("Unable to reset the task form."), error.data());
       return;
@@ -718,8 +717,7 @@ private:
       return;
     }
     editing_task_id_ = 0;
-    if (!set_title("") || !set_description("") || !set_priority(1) ||
-        !accept_form())
+    if (!set_title("") || !set_description("") || !set_priority(1))
       return;
     error.fill('\0');
     if (plainroot_toolkit_lua_view_reset_validation_v1(

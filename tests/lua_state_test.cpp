@@ -1166,6 +1166,13 @@ bool test_lua_todos_view_document() {
                "loads the Lua todo dialog form with registered actions"))
     return false;
 
+  if (!require(plainroot_toolkit_lua_view_form_accept_v1(
+                   fixture.secondary_view, editor_error.data(),
+                   editor_error.size()) ==
+                   PLAINROOT_TOOLKIT_LUA_RESULT_VALIDATION_ERROR,
+               "keeps the new-task form empty until the user enters a title"))
+    return false;
+
   auto *editor_root =
       plainroot_toolkit_lua_view_get_root_v1(fixture.secondary_view);
   if (!require(editor_root != nullptr &&
