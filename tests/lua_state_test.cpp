@@ -101,6 +101,16 @@ std::string make_action_document(uint64_t task_id, const std::string &note,
          amount_literal + " } } } } }";
 }
 
+std::string make_repeat_document() {
+  return "return { api_version = 1, root = { type = 'column', children = {"
+         "{ type = 'repeat', collection = 'tasks', spacing = 8, template = {"
+         "type = 'row', spacing = 8, children = {"
+         "{ type = 'label', text = { item = 'title' } },"
+         "{ type = 'button', text = 'Remove', action = 'tasks.remove', "
+         "arguments = { task_id = { key = true } } }"
+         "} } } } } }";
+}
+
 bool write_file(const std::filesystem::path &path, const std::string &content) {
   std::ofstream output(path, std::ios::binary | std::ios::trunc);
   output << content;
@@ -163,6 +173,9 @@ struct Fixture {
   plainroot_state_key_v1 name_key{};
   plainroot_state_key_v1 enabled_key{};
   plainroot_state_key_v1 amount_key{};
+  plainroot_toolkit_lua_result_v1 create_result =
+      PLAINROOT_TOOLKIT_LUA_RESULT_OK;
+  std::string create_error;
 
   Fixture() {
     application.owner_thread = std::this_thread::get_id();
@@ -190,7 +203,11 @@ struct Fixture {
       plainroot_toolkit_lua_action_event_fn action_event = nullptr,
       const plainroot_toolkit_lua_action_definition_v1 *action_definitions =
           nullptr,
-      uint32_t action_definition_count = 0, void *action_user_data = nullptr) {
+      uint32_t action_definition_count = 0, void *action_user_data = nullptr,
+      const plainroot_toolkit_lua_model_collection_v1 *model_collections =
+          nullptr,
+      uint32_t model_collection_count = 0, uint32_t maximum_nodes = 0,
+      bool quiet_failure = false) {
     plainroot_ui_context_options_v1 ui_options{};
     ui_options.struct_size = sizeof(ui_options);
     ui_options.font_data = font.data();
@@ -202,7 +219,9 @@ struct Fixture {
       return false;
     parent = plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL,
                                        0.0F, 1.0F);
-    if (parent == nullptr)
+    if (parent == nullptr ||
+        plainroot_ui_context_set_root_v1(context, parent) !=
+            PLAINROOT_UI_RESULT_OK)
       return false;
 
     static const char name[] = "profile.name";
@@ -246,17 +265,19 @@ struct Fixture {
     options.action_event = action_event;
     options.action_definitions = action_definitions;
     options.action_definition_count = action_definition_count;
+    options.model_collections = model_collections;
+    options.model_collection_count = model_collection_count;
+    options.maximum_nodes = maximum_nodes;
     if (action_event != nullptr)
       options.user_data = action_user_data;
     std::array<char, 1024> error{};
-    const auto result = plainroot_toolkit_lua_view_create_v1(
+    create_result = plainroot_toolkit_lua_view_create_v1(
         context, parent, path.c_str(), &options, &view, error.data(),
         error.size());
-    if (result != PLAINROOT_TOOLKIT_LUA_RESULT_OK)
+    create_error = error.data();
+    if (create_result != PLAINROOT_TOOLKIT_LUA_RESULT_OK && !quiet_failure)
       std::cerr << "view create failed: " << error.data() << '\n';
-    if (result != PLAINROOT_TOOLKIT_LUA_RESULT_OK ||
-        plainroot_ui_context_set_root_v1(context, parent) !=
-            PLAINROOT_UI_RESULT_OK)
+    if (create_result != PLAINROOT_TOOLKIT_LUA_RESULT_OK)
       return false;
     plainroot_ui_rect_v1 bounds{};
     bounds.struct_size = sizeof(bounds);
@@ -308,6 +329,17 @@ plainroot_ui_widget *view_child(plainroot_toolkit_lua_view *view,
   const plainroot_ui_widget *child = nullptr;
   if (root == nullptr ||
       plainroot_ui_widget_accessibility_child_at_v1(root, child_index,
+                                                    &child) !=
+          PLAINROOT_UI_RESULT_OK)
+    return nullptr;
+  return const_cast<plainroot_ui_widget *>(child);
+}
+
+plainroot_ui_widget *widget_child(plainroot_ui_widget *widget,
+                                  size_t child_index) {
+  const plainroot_ui_widget *child = nullptr;
+  if (widget == nullptr ||
+      plainroot_ui_widget_accessibility_child_at_v1(widget, child_index,
                                                     &child) !=
           PLAINROOT_UI_RESULT_OK)
     return nullptr;
@@ -402,6 +434,41 @@ void capture_action(void *user_data,
         break;
     }
   }
+}
+
+struct ModelActionCapture {
+  uint32_t calls = 0;
+  uint64_t task_id = 0;
+  bool valid = false;
+};
+
+void capture_model_action(
+    void *user_data, const plainroot_toolkit_lua_action_event_v1 *event) {
+  auto *capture = static_cast<ModelActionCapture *>(user_data);
+  if (capture == nullptr || event == nullptr) return;
+  ++capture->calls;
+  capture->valid = event->struct_size >= sizeof(*event) &&
+      event->action_id_utf8 != nullptr &&
+      std::string_view(event->action_id_utf8, event->action_id_length) ==
+          "tasks.remove" &&
+      event->argument_count == 1 && event->arguments != nullptr;
+  if (!capture->valid) return;
+  const auto &argument = event->arguments[0];
+  capture->valid = argument.struct_size >= sizeof(argument) &&
+      argument.name_utf8 != nullptr &&
+      std::string_view(argument.name_utf8, argument.name_length) == "task_id" &&
+      argument.value_type == PLAINROOT_TOOLKIT_LUA_ACTION_VALUE_U64;
+  if (capture->valid) capture->task_id = argument.value.u64;
+}
+
+bool activate_model_row(plainroot_toolkit_lua_view *view, size_t row_index) {
+  auto *list = view_child(view, 0);
+  auto *row = widget_child(list, row_index);
+  auto *button = widget_child(row, 1);
+  return button != nullptr &&
+      plainroot_ui_widget_accessibility_perform_action_v1(
+          button, PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT) ==
+          PLAINROOT_UI_RESULT_OK;
 }
 
 bool activate_action_button(plainroot_toolkit_lua_view *view) {
@@ -833,12 +900,201 @@ bool test_typed_host_actions_and_reload() {
   return true;
 }
 
+bool test_host_model_repeat_and_refresh() {
+  Fixture fixture;
+  ModelActionCapture capture;
+  const char action_id[] = "tasks.remove";
+  const char task_id_name[] = "task_id";
+  const plainroot_toolkit_lua_action_argument_definition_v1 action_argument{
+      sizeof(plainroot_toolkit_lua_action_argument_definition_v1),
+      task_id_name, sizeof(task_id_name) - 1,
+      PLAINROOT_TOOLKIT_LUA_ACTION_VALUE_U64};
+  const plainroot_toolkit_lua_action_definition_v1 action_definition{
+      sizeof(plainroot_toolkit_lua_action_definition_v1), action_id,
+      sizeof(action_id) - 1, &action_argument, 1};
+  const char id_field_name[] = "id";
+  const char title_field_name[] = "title";
+  const std::array field_definitions{
+      plainroot_toolkit_lua_model_field_definition_v1{
+          sizeof(plainroot_toolkit_lua_model_field_definition_v1),
+          id_field_name, sizeof(id_field_name) - 1,
+          PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_U64},
+      plainroot_toolkit_lua_model_field_definition_v1{
+          sizeof(plainroot_toolkit_lua_model_field_definition_v1),
+          title_field_name, sizeof(title_field_name) - 1,
+          PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_TEXT},
+  };
+  const auto u64_value = [](uint64_t value) {
+    plainroot_toolkit_lua_model_value_v1 result{};
+    result.struct_size = sizeof(result);
+    result.value_type = PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_U64;
+    result.value.u64 = value;
+    return result;
+  };
+  const auto text_value = [](const char *text) {
+    plainroot_toolkit_lua_model_value_v1 result{};
+    result.struct_size = sizeof(result);
+    result.value_type = PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_TEXT;
+    result.value.text.data = text;
+    result.value.text.size = static_cast<uint32_t>(std::char_traits<char>::length(text));
+    return result;
+  };
+  const std::array<std::array<plainroot_toolkit_lua_model_value_v1, 2>, 2>
+      initial_values{{
+          {u64_value(11), text_value("Task eleven")},
+          {u64_value(22), text_value("Task twenty-two")},
+      }};
+  std::array<plainroot_toolkit_lua_model_item_v1, 2> initial_items{};
+  for (size_t index = 0; index < initial_items.size(); ++index) {
+    initial_items[index].struct_size = sizeof(initial_items[index]);
+    initial_items[index].key = u64_value(index == 0 ? 11 : 22);
+    initial_items[index].fields = initial_values[index].data();
+    initial_items[index].field_count =
+        static_cast<uint32_t>(initial_values[index].size());
+  }
+  const char collection_name[] = "tasks";
+  plainroot_toolkit_lua_model_collection_v1 collection{};
+  collection.struct_size = sizeof(collection);
+  collection.name_utf8 = collection_name;
+  collection.name_length = sizeof(collection_name) - 1;
+  collection.key_type = PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_U64;
+  collection.fields = field_definitions.data();
+  collection.field_count = static_cast<uint32_t>(field_definitions.size());
+  collection.items = initial_items.data();
+  collection.item_count = static_cast<uint32_t>(initial_items.size());
+
+  if (fixture.font.empty() ||
+      !require(fixture.initialize(make_repeat_document(), capture_model_action,
+                                  &action_definition, 1, &capture, &collection,
+                                  1),
+               "creates a repeated Lua view from a host model snapshot"))
+    return false;
+
+  if (!require(activate_model_row(fixture.view, 0) && capture.calls == 1 &&
+                   capture.valid && capture.task_id == 11 &&
+                   activate_model_row(fixture.view, 1) && capture.calls == 2 &&
+                   capture.valid && capture.task_id == 22,
+               "binds repeated row actions to each typed stable item key"))
+    return false;
+
+  const std::array updated_values{
+      u64_value(22), text_value("Updated task twenty-two")};
+  plainroot_toolkit_lua_model_item_v1 updated_item{};
+  updated_item.struct_size = sizeof(updated_item);
+  updated_item.key = u64_value(22);
+  updated_item.fields = updated_values.data();
+  updated_item.field_count = static_cast<uint32_t>(updated_values.size());
+  collection.items = &updated_item;
+  collection.item_count = 1;
+  std::array<char, 512> error{};
+  if (!require(plainroot_toolkit_lua_view_set_collection_v1(
+                   fixture.view, &collection, error.data(), error.size()) ==
+                   PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
+                   activate_model_row(fixture.view, 0) && capture.calls == 3 &&
+                   capture.valid && capture.task_id == 22,
+               "replaces a model snapshot and rebuilds the keyed rows"))
+    return false;
+
+  std::array<plainroot_toolkit_lua_model_item_v1, 2> duplicate_items{};
+  std::array<std::array<plainroot_toolkit_lua_model_value_v1, 2>, 2>
+      duplicate_values{{
+          {u64_value(22), text_value("First")},
+          {u64_value(23), text_value("Second")},
+      }};
+  for (size_t index = 0; index < duplicate_items.size(); ++index) {
+    duplicate_items[index].struct_size = sizeof(duplicate_items[index]);
+    duplicate_items[index].key = u64_value(22);
+    duplicate_items[index].fields = duplicate_values[index].data();
+    duplicate_items[index].field_count = 2;
+  }
+  collection.items = duplicate_items.data();
+  collection.item_count = static_cast<uint32_t>(duplicate_items.size());
+  const auto duplicate_result = plainroot_toolkit_lua_view_set_collection_v1(
+      fixture.view, &collection, error.data(), error.size());
+  if (!require(duplicate_result == PLAINROOT_TOOLKIT_LUA_RESULT_MODEL_ERROR &&
+                   activate_model_row(fixture.view, 0) && capture.calls == 4 &&
+                   capture.valid && capture.task_id == 22,
+               "rejects duplicate keys without replacing the live rows"))
+    return false;
+
+  collection.items = &updated_item;
+  collection.item_count = 1;
+  if (!require(plainroot_toolkit_lua_view_reload_v1(
+                   fixture.view, error.data(), error.size()) ==
+                   PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
+                   activate_model_row(fixture.view, 0) && capture.calls == 5 &&
+                   capture.valid && capture.task_id == 22,
+               "retains the current host collection when reloading Lua"))
+    return false;
+  return true;
+}
+
+bool test_repeat_expansion_byte_limit() {
+  constexpr uint32_t item_count = 256;
+  constexpr uint32_t label_count = 14;
+  const std::string title(3800, 'x');
+  std::string document =
+      "return { api_version = 1, root = { type = 'repeat', "
+      "collection = 'tasks', template = { type = 'column', children = {";
+  for (uint32_t label = 0; label < label_count; ++label)
+    document += "{ type = 'label', text = { item = 'title' } },";
+  document += "} } } }";
+
+  const char title_field_name[] = "title";
+  const std::array fields{
+      plainroot_toolkit_lua_model_field_definition_v1{
+          sizeof(plainroot_toolkit_lua_model_field_definition_v1),
+          title_field_name, sizeof(title_field_name) - 1,
+          PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_TEXT},
+  };
+  std::vector<plainroot_toolkit_lua_model_value_v1> values(item_count);
+  std::vector<plainroot_toolkit_lua_model_item_v1> items(item_count);
+  for (uint32_t index = 0; index < item_count; ++index) {
+    values[index].struct_size = sizeof(values[index]);
+    values[index].value_type = PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_TEXT;
+    values[index].value.text.data = title.data();
+    values[index].value.text.size = static_cast<uint32_t>(title.size());
+
+    items[index].struct_size = sizeof(items[index]);
+    items[index].key.struct_size = sizeof(items[index].key);
+    items[index].key.value_type = PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_U64;
+    items[index].key.value.u64 = index + 1;
+    items[index].fields = &values[index];
+    items[index].field_count = 1;
+  }
+  const char collection_name[] = "tasks";
+  plainroot_toolkit_lua_model_collection_v1 collection{};
+  collection.struct_size = sizeof(collection);
+  collection.name_utf8 = collection_name;
+  collection.name_length = sizeof(collection_name) - 1;
+  collection.key_type = PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_U64;
+  collection.fields = fields.data();
+  collection.field_count = static_cast<uint32_t>(fields.size());
+  collection.items = items.data();
+  collection.item_count = item_count;
+
+  Fixture fixture;
+  if (fixture.font.empty()) return false;
+  const bool initialized = fixture.initialize(
+      document, nullptr, nullptr, 0, nullptr, &collection, 1, 4096, true);
+  return require(!initialized &&
+                     fixture.create_result ==
+                         PLAINROOT_TOOLKIT_LUA_RESULT_MODEL_ERROR &&
+                     fixture.view == nullptr &&
+                     fixture.create_error.find(
+                         "expanded repeat data exceeds its aggregate byte limit") !=
+                         std::string::npos,
+                 "rejects repeated string expansion beyond its aggregate limit");
+}
+
 } // namespace
 
 int main() {
   if (!test_external_state_and_reload() ||
       !test_form_validation_and_reload() || !test_old_options_prefix() ||
-      !test_typed_host_actions_and_reload())
+      !test_typed_host_actions_and_reload() ||
+      !test_host_model_repeat_and_refresh() ||
+      !test_repeat_expansion_byte_limit())
     return 1;
   std::cout << "Toolkit Lua state tests passed\n";
   return 0;

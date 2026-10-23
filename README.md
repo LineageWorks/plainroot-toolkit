@@ -58,8 +58,8 @@ or leave the default `auto` setting to build it when `plainroot-config` and
 `plainroot-validation` are available.
 
 The view format supports `column`, `row`, `padding`, `label`, `paragraph`,
-`form_field`, `text_field`, `switch`, `slider`, `number_stepper`, and `button`
-nodes. A view can define named, parameterized components under `components`
+`form_field`, `text_field`, `switch`, `slider`, `number_stepper`, `button`, and
+`repeat` nodes. A view can define named, parameterized components under `components`
 and use them as `{ type = "component", name = "...", parameters = { ... } }`
 nodes. Each definition is local to the document and has a `root` node and a
 `parameters` object containing default values; `{ param = "name" }` in the
@@ -76,6 +76,42 @@ changes through a callback. Sliders and number steppers can share a numeric
 binding when their initial value, range, and step agree; host code can read and
 update the value or receive change notifications. A bound label can omit its
 initial `text` when a text field owns the value. Buttons dispatch named actions.
+Host action definitions can declare typed scalar arguments. A repeat template
+reads an immutable host collection and can pass its declared fields to row
+actions, for example:
+
+```lua
+{
+  type = "repeat",
+  collection = "tasks",
+  spacing = 8,
+  template = {
+    type = "row",
+    children = {
+      { type = "label", text = { item = "title" } },
+      {
+        type = "button",
+        text = "Remove",
+        action = "tasks.remove",
+        arguments = { task_id = { key = true } },
+      },
+    },
+  },
+}
+```
+
+Each collection declares a key type of text, signed integer, or unsigned integer;
+every host item has a unique key of that type and fields matching the declared
+collection schema. The toolkit copies and checks
+collection snapshots before creating or replacing widgets. Limits are 16
+collections, 32 fields and 256 items per collection, 128 bytes per text key,
+4096 bytes per text field, 1 MiB aggregate snapshot data, 4 MiB of expanded
+repeat data, and the view's expanded-node limit.
+`plainroot_toolkit_lua_view_set_collection_v1` updates an already registered
+collection without changing its schema. A successful update
+rebuilds the full view subtree; failed updates preserve the current view.
+Fine-grained row reuse and focus restoration are still pending.
+
 Text can be a literal string or a `{ message = "...", context = "..." }`
 record localized by a host callback. `classes` attaches CSS classes to the
 native widget. Layout, theme, focus, accessibility roles, RTL behavior, and

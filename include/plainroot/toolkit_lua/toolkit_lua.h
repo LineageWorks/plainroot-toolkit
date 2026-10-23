@@ -40,6 +40,7 @@ typedef enum plainroot_toolkit_lua_result_v1 {
   PLAINROOT_TOOLKIT_LUA_RESULT_STATE_ERROR = 8,
   PLAINROOT_TOOLKIT_LUA_RESULT_EXTERNAL_STATE_BINDING = 9,
   PLAINROOT_TOOLKIT_LUA_RESULT_VALIDATION_ERROR = 10,
+  PLAINROOT_TOOLKIT_LUA_RESULT_MODEL_ERROR = 11,
 } plainroot_toolkit_lua_result_v1;
 
 /* Called synchronously while a view is being created. Return UTF-8 whose bytes
@@ -104,6 +105,55 @@ typedef struct plainroot_toolkit_lua_action_event_v1 {
   uint32_t argument_count;
 } plainroot_toolkit_lua_action_event_v1;
 
+typedef enum plainroot_toolkit_lua_model_value_type_v1 {
+  PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_TEXT = 1,
+  PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_BOOL = 2,
+  PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_I64 = 3,
+  PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_U64 = 4,
+  PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_F64 = 5,
+} plainroot_toolkit_lua_model_value_type_v1;
+
+typedef struct plainroot_toolkit_lua_model_value_v1 {
+  uint32_t struct_size;
+  uint32_t value_type;
+  union {
+    struct {
+      const char *data;
+      uint32_t size;
+    } text;
+    uint32_t boolean;
+    int64_t i64;
+    uint64_t u64;
+    double f64;
+  } value;
+} plainroot_toolkit_lua_model_value_v1;
+
+typedef struct plainroot_toolkit_lua_model_field_definition_v1 {
+  uint32_t struct_size;
+  const char *name_utf8;
+  uint32_t name_length;
+  uint32_t value_type;
+} plainroot_toolkit_lua_model_field_definition_v1;
+
+typedef struct plainroot_toolkit_lua_model_item_v1 {
+  uint32_t struct_size;
+  plainroot_toolkit_lua_model_value_v1 key;
+  const plainroot_toolkit_lua_model_value_v1 *fields;
+  uint32_t field_count;
+} plainroot_toolkit_lua_model_item_v1;
+
+typedef struct plainroot_toolkit_lua_model_collection_v1 {
+  uint32_t struct_size;
+  const char *name_utf8;
+  uint32_t name_length;
+  /* Every item key has this type; only text, i64, and u64 are supported. */
+  uint32_t key_type;
+  const plainroot_toolkit_lua_model_field_definition_v1 *fields;
+  uint32_t field_count;
+  const plainroot_toolkit_lua_model_item_v1 *items;
+  uint32_t item_count;
+} plainroot_toolkit_lua_model_collection_v1;
+
 /* Invoked on the UI thread for an allowlisted action. Event data and text
  * arguments are borrowed only for the callback. Do not throw across this C
  * callback boundary. */
@@ -143,6 +193,10 @@ typedef struct plainroot_toolkit_lua_view_options_v1 {
   plainroot_toolkit_lua_action_event_fn action_event;
   const plainroot_toolkit_lua_action_definition_v1 *action_definitions;
   uint32_t action_definition_count;
+  /* Optional immutable host-provided collections. The adapter copies and
+   * validates snapshots before it creates any widgets. */
+  const plainroot_toolkit_lua_model_collection_v1 *model_collections;
+  uint32_t model_collection_count;
 } plainroot_toolkit_lua_view_options_v1;
 
 PLAINROOT_TOOLKIT_LUA_API uint32_t plainroot_toolkit_lua_abi_version(void);
@@ -154,7 +208,7 @@ PLAINROOT_TOOLKIT_LUA_API uint32_t plainroot_toolkit_lua_abi_version(void);
  *   { api_version = 1, root = { type = "column", children = { ... } } }
  *
  * Supported nodes are column, row, padding, label, paragraph, form_field,
- * text_field, switch, slider, number_stepper, and button. Documents may define
+ * text_field, switch, slider, number_stepper, button, and repeat. Documents may define
  * reusable components in `components`; each component has a `parameters`
  * object of default values and a `root` node. A `{ param = "name" }` value in a
  * component root refers to one of its parameters. Use a component with
@@ -193,6 +247,22 @@ PLAINROOT_TOOLKIT_LUA_API uint32_t plainroot_toolkit_lua_abi_version(void);
  * state; update the app-owned store instead. The application and store must
  * share an owner thread, and one store may be attached to only one application
  * at a time.
+ *
+ * `repeat` expands a bounded template over one supplied model collection:
+ * { type = "repeat", collection = "tasks", spacing = 8,
+ *   template = { type = "column", children = { ... } } }. A template text
+ * label, paragraph, or button text property may use `{ item = "title" }` to
+ * read a declared text field. A button action argument may use
+ * `{ item = "id" }` or `{ key = true }` for the record's stable key; the
+ * referenced value type must exactly match the registered action argument
+ * type. References are read-only
+ * and valid only inside a repeat template. Model records have a unique typed
+ * stable key, and the host owns their contents and updates. Collection counts,
+ * schema sizes, field values, aggregate snapshot bytes, expanded repeat data,
+ * and expanded node counts have hard limits.
+ * A successful collection update rebuilds the view subtree transactionally;
+ * detailed keyed widget reconciliation and row-focus preservation are a later
+ * capability. Failed updates leave the current subtree and its callbacks live.
  *
  * A `form_field` has a localized `label`, optional localized `description`, a
  * `binding`, and exactly one child `text_field` with the same binding. Its
@@ -264,6 +334,19 @@ PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
 plainroot_toolkit_lua_view_reload_v1(
     plainroot_toolkit_lua_view *view, char *error_buffer,
     size_t error_buffer_size);
+
+/* Replaces one declared host model collection and rebuilds this view using the
+ * new immutable snapshot. The named collection must already be supplied to
+ * view creation. Data is copied before activation. On failure, the old model
+ * and view remain live. Calls must be made on the UI thread after any current
+ * widget callback and command emission have returned. A successful update
+ * replaces the complete widget subtree, so widget pointers into the old root
+ * are invalid; fetch the root again with get_root_v1. */
+PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_set_collection_v1(
+    plainroot_toolkit_lua_view *view,
+    const plainroot_toolkit_lua_model_collection_v1 *collection,
+    char *error_buffer, size_t error_buffer_size);
 
 /* Resets one local binding to its initial value in the view's current
  * document. External state bindings return
