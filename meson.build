@@ -266,3 +266,15 @@ app_bar_tests = executable(
   link_with: toolkit_library,
 )
 test('Toolkit app bar', app_bar_tests)
+
+navigation_host_tests = executable(
+  'plainroot-toolkit-navigation-host-tests',
+  ['tests/navigation_host_test.cpp', 'src/app_bar.cpp',
+   'src/navigation_host.cpp', 'src/navigation_host_adaptive.cpp'],
+  dependencies: [ui_dep, render_dep, core_dep, wayland_dep, gfx_vulkan_dep,
+                 vulkan_dep, settings_client_dep, state_dep,
+                 xkbcommon_dep, fontconfig_dep],
+  include_directories: [include_directories('include'),
+                        include_directories('src')],
+)
+test('Toolkit navigation host', navigation_host_tests)
