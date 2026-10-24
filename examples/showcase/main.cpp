@@ -1,5 +1,6 @@
 #include "demo_ui.hpp"
 #include "i18n.hpp"
+#include "shortcut_bindings.hpp"
 #include "system_info_poller.hpp"
 #ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
 #include "lua_view_hot_reload.hpp"
@@ -13,24 +14,10 @@
 #include <cstdint>
 #include <cstdio>
 #include <string>
+#include <string_view>
+#include <utility>
 
 namespace {
-
-void show_help(void *user_data, plainroot_toolkit_application *,
-               plainroot_toolkit_window *, const char *) {
-  auto *ui = static_cast<showcase::DemoUi *>(user_data);
-  std::string error;
-  if (!ui->show_dialog(&error))
-    std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n", error.c_str());
-}
-
-void close_help(void *user_data, plainroot_toolkit_application *,
-                plainroot_toolkit_window *, const char *) {
-  auto *ui = static_cast<showcase::DemoUi *>(user_data);
-  std::string error;
-  if (!ui->close_dialog(&error))
-    std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n", error.c_str());
-}
 
 void window_ready(void *user_data, plainroot_toolkit_window *window) {
   constexpr uint32_t width = 96;
@@ -68,10 +55,10 @@ void print_usage() {
 #ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
   std::fprintf(stderr,
                "Usage: plainroot-toolkit-showcase [FONT_PATH] "
-               "[--watch-lua | --no-watch-lua]\n");
+               "[--shortcut-config PATH] [--watch-lua | --no-watch-lua]\n");
 #else
-  std::fprintf(stderr,
-               "Usage: plainroot-toolkit-showcase [FONT_PATH]\n");
+  std::fprintf(stderr, "Usage: plainroot-toolkit-showcase [FONT_PATH] "
+                       "[--shortcut-config PATH]\n");
 #endif
 }
 
@@ -99,9 +86,17 @@ int main(int argc, char **argv) {
 #endif
   bool font_path_provided = false;
   std::string font_path;
+  std::string shortcut_config_path =
+      showcase::default_shortcut_config_path();
   for (int index = 1; index < argc; ++index) {
     const std::string argument = argv[index];
-    if (argument == "--watch-lua") {
+    if (argument == "--shortcut-config") {
+      if (index + 1 >= argc || argv[index + 1][0] == '\0') {
+        print_usage();
+        return 2;
+      }
+      shortcut_config_path = argv[++index];
+    } else if (argument == "--watch-lua") {
 #ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
       watch_lua = true;
 #else
@@ -117,6 +112,9 @@ int main(int argc, char **argv) {
                            "not enabled in this build.\n");
       return 2;
 #endif
+    } else if (!argument.empty() && argument.front() == '-') {
+      print_usage();
+      return 2;
     } else if (!font_path_provided) {
       font_path = argument;
       font_path_provided = true;
@@ -137,6 +135,27 @@ int main(int argc, char **argv) {
       &application_options, message.data(), message.size());
   if (application == nullptr) {
     std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n", message.data());
+    return 1;
+  }
+  const char *about_name = _("PlainrootDE Toolkit Showcase");
+  const char *about_summary =
+      _("An interactive showcase of PlainrootDE toolkit components.");
+  constexpr char about_version[] = SHOWCASE_TOOLKIT_VERSION;
+  plainroot_toolkit_about_info_v1 about_info{};
+  about_info.struct_size = sizeof(about_info);
+  about_info.application_name_utf8 = about_name;
+  about_info.application_name_length =
+      static_cast<uint32_t>(std::string_view(about_name).size());
+  about_info.version_utf8 = about_version;
+  about_info.version_length = sizeof(about_version) - 1;
+  about_info.summary_utf8 = about_summary;
+  about_info.summary_length =
+      static_cast<uint32_t>(std::string_view(about_summary).size());
+  if (plainroot_toolkit_application_set_about_info_v1(
+          application, &about_info, message.data(), message.size()) !=
+      PLAINROOT_TOOLKIT_RESULT_OK) {
+    std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n", message.data());
+    plainroot_toolkit_application_destroy(application);
     return 1;
   }
   ui.set_application(application);
@@ -185,40 +204,10 @@ int main(int argc, char **argv) {
     plainroot_toolkit_application_destroy(application);
     return 1;
   }
-  uint32_t help_key = 0;
-  uint32_t help_modifiers = 0;
-  if (plainroot_toolkit_shortcut_parse_v1("F1", &help_key, &help_modifiers) !=
-      PLAINROOT_TOOLKIT_RESULT_OK) {
-    std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n",
-                 _("invalid Help shortcut"));
-    plainroot_toolkit_window_destroy(window);
-    plainroot_toolkit_application_destroy(application);
-    return 1;
-  }
-  plainroot_toolkit_shortcut_v1 help{};
-  help.struct_size = sizeof(help);
-  help.action_id = "help";
-  help.description = _("Show help and About information");
-  help.key = help_key;
-  help.modifiers = help_modifiers;
-  help.callback = show_help;
-  help.user_data = &ui;
-  if (plainroot_toolkit_application_set_shortcuts_v1(application, &help, 1) !=
-      PLAINROOT_TOOLKIT_RESULT_OK) {
-    std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n",
-                 _("unable to register Help shortcut"));
-    plainroot_toolkit_window_destroy(window);
-    plainroot_toolkit_application_destroy(application);
-    return 1;
-  }
-  plainroot_toolkit_shortcut_v1 close_help_binding = help;
-  close_help_binding.action_id = "dismiss-help";
-  close_help_binding.description = _("Close the help dialog");
-  close_help_binding.callback = close_help;
-  if (plainroot_toolkit_window_set_modal_shortcuts_v1(
-          window, &close_help_binding, 1) != PLAINROOT_TOOLKIT_RESULT_OK) {
-    std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n",
-                 _("unable to register modal Help shortcut"));
+  showcase::ShortcutBindings shortcut_bindings;
+  if (!shortcut_bindings.initialize(application, window, &ui,
+                                    std::move(shortcut_config_path), &error)) {
+    std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n", error.c_str());
     plainroot_toolkit_window_destroy(window);
     plainroot_toolkit_application_destroy(application);
     return 1;

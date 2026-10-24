@@ -189,6 +189,7 @@ if get_option('build_showcase')
   i18n_dep = dependency('plainroot-i18n', version: '>= 0.1.0')
   mdviewer_dep = dependency('plainroot-ui-mdviewer', version: '>= 0.1.0')
   showcase_validation_dep = dependency('plainroot-validation', version: '>= 0.1.0')
+  showcase_config_dep = dependency('plainroot-config', version: '>= 0.2.0')
   threads_dep = dependency('threads')
   showcase_readme_path = meson.current_source_dir() / 'README.md'
   showcase_stylesheet_path = meson.current_source_dir() / \
@@ -196,6 +197,8 @@ if get_option('build_showcase')
   showcase_readme_define = '-DSHOWCASE_TOOLKIT_README_PATH="' + showcase_readme_path + '"'
   showcase_stylesheet_define = '-DSHOWCASE_STYLESHEET_PATH="' + \
     showcase_stylesheet_path + '"'
+  showcase_version_define = '-DSHOWCASE_TOOLKIT_VERSION="' + \
+    meson.project_version() + '"'
   executable(
     'plainroot-toolkit-showcase',
     [
@@ -214,15 +217,22 @@ if get_option('build_showcase')
       'examples/showcase/demo_styling.cpp',
       'examples/showcase/demo_icons_buttons.cpp',
       'examples/showcase/system_info_poller.cpp',
+      'examples/showcase/shortcut_bindings.cpp',
     ] + toolkit_lua_showcase_sources,
     include_directories: [include_directories('include')],
-    cpp_args: [showcase_readme_define, showcase_stylesheet_define] +
+    cpp_args: [showcase_readme_define, showcase_stylesheet_define,
+               showcase_version_define] +
       toolkit_lua_showcase_cpp_args,
     link_with: [toolkit_library] + toolkit_lua_showcase_link_with,
     dependencies: [ui_dep, mdviewer_dep, system_info_dep, core_dep, i18n_dep,
-                   state_dep, showcase_validation_dep, threads_dep] +
+                   state_dep, showcase_validation_dep, showcase_config_dep,
+                   threads_dep] +
       toolkit_lua_showcase_dependencies,
     install: false,
+  )
+  install_data(
+    'examples/showcase/shortcuts.lua',
+    install_dir: get_option('datadir') / 'plainroot-toolkit/examples/showcase',
   )
   subdir('examples/todos')
 endif

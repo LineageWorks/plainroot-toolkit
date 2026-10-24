@@ -2014,3 +2014,55 @@ msgstr "Задача удалена."
 #: examples/showcase/main.cpp:193
 msgid "unable to open the Tasks page"
 msgstr "Не удалось открыть страницу «Задачи»."
+
+#: examples/showcase/main.cpp:142
+msgid "An interactive showcase of PlainrootDE toolkit components."
+msgstr "Интерактивная демонстрация компонентов инструментария PlainrootDE."
+
+#: examples/showcase/demo_ui.cpp:207 examples/showcase/demo_ui.cpp:230
+msgid "unable to show the About dialog"
+msgstr "Не удалось открыть сведения о программе."
+
+#: examples/showcase/demo_ui.cpp:210 examples/showcase/shortcut_bindings.cpp:274
+msgid "About"
+msgstr "О программе"
+
+#: examples/showcase/demo_ui.cpp:211
+msgid "Version"
+msgstr "Версия"
+
+#: examples/showcase/demo_ui.cpp:212
+msgid "Credits"
+msgstr "Авторы"
+
+#: examples/showcase/shortcut_bindings.cpp:222
+msgid "Show help"
+msgstr "Показать справку"
+
+#: examples/showcase/shortcut_bindings.cpp:222
+msgid "Show About information"
+msgstr "Показать сведения о программе"
+
+#: examples/showcase/shortcut_bindings.cpp:223
+msgid "Reload keyboard shortcuts"
+msgstr "Перезагрузить сочетания клавиш"
+
+#: examples/showcase/shortcut_bindings.cpp:273
+msgid "Help"
+msgstr "Справка"
+
+#: examples/showcase/shortcut_bindings.cpp:276
+msgid "Reload shortcuts"
+msgstr "Перезагрузить сочетания клавиш"
+
+#: examples/showcase/shortcut_bindings.cpp:278
+msgid "Edit shortcuts.lua, then press the reload shortcut to apply changes."
+msgstr "Измените shortcuts.lua, затем нажмите сочетание клавиш перезагрузки, чтобы применить изменения."
+
+#: examples/showcase/shortcut_bindings.cpp:279
+msgid "Keyboard shortcuts"
+msgstr "Сочетания клавиш"
+
+#: examples/showcase/shortcut_bindings.cpp:297
+msgid "unable to show the Help dialog"
+msgstr "Не удалось открыть справку."

@@ -354,7 +354,21 @@ plainroot_toolkit_application_set_shortcuts_v1(application, &help, 1);
 ```
 
 Applications can replace the descriptor array at runtime after loading their
-own defaults and overrides with `plainroot-config`.
+own defaults and overrides with `plainroot-config`. The showcase demonstrates
+this with Help, About, and Reload shortcuts. It loads optional overrides from
+`$XDG_CONFIG_HOME/plainroot/toolkit-showcase/shortcuts.lua` (falling back to
+`~/.config/plainroot/toolkit-showcase/shortcuts.lua`) and keeps built-in defaults
+when the file is absent. Copy `examples/showcase/shortcuts.lua` to that path, or
+pass `--shortcut-config PATH`, then edit the Lua table and press the configured
+reload chord to apply it. A malformed file leaves the current bindings active.
+
+```lua
+return {
+  help = "F1",
+  about = "Ctrl+Shift+A",
+  reload = "Ctrl+Shift+R",
+}
+```
 
 `plainroot_toolkit_shortcut_format_v1` reports the required byte count excluding
 the terminating NUL; provide a buffer of at least `written + 1` bytes.
@@ -380,8 +394,9 @@ interactive playback mock with track-position, volume, and artwork controls;
 it does not play audio. The showcase has no PipeWire, audio, or visualizer
 dependency. Transient modal toplevels remain a later presentation option; the
 initial modal path is drawn and input-filtered inside the existing window.
-Press F1 to invoke the application-level Help action and open the showcase
-dialog.
+Press F1 for the default Help binding. The Help dialog lists the active
+chords, and the About action opens the toolkit-composed About view. The
+showcase's app bar Info action opens the same About view.
 
 The standalone todo-list example in `examples/todos` demonstrates state-backed
 task creation and editing through a shared dialog, priorities, completion,

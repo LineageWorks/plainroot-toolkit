@@ -20,7 +20,7 @@ void DemoUi::app_bar_home_activated(void* data, plainroot_ui_widget*) {
 }
 void DemoUi::app_bar_info_activated(void* data, plainroot_ui_widget*) {
   std::string error;
-  if (!static_cast<DemoUi*>(data)->show_dialog(&error))
+  if (!static_cast<DemoUi*>(data)->show_about_dialog(&error))
     std::fprintf(stderr, "showcase: %s\n", error.c_str());
 }
 void DemoUi::app_bar_theme_activated(void* data, plainroot_ui_widget*) {

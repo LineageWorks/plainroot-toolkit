@@ -2017,3 +2017,55 @@ msgstr "Aufgabe entfernt."
 #: examples/showcase/main.cpp:193
 msgid "unable to open the Tasks page"
 msgstr "Die Aufgabenansicht konnte nicht geöffnet werden."
+
+#: examples/showcase/main.cpp:142
+msgid "An interactive showcase of PlainrootDE toolkit components."
+msgstr "Eine interaktive Übersicht der PlainrootDE-Toolkit-Komponenten."
+
+#: examples/showcase/demo_ui.cpp:207 examples/showcase/demo_ui.cpp:230
+msgid "unable to show the About dialog"
+msgstr "Der Infodialog konnte nicht angezeigt werden."
+
+#: examples/showcase/demo_ui.cpp:210 examples/showcase/shortcut_bindings.cpp:274
+msgid "About"
+msgstr "Über"
+
+#: examples/showcase/demo_ui.cpp:211
+msgid "Version"
+msgstr "Version"
+
+#: examples/showcase/demo_ui.cpp:212
+msgid "Credits"
+msgstr "Mitwirkende"
+
+#: examples/showcase/shortcut_bindings.cpp:222
+msgid "Show help"
+msgstr "Hilfe anzeigen"
+
+#: examples/showcase/shortcut_bindings.cpp:222
+msgid "Show About information"
+msgstr "Informationen anzeigen"
+
+#: examples/showcase/shortcut_bindings.cpp:223
+msgid "Reload keyboard shortcuts"
+msgstr "Tastenkombinationen neu laden"
+
+#: examples/showcase/shortcut_bindings.cpp:273
+msgid "Help"
+msgstr "Hilfe"
+
+#: examples/showcase/shortcut_bindings.cpp:276
+msgid "Reload shortcuts"
+msgstr "Tastenkombinationen neu laden"
+
+#: examples/showcase/shortcut_bindings.cpp:278
+msgid "Edit shortcuts.lua, then press the reload shortcut to apply changes."
+msgstr "Bearbeiten Sie shortcuts.lua und drücken Sie anschließend die Tastenkombination zum Neuladen, um die Änderungen anzuwenden."
+
+#: examples/showcase/shortcut_bindings.cpp:279
+msgid "Keyboard shortcuts"
+msgstr "Tastenkombinationen"
+
+#: examples/showcase/shortcut_bindings.cpp:297
+msgid "unable to show the Help dialog"
+msgstr "Der Hilfedialog konnte nicht angezeigt werden."

@@ -32,8 +32,7 @@ public:
 #ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
   bool reload_lua_view(std::string* error);
 #endif
-  bool show_dialog(std::string* error);
-  bool close_dialog(std::string* error);
+  bool show_about_dialog(std::string* error);
   void update_system_info(const plainroot_system_info_snapshot_v1& snapshot);
   void set_snackbar_status(const char* message);
   void show_snackbar(plainroot_ui_widget* snackbar, uint32_t duration_ms,
@@ -49,13 +48,14 @@ public:
       plainroot_toolkit_application* application);
   void stop_progress_simulator();
   plainroot_ui_context* context() const noexcept { return context_; }
+  bool right_to_left() const noexcept { return rtl_; }
   plainroot_toolkit_navigation_host* navigation_host() const noexcept {
     return navigation_host_;
   }
   plainroot_ui_result_v1 set_image_resource(plainroot_render_image_id image_id);
 
 private:
-  enum class Action { open_dialog, close_dialog, change_theme };
+  enum class Action { change_theme };
   enum class ExampleDialog { none, alert, confirmation };
   struct ButtonBinding {
     DemoUi* owner;
@@ -146,7 +146,6 @@ private:
   void set_dialog_status(const char* message);
   void set_sheet_status(const char* message);
   bool build_screen(std::string* error);
-  bool build_dialog(std::string* error);
   bool create_button(plainroot_ui_widget* parent, const char* text, Action action,
                      std::string* error);
   bool apply_action(Action action, std::string* error);
@@ -166,7 +165,6 @@ private:
   std::unique_ptr<DateTimeShowcase> date_time_demo_;
   plainroot_ui_widget* cpu_info_label_ = nullptr;
   plainroot_ui_widget* memory_info_label_ = nullptr;
-  plainroot_ui_widget* modal_root_ = nullptr;
   plainroot_ui_widget* dialogs_status_label_ = nullptr;
   ExampleDialog active_example_dialog_ = ExampleDialog::none;
   plainroot_ui_widget* bottom_sheet_root_ = nullptr;

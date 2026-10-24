@@ -1928,3 +1928,55 @@ msgstr ""
 #: examples/showcase/main.cpp:193
 msgid "unable to open the Tasks page"
 msgstr ""
+
+#: examples/showcase/main.cpp:142
+msgid "An interactive showcase of PlainrootDE toolkit components."
+msgstr ""
+
+#: examples/showcase/demo_ui.cpp:207 examples/showcase/demo_ui.cpp:230
+msgid "unable to show the About dialog"
+msgstr ""
+
+#: examples/showcase/demo_ui.cpp:210 examples/showcase/shortcut_bindings.cpp:274
+msgid "About"
+msgstr ""
+
+#: examples/showcase/demo_ui.cpp:211
+msgid "Version"
+msgstr ""
+
+#: examples/showcase/demo_ui.cpp:212
+msgid "Credits"
+msgstr ""
+
+#: examples/showcase/shortcut_bindings.cpp:222
+msgid "Show help"
+msgstr ""
+
+#: examples/showcase/shortcut_bindings.cpp:222
+msgid "Show About information"
+msgstr ""
+
+#: examples/showcase/shortcut_bindings.cpp:223
+msgid "Reload keyboard shortcuts"
+msgstr ""
+
+#: examples/showcase/shortcut_bindings.cpp:273
+msgid "Help"
+msgstr ""
+
+#: examples/showcase/shortcut_bindings.cpp:276
+msgid "Reload shortcuts"
+msgstr ""
+
+#: examples/showcase/shortcut_bindings.cpp:278
+msgid "Edit shortcuts.lua, then press the reload shortcut to apply changes."
+msgstr ""
+
+#: examples/showcase/shortcut_bindings.cpp:279
+msgid "Keyboard shortcuts"
+msgstr ""
+
+#: examples/showcase/shortcut_bindings.cpp:297
+msgid "unable to show the Help dialog"
+msgstr ""

@@ -202,12 +202,36 @@ void DemoUi::progress_simulation_loop(std::stop_token stop_token) {
   }
 }
 
-bool DemoUi::show_dialog(std::string *error) {
-  return apply_action(Action::open_dialog, error);
-}
-
-bool DemoUi::close_dialog(std::string *error) {
-  return apply_action(Action::close_dialog, error);
+bool DemoUi::show_about_dialog(std::string *error) {
+  if (window_ == nullptr) {
+    set_error(error, _("unable to show the About dialog"));
+    return false;
+  }
+  const char *title = _("About");
+  const char *version = _("Version");
+  const char *credits = _("Credits");
+  const char *close = _("Close");
+  plainroot_toolkit_about_dialog_options_v1 options{};
+  options.struct_size = sizeof(options);
+  options.text_direction = rtl_ ? PLAINROOT_UI_TEXT_RTL : PLAINROOT_UI_TEXT_LTR;
+  options.title_utf8 = title;
+  options.title_length = static_cast<uint32_t>(std::string_view(title).size());
+  options.version_label_utf8 = version;
+  options.version_label_length =
+      static_cast<uint32_t>(std::string_view(version).size());
+  options.credits_heading_utf8 = credits;
+  options.credits_heading_length =
+      static_cast<uint32_t>(std::string_view(credits).size());
+  options.close_action_utf8 = close;
+  options.close_action_length =
+      static_cast<uint32_t>(std::string_view(close).size());
+  if (plainroot_toolkit_window_show_about_dialog_v1(window_, &options) !=
+      PLAINROOT_TOOLKIT_RESULT_OK) {
+    set_error(error, _("unable to show the About dialog"));
+    return false;
+  }
+  if (error != nullptr) error->clear();
+  return true;
 }
 
 bool DemoUi::initialize(const std::string &font_path, const char *language_tag,
@@ -1231,59 +1255,8 @@ bool DemoUi::build_screen(std::string *error) {
   return true;
 }
 
-bool DemoUi::build_dialog(std::string *error) {
-  if (modal_root_ != nullptr)
-    return true;
-  modal_root_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL,
-                                           14.0F, 0.0F);
-  if (modal_root_ == nullptr) {
-    set_error(error, _("unable to create the showcase modal dialog"));
-    return false;
-  }
-  const char *heading = _("About this demo");
-  const char *description =
-      _("This in-window modal keeps focus here until you close it.");
-  auto *title = plainroot_ui_label_create_v1(
-      context_, heading,
-      static_cast<uint32_t>(std::string_view(heading).size()),
-      PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
-  auto *detail = plainroot_ui_label_create_v1(
-      context_, description,
-      static_cast<uint32_t>(std::string_view(description).size()),
-      PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
-  if (!add_child(modal_root_, title, error) ||
-      !add_child(modal_root_, detail, error) ||
-      !create_button(modal_root_, _("Close dialog"), Action::close_dialog,
-                     error))
-    return false;
-  return true;
-}
-
 bool DemoUi::apply_action(Action action, std::string *error) {
   switch (action) {
-  case Action::open_dialog:
-    if (!build_dialog(error))
-      return false;
-    {
-      plainroot_ui_modal_options_v1 options{};
-      options.struct_size = sizeof(options);
-      options.dismiss_on_escape = 1;
-      options.dismiss_on_backdrop = 0;
-      if (plainroot_ui_context_show_modal_v1(context_, modal_root_, &options,
-                                             nullptr, nullptr) !=
-          PLAINROOT_UI_RESULT_OK) {
-        set_error(error, _("unable to show the showcase modal dialog"));
-        return false;
-      }
-    }
-    return true;
-  case Action::close_dialog:
-    if (plainroot_ui_context_dismiss_modal_v1(context_) !=
-        PLAINROOT_UI_RESULT_OK) {
-      set_error(error, _("unable to close the showcase modal dialog"));
-      return false;
-    }
-    return true;
   case Action::change_theme: {
     std::array<char, 512> message{};
     if (plainroot_toolkit_application_toggle_theme_variant_v1(
