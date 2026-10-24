@@ -31,6 +31,9 @@ bool require(bool condition, const char *message) {
   return false;
 }
 
+void ignore_test_action(
+    void*, const plainroot_toolkit_lua_action_event_v1*) {}
+
 std::vector<char> load_font() {
   std::vector<std::string> paths;
   if (const char *configured = std::getenv("PLAINROOT_UI_TEST_FONT"))
@@ -1898,6 +1901,134 @@ bool test_manifest_view_validation() {
   return true;
 }
 
+bool test_lua_todos_application_manifest() {
+  Fixture fixture;
+  if (!require(fixture.initialize(
+                   "return { api_version = 1, root = { type = 'column' } }"),
+               "creates a UI context for the Lua todo manifest"))
+    return false;
+
+  constexpr std::string_view capability_ids[]{
+      "commands.dispatch", "dialogs.present", "forms.validate",
+      "models.read", "state.read", "state.write"};
+  std::array<plainroot_toolkit_lua_capability_definition_v1,
+             std::size(capability_ids)> capabilities{};
+  for (std::size_t index = 0; index < capabilities.size(); ++index) {
+    capabilities[index].struct_size = sizeof(capabilities[index]);
+    capabilities[index].id_utf8 = capability_ids[index].data();
+    capabilities[index].id_length =
+        static_cast<uint32_t>(capability_ids[index].size());
+  }
+  plainroot_toolkit_lua_application_manifest_options_v1 manifest_options{};
+  manifest_options.struct_size = sizeof(manifest_options);
+  manifest_options.capabilities = capabilities.data();
+  manifest_options.capability_count =
+      static_cast<uint32_t>(capabilities.size());
+  ManifestLease manifest;
+  std::array<char, 1024> error{};
+  if (!require(plainroot_toolkit_lua_application_manifest_load_v1(
+                   PLAINROOT_TOOLKIT_LUA_TODOS_MANIFEST_PATH,
+                   &manifest_options, &manifest.manifest, error.data(),
+                   error.size()) == PLAINROOT_TOOLKIT_LUA_RESULT_OK,
+               "loads the Lua todo application's production manifest")) {
+    std::cerr << "todo manifest error: " << error.data() << '\n';
+    return false;
+  }
+
+  constexpr char task_id_argument_name[] = "task_id";
+  const plainroot_toolkit_lua_action_argument_definition_v1 task_id_argument{
+      sizeof(plainroot_toolkit_lua_action_argument_definition_v1),
+      task_id_argument_name, sizeof(task_id_argument_name) - 1,
+      PLAINROOT_TOOLKIT_LUA_ACTION_VALUE_U64};
+  const plainroot_toolkit_lua_action_definition_v1 main_actions[]{
+      {sizeof(plainroot_toolkit_lua_action_definition_v1), "tasks.add", 9,
+       nullptr, 0},
+      {sizeof(plainroot_toolkit_lua_action_definition_v1), "tasks.edit", 10,
+       &task_id_argument, 1},
+      {sizeof(plainroot_toolkit_lua_action_definition_v1), "tasks.toggle", 12,
+       &task_id_argument, 1},
+      {sizeof(plainroot_toolkit_lua_action_definition_v1), "tasks.remove", 12,
+       &task_id_argument, 1},
+  };
+  const plainroot_toolkit_lua_action_definition_v1 editor_actions[]{
+      {sizeof(plainroot_toolkit_lua_action_definition_v1), "tasks.save", 10,
+       nullptr, 0},
+      {sizeof(plainroot_toolkit_lua_action_definition_v1), "tasks.cancel", 12,
+       nullptr, 0},
+  };
+  plainroot_toolkit_lua_view_options_v1 home_options{};
+  home_options.struct_size = sizeof(home_options);
+  home_options.application = &fixture.application;
+  home_options.action_event = ignore_test_action;
+  home_options.action_definitions = main_actions;
+  home_options.action_definition_count =
+      static_cast<uint32_t>(std::size(main_actions));
+  plainroot_toolkit_lua_view_options_v1 editor_options{};
+  editor_options.struct_size = sizeof(editor_options);
+  editor_options.application = &fixture.application;
+  editor_options.action_event = ignore_test_action;
+  editor_options.action_definitions = editor_actions;
+  editor_options.action_definition_count =
+      static_cast<uint32_t>(std::size(editor_actions));
+
+  std::vector<std::string> resolved_paths;
+  std::vector<plainroot_toolkit_lua_manifest_view_source_v1> sources;
+  const auto resource_count =
+      plainroot_toolkit_lua_application_manifest_resource_count_v1(
+          manifest.manifest);
+  resolved_paths.reserve(resource_count);
+  sources.reserve(resource_count);
+  const auto bundle_root =
+      std::filesystem::canonical(PLAINROOT_TOOLKIT_LUA_TODOS_MANIFEST_PATH)
+          .parent_path();
+  for (uint32_t index = 0; index < resource_count; ++index) {
+    plainroot_toolkit_lua_manifest_resource_v1 resource{};
+    resource.struct_size = sizeof(resource);
+    if (!require(plainroot_toolkit_lua_application_manifest_get_resource_v1(
+                     manifest.manifest, index, &resource) ==
+                     PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
+                     resource.resource_type ==
+                         PLAINROOT_TOOLKIT_LUA_MANIFEST_RESOURCE_VIEW,
+                 "reads a declared Lua todo view"))
+      return false;
+    const std::string resource_id(resource.id_utf8, resource.id_length);
+    const std::filesystem::path relative(
+        std::string(resource.path_utf8, resource.path_length));
+    std::error_code filesystem_error;
+    const auto resolved = std::filesystem::canonical(
+        bundle_root / relative, filesystem_error);
+    if (!require(!filesystem_error && std::filesystem::is_regular_file(resolved),
+                 "resolves a Lua todo view inside its application bundle"))
+      return false;
+    resolved_paths.push_back(resolved.string());
+    plainroot_toolkit_lua_manifest_view_source_v1 source{};
+    source.struct_size = sizeof(source);
+    source.resource_id_utf8 = resource.id_utf8;
+    source.resource_id_length = resource.id_length;
+    source.resolved_path_utf8 = resolved_paths.back().c_str();
+    source.view_options = resource_id == "home" ? &home_options
+                           : resource_id == "editor" ? &editor_options
+                                                      : nullptr;
+    if (!require(source.view_options != nullptr,
+                 "uses a view supported by the Lua todo host"))
+      return false;
+    sources.push_back(source);
+  }
+  if (!require(resource_count == 2,
+               "declares the todo list and editor views"))
+    return false;
+  const auto result =
+      plainroot_toolkit_lua_application_manifest_validate_views_v1(
+          manifest.manifest, fixture.context, sources.data(),
+          static_cast<uint32_t>(sources.size()), error.data(), error.size());
+  if (!require(result == PLAINROOT_TOOLKIT_LUA_RESULT_OK,
+               "validates the actual Lua todo views against its manifest")) {
+    std::cerr << "todo view validation error: " << error.data() << '\n';
+    return false;
+  }
+  return true;
+}
+
 } // namespace
 
 int main() {
@@ -1911,7 +2042,8 @@ int main() {
       !test_repeat_expansion_byte_limit() ||
       !test_adaptive_grid_document() ||
       !test_scoped_form_validation() ||
-      !test_manifest_view_validation())
+      !test_manifest_view_validation() ||
+      !test_lua_todos_application_manifest())
     return 1;
   std::cout << "Toolkit Lua state tests passed\n";
   return 0;

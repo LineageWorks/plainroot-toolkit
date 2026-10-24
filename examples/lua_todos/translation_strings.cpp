@@ -121,5 +121,13 @@
     N_("plainroot-toolkit-lua-todos error",
        "Unable to create the Lua task view."),
     N_("plainroot-toolkit-lua-todos error",
+       "Unable to load the Lua application manifest."),
+    N_("plainroot-toolkit-lua-todos error",
+       "Unable to resolve the requested Lua view file."),
+    N_("plainroot-toolkit-lua-todos error",
+       "Unable to validate the Lua application views."),
+    N_("plainroot-toolkit-lua-todos error",
+       "Unable to read the application window declaration."),
+    N_("plainroot-toolkit-lua-todos error",
        "The application stopped unexpectedly."),
 };

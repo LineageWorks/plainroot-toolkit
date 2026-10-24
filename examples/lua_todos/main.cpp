@@ -15,17 +15,20 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <filesystem>
 #include <iterator>
 #include <limits>
 #include <memory>
 #include <new>
 #include <string>
 #include <string_view>
+#include <system_error>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
-#ifndef LUA_TODOS_EDITOR_VIEW_PATH
-#define LUA_TODOS_EDITOR_VIEW_PATH "examples/lua_todos/task_editor.ui.lua"
+#ifndef LUA_TODOS_MANIFEST_PATH
+#define LUA_TODOS_MANIFEST_PATH "examples/lua_todos/application.lua"
 #endif
 
 #define _(message)                                                             \
@@ -63,9 +66,15 @@ struct Resources {
   plainroot_ui_context *context = nullptr;
   plainroot_toolkit_application *application = nullptr;
   plainroot_toolkit_window *window = nullptr;
+  plainroot_toolkit_lua_application_manifest *manifest = nullptr;
   plainroot_toolkit_lua_view *view = nullptr;
   plainroot_toolkit_lua_view *editor_view = nullptr;
   plainroot_ui_widget *editor_host = nullptr;
+  std::filesystem::path manifest_root;
+  std::unordered_map<std::string, std::filesystem::path> view_paths;
+  std::vector<plainroot_toolkit_lua_model_field_definition_v1> task_fields;
+  plainroot_toolkit_lua_model_collection_v1 task_collection{};
+  std::vector<plainroot_toolkit_lua_route_definition_v1> routes;
 
   ~Resources() {
     if (context != nullptr)
@@ -80,6 +89,8 @@ struct Resources {
       (void)plainroot_toolkit_lua_view_destroy_v1(
           editor_view, error.data(), error.size());
     }
+    if (manifest != nullptr)
+      plainroot_toolkit_lua_application_manifest_release_v1(manifest);
     if (window != nullptr)
       plainroot_toolkit_window_destroy(window);
     if (application != nullptr)
@@ -118,6 +129,270 @@ const char *translate_lua_message(void *, const char *message_utf8,
   } catch (...) {
     return nullptr;
   }
+}
+
+bool resolve_file_within_root(const std::filesystem::path &root,
+                              const std::filesystem::path &relative,
+                              std::filesystem::path *resolved,
+                              std::string *error) {
+  if (resolved == nullptr || relative.empty() || relative.is_absolute()) {
+    if (error != nullptr) *error = "manifest resource path is invalid";
+    return false;
+  }
+  std::error_code filesystem_error;
+  const auto canonical_root = std::filesystem::canonical(root, filesystem_error);
+  if (filesystem_error) {
+    if (error != nullptr) *error = "unable to resolve the application bundle";
+    return false;
+  }
+  const auto candidate = std::filesystem::canonical(
+      canonical_root / relative, filesystem_error);
+  if (filesystem_error || !std::filesystem::is_regular_file(candidate)) {
+    if (error != nullptr) *error = "unable to resolve a manifest view file";
+    return false;
+  }
+  const auto within_root = candidate.lexically_relative(canonical_root);
+  if (within_root.empty() || within_root.is_absolute() ||
+      *within_root.begin() == "..") {
+    if (error != nullptr)
+      *error = "manifest view resolves outside the application bundle";
+    return false;
+  }
+  if (candidate.string().size() > 4096) {
+    if (error != nullptr) *error = "resolved view path exceeds its limit";
+    return false;
+  }
+  *resolved = candidate;
+  return true;
+}
+
+bool load_manifest_resources(Resources *resources, std::string *error) {
+  if (resources == nullptr || resources->manifest == nullptr) return false;
+  std::error_code filesystem_error;
+  const auto manifest_path =
+      std::filesystem::canonical(LUA_TODOS_MANIFEST_PATH, filesystem_error);
+  if (filesystem_error) {
+    if (error != nullptr) *error = "unable to locate the application manifest";
+    return false;
+  }
+  resources->manifest_root = manifest_path.parent_path();
+  const uint32_t count =
+      plainroot_toolkit_lua_application_manifest_resource_count_v1(
+          resources->manifest);
+  resources->view_paths.clear();
+  resources->view_paths.reserve(count);
+  for (uint32_t index = 0; index < count; ++index) {
+    plainroot_toolkit_lua_manifest_resource_v1 resource{};
+    resource.struct_size = sizeof(resource);
+    if (plainroot_toolkit_lua_application_manifest_get_resource_v1(
+            resources->manifest, index, &resource) !=
+            PLAINROOT_TOOLKIT_LUA_RESULT_OK ||
+        resource.resource_type != PLAINROOT_TOOLKIT_LUA_MANIFEST_RESOURCE_VIEW ||
+        resource.id_utf8 == nullptr || resource.path_utf8 == nullptr) {
+      if (error != nullptr) *error = "invalid manifest view resource";
+      return false;
+    }
+    const std::string id(resource.id_utf8, resource.id_length);
+    const std::filesystem::path relative(
+        std::string(resource.path_utf8, resource.path_length));
+    std::filesystem::path resolved;
+    if (!resolve_file_within_root(resources->manifest_root, relative,
+                                  &resolved, error) ||
+        !resources->view_paths.emplace(id, std::move(resolved)).second) {
+      if (error != nullptr && error->empty())
+        *error = "manifest contains a duplicate view resource";
+      return false;
+    }
+  }
+  return true;
+}
+
+bool load_manifest_model(Resources *resources, std::string *error) {
+  if (resources == nullptr || resources->manifest == nullptr) return false;
+  const uint32_t count =
+      plainroot_toolkit_lua_application_manifest_model_count_v1(
+          resources->manifest);
+  bool found = false;
+  for (uint32_t index = 0; index < count; ++index) {
+    plainroot_toolkit_lua_manifest_model_v1 model{};
+    model.struct_size = sizeof(model);
+    if (plainroot_toolkit_lua_application_manifest_get_model_v1(
+            resources->manifest, index, &model) !=
+        PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
+      if (error != nullptr) *error = "unable to read the task model declaration";
+      return false;
+    }
+    if (model.id_length != sizeof(kTaskCollectionName) - 1 ||
+        std::string_view(model.id_utf8, model.id_length) !=
+            kTaskCollectionName)
+      continue;
+    if (model.key_type != PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_U64 ||
+        model.maximum_items != kMaximumTasks) {
+      if (error != nullptr)
+        *error = "the task model key or size differs from the native host";
+      return false;
+    }
+    constexpr std::string_view expected_fields[]{
+        "title", "status", "toggle_label", "edit_label", "description",
+        "priority", "created_at"};
+    if (model.field_count != std::size(expected_fields)) {
+      if (error != nullptr)
+        *error = "task model fields differ from the native projection";
+      return false;
+    }
+    resources->task_fields.clear();
+    resources->task_fields.reserve(model.field_count);
+    for (uint32_t field_index = 0; field_index < model.field_count;
+         ++field_index) {
+      plainroot_toolkit_lua_manifest_model_field_v1 source{};
+      source.struct_size = sizeof(source);
+      if (plainroot_toolkit_lua_application_manifest_get_model_field_v1(
+              resources->manifest, index, field_index, &source) !=
+              PLAINROOT_TOOLKIT_LUA_RESULT_OK ||
+          source.value_type != PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_TEXT) {
+        if (error != nullptr)
+          *error = "task model fields must be declared as text";
+        return false;
+      }
+      if (source.id_length != expected_fields[field_index].size() ||
+          std::string_view(source.id_utf8, source.id_length) !=
+              expected_fields[field_index]) {
+        if (error != nullptr)
+          *error = "task model field order differs from the native projection";
+        return false;
+      }
+      plainroot_toolkit_lua_model_field_definition_v1 field{};
+      field.struct_size = sizeof(field);
+      field.name_utf8 = source.id_utf8;
+      field.name_length = source.id_length;
+      field.value_type = source.value_type;
+      resources->task_fields.push_back(field);
+    }
+    resources->task_collection.struct_size =
+        sizeof(resources->task_collection);
+    resources->task_collection.name_utf8 = model.id_utf8;
+    resources->task_collection.name_length = model.id_length;
+    resources->task_collection.key_type = model.key_type;
+    resources->task_collection.fields = resources->task_fields.data();
+    resources->task_collection.field_count =
+        static_cast<uint32_t>(resources->task_fields.size());
+    found = true;
+    break;
+  }
+  if (!found && error != nullptr) *error = "manifest is missing the task model";
+  return found;
+}
+
+bool load_manifest_routes(Resources *resources, std::string *error) {
+  if (resources == nullptr || resources->manifest == nullptr) return false;
+  const uint32_t count =
+      plainroot_toolkit_lua_application_manifest_route_count_v1(
+          resources->manifest);
+  resources->routes.clear();
+  resources->routes.reserve(count);
+  for (uint32_t index = 0; index < count; ++index) {
+    plainroot_toolkit_lua_manifest_route_v1 source{};
+    source.struct_size = sizeof(source);
+    if (plainroot_toolkit_lua_application_manifest_get_route_v1(
+            resources->manifest, index, &source) !=
+        PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
+      if (error != nullptr) *error = "unable to read manifest route declarations";
+      return false;
+    }
+    plainroot_toolkit_lua_route_definition_v1 route{};
+    route.struct_size = sizeof(route);
+    route.route_id_utf8 = source.id_utf8;
+    route.route_id_length = source.id_length;
+    resources->routes.push_back(route);
+  }
+  return true;
+}
+
+bool load_application_manifest(Resources *resources, std::string *error) {
+  if (resources == nullptr) return false;
+  constexpr const char *capability_ids[]{
+      "commands.dispatch", "dialogs.present", "forms.validate",
+      "models.read", "state.read", "state.write"};
+  std::array<plainroot_toolkit_lua_capability_definition_v1,
+             std::size(capability_ids)> capabilities{};
+  for (size_t index = 0; index < capabilities.size(); ++index) {
+    capabilities[index].struct_size = sizeof(capabilities[index]);
+    capabilities[index].id_utf8 = capability_ids[index];
+    capabilities[index].id_length = static_cast<uint32_t>(
+        std::char_traits<char>::length(capability_ids[index]));
+  }
+  plainroot_toolkit_lua_application_manifest_options_v1 options{};
+  options.struct_size = sizeof(options);
+  options.translate = translate_lua_message;
+  options.capabilities = capabilities.data();
+  options.capability_count = static_cast<uint32_t>(capabilities.size());
+  std::array<char, 512> detail{};
+  const auto result = plainroot_toolkit_lua_application_manifest_load_v1(
+      LUA_TODOS_MANIFEST_PATH, &options, &resources->manifest,
+      detail.data(), detail.size());
+  if (result != PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
+    if (error != nullptr)
+      *error = detail[0] == '\0' ? "unable to load the application manifest"
+                                  : detail.data();
+    return false;
+  }
+  return load_manifest_resources(resources, error) &&
+      load_manifest_model(resources, error) &&
+      load_manifest_routes(resources, error);
+}
+
+bool validate_manifest_views(
+    Resources *resources,
+    const plainroot_toolkit_lua_view_options_v1 *home_options,
+    const plainroot_toolkit_lua_view_options_v1 *editor_options,
+    std::string *error) {
+  if (resources == nullptr || resources->manifest == nullptr ||
+      home_options == nullptr || editor_options == nullptr)
+    return false;
+  const uint32_t count =
+      plainroot_toolkit_lua_application_manifest_resource_count_v1(
+          resources->manifest);
+  std::vector<std::string> resolved_paths;
+  std::vector<plainroot_toolkit_lua_manifest_view_source_v1> sources;
+  resolved_paths.reserve(count);
+  sources.reserve(count);
+  for (uint32_t index = 0; index < count; ++index) {
+    plainroot_toolkit_lua_manifest_resource_v1 resource{};
+    resource.struct_size = sizeof(resource);
+    if (plainroot_toolkit_lua_application_manifest_get_resource_v1(
+            resources->manifest, index, &resource) !=
+            PLAINROOT_TOOLKIT_LUA_RESULT_OK ||
+        resource.resource_type != PLAINROOT_TOOLKIT_LUA_MANIFEST_RESOURCE_VIEW)
+      return false;
+    const std::string id(resource.id_utf8, resource.id_length);
+    if (id != "home" && id != "editor") {
+      if (error != nullptr)
+        *error = "the todo host does not support this manifest view";
+      return false;
+    }
+    const auto path = resources->view_paths.find(id);
+    if (path == resources->view_paths.end()) {
+      if (error != nullptr) *error = "manifest view resource was not resolved";
+      return false;
+    }
+    resolved_paths.push_back(path->second.string());
+    plainroot_toolkit_lua_manifest_view_source_v1 source{};
+    source.struct_size = sizeof(source);
+    source.resource_id_utf8 = resource.id_utf8;
+    source.resource_id_length = resource.id_length;
+    source.resolved_path_utf8 = resolved_paths.back().c_str();
+    source.view_options = id == "home" ? home_options : editor_options;
+    sources.push_back(source);
+  }
+  std::array<char, 1024> detail{};
+  const auto result = plainroot_toolkit_lua_application_manifest_validate_views_v1(
+      resources->manifest, resources->context, sources.data(),
+      static_cast<uint32_t>(sources.size()), detail.data(), detail.size());
+  if (result == PLAINROOT_TOOLKIT_LUA_RESULT_OK) return true;
+  if (error != nullptr)
+    *error = detail[0] == '\0' ? "application view validation failed"
+                                : detail.data();
+  return false;
 }
 
 plainroot_ui_context *create_ui_context(const char *language_tag) {
@@ -219,35 +494,6 @@ std::string created_at_text(const Task &task) {
   if (placeholder != std::string::npos)
     label.replace(placeholder, 2, formatted);
   return label;
-}
-
-const std::array<plainroot_toolkit_lua_model_field_definition_v1, 7>
-    kTaskFields{{
-        {sizeof(plainroot_toolkit_lua_model_field_definition_v1), "title", 5,
-         PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_TEXT},
-        {sizeof(plainroot_toolkit_lua_model_field_definition_v1), "status", 6,
-         PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_TEXT},
-        {sizeof(plainroot_toolkit_lua_model_field_definition_v1),
-         "toggle_label", 12, PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_TEXT},
-        {sizeof(plainroot_toolkit_lua_model_field_definition_v1),
-         "edit_label", 10, PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_TEXT},
-        {sizeof(plainroot_toolkit_lua_model_field_definition_v1),
-         "description", 11, PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_TEXT},
-        {sizeof(plainroot_toolkit_lua_model_field_definition_v1),
-         "priority", 8, PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_TEXT},
-        {sizeof(plainroot_toolkit_lua_model_field_definition_v1),
-         "created_at", 10, PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_TEXT},
-    }};
-
-plainroot_toolkit_lua_model_collection_v1 empty_task_collection() {
-  plainroot_toolkit_lua_model_collection_v1 collection{};
-  collection.struct_size = sizeof(collection);
-  collection.name_utf8 = kTaskCollectionName;
-  collection.name_length = sizeof(kTaskCollectionName) - 1;
-  collection.key_type = PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_U64;
-  collection.fields = kTaskFields.data();
-  collection.field_count = static_cast<uint32_t>(kTaskFields.size());
-  return collection;
 }
 
 enum class ActionKind { add, save, cancel, edit, toggle, remove };
@@ -502,7 +748,7 @@ private:
       items.push_back(item);
     }
 
-    auto collection = empty_task_collection();
+    auto collection = resources_->task_collection;
     collection.items = items.empty() ? nullptr : items.data();
     collection.item_count = static_cast<uint32_t>(items.size());
     std::array<char, 512> error{};
@@ -1030,7 +1276,7 @@ int main(int argc, char **argv) {
     return 1;
   }
 
-  const char *view_path = LUA_TODOS_VIEW_PATH;
+  std::string view_override;
   if (argc == 2 && std::string_view(argv[1]) == "--help") {
     const auto usage =
         localized("plainroot-toolkit-lua-todos CLI",
@@ -1039,7 +1285,7 @@ int main(int argc, char **argv) {
     return 0;
   }
   if (argc == 3 && std::string_view(argv[1]) == "--ui") {
-    view_path = argv[2];
+    view_override = argv[2];
   } else if (argc != 1) {
     const auto usage =
         localized("plainroot-toolkit-lua-todos CLI",
@@ -1052,6 +1298,24 @@ int main(int argc, char **argv) {
   if (language_tag == nullptr)
     language_tag = "en";
   Resources resources;
+  std::string manifest_error;
+  if (!load_application_manifest(&resources, &manifest_error)) {
+    std::fprintf(stderr, "plainroot-toolkit-lua-todos: %s: %s\n",
+                 _("Unable to load the Lua application manifest."),
+                 manifest_error.c_str());
+    return 1;
+  }
+  if (!view_override.empty()) {
+    std::error_code filesystem_error;
+    const auto resolved =
+        std::filesystem::canonical(view_override, filesystem_error);
+    if (filesystem_error || !std::filesystem::is_regular_file(resolved)) {
+      std::fprintf(stderr, "plainroot-toolkit-lua-todos: %s\n",
+                   _("Unable to resolve the requested Lua view file."));
+      return 1;
+    }
+    resources.view_paths["home"] = resolved;
+  }
   resources.context = create_ui_context(language_tag);
   if (resources.context == nullptr) {
     std::fprintf(stderr, "plainroot-toolkit-lua-todos: %s\n",
@@ -1104,7 +1368,7 @@ int main(int argc, char **argv) {
       {sizeof(plainroot_toolkit_lua_action_definition_v1), "tasks.remove", 12,
        &task_id_argument, 1},
   };
-  auto task_collection = empty_task_collection();
+  const auto &task_collection = resources.task_collection;
   plainroot_toolkit_lua_view_options_v1 view_options{};
   view_options.struct_size = sizeof(view_options);
   view_options.translate = translate_lua_message;
@@ -1116,10 +1380,43 @@ int main(int argc, char **argv) {
       static_cast<uint32_t>(std::size(main_action_definitions));
   view_options.model_collections = &task_collection;
   view_options.model_collection_count = 1;
-  if (host == nullptr ||
+  view_options.route_definitions = resources.routes.data();
+  view_options.route_definition_count =
+      static_cast<uint32_t>(resources.routes.size());
+
+  const plainroot_toolkit_lua_action_definition_v1 editor_action_definitions[]{
+      {sizeof(plainroot_toolkit_lua_action_definition_v1), "tasks.save", 10,
+       nullptr, 0},
+      {sizeof(plainroot_toolkit_lua_action_definition_v1), "tasks.cancel", 12,
+       nullptr, 0},
+  };
+  plainroot_toolkit_lua_view_options_v1 editor_options{};
+  editor_options.struct_size = sizeof(editor_options);
+  editor_options.translate = translate_lua_message;
+  editor_options.user_data = &tasks;
+  editor_options.application = resources.application;
+  editor_options.action_event = action_event;
+  editor_options.action_definitions = editor_action_definitions;
+  editor_options.action_definition_count =
+      static_cast<uint32_t>(std::size(editor_action_definitions));
+  editor_options.route_definitions = resources.routes.data();
+  editor_options.route_definition_count =
+      static_cast<uint32_t>(resources.routes.size());
+  if (!validate_manifest_views(&resources, &view_options, &editor_options,
+                               &manifest_error)) {
+    std::fprintf(stderr, "plainroot-toolkit-lua-todos: %s: %s\n",
+                 _("Unable to validate the Lua application views."),
+                 manifest_error.c_str());
+    return 1;
+  }
+  const auto home_path = resources.view_paths.find("home");
+  const auto editor_path = resources.view_paths.find("editor");
+  if (host == nullptr || home_path == resources.view_paths.end() ||
+      editor_path == resources.view_paths.end() ||
       plainroot_toolkit_lua_view_create_v1(
-          resources.context, host, view_path, &view_options, &resources.view,
-          error.data(), error.size()) != PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
+          resources.context, host, home_path->second.c_str(), &view_options,
+          &resources.view, error.data(), error.size()) !=
+          PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
     std::fprintf(stderr, "plainroot-toolkit-lua-todos: %s: %s\n",
                  _("Unable to create the Lua task view."), error.data());
     return 1;
@@ -1138,24 +1435,8 @@ int main(int argc, char **argv) {
                  _("Unable to observe the sorting controls."), error.data());
     return 1;
   }
-
-  const plainroot_toolkit_lua_action_definition_v1 editor_action_definitions[]{
-      {sizeof(plainroot_toolkit_lua_action_definition_v1), "tasks.save", 10,
-       nullptr, 0},
-      {sizeof(plainroot_toolkit_lua_action_definition_v1), "tasks.cancel", 12,
-       nullptr, 0},
-  };
-  plainroot_toolkit_lua_view_options_v1 editor_options{};
-  editor_options.struct_size = sizeof(editor_options);
-  editor_options.translate = translate_lua_message;
-  editor_options.user_data = &tasks;
-  editor_options.application = resources.application;
-  editor_options.action_event = action_event;
-  editor_options.action_definitions = editor_action_definitions;
-  editor_options.action_definition_count =
-      static_cast<uint32_t>(std::size(editor_action_definitions));
   if (plainroot_toolkit_lua_view_create_v1(
-          resources.context, resources.editor_host, LUA_TODOS_EDITOR_VIEW_PATH,
+          resources.context, resources.editor_host, editor_path->second.c_str(),
           &editor_options, &resources.editor_view, error.data(),
           error.size()) != PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
     std::fprintf(stderr, "plainroot-toolkit-lua-todos: %s: %s\n",
@@ -1173,11 +1454,24 @@ int main(int argc, char **argv) {
   }
   tasks.set_editor_root(editor_root);
 
+  plainroot_toolkit_lua_manifest_identity_v1 identity{};
+  identity.struct_size = sizeof(identity);
+  plainroot_toolkit_lua_manifest_window_v1 window{};
+  window.struct_size = sizeof(window);
+  if (plainroot_toolkit_lua_application_manifest_get_identity_v1(
+          resources.manifest, &identity) != PLAINROOT_TOOLKIT_LUA_RESULT_OK ||
+      plainroot_toolkit_lua_application_manifest_window_count_v1(
+          resources.manifest) != 1 ||
+      plainroot_toolkit_lua_application_manifest_get_window_v1(
+          resources.manifest, 0, &window) != PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
+    std::fprintf(stderr, "plainroot-toolkit-lua-todos: %s\n",
+                 _("Unable to read the application window declaration."));
+    return 1;
+  }
   plainroot_toolkit_window_options_v1 window_options{};
   window_options.struct_size = sizeof(window_options);
-  const auto title = localized("Lua tasks window title", "Tasks");
-  window_options.title = title.c_str();
-  window_options.app_id = "org.plainroot.ToolkitLuaTasks";
+  window_options.title = window.title_utf8;
+  window_options.app_id = identity.id_utf8;
   window_options.initial_width = 1024;
   window_options.initial_height = 720;
   window_options.minimum_width = 320;

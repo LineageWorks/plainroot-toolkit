@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-toolkit-lua-todos 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-23 17:57+0300\n"
+"POT-Creation-Date: 2026-10-24 15:28+0300\n"
 "PO-Revision-Date: 2026-10-23 07:30+0300\n"
 "Last-Translator: PlainrootDE contributors\n"
 "Language-Team: Hebrew\n"
@@ -468,6 +468,26 @@ msgid "Unable to create the Lua task view."
 msgstr "לא ניתן ליצור את תצוגת המשימות של Lua."
 
 #: examples/lua_todos/translation_strings.cpp:124
+msgctxt "plainroot-toolkit-lua-todos error"
+msgid "Unable to load the Lua application manifest."
+msgstr "לא ניתן לטעון את מניפסט יישום Lua."
+
+#: examples/lua_todos/translation_strings.cpp:126
+msgctxt "plainroot-toolkit-lua-todos error"
+msgid "Unable to resolve the requested Lua view file."
+msgstr "לא ניתן לאתר את קובץ תצוגת Lua המבוקש."
+
+#: examples/lua_todos/translation_strings.cpp:128
+msgctxt "plainroot-toolkit-lua-todos error"
+msgid "Unable to validate the Lua application views."
+msgstr "לא ניתן לאמת את תצוגות יישום Lua."
+
+#: examples/lua_todos/translation_strings.cpp:130
+msgctxt "plainroot-toolkit-lua-todos error"
+msgid "Unable to read the application window declaration."
+msgstr "לא ניתן לקרוא את הצהרת החלון של היישום."
+
+#: examples/lua_todos/translation_strings.cpp:132
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "The application stopped unexpectedly."
 msgstr "היישום נעצר באופן בלתי צפוי."

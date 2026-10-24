@@ -167,7 +167,10 @@ if not toolkit_lua_feature.disabled()
       cpp_args: ['-DPLAINROOT_TOOLKIT_LUA_TODOS_VIEW_PATH="' +
                  lua_todos_view_path + '"',
                  '-DPLAINROOT_TOOLKIT_LUA_TODOS_EDITOR_VIEW_PATH="' +
-                 lua_todos_editor_view_path + '"'],
+                 lua_todos_editor_view_path + '"',
+                 '-DPLAINROOT_TOOLKIT_LUA_TODOS_MANIFEST_PATH="' +
+                 (meson.current_source_dir() /
+                  'examples/lua_todos/application.lua') + '"'],
       dependencies: [ui_dep, config_dep, state_dep, validation_dep, wayland_dep,
                      gfx_vulkan_dep, vulkan_dep, xkbcommon_dep, fontconfig_dep],
       include_directories: [include_directories('include'),
