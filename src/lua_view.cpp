@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <bit>
 #include <cmath>
 #include <cstring>
@@ -30,6 +31,20 @@
 #include <vector>
 
 struct plainroot_toolkit_lua_view;
+
+struct LuaViewLifetime {
+  std::atomic<plainroot_toolkit_lua_view *> view{nullptr};
+};
+
+struct plainroot_toolkit_lua_action_request {
+  std::atomic<uint32_t> references{1};
+  std::atomic<bool> completed{false};
+  std::shared_ptr<LuaViewLifetime> lifetime;
+  plainroot_toolkit_application *application = nullptr;
+  std::string action_id;
+  uint64_t id = 0;
+};
+
 struct plainroot_toolkit_lua_state_link {
   plainroot_toolkit_lua_view *view = nullptr;
   plainroot_toolkit_application *application = nullptr;
@@ -129,12 +144,25 @@ struct LuaNavigationDestination {
   std::vector<LuaNavigationTab> tabs;
 };
 
+struct LuaNavigationAction {
+  std::string action_id;
+  std::string label;
+  std::string destination_route;
+  uint32_t icon = 0;
+};
+
 struct LuaNavigationManifest {
   std::string application_title;
   std::string open_navigation;
   std::string close_navigation;
   std::string start_destination;
   std::vector<LuaNavigationDestination> destinations;
+  std::vector<LuaNavigationAction> actions;
+};
+
+struct LuaDialogFragment {
+  std::string id;
+  plainroot_ui_widget *widget = nullptr;
 };
 
 struct plainroot_toolkit_lua_form_field;
@@ -162,10 +190,14 @@ struct plainroot_toolkit_lua_view {
   plainroot_toolkit_lua_translate_fn translate = nullptr;
   plainroot_toolkit_lua_action_fn action = nullptr;
   plainroot_toolkit_lua_action_event_fn action_event = nullptr;
+  plainroot_toolkit_lua_action_event_v2_fn action_event_v2 = nullptr;
+  plainroot_toolkit_lua_action_result_fn action_result = nullptr;
   plainroot_toolkit_lua_route_fn route = nullptr;
   std::vector<plainroot_toolkit_lua_action_definition> action_definitions;
   std::vector<plainroot_toolkit_lua_route_definition> route_definitions;
   LuaNavigationManifest navigation;
+  std::vector<LuaDialogFragment> dialogs;
+  std::shared_ptr<LuaViewLifetime> lifetime;
   struct ModelField {
     std::string name;
     uint32_t value_type = 0;
@@ -249,6 +281,7 @@ constexpr uint32_t kMaximumComponentDefinitions = 64;
 constexpr uint32_t kMaximumComponentParameters = 32;
 constexpr uint32_t kMaximumNavigationDestinations = 64;
 constexpr uint32_t kMaximumNavigationTabs = 32;
+std::atomic<uint64_t> next_action_request_id{1};
 constexpr size_t kMaximumTextBytes = 4096;
 constexpr size_t kMaximumClassBytes = 256;
 constexpr size_t kMaximumActionBytes = 128;
@@ -285,6 +318,7 @@ enum class NodeType {
   column,
   row,
   adaptive_grid,
+  vertical_scroll,
   padding,
   label,
   paragraph,
@@ -1275,7 +1309,7 @@ bool parse_navigation_manifest(
   if (!object_keys_are(value,
                        {"application_title", "open_navigation",
                         "close_navigation", "start_destination",
-                        "destinations"},
+                        "destinations", "actions"},
                        "navigation", error))
     return false;
   if (!object_has(value, "application_title") ||
@@ -1407,6 +1441,65 @@ bool parse_navigation_manifest(
   if (!has_start_destination) {
     *error = "navigation.start_destination does not name a destination";
     return false;
+  }
+  if (object_has(value, "actions")) {
+    const Value actions = value.get("actions");
+    if ((actions.type() != PLAINROOT_CONFIG_VALUE_ARRAY &&
+         actions.type() != PLAINROOT_CONFIG_VALUE_EMPTY_TABLE) ||
+        actions.size() > output->destinations.size() + 1) {
+      *error = "navigation.actions must be an array within its limit";
+      return false;
+    }
+    std::unordered_set<std::string> action_ids;
+    std::unordered_set<std::string> action_scopes;
+    for (size_t index = 0; index < actions.size(); ++index) {
+      const std::string path =
+          "navigation.actions[" + std::to_string(index + 1) + "]";
+      const Value source = actions.at(index);
+      if (!object_keys_are(source,
+                           {"action", "label", "icon", "destination"},
+                           path, error) ||
+          !object_has(source, "action") || !object_has(source, "label") ||
+          !object_has(source, "icon")) {
+        if (error->empty()) *error = path + " requires action, label, and icon";
+        return false;
+      }
+      LuaNavigationAction action;
+      if (!read_string(source.get("action"), &action.action_id,
+                       path + ".action", kMaximumActionBytes, error, false) ||
+          !valid_identifier(action.action_id) ||
+          !resolve_text(source.get("label"), options, &action.label,
+                        path + ".label", error) ||
+          !navigation_icon(source.get("icon"), &action.icon, path + ".icon",
+                           error) ||
+          action.icon == 0 || action.label.empty()) {
+        if (error->empty())
+          *error = path + " requires a valid action ID, label, and icon";
+        return false;
+      }
+      if (object_has(source, "destination") &&
+          (!read_string(source.get("destination"),
+                        &action.destination_route, path + ".destination",
+                        kMaximumActionBytes, error, false) ||
+           !valid_identifier(action.destination_route) ||
+           std::none_of(output->destinations.begin(),
+                        output->destinations.end(), [&action](const auto &d) {
+                          return d.route_id == action.destination_route;
+                        }))) {
+        if (error->empty())
+          *error = path + ".destination does not name a destination route";
+        return false;
+      }
+      const std::string scope = action.destination_route.empty()
+                                    ? std::string("global")
+                                    : action.destination_route;
+      if (!action_ids.insert(action.action_id).second ||
+          !action_scopes.insert(scope).second) {
+        *error = path + " duplicates an action ID or app-bar slot";
+        return false;
+      }
+      output->actions.push_back(std::move(action));
+    }
   }
   return true;
 }
@@ -1874,6 +1967,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   if (type == "column") output->type = NodeType::column;
   else if (type == "row") output->type = NodeType::row;
   else if (type == "adaptive_grid") output->type = NodeType::adaptive_grid;
+  else if (type == "scroll") output->type = NodeType::vertical_scroll;
   else if (type == "padding") output->type = NodeType::padding;
   else if (type == "label") output->type = NodeType::label;
   else if (type == "paragraph") output->type = NodeType::paragraph;
@@ -1932,6 +2026,12 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       if (!object_keys_are(value,
                            {"type", "children", "min_column_width",
                             "max_columns", "spacing", "flex", "classes"},
+                           path, error))
+        return false;
+      break;
+    case NodeType::vertical_scroll:
+      if (!object_keys_are(value,
+                           {"type", "children", "flex", "classes"},
                            path, error))
         return false;
       break;
@@ -2193,7 +2293,19 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   }
 
   if (output->type == NodeType::column || output->type == NodeType::row ||
-      output->type == NodeType::adaptive_grid) {
+      output->type == NodeType::adaptive_grid ||
+      output->type == NodeType::vertical_scroll) {
+    if (output->type == NodeType::vertical_scroll) {
+      const Value children = value.get("children");
+      if (!object_has(value, "children") ||
+          (children.type() != PLAINROOT_CONFIG_VALUE_ARRAY &&
+           children.type() != PLAINROOT_CONFIG_VALUE_EMPTY_TABLE) ||
+          children.size() != 1) {
+        *error = std::string(path) +
+                 " scroll requires exactly one child";
+        return false;
+      }
+    }
     if (output->type == NodeType::adaptive_grid &&
         (!object_has(value, "children") ||
          !object_has(value, "min_column_width") ||
@@ -3112,6 +3224,19 @@ bool expand_repeats(Node *node,
 
 struct WidgetGuard {
   plainroot_ui_widget *widget = nullptr;
+  WidgetGuard() = default;
+  explicit WidgetGuard(plainroot_ui_widget *value) : widget(value) {}
+  WidgetGuard(const WidgetGuard &) = delete;
+  WidgetGuard &operator=(const WidgetGuard &) = delete;
+  WidgetGuard(WidgetGuard &&other) noexcept
+      : widget(std::exchange(other.widget, nullptr)) {}
+  WidgetGuard &operator=(WidgetGuard &&other) noexcept {
+    if (this == &other) return *this;
+    if (widget != nullptr)
+      (void)plainroot_ui_widget_destroy_subtree_v1(widget);
+    widget = std::exchange(other.widget, nullptr);
+    return *this;
+  }
   ~WidgetGuard() {
     if (widget != nullptr)
       (void)plainroot_ui_widget_destroy_subtree_v1(widget);
@@ -3120,6 +3245,44 @@ struct WidgetGuard {
     return std::exchange(widget, nullptr);
   }
 };
+
+struct ActionCompletionPayload {
+  plainroot_toolkit_lua_action_request *request = nullptr;
+  uint32_t status = PLAINROOT_TOOLKIT_LUA_COMMAND_OPERATIONAL_FAILURE;
+  std::string message;
+};
+
+void action_completion_destroy(void *user_data) {
+  auto *payload = static_cast<ActionCompletionPayload *>(user_data);
+  if (payload == nullptr) return;
+  plainroot_toolkit_lua_action_request_release_v1(payload->request);
+  delete payload;
+}
+
+void action_completion_dispatch(void *user_data) {
+  auto *payload = static_cast<ActionCompletionPayload *>(user_data);
+  if (payload == nullptr || payload->request == nullptr ||
+      payload->request->lifetime == nullptr)
+    return;
+  auto *view = payload->request->lifetime->view.load(std::memory_order_acquire);
+  if (view == nullptr || view->action_result == nullptr) return;
+  try {
+    view->action_result(view->user_data, payload->request->action_id.data(),
+                        static_cast<uint32_t>(
+                            payload->request->action_id.size()),
+                        payload->request->id, payload->status,
+                        payload->message.data(),
+                        static_cast<uint32_t>(payload->message.size()));
+  } catch (...) {
+    // Never propagate exceptions across the public callback boundary.
+  }
+}
+
+bool valid_command_status(uint32_t status, bool allow_pending) noexcept {
+  return status >= PLAINROOT_TOOLKIT_LUA_COMMAND_SUCCESS &&
+         status <= (allow_pending ? PLAINROOT_TOOLKIT_LUA_COMMAND_PENDING
+                                  : PLAINROOT_TOOLKIT_LUA_COMMAND_CANCELLED);
+}
 
 void dispatch_action(void *user_data, plainroot_ui_widget *) {
   auto *binding = static_cast<plainroot_toolkit_lua_action_binding *>(user_data);
@@ -3131,7 +3294,8 @@ void dispatch_action(void *user_data, plainroot_ui_widget *) {
       if (view->route != nullptr)
         view->route(view->user_data, binding->destination.data(),
                     static_cast<uint32_t>(binding->destination.size()));
-    } else if (view->action_event != nullptr) {
+    } else if (view->action_event != nullptr ||
+               view->action_event_v2 != nullptr) {
       std::vector<plainroot_toolkit_lua_action_argument_v1> arguments;
       arguments.reserve(binding->arguments.size());
       for (const auto &source : binding->arguments) {
@@ -3170,7 +3334,67 @@ void dispatch_action(void *user_data, plainroot_ui_widget *) {
       event.action_id_length = static_cast<uint32_t>(binding->action_id.size());
       event.arguments = arguments.empty() ? nullptr : arguments.data();
       event.argument_count = static_cast<uint32_t>(arguments.size());
-      view->action_event(view->user_data, &event);
+      if (view->action_event_v2 == nullptr) {
+        view->action_event(view->user_data, &event);
+      } else {
+        auto *request = new plainroot_toolkit_lua_action_request();
+        request->lifetime = view->lifetime;
+        request->application = view->application;
+        request->action_id = binding->action_id;
+        request->id = next_action_request_id.fetch_add(
+            1, std::memory_order_relaxed);
+        if (request->id == 0)
+          request->id = next_action_request_id.fetch_add(
+              1, std::memory_order_relaxed);
+        plainroot_toolkit_lua_action_response_v1 response{};
+        response.struct_size = sizeof(response);
+        response.status = PLAINROOT_TOOLKIT_LUA_COMMAND_SUCCESS;
+        try {
+          view->action_event_v2(view->user_data, &event, request, &response);
+        } catch (...) {
+          response.status = PLAINROOT_TOOLKIT_LUA_COMMAND_OPERATIONAL_FAILURE;
+          response.message_utf8 = "The action failed.";
+          response.message_length =
+              static_cast<uint32_t>(sizeof("The action failed.") - 1);
+        }
+        std::string message;
+        const bool valid_message =
+            response.message_length <= kMaximumTextBytes &&
+            (response.message_length == 0 || response.message_utf8 != nullptr) &&
+            (response.message_utf8 == nullptr ||
+             valid_utf8(std::string_view(response.message_utf8,
+                                         response.message_length)));
+        if (response.struct_size < sizeof(response) ||
+            !valid_command_status(response.status, true) || !valid_message) {
+          response.status = PLAINROOT_TOOLKIT_LUA_COMMAND_OPERATIONAL_FAILURE;
+          response.message_utf8 = "The action returned an invalid result.";
+          response.message_length = static_cast<uint32_t>(
+              sizeof("The action returned an invalid result.") - 1);
+        }
+        if (response.message_length != 0)
+          message.assign(response.message_utf8, response.message_length);
+        if (response.status == PLAINROOT_TOOLKIT_LUA_COMMAND_PENDING &&
+            (view->application == nullptr || view->action_result == nullptr)) {
+          response.status = PLAINROOT_TOOLKIT_LUA_COMMAND_OPERATIONAL_FAILURE;
+          message = "Pending actions require an application result callback.";
+        }
+        if (response.status != PLAINROOT_TOOLKIT_LUA_COMMAND_PENDING)
+          request->completed.store(true, std::memory_order_release);
+        if (view->action_result != nullptr) {
+          try {
+            view->action_result(
+                view->user_data, binding->action_id.data(),
+                static_cast<uint32_t>(binding->action_id.size()),
+                response.status == PLAINROOT_TOOLKIT_LUA_COMMAND_PENDING
+                    ? request->id : 0,
+                response.status,
+                message.data(), static_cast<uint32_t>(message.size()));
+          } catch (...) {
+            // Result observers must not interrupt widget dispatch.
+          }
+        }
+        plainroot_toolkit_lua_action_request_release_v1(request);
+      }
     } else if (view->action != nullptr) {
       view->action(view->user_data, binding->action_id.data(),
                    static_cast<uint32_t>(binding->action_id.size()));
@@ -4438,6 +4662,10 @@ plainroot_ui_widget *build_node(
           view->context, node.min_column_width, node.max_columns,
           node.spacing, node.spacing, node.flex);
       break;
+    case NodeType::vertical_scroll:
+      guard.widget = plainroot_ui_vertical_scroll_area_create_v1(
+          view->context, 0.0F, 0.0F, node.flex);
+      break;
     case NodeType::padding:
       guard.widget = plainroot_ui_padding_create_v1(
           view->context, node.spacing, node.spacing, node.spacing,
@@ -4957,12 +5185,23 @@ void rebind_view_callbacks(plainroot_toolkit_lua_view *view) noexcept {
   for (auto &entry : view->number_bindings) entry.second->view = view;
   if (view->state_link != nullptr)
     view->state_link->view = view;
+  if (view->lifetime != nullptr)
+    view->lifetime->view.store(view, std::memory_order_release);
 }
 
 void discard_replacement(
     std::unique_ptr<plainroot_toolkit_lua_view> &replacement,
     plainroot_ui_widget *parent) noexcept {
   if (replacement == nullptr || replacement->root == nullptr) return;
+  for (auto &fragment : replacement->dialogs) {
+    if (fragment.widget != nullptr &&
+        plainroot_ui_widget_destroy_subtree_v1(fragment.widget) !=
+            PLAINROOT_UI_RESULT_OK) {
+      (void)replacement.release();
+      return;
+    }
+    fragment.widget = nullptr;
+  }
   (void)plainroot_ui_widget_remove_child_v1(parent, replacement->root);
   if (plainroot_ui_widget_destroy_subtree_v1(replacement->root) ==
       PLAINROOT_UI_RESULT_OK) {
@@ -5444,6 +5683,16 @@ plainroot_toolkit_lua_result_v1 replace_view(
               "toolkit Lua view is not reloadable");
     return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
   }
+  if (!view->dialogs.empty()) {
+    uint8_t modal_open = 0;
+    if (plainroot_ui_context_has_modal_v1(view->context, &modal_open) !=
+            PLAINROOT_UI_RESULT_OK ||
+        modal_open != 0) {
+      set_error(error_buffer, error_buffer_size,
+                "cannot reload a Lua view while a modal is open");
+      return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
+    }
+  }
 
   std::unique_ptr<plainroot_toolkit_lua_view> replacement;
   try {
@@ -5455,6 +5704,8 @@ plainroot_toolkit_lua_result_v1 replace_view(
     options.translate = view->translate;
     options.action = view->action;
     options.action_event = view->action_event;
+    options.action_event_v2 = view->action_event_v2;
+    options.action_result = view->action_result;
     options.route = view->route;
     options.user_data = view->user_data;
     options.application = view->application;
@@ -5568,6 +5819,20 @@ plainroot_toolkit_lua_result_v1 replace_view(
                 "unable to replace toolkit Lua view while its subtree is active");
       return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
     }
+    for (auto &fragment : view->dialogs) {
+      if (fragment.widget != nullptr &&
+          plainroot_ui_widget_destroy_subtree_v1(fragment.widget) !=
+              PLAINROOT_UI_RESULT_OK) {
+        rollback_model_row_reconciliation(view, replacement.get(),
+                                           &row_reconciliation);
+        set_error(error_buffer, error_buffer_size,
+                  "unable to replace toolkit Lua dialog fragments");
+        return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
+      }
+      fragment.widget = nullptr;
+    }
+    if (view->lifetime != nullptr)
+      view->lifetime->view.store(nullptr, std::memory_order_release);
 
     static_assert(std::is_nothrow_move_assignable_v<
                   plainroot_toolkit_lua_view>);
@@ -5621,6 +5886,12 @@ plainroot_toolkit_lua_view_create_v1(
             sizeof(copied_options.action_event))
       copied_options.action_event = nullptr;
     if (provided_size <
+        offsetof(plainroot_toolkit_lua_view_options_v1, action_event_v2) +
+            sizeof(copied_options.action_event_v2)) {
+      copied_options.action_event_v2 = nullptr;
+      copied_options.action_result = nullptr;
+    }
+    if (provided_size <
         offsetof(plainroot_toolkit_lua_view_options_v1, action_definitions) +
             sizeof(copied_options.action_definitions))
       copied_options.action_definitions = nullptr;
@@ -5671,13 +5942,22 @@ plainroot_toolkit_lua_view_create_v1(
       set_error(error_buffer, error_buffer_size, error);
       return PLAINROOT_TOOLKIT_LUA_RESULT_MODEL_ERROR;
     }
-    const bool has_action_event =
-        options != nullptr && options->action_event != nullptr;
+    const bool has_action_event = options != nullptr &&
+        (options->action_event != nullptr ||
+         options->action_event_v2 != nullptr);
     const bool has_route_callback =
         options != nullptr && options->route != nullptr;
-    if (has_action_event && options->action != nullptr) {
+    if ((options != nullptr && options->action_event != nullptr &&
+         options->action_event_v2 != nullptr) ||
+        (has_action_event && options->action != nullptr)) {
       set_error(error_buffer, error_buffer_size,
                 "provide either the v1 action callback or action-event callback");
+      return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
+    }
+    if (options != nullptr && options->action_result != nullptr &&
+        options->action_event_v2 == nullptr) {
+      set_error(error_buffer, error_buffer_size,
+                "action result notifications require the v2 action handler");
       return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
     }
     uint32_t maximum_nodes = options == nullptr || options->maximum_nodes == 0
@@ -5701,7 +5981,8 @@ plainroot_toolkit_lua_view_create_v1(
 
     const Value root = document.root();
     if (!object_keys_are(root,
-                         {"api_version", "root", "components", "navigation"},
+                         {"api_version", "root", "components", "navigation",
+                          "dialogs"},
                          "document", &error) ||
         !object_has(root, "api_version") || !object_has(root, "root")) {
       if (error.empty()) error = "document requires api_version and root";
@@ -5761,6 +6042,7 @@ plainroot_toolkit_lua_view_create_v1(
     }
 
     Node descriptor;
+    std::vector<std::pair<std::string, Node>> dialog_descriptors;
     uint32_t node_count = 0;
     std::vector<std::string> component_stack;
     if (!parse_node(root.get("root"), "root", 1, maximum_depth,
@@ -5769,6 +6051,38 @@ plainroot_toolkit_lua_view_create_v1(
                     &descriptor, &error)) {
       set_error(error_buffer, error_buffer_size, error);
       return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT;
+    }
+    if (object_has(root, "dialogs")) {
+      const Value dialogs = root.get("dialogs");
+      if ((dialogs.type() != PLAINROOT_CONFIG_VALUE_OBJECT &&
+           dialogs.type() != PLAINROOT_CONFIG_VALUE_EMPTY_TABLE) ||
+          dialogs.size() > 16) {
+        set_error(error_buffer, error_buffer_size,
+                  "document.dialogs must be an object with at most 16 entries");
+        return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT;
+      }
+      dialog_descriptors.reserve(dialogs.size());
+      for (size_t index = 0; index < dialogs.size(); ++index) {
+        const std::string id(dialogs.key_at(index));
+        if (!valid_identifier(id)) {
+          set_error(error_buffer, error_buffer_size,
+                    "dialog fragment names must be identifiers");
+          return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT;
+        }
+        dialog_descriptors.emplace_back(id, Node{});
+        auto &[fragment_id, fragment_node] = dialog_descriptors.back();
+        const std::string fragment_path = "dialogs." + fragment_id;
+        if (!parse_node(dialogs.member_at(index), fragment_path, 1,
+                        maximum_depth, maximum_nodes, &node_count, options,
+                        components, model_collections, nullptr, nullptr,
+                        &component_stack, &fragment_node, &error) ||
+            !validate_action_nodes(&fragment_node, action_definitions,
+                                   route_definitions, has_action_event,
+                                   has_route_callback, &error)) {
+          set_error(error_buffer, error_buffer_size, error);
+          return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT;
+        }
+      }
     }
     if (!validate_action_nodes(&descriptor, action_definitions,
                                route_definitions, has_action_event,
@@ -5785,6 +6099,14 @@ plainroot_toolkit_lua_view_create_v1(
       set_error(error_buffer, error_buffer_size, error);
       return PLAINROOT_TOOLKIT_LUA_RESULT_MODEL_ERROR;
     }
+    for (auto &[id, fragment] : dialog_descriptors) {
+      if (!expand_repeats(&fragment, model_collections, maximum_nodes,
+                          &expanded_nodes, &expanded_model_bytes,
+                          &model_repeat_templates, &error)) {
+        set_error(error_buffer, error_buffer_size, error);
+        return PLAINROOT_TOOLKIT_LUA_RESULT_MODEL_ERROR;
+      }
+    }
 
     bool has_action = false;
     bool has_route = false;
@@ -5796,9 +6118,12 @@ plainroot_toolkit_lua_view_create_v1(
       for (const auto &child : node.children) self(self, child);
     };
     inspect_actions(inspect_actions, descriptor);
+    for (const auto &[id, fragment] : dialog_descriptors)
+      inspect_actions(inspect_actions, fragment);
     if ((has_action &&
         (options == nullptr ||
-         (options->action == nullptr && options->action_event == nullptr))) ||
+         (options->action == nullptr && options->action_event == nullptr &&
+          options->action_event_v2 == nullptr))) ||
         (has_route && (options == nullptr || options->route == nullptr))) {
       set_error(error_buffer, error_buffer_size,
                 "view contains buttons without their required host callbacks");
@@ -5814,10 +6139,16 @@ plainroot_toolkit_lua_view_create_v1(
     view->translate = options == nullptr ? nullptr : options->translate;
     view->action = options == nullptr ? nullptr : options->action;
     view->action_event = options == nullptr ? nullptr : options->action_event;
+    view->action_event_v2 =
+        options == nullptr ? nullptr : options->action_event_v2;
+    view->action_result = options == nullptr ? nullptr : options->action_result;
     view->route = options == nullptr ? nullptr : options->route;
     view->action_definitions = std::move(action_definitions);
     view->route_definitions = std::move(route_definitions);
     view->navigation = std::move(navigation);
+    view->dialogs.reserve(dialog_descriptors.size());
+    for (const auto &[id, fragment] : dialog_descriptors)
+      view->dialogs.push_back({id, nullptr});
     view->model_collections = std::move(model_collections);
     view->model_repeat_templates = std::move(model_repeat_templates);
     view->user_data = options == nullptr ? nullptr : options->user_data;
@@ -5831,14 +6162,26 @@ plainroot_toolkit_lua_view_create_v1(
             offsetof(plainroot_toolkit_lua_view_options_v1, state_store) +
                 sizeof(options->state_store))
       view->state_store = options->state_store;
-    if (!collect_field_bindings(view.get(), descriptor, "root", &error) ||
-        !collect_text_bindings(view.get(), descriptor, "root", &error) ||
-        !collect_boolean_bindings(view.get(), descriptor, "root", &error) ||
-        !collect_number_bindings(view.get(), descriptor, "root", &error) ||
-        !collect_form_fields(view.get(), descriptor, "root", &error) ||
-        !collect_state_conditions(view.get(), descriptor, "root", &error)) {
+    view->lifetime = std::make_shared<LuaViewLifetime>();
+    view->lifetime->view.store(view.get(), std::memory_order_release);
+    const auto collect_bindings = [&](const Node &node,
+                                      std::string_view node_path) {
+      return collect_field_bindings(view.get(), node, node_path, &error) &&
+             collect_text_bindings(view.get(), node, node_path, &error) &&
+             collect_boolean_bindings(view.get(), node, node_path, &error) &&
+             collect_number_bindings(view.get(), node, node_path, &error) &&
+             collect_form_fields(view.get(), node, node_path, &error) &&
+             collect_state_conditions(view.get(), node, node_path, &error);
+    };
+    if (!collect_bindings(descriptor, "root")) {
       set_error(error_buffer, error_buffer_size, error);
       return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT;
+    }
+    for (const auto &[id, fragment] : dialog_descriptors) {
+      if (!collect_bindings(fragment, "dialogs." + id)) {
+        set_error(error_buffer, error_buffer_size, error);
+        return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT;
+      }
     }
     const auto form_result = initialize_form_controller(view.get(), &error);
     if (form_result != PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
@@ -5856,6 +6199,17 @@ plainroot_toolkit_lua_view_create_v1(
       set_error(error_buffer, error_buffer_size, error);
       return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
     }
+    std::vector<WidgetGuard> built_dialogs;
+    built_dialogs.reserve(dialog_descriptors.size());
+    for (const auto &[id, fragment] : dialog_descriptors) {
+      WidgetGuard built_fragment{
+          build_node(view.get(), fragment, "dialogs." + id, &error)};
+      if (built_fragment.widget == nullptr) {
+        set_error(error_buffer, error_buffer_size, error);
+        return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
+      }
+      built_dialogs.push_back(std::move(built_fragment));
+    }
     if (plainroot_ui_widget_add_child_v1(parent, built_root.widget) !=
         PLAINROOT_UI_RESULT_OK) {
       set_error(error_buffer, error_buffer_size,
@@ -5863,6 +6217,8 @@ plainroot_toolkit_lua_view_create_v1(
       return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
     }
     view->root = built_root.release();
+    for (size_t index = 0; index < view->dialogs.size(); ++index)
+      view->dialogs[index].widget = built_dialogs[index].release();
     *output = view.release();
     set_error(error_buffer, error_buffer_size, "");
     return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
@@ -5889,8 +6245,11 @@ extern "C" plainroot_toolkit_lua_result_v1
 plainroot_toolkit_lua_view_get_navigation_v1(
     const plainroot_toolkit_lua_view *view,
     plainroot_toolkit_lua_navigation_manifest_v1 *manifest) {
+  constexpr size_t minimum_size =
+      offsetof(plainroot_toolkit_lua_navigation_manifest_v1,
+               destination_count) + sizeof(manifest->destination_count);
   if (view == nullptr || manifest == nullptr ||
-      manifest->struct_size < sizeof(*manifest))
+      manifest->struct_size < minimum_size)
     return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
   manifest->application_title_utf8 = view->navigation.application_title.data();
   manifest->application_title_length =
@@ -5907,6 +6266,11 @@ plainroot_toolkit_lua_view_get_navigation_v1(
       static_cast<uint32_t>(view->navigation.start_destination.size());
   manifest->destination_count =
       static_cast<uint32_t>(view->navigation.destinations.size());
+  if (manifest->struct_size >=
+      offsetof(plainroot_toolkit_lua_navigation_manifest_v1, action_count) +
+          sizeof(manifest->action_count))
+    manifest->action_count =
+        static_cast<uint32_t>(view->navigation.actions.size());
   return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
 }
 
@@ -5950,6 +6314,106 @@ plainroot_toolkit_lua_view_get_navigation_tab_v1(
   tab->page_id_length = static_cast<uint32_t>(source.page_id.size());
   tab->label_utf8 = source.label.data();
   tab->label_length = static_cast<uint32_t>(source.label.size());
+  return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
+}
+
+extern "C" plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_get_navigation_action_v1(
+    const plainroot_toolkit_lua_view *view, uint32_t index,
+    plainroot_toolkit_lua_navigation_action_v1 *action) {
+  if (view == nullptr || action == nullptr ||
+      action->struct_size < sizeof(*action) ||
+      index >= view->navigation.actions.size())
+    return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
+  const auto &source = view->navigation.actions[index];
+  action->action_id_utf8 = source.action_id.data();
+  action->action_id_length = static_cast<uint32_t>(source.action_id.size());
+  action->label_utf8 = source.label.data();
+  action->label_length = static_cast<uint32_t>(source.label.size());
+  action->destination_route_utf8 = source.destination_route.data();
+  action->destination_route_length =
+      static_cast<uint32_t>(source.destination_route.size());
+  action->icon = source.icon;
+  return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
+}
+
+extern "C" uint32_t
+plainroot_toolkit_lua_view_dialog_fragment_count_v1(
+    const plainroot_toolkit_lua_view *view) {
+  return view == nullptr ? 0U
+                         : static_cast<uint32_t>(view->dialogs.size());
+}
+
+extern "C" plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_get_dialog_fragment_v1(
+    const plainroot_toolkit_lua_view *view, uint32_t index,
+    plainroot_toolkit_lua_dialog_fragment_v1 *fragment) {
+  if (view == nullptr || fragment == nullptr ||
+      fragment->struct_size < sizeof(*fragment) ||
+      index >= view->dialogs.size())
+    return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
+  const auto &source = view->dialogs[index];
+  fragment->id_utf8 = source.id.data();
+  fragment->id_length = static_cast<uint32_t>(source.id.size());
+  fragment->widget = source.widget;
+  return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
+}
+
+extern "C" void plainroot_toolkit_lua_action_request_retain_v1(
+    plainroot_toolkit_lua_action_request *request) {
+  if (request != nullptr)
+    request->references.fetch_add(1, std::memory_order_relaxed);
+}
+
+extern "C" void plainroot_toolkit_lua_action_request_release_v1(
+    plainroot_toolkit_lua_action_request *request) {
+  if (request != nullptr &&
+      request->references.fetch_sub(1, std::memory_order_acq_rel) == 1)
+    delete request;
+}
+
+extern "C" uint64_t plainroot_toolkit_lua_action_request_id_v1(
+    const plainroot_toolkit_lua_action_request *request) {
+  return request == nullptr ? 0 : request->id;
+}
+
+extern "C" plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_action_request_complete_v1(
+    plainroot_toolkit_lua_action_request *request, uint32_t status,
+    const char *message_utf8, uint32_t message_length) {
+  if (request == nullptr || request->application == nullptr ||
+      !valid_command_status(status, false) ||
+      message_length > kMaximumTextBytes ||
+      (message_length != 0 && message_utf8 == nullptr) ||
+      (message_utf8 != nullptr &&
+       !valid_utf8(std::string_view(message_utf8, message_length))))
+    return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
+  ActionCompletionPayload *payload = nullptr;
+  try {
+    payload = new ActionCompletionPayload();
+    payload->request = request;
+    payload->status = status;
+    if (message_length != 0)
+      payload->message.assign(message_utf8, message_length);
+  } catch (...) {
+    delete payload;
+    return PLAINROOT_TOOLKIT_LUA_RESULT_OUT_OF_MEMORY;
+  }
+  bool expected = false;
+  if (!request->completed.compare_exchange_strong(
+          expected, true, std::memory_order_acq_rel)) {
+    delete payload;
+    return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
+  }
+  plainroot_toolkit_lua_action_request_retain_v1(request);
+  const auto posted = plainroot_toolkit_application_post_v1(
+      request->application, action_completion_dispatch, payload,
+      action_completion_destroy);
+  if (posted != PLAINROOT_TOOLKIT_RESULT_OK) {
+    request->completed.store(false, std::memory_order_release);
+    action_completion_destroy(payload);
+    return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
+  }
   return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
 }
 
@@ -6831,6 +7295,26 @@ plainroot_toolkit_lua_view_destroy_v1(
               "toolkit Lua view is null");
     return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
   }
+  if (!view->dialogs.empty()) {
+    uint8_t modal_open = 0;
+    if (plainroot_ui_context_has_modal_v1(view->context, &modal_open) !=
+            PLAINROOT_UI_RESULT_OK ||
+        modal_open != 0) {
+      set_error(error_buffer, error_buffer_size,
+                "unable to destroy toolkit Lua view while a modal is open");
+      return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
+    }
+  }
+  for (auto &fragment : view->dialogs) {
+    if (fragment.widget != nullptr &&
+        plainroot_ui_widget_destroy_subtree_v1(fragment.widget) !=
+            PLAINROOT_UI_RESULT_OK) {
+      set_error(error_buffer, error_buffer_size,
+                "unable to destroy toolkit Lua dialog fragments");
+      return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
+    }
+    fragment.widget = nullptr;
+  }
   // The UI API detaches an attached subtree as part of destruction. Keeping
   // this as one operation avoids leaving a live view detached if destruction
   // is refused (for example, while a modal intersects the subtree).
@@ -6840,6 +7324,8 @@ plainroot_toolkit_lua_view_destroy_v1(
               "unable to destroy toolkit Lua view widgets");
     return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
   }
+  if (view->lifetime != nullptr)
+    view->lifetime->view.store(nullptr, std::memory_order_release);
   delete view;
   set_error(error_buffer, error_buffer_size, "");
   return PLAINROOT_TOOLKIT_LUA_RESULT_OK;

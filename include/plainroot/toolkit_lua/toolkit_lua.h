@@ -25,6 +25,8 @@ extern "C" {
 #define PLAINROOT_TOOLKIT_LUA_ABI_VERSION 1u
 
 typedef struct plainroot_toolkit_lua_view plainroot_toolkit_lua_view;
+typedef struct plainroot_toolkit_lua_action_request
+    plainroot_toolkit_lua_action_request;
 typedef struct plainroot_toolkit_application plainroot_toolkit_application;
 typedef struct plainroot_state_store plainroot_state_store;
 typedef struct plainroot_state_form_snapshot plainroot_state_form_snapshot;
@@ -106,6 +108,34 @@ typedef struct plainroot_toolkit_lua_action_event_v1 {
   uint32_t argument_count;
 } plainroot_toolkit_lua_action_event_v1;
 
+typedef enum plainroot_toolkit_lua_command_status_v1 {
+  PLAINROOT_TOOLKIT_LUA_COMMAND_SUCCESS = 1,
+  PLAINROOT_TOOLKIT_LUA_COMMAND_VALIDATION_REJECTED = 2,
+  PLAINROOT_TOOLKIT_LUA_COMMAND_OPERATIONAL_FAILURE = 3,
+  PLAINROOT_TOOLKIT_LUA_COMMAND_CANCELLED = 4,
+  PLAINROOT_TOOLKIT_LUA_COMMAND_PENDING = 5,
+} plainroot_toolkit_lua_command_status_v1;
+
+typedef struct plainroot_toolkit_lua_action_response_v1 {
+  uint32_t struct_size;
+  uint32_t status;
+  const char *message_utf8; /* Optional, localized by the host. */
+  uint32_t message_length;
+} plainroot_toolkit_lua_action_response_v1;
+
+typedef void (*plainroot_toolkit_lua_action_event_v2_fn)(
+    void *user_data, const plainroot_toolkit_lua_action_event_v1 *event,
+    plainroot_toolkit_lua_action_request *request,
+    plainroot_toolkit_lua_action_response_v1 *response);
+
+/* Receives immediate results on the UI thread and asynchronous completions
+ * after they are posted to the application thread. The host may publish
+ * busy/status/message values through its application-owned state store. */
+typedef void (*plainroot_toolkit_lua_action_result_fn)(
+    void *user_data, const char *action_id_utf8, uint32_t action_id_length,
+    uint64_t request_id, uint32_t status, const char *message_utf8,
+    uint32_t message_length);
+
 typedef enum plainroot_toolkit_lua_model_value_type_v1 {
   PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_TEXT = 1,
   PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_BOOL = 2,
@@ -183,6 +213,7 @@ typedef struct plainroot_toolkit_lua_navigation_manifest_v1 {
   const char *start_destination_utf8;
   uint32_t start_destination_length;
   uint32_t destination_count;
+  uint32_t action_count;
 } plainroot_toolkit_lua_navigation_manifest_v1;
 
 typedef struct plainroot_toolkit_lua_navigation_destination_v1 {
@@ -206,12 +237,36 @@ typedef struct plainroot_toolkit_lua_navigation_tab_v1 {
   uint32_t label_length;
 } plainroot_toolkit_lua_navigation_tab_v1;
 
+typedef struct plainroot_toolkit_lua_navigation_action_v1 {
+  uint32_t struct_size;
+  const char *action_id_utf8;
+  uint32_t action_id_length;
+  const char *label_utf8;
+  uint32_t label_length;
+  const char *destination_route_utf8; /* Empty for a global app-bar action. */
+  uint32_t destination_route_length;
+  uint32_t icon;
+} plainroot_toolkit_lua_navigation_action_v1;
+
+typedef struct plainroot_toolkit_lua_dialog_fragment_v1 {
+  uint32_t struct_size;
+  const char *id_utf8;
+  uint32_t id_length;
+  plainroot_ui_widget *widget; /* Borrowed and owned by the view. */
+} plainroot_toolkit_lua_dialog_fragment_v1;
+
 /* Optional document.navigation metadata:
  * {
  *   application_title = <localized text>,
  *   open_navigation = <localized text>,
  *   close_navigation = <localized text>,
  *   start_destination = <host-registered route ID>,
+ *   actions = {
+ *     { action = <host-registered action ID>, label = <localized text>,
+ *       icon = <supported icon name> },
+ *     { action = <host-registered action ID>, label = <localized text>,
+ *       icon = <supported icon name>, destination = <route ID> },
+ *   },
  *   destinations = {
  *     { id = <positive integer>, route_id = <host-registered route ID>,
  *       label = <localized text>, icon = <optional supported icon name>,
@@ -271,6 +326,13 @@ typedef struct plainroot_toolkit_lua_view_options_v1 {
   plainroot_toolkit_lua_route_fn route;
   const plainroot_toolkit_lua_route_definition_v1 *route_definitions;
   uint32_t route_definition_count;
+  /* Additive result-bearing action handler. It replaces action/action_event
+   * for documents that use it. Handlers set response.status and may return a
+   * localized response.message. Before returning PENDING, retain request if
+   * asynchronous work will complete it. `application` and `action_result` are
+   * required for pending work. */
+  plainroot_toolkit_lua_action_event_v2_fn action_event_v2;
+  plainroot_toolkit_lua_action_result_fn action_result;
 } plainroot_toolkit_lua_view_options_v1;
 
 PLAINROOT_TOOLKIT_LUA_API uint32_t plainroot_toolkit_lua_abi_version(void);
@@ -279,9 +341,10 @@ PLAINROOT_TOOLKIT_LUA_API uint32_t plainroot_toolkit_lua_abi_version(void);
  * creates the corresponding public plainroot-ui widgets, and attaches the
  * root to parent. The file returns:
  *
- *   { api_version = 1, root = { type = "column", children = { ... } } }
+ *   { api_version = 1, root = { type = "column", children = { ... } },
+ *     dialogs = { editor = { type = "column", children = { ... } } } }
  *
- * Supported nodes are column, row, padding, label, paragraph, form_field,
+ * Supported nodes are column, row, scroll, padding, label, paragraph, form_field,
  * text_field, text_area, switch, slider, number_stepper, dropdown, button,
  * table, and repeat.
  * Documents may define reusable components in `components`; each component
@@ -292,7 +355,8 @@ PLAINROOT_TOOLKIT_LUA_API uint32_t plainroot_toolkit_lua_abi_version(void);
  * parameter values override defaults. Parameter values are strings, numbers,
  * booleans, or localized text records. Components expand to ordinary widgets
  * during validation, with the same depth and node limits; recursive component
- * references are rejected.
+ * references are rejected. Named `dialogs` nodes are built as view-owned,
+ * detached widget trees. The host may present them through its UI context.
  * Buttons name either a host action with `action = "stable.action.id"` or a
  * navigation destination with `destination = "route.id"`, never both. An
  * optional action `arguments` object supplies scalar literal arguments whose
@@ -441,6 +505,37 @@ PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
 plainroot_toolkit_lua_view_get_navigation_tab_v1(
     const plainroot_toolkit_lua_view *view, uint32_t destination_index,
     uint32_t tab_index, plainroot_toolkit_lua_navigation_tab_v1 *tab);
+PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_get_navigation_action_v1(
+    const plainroot_toolkit_lua_view *view, uint32_t index,
+    plainroot_toolkit_lua_navigation_action_v1 *action);
+/* Fragment IDs and widgets are borrowed until a successful reload or view
+ * destruction. The host presents fragment widgets using the owning UI context. */
+PLAINROOT_TOOLKIT_LUA_API uint32_t
+plainroot_toolkit_lua_view_dialog_fragment_count_v1(
+    const plainroot_toolkit_lua_view *view);
+PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_get_dialog_fragment_v1(
+    const plainroot_toolkit_lua_view *view, uint32_t index,
+    plainroot_toolkit_lua_dialog_fragment_v1 *fragment);
+/* Action requests are reference counted. A handler must retain a request
+ * before returning PENDING if a worker will complete it later. Completion may
+ * be called from any thread; its result callback runs on the application
+ * thread. Reload or destruction invalidates the view target, so late results
+ * are safely discarded. The application must outlive every retained request. */
+PLAINROOT_TOOLKIT_LUA_API void
+plainroot_toolkit_lua_action_request_retain_v1(
+    plainroot_toolkit_lua_action_request *request);
+PLAINROOT_TOOLKIT_LUA_API void
+plainroot_toolkit_lua_action_request_release_v1(
+    plainroot_toolkit_lua_action_request *request);
+PLAINROOT_TOOLKIT_LUA_API uint64_t
+plainroot_toolkit_lua_action_request_id_v1(
+    const plainroot_toolkit_lua_action_request *request);
+PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_action_request_complete_v1(
+    plainroot_toolkit_lua_action_request *request, uint32_t status,
+    const char *message_utf8, uint32_t message_length);
 
 /* Evaluates all declared form-field rules and updates their visible errors.
  * Invalid input is a successful operation with valid set to zero. If the
