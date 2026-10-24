@@ -182,6 +182,23 @@ typedef void (*plainroot_toolkit_dialog_dismissed_fn)(
     void *user_data, plainroot_toolkit_window *window,
     plainroot_toolkit_dialog_dismiss_reason_v1 reason);
 
+/* Localized labels for the toolkit-composed About modal. Application metadata
+ * remains application-owned; these strings localize the standard dialog UI. */
+typedef struct plainroot_toolkit_about_dialog_options_v1 {
+  uint32_t struct_size;
+  uint32_t text_direction; /* Required: PLAINROOT_UI_TEXT_LTR or _RTL. */
+  const char *title_utf8; /* Required, localized, copied. */
+  uint32_t title_length;
+  const char *version_label_utf8; /* Required, localized, copied. */
+  uint32_t version_label_length;
+  const char *credits_heading_utf8; /* Required, localized, copied. */
+  uint32_t credits_heading_length;
+  const char *close_action_utf8; /* Required, localized, copied. */
+  uint32_t close_action_length;
+  plainroot_toolkit_dialog_dismissed_fn dismissed;
+  void *user_data;
+} plainroot_toolkit_about_dialog_options_v1;
+
 typedef enum plainroot_toolkit_sheet_dismiss_reason_v1 {
   PLAINROOT_TOOLKIT_SHEET_DISMISS_PROGRAMMATIC = 1,
   PLAINROOT_TOOLKIT_SHEET_DISMISS_ESCAPE = 2,
@@ -773,6 +790,15 @@ PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_window_show_confirmation_dialog_v1(
     plainroot_toolkit_window *window,
     const plainroot_toolkit_dialog_options_v1 *options);
+/* Shows the application metadata registered on its application as a standard
+ * modal. Localized labels and text direction are supplied by the consumer.
+ * Optional logo pixels are uploaded lazily and cached for this window's
+ * renderer lifetime. Only one dialog or sheet can be active at a time. The
+ * modal handles Escape, backdrop dismissal, focus trapping, and focus restore. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_window_show_about_dialog_v1(
+    plainroot_toolkit_window *window,
+    const plainroot_toolkit_about_dialog_options_v1 *options);
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_window_dismiss_dialog_v1(
     plainroot_toolkit_window *window);

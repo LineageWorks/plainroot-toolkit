@@ -75,6 +75,8 @@ struct plainroot_toolkit_window {
   plainroot_toolkit_navigation_host *navigation_host = nullptr;
   std::unique_ptr<plainroot_toolkit_dialog_state> active_dialog;
   std::unique_ptr<plainroot_toolkit_sheet_state> active_sheet;
+  plainroot_render_image_id about_logo_image_id = 0;
+  uint64_t about_logo_image_revision = 0;
   void *user_data = nullptr;
   void *ready_user_data = nullptr;
   void *resize_user_data = nullptr;
@@ -145,6 +147,7 @@ struct plainroot_toolkit_application {
   bool follows_active_theme = true;
   std::vector<plainroot_toolkit_shortcut_entry> shortcuts;
   std::optional<plainroot_toolkit_about_info_data> about_info;
+  uint64_t about_info_revision = 0;
   bool running = false;
   bool dispatching = false;
   int32_t key_repeat_rate = 0;

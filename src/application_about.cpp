@@ -140,6 +140,14 @@ bool copy_about_info(const plainroot_toolkit_about_info_v1 *source,
   return copy_logo(source->logo_rgba8, output);
 }
 
+void advance_about_info_revision(
+    plainroot_toolkit_application *application) noexcept {
+  application->about_info_revision =
+      application->about_info_revision == UINT64_MAX
+          ? 1
+          : application->about_info_revision + 1;
+}
+
 } // namespace
 
 extern "C" plainroot_toolkit_result_v1
@@ -153,6 +161,7 @@ plainroot_toolkit_application_set_about_info_v1(
     return PLAINROOT_TOOLKIT_RESULT_WRONG_THREAD;
   if (info == nullptr) {
     application->about_info.reset();
+    advance_about_info_revision(application);
     return PLAINROOT_TOOLKIT_RESULT_OK;
   }
 
@@ -165,6 +174,7 @@ plainroot_toolkit_application_set_about_info_v1(
       return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
     }
     application->about_info = std::move(replacement);
+    advance_about_info_revision(application);
     return PLAINROOT_TOOLKIT_RESULT_OK;
   } catch (const std::bad_alloc &) {
     plainroot::toolkit::set_error(error_buffer, error_buffer_size,

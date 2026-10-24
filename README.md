@@ -22,6 +22,8 @@ The initial API provides:
 - per-window runtime RGBA images, available from a renderer-ready callback;
 - copied application About metadata with UTF-8 text, credits, and optional
   straight-alpha RGBA8 logo pixels;
+- a toolkit-composed About modal with localized labels, optional logo, credits,
+  keyboard dismissal, and focus restoration;
 - reusable in-window modal alert and confirmation dialogs plus bottom and
   logical-end side sheets through the attached context;
 - application, window, and modal-scope keyboard actions with runtime
@@ -38,6 +40,29 @@ consumers can switch between them with
 `plainroot_toolkit_application_toggle_theme_variant_v1` or select a specific
 variant with `plainroot_toolkit_application_set_theme_variant_v1`. UI contexts
 remain application-owned and must outlive the toolkit application.
+
+## Application About dialog
+
+Register application name and version once with
+`plainroot_toolkit_application_set_about_info_v1`. Optional summary, copyright,
+credit entries, and straight-alpha RGBA8 logo pixels are copied into the
+application. Text is validated as UTF-8 and bounded by the public `ABOUT_MAX_*`
+constants; logo rows are normalized to packed pixels and limited to 2048 by
+2048. A failed registration leaves the previous metadata intact.
+
+Call `plainroot_toolkit_window_show_about_dialog_v1` with localized dialog
+labels and the resolved text direction. The toolkit composes the app name,
+version, summary, copyright, credits, and optional logo in a responsive modal.
+The body scrolls when it exceeds the available height. The logo uploads on the
+first About open for each window, then remains cached with that window's
+renderer. Escape, backdrop dismissal, the localized Close action, and focus
+restoration are handled by the modal lifecycle.
+
+The metadata registration strings and dialog labels are copied synchronously;
+consumers may release their temporary buffers after each call. The application
+and window APIs must be called on the toolkit's owner thread. Each consumer
+provides localized `title_utf8`, `version_label_utf8`, `credits_heading_utf8`,
+and `close_action_utf8` values so the toolkit does not impose a UI language.
 
 The toolkit resolves an ordered system font set through Fontconfig using an
 optional family and active language tag. An optional font file can be placed
