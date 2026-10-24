@@ -1,6 +1,7 @@
 #include <plainroot/toolkit_lua/toolkit_lua.h>
 
 #include <plainroot/config/config.hpp>
+#include <plainroot/core/log.h>
 #include <plainroot/state/form.h>
 #include <plainroot/state/state.h>
 #include <plainroot/toolkit/toolkit.h>
@@ -3252,6 +3253,29 @@ struct ActionCompletionPayload {
   std::string message;
 };
 
+void log_lua_diagnostic(plainroot_log_level_v1 level, const char *message,
+                        const char *field_key,
+                        uint64_t field_value) noexcept {
+  if (!plainroot_log_should_write_v1(level)) return;
+  plainroot_log_field_v1 field{};
+  field.struct_size = sizeof(field);
+  field.key = field_key;
+  field.type = PLAINROOT_LOG_VALUE_UINT64;
+  field.value.uint64_value = field_value;
+  (void)plainroot_log_write_v1(level, "toolkit-lua", message, &field, 1);
+}
+
+void log_lua_command_outcome(uint32_t status) noexcept {
+  if (status == PLAINROOT_TOOLKIT_LUA_COMMAND_VALIDATION_REJECTED) {
+    log_lua_diagnostic(PLAINROOT_LOG_LEVEL_DEBUG,
+                       "Lua host command was rejected by validation.",
+                       "result", status);
+  } else if (status == PLAINROOT_TOOLKIT_LUA_COMMAND_OPERATIONAL_FAILURE) {
+    log_lua_diagnostic(PLAINROOT_LOG_LEVEL_WARN,
+                       "Lua host command failed.", "result", status);
+  }
+}
+
 void action_completion_destroy(void *user_data) {
   auto *payload = static_cast<ActionCompletionPayload *>(user_data);
   if (payload == nullptr) return;
@@ -3266,6 +3290,7 @@ void action_completion_dispatch(void *user_data) {
     return;
   auto *view = payload->request->lifetime->view.load(std::memory_order_acquire);
   if (view == nullptr || view->action_result == nullptr) return;
+  log_lua_command_outcome(payload->status);
   try {
     view->action_result(view->user_data, payload->request->action_id.data(),
                         static_cast<uint32_t>(
@@ -3380,6 +3405,7 @@ void dispatch_action(void *user_data, plainroot_ui_widget *) {
         }
         if (response.status != PLAINROOT_TOOLKIT_LUA_COMMAND_PENDING)
           request->completed.store(true, std::memory_order_release);
+        log_lua_command_outcome(response.status);
         if (view->action_result != nullptr) {
           try {
             view->action_result(
@@ -4338,22 +4364,41 @@ plainroot_state_result_v1 external_state_reaction(
   if (batch == nullptr || link == nullptr || link->view == nullptr)
     return PLAINROOT_STATE_CALLBACK_FAILED;
   plainroot_state_snapshot *snapshot = nullptr;
-  if (plainroot_state_change_batch_after_snapshot_v1(batch, &snapshot) !=
-      PLAINROOT_STATE_OK)
+  const auto snapshot_result =
+      plainroot_state_change_batch_after_snapshot_v1(batch, &snapshot);
+  if (snapshot_result != PLAINROOT_STATE_OK) {
+    log_lua_diagnostic(PLAINROOT_LOG_LEVEL_WARN,
+                       "Lua view could not read an external state update.",
+                       "result", snapshot_result);
     return PLAINROOT_STATE_CALLBACK_FAILED;
+  }
   try {
     std::vector<ExternalValueUpdate> updates;
     std::vector<uint8_t> condition_values;
     std::string error;
-    if (collect_external_values(link->view, snapshot, &updates, &error) &&
+    const bool collected =
+        collect_external_values(link->view, snapshot, &updates, &error) &&
         collect_external_condition_values(link->view, snapshot,
-                                          &condition_values, &error) &&
-        apply_external_values(link->view, updates, &error))
-      (void)apply_external_condition_values(link->view, condition_values,
-                                            &error);
+                                          &condition_values, &error);
+    const bool applied = collected &&
+        apply_external_values(link->view, updates, &error) &&
+        apply_external_condition_values(link->view, condition_values, &error);
+    if (applied) {
+      log_lua_diagnostic(
+          PLAINROOT_LOG_LEVEL_DEBUG,
+          "Lua view applied an external state update.", "binding_count",
+          static_cast<uint64_t>(updates.size() + condition_values.size()));
+    } else {
+      log_lua_diagnostic(PLAINROOT_LOG_LEVEL_WARN,
+                         "Lua view could not apply an external state update.",
+                         "result", PLAINROOT_TOOLKIT_LUA_RESULT_STATE_ERROR);
+    }
   } catch (...) {
     // Leave the last valid UI values in place. Keep the subscription active so
     // a later valid state revision can recover the binding.
+    log_lua_diagnostic(PLAINROOT_LOG_LEVEL_WARN,
+                       "Lua view could not apply an external state update.",
+                       "result", PLAINROOT_TOOLKIT_LUA_RESULT_STATE_ERROR);
   }
   plainroot_state_snapshot_release_v1(snapshot);
   return PLAINROOT_STATE_OK;
@@ -6737,6 +6782,9 @@ plainroot_toolkit_lua_view_set_collection_v1(
   if (view == nullptr || collection == nullptr) {
     set_error(error_buffer, error_buffer_size,
               "invalid toolkit Lua collection update arguments");
+    log_lua_diagnostic(PLAINROOT_LOG_LEVEL_WARN,
+                       "Lua model update was rejected.", "result",
+                       PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT);
     return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
   }
   try {
@@ -6744,6 +6792,9 @@ plainroot_toolkit_lua_view_set_collection_v1(
     std::string error;
     if (!copy_model_collections(collection, 1, &incoming, &error)) {
       set_error(error_buffer, error_buffer_size, error);
+      log_lua_diagnostic(PLAINROOT_LOG_LEVEL_WARN,
+                         "Lua model update was rejected.", "result",
+                         PLAINROOT_TOOLKIT_LUA_RESULT_MODEL_ERROR);
       return PLAINROOT_TOOLKIT_LUA_RESULT_MODEL_ERROR;
     }
     const auto current = std::find_if(
@@ -6754,12 +6805,18 @@ plainroot_toolkit_lua_view_set_collection_v1(
     if (current == view->model_collections.end()) {
       set_error(error_buffer, error_buffer_size,
                 "model collection was not registered when the view was created");
+      log_lua_diagnostic(PLAINROOT_LOG_LEVEL_WARN,
+                         "Lua model update was rejected.", "result",
+                         PLAINROOT_TOOLKIT_LUA_RESULT_MODEL_ERROR);
       return PLAINROOT_TOOLKIT_LUA_RESULT_MODEL_ERROR;
     }
     if (current->key_type != incoming.front().key_type ||
         current->fields.size() != incoming.front().fields.size()) {
       set_error(error_buffer, error_buffer_size,
                 "model collection updates must preserve the declared schema");
+      log_lua_diagnostic(PLAINROOT_LOG_LEVEL_WARN,
+                         "Lua model update was rejected.", "result",
+                         PLAINROOT_TOOLKIT_LUA_RESULT_MODEL_ERROR);
       return PLAINROOT_TOOLKIT_LUA_RESULT_MODEL_ERROR;
     }
     for (size_t index = 0; index < current->fields.size(); ++index) {
@@ -6768,22 +6825,41 @@ plainroot_toolkit_lua_view_set_collection_v1(
               incoming.front().fields[index].value_type) {
         set_error(error_buffer, error_buffer_size,
                   "model collection updates must preserve the declared schema");
+        log_lua_diagnostic(PLAINROOT_LOG_LEVEL_WARN,
+                           "Lua model update was rejected.", "result",
+                           PLAINROOT_TOOLKIT_LUA_RESULT_MODEL_ERROR);
         return PLAINROOT_TOOLKIT_LUA_RESULT_MODEL_ERROR;
       }
     }
+    const auto item_count = incoming.front().items.size();
     auto replacement_models = view->model_collections;
     replacement_models[static_cast<size_t>(
         current - view->model_collections.begin())] =
         std::move(incoming.front());
-    return replace_view(view, replacement_models, error_buffer,
-                        error_buffer_size);
+    const auto result = replace_view(view, replacement_models, error_buffer,
+                                     error_buffer_size);
+    if (result == PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
+      log_lua_diagnostic(PLAINROOT_LOG_LEVEL_DEBUG,
+                         "Lua model update was applied.", "item_count",
+                         static_cast<uint64_t>(item_count));
+    } else {
+      log_lua_diagnostic(PLAINROOT_LOG_LEVEL_WARN,
+                         "Lua model update was rejected.", "result", result);
+    }
+    return result;
   } catch (const std::bad_alloc &) {
     set_error(error_buffer, error_buffer_size,
               "out of memory while updating toolkit Lua model collection");
+    log_lua_diagnostic(PLAINROOT_LOG_LEVEL_ERROR,
+                       "Lua model update failed.", "result",
+                       PLAINROOT_TOOLKIT_LUA_RESULT_OUT_OF_MEMORY);
     return PLAINROOT_TOOLKIT_LUA_RESULT_OUT_OF_MEMORY;
   } catch (...) {
     set_error(error_buffer, error_buffer_size,
               "unexpected error while updating toolkit Lua model collection");
+    log_lua_diagnostic(PLAINROOT_LOG_LEVEL_ERROR,
+                       "Lua model update failed.", "result",
+                       PLAINROOT_TOOLKIT_LUA_RESULT_MODEL_ERROR);
     return PLAINROOT_TOOLKIT_LUA_RESULT_MODEL_ERROR;
   }
 }

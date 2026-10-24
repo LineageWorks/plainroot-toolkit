@@ -103,7 +103,7 @@ if not toolkit_lua_feature.disabled()
     toolkit_lua_library = shared_library(
       'plainroot-toolkit-lua',
       'src/lua_view.cpp',
-      dependencies: [ui_dep, config_dep, state_dep, validation_dep],
+      dependencies: [ui_dep, config_dep, core_dep, state_dep, validation_dep],
       link_with: toolkit_library,
       include_directories: include_directories('include'),
       cpp_args: ['-DPLAINROOT_TOOLKIT_LUA_BUILD', '-fvisibility-inlines-hidden'],
@@ -133,6 +133,7 @@ if not toolkit_lua_feature.disabled()
         'plainroot-state >= 0.1.0',
       ],
       requires_private: ['plainroot-config >= 0.2.0',
+                         'plainroot-core >= 0.5.0',
                          'plainroot-validation >= 0.1.0'],
     )
 
