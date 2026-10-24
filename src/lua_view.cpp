@@ -92,6 +92,7 @@ struct plainroot_toolkit_lua_action_binding {
   plainroot_toolkit_lua_view *view = nullptr;
   plainroot_ui_widget *widget = nullptr;
   std::string action_id;
+  std::string destination;
   struct Argument {
     std::string name;
     uint32_t value_type = 0;
@@ -107,6 +108,10 @@ struct plainroot_toolkit_lua_action_definition {
   };
   std::string action_id;
   std::vector<Argument> arguments;
+};
+
+struct plainroot_toolkit_lua_route_definition {
+  std::string route_id;
 };
 
 struct plainroot_toolkit_lua_form_field;
@@ -134,7 +139,9 @@ struct plainroot_toolkit_lua_view {
   plainroot_toolkit_lua_translate_fn translate = nullptr;
   plainroot_toolkit_lua_action_fn action = nullptr;
   plainroot_toolkit_lua_action_event_fn action_event = nullptr;
+  plainroot_toolkit_lua_route_fn route = nullptr;
   std::vector<plainroot_toolkit_lua_action_definition> action_definitions;
+  std::vector<plainroot_toolkit_lua_route_definition> route_definitions;
   struct ModelField {
     std::string name;
     uint32_t value_type = 0;
@@ -220,6 +227,7 @@ constexpr size_t kMaximumTextBytes = 4096;
 constexpr size_t kMaximumClassBytes = 256;
 constexpr size_t kMaximumActionBytes = 128;
 constexpr uint32_t kMaximumActionDefinitions = 128;
+constexpr uint32_t kMaximumRouteDefinitions = 128;
 constexpr uint32_t kMaximumActionArguments = 16;
 constexpr size_t kMaximumActionArgumentNameBytes = 64;
 constexpr size_t kMaximumActionArgumentTextBytes = 4096;
@@ -309,6 +317,7 @@ struct Node {
   std::string accessible_name;
   std::string description;
   std::string action;
+  std::string destination;
   std::string binding;
   std::string state_key;
   std::string visible_state_key;
@@ -377,6 +386,7 @@ void append_node_signature(std::string *signature, const Node &node) {
   append_node_signature_part(signature, node.accessible_name);
   append_node_signature_part(signature, node.description);
   append_node_signature_part(signature, node.action);
+  append_node_signature_part(signature, node.destination);
   append_node_signature_part(signature, node.binding);
   append_node_signature_part(signature, node.state_key);
   append_node_signature_part(signature, node.visible_state_key);
@@ -1038,6 +1048,57 @@ const plainroot_toolkit_lua_action_definition *find_action_definition(
       definitions.begin(), definitions.end(),
       [action_id](const auto &candidate) {
         return candidate.action_id == action_id;
+      });
+  return found == definitions.end() ? nullptr : &*found;
+}
+
+bool copy_route_definitions(
+    const plainroot_toolkit_lua_view_options_v1 *options,
+    std::vector<plainroot_toolkit_lua_route_definition> *output,
+    std::string *error) {
+  output->clear();
+  if (options == nullptr || options->route_definition_count == 0)
+    return true;
+  if (options->route_definitions == nullptr ||
+      options->route_definition_count > kMaximumRouteDefinitions) {
+    *error = "route definitions are missing or exceed their limit";
+    return false;
+  }
+
+  output->reserve(options->route_definition_count);
+  for (uint32_t index = 0; index < options->route_definition_count; ++index) {
+    const auto &source = options->route_definitions[index];
+    constexpr size_t minimum_definition_size =
+        offsetof(plainroot_toolkit_lua_route_definition_v1,
+                 route_id_length) + sizeof(source.route_id_length);
+    if (source.struct_size < minimum_definition_size ||
+        source.route_id_utf8 == nullptr || source.route_id_length == 0 ||
+        source.route_id_length > kMaximumActionBytes) {
+      *error = "route definition has invalid fields or exceeds its limit";
+      return false;
+    }
+    const std::string_view route_id(source.route_id_utf8,
+                                    source.route_id_length);
+    if (!valid_identifier(route_id) || !valid_utf8(route_id) ||
+        std::any_of(output->begin(), output->end(),
+                    [route_id](const auto &candidate) {
+                      return candidate.route_id == route_id;
+                    })) {
+      *error = "route definitions contain an invalid or duplicate ID";
+      return false;
+    }
+    output->push_back({std::string(route_id)});
+  }
+  return true;
+}
+
+const plainroot_toolkit_lua_route_definition *find_route_definition(
+    const std::vector<plainroot_toolkit_lua_route_definition> &definitions,
+    std::string_view route_id) {
+  const auto found = std::find_if(
+      definitions.begin(), definitions.end(),
+      [route_id](const auto &candidate) {
+        return candidate.route_id == route_id;
       });
   return found == definitions.end() ? nullptr : &*found;
 }
@@ -1738,7 +1799,8 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       break;
     case NodeType::button:
       if (!object_keys_are(value,
-                           {"type", "text", "action", "arguments", "style",
+                           {"type", "text", "action", "destination",
+                            "arguments", "style",
                             "binding", "accessible_name", "flex", "classes"},
                            path, error))
         return false;
@@ -2351,19 +2413,31 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   } else if (output->type == NodeType::button) {
     if (object_has(value, "children") || object_has(value, "spacing") ||
         object_has(value, "padding") || object_has(value, "typography") ||
-        !object_has(value, "action")) {
+        (object_has(value, "action") ==
+         object_has(value, "destination"))) {
       *error = std::string(path) +
-               " button requires action and has no typography";
+               " button requires exactly one action or destination";
       return false;
     }
     if (!resolve_text_or_model_field(
             field("text"), options, parameters, item_scope, &output->text,
-            &output->model_text_field,
-            std::string(path) + ".text", error) ||
+            &output->model_text_field, std::string(path) + ".text", error))
+      return false;
+    if (object_has(value, "action") &&
         !read_string(field("action"), &output->action,
                      std::string(path) + ".action", kMaximumActionBytes,
                      error, false))
       return false;
+    if (object_has(value, "destination") &&
+        !read_string(field("destination"), &output->destination,
+                     std::string(path) + ".destination",
+                     kMaximumActionBytes, error, false))
+      return false;
+    if (!output->destination.empty() && object_has(value, "arguments")) {
+      *error = std::string(path) +
+               ".arguments are valid only for host actions";
+      return false;
+    }
     output->has_text = true;
     if (object_has(value, "binding")) {
       if (!read_string(field("binding"), &output->binding,
@@ -2533,17 +2607,29 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
 bool validate_action_nodes(
     Node *node,
     const std::vector<plainroot_toolkit_lua_action_definition> &definitions,
-    bool has_action_event, std::string *error) {
-  if (node->type == NodeType::button) {
-    const auto *definition = find_action_definition(definitions, node->action);
-    if (!definitions.empty() && definition == nullptr) {
-      *error = "button action '" + node->action +
+    const std::vector<plainroot_toolkit_lua_route_definition> &routes,
+    bool has_action_event, bool has_route_callback, std::string *error) {
+  if (node->type == NodeType::button && !node->destination.empty()) {
+    if (find_route_definition(routes, node->destination) == nullptr) {
+      *error = "button destination '" + node->destination +
                "' is not registered by the host";
       return false;
     }
+    if (!has_route_callback) {
+      *error = "button destination requires the host route callback";
+      return false;
+    }
+  }
+  if (node->type == NodeType::button && node->destination.empty()) {
+    const auto *definition = find_action_definition(definitions, node->action);
+    if (!definitions.empty() && definition == nullptr) {
+      *error =
+          "button action '" + node->action + "' is not registered by the host";
+      return false;
+    }
     if (has_action_event && definition == nullptr) {
-      *error = "button action '" + node->action +
-               "' has no typed host definition";
+      *error =
+          "button action '" + node->action + "' has no typed host definition";
       return false;
     }
     if (definition == nullptr) {
@@ -2587,62 +2673,62 @@ bool validate_action_nodes(
           continue;
         }
         switch (expected.value_type) {
-          case PLAINROOT_TOOLKIT_LUA_ACTION_VALUE_TEXT: {
-            const auto *text = std::get_if<std::string>(&supplied->value);
-            if (text == nullptr) {
-              *error = "button action argument '" + expected.name +
-                       "' must be text";
-              return false;
-            }
-            argument.value = *text;
-            break;
-          }
-          case PLAINROOT_TOOLKIT_LUA_ACTION_VALUE_BOOL: {
-            const auto *boolean = std::get_if<bool>(&supplied->value);
-            if (boolean == nullptr) {
-              *error = "button action argument '" + expected.name +
-                       "' must be boolean";
-              return false;
-            }
-            argument.value = *boolean;
-            break;
-          }
-          case PLAINROOT_TOOLKIT_LUA_ACTION_VALUE_I64: {
-            const auto *integer = std::get_if<int64_t>(&supplied->value);
-            if (integer == nullptr) {
-              *error = "button action argument '" + expected.name +
-                       "' must be a signed integer";
-              return false;
-            }
-            argument.value = *integer;
-            break;
-          }
-          case PLAINROOT_TOOLKIT_LUA_ACTION_VALUE_U64: {
-            const auto *integer = std::get_if<int64_t>(&supplied->value);
-            if (integer == nullptr || *integer < 0) {
-              *error = "button action argument '" + expected.name +
-                       "' must be a nonnegative integer";
-              return false;
-            }
-            argument.value = static_cast<uint64_t>(*integer);
-            break;
-          }
-          case PLAINROOT_TOOLKIT_LUA_ACTION_VALUE_F64: {
-            if (const auto *number = std::get_if<double>(&supplied->value)) {
-              argument.value = *number;
-            } else if (const auto *integer =
-                           std::get_if<int64_t>(&supplied->value)) {
-              argument.value = static_cast<double>(*integer);
-            } else {
-              *error = "button action argument '" + expected.name +
-                       "' must be a number";
-              return false;
-            }
-            break;
-          }
-          default:
-            *error = "host action definition uses an unsupported argument type";
+        case PLAINROOT_TOOLKIT_LUA_ACTION_VALUE_TEXT: {
+          const auto *text = std::get_if<std::string>(&supplied->value);
+          if (text == nullptr) {
+            *error =
+                "button action argument '" + expected.name + "' must be text";
             return false;
+          }
+          argument.value = *text;
+          break;
+        }
+        case PLAINROOT_TOOLKIT_LUA_ACTION_VALUE_BOOL: {
+          const auto *boolean = std::get_if<bool>(&supplied->value);
+          if (boolean == nullptr) {
+            *error = "button action argument '" + expected.name +
+                     "' must be boolean";
+            return false;
+          }
+          argument.value = *boolean;
+          break;
+        }
+        case PLAINROOT_TOOLKIT_LUA_ACTION_VALUE_I64: {
+          const auto *integer = std::get_if<int64_t>(&supplied->value);
+          if (integer == nullptr) {
+            *error = "button action argument '" + expected.name +
+                     "' must be a signed integer";
+            return false;
+          }
+          argument.value = *integer;
+          break;
+        }
+        case PLAINROOT_TOOLKIT_LUA_ACTION_VALUE_U64: {
+          const auto *integer = std::get_if<int64_t>(&supplied->value);
+          if (integer == nullptr || *integer < 0) {
+            *error = "button action argument '" + expected.name +
+                     "' must be a nonnegative integer";
+            return false;
+          }
+          argument.value = static_cast<uint64_t>(*integer);
+          break;
+        }
+        case PLAINROOT_TOOLKIT_LUA_ACTION_VALUE_F64: {
+          if (const auto *number = std::get_if<double>(&supplied->value)) {
+            argument.value = *number;
+          } else if (const auto *integer =
+                         std::get_if<int64_t>(&supplied->value)) {
+            argument.value = static_cast<double>(*integer);
+          } else {
+            *error = "button action argument '" + expected.name +
+                     "' must be a number";
+            return false;
+          }
+          break;
+        }
+        default:
+          *error = "host action definition uses an unsupported argument type";
+          return false;
         }
         typed_arguments.push_back(std::move(argument));
       }
@@ -2654,7 +2740,8 @@ bool validate_action_nodes(
     }
   }
   for (auto &child : node->children)
-    if (!validate_action_nodes(&child, definitions, has_action_event, error))
+    if (!validate_action_nodes(&child, definitions, routes, has_action_event,
+                               has_route_callback, error))
       return false;
   return true;
 }
@@ -2837,7 +2924,11 @@ void dispatch_action(void *user_data, plainroot_ui_widget *) {
     return;
   try {
     auto *view = binding->view;
-    if (view->action_event != nullptr) {
+    if (!binding->destination.empty()) {
+      if (view->route != nullptr)
+        view->route(view->user_data, binding->destination.data(),
+                    static_cast<uint32_t>(binding->destination.size()));
+    } else if (view->action_event != nullptr) {
       std::vector<plainroot_toolkit_lua_action_argument_v1> arguments;
       arguments.reserve(binding->arguments.size());
       for (const auto &source : binding->arguments) {
@@ -4351,6 +4442,7 @@ plainroot_ui_widget *build_node(
       auto binding = std::make_unique<plainroot_toolkit_lua_action_binding>();
       binding->view = view;
       binding->action_id = node.action;
+      binding->destination = node.destination;
       binding->arguments.reserve(node.action_arguments.size());
       for (const auto &source : node.action_arguments) {
         plainroot_toolkit_lua_action_binding::Argument argument;
@@ -5160,6 +5252,7 @@ plainroot_toolkit_lua_result_v1 replace_view(
     options.translate = view->translate;
     options.action = view->action;
     options.action_event = view->action_event;
+    options.route = view->route;
     options.user_data = view->user_data;
     options.application = view->application;
     options.state_store = view->state_store;
@@ -5197,6 +5290,21 @@ plainroot_toolkit_lua_result_v1 replace_view(
         ? nullptr : action_definitions.data();
     options.action_definition_count =
         static_cast<uint32_t>(action_definitions.size());
+
+    std::vector<plainroot_toolkit_lua_route_definition_v1> route_definitions;
+    route_definitions.reserve(view->route_definitions.size());
+    for (const auto &source : view->route_definitions) {
+      plainroot_toolkit_lua_route_definition_v1 definition{};
+      definition.struct_size = sizeof(definition);
+      definition.route_id_utf8 = source.route_id.data();
+      definition.route_id_length =
+          static_cast<uint32_t>(source.route_id.size());
+      route_definitions.push_back(definition);
+    }
+    options.route_definitions = route_definitions.empty()
+        ? nullptr : route_definitions.data();
+    options.route_definition_count =
+        static_cast<uint32_t>(route_definitions.size());
 
     plainroot_toolkit_lua_view *replacement_raw = nullptr;
     const auto create_result = plainroot_toolkit_lua_view_create_v1(
@@ -5318,6 +5426,19 @@ plainroot_toolkit_lua_view_create_v1(
                  action_definition_count) +
             sizeof(copied_options.action_definition_count))
       copied_options.action_definition_count = 0;
+    if (provided_size <
+        offsetof(plainroot_toolkit_lua_view_options_v1, route) +
+            sizeof(copied_options.route))
+      copied_options.route = nullptr;
+    if (provided_size <
+        offsetof(plainroot_toolkit_lua_view_options_v1, route_definitions) +
+            sizeof(copied_options.route_definitions))
+      copied_options.route_definitions = nullptr;
+    if (provided_size <
+        offsetof(plainroot_toolkit_lua_view_options_v1,
+                 route_definition_count) +
+            sizeof(copied_options.route_definition_count))
+      copied_options.route_definition_count = 0;
     options = &copied_options;
   }
   if (context == nullptr || parent == nullptr || path_utf8 == nullptr ||
@@ -5330,8 +5451,13 @@ plainroot_toolkit_lua_view_create_v1(
   try {
     std::string error;
     std::vector<plainroot_toolkit_lua_action_definition> action_definitions;
+    std::vector<plainroot_toolkit_lua_route_definition> route_definitions;
     std::vector<ModelCollection> model_collections;
     if (!copy_action_definitions(options, &action_definitions, &error)) {
+      set_error(error_buffer, error_buffer_size, error);
+      return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
+    }
+    if (!copy_route_definitions(options, &route_definitions, &error)) {
       set_error(error_buffer, error_buffer_size, error);
       return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
     }
@@ -5344,6 +5470,8 @@ plainroot_toolkit_lua_view_create_v1(
     }
     const bool has_action_event =
         options != nullptr && options->action_event != nullptr;
+    const bool has_route_callback =
+        options != nullptr && options->route != nullptr;
     if (has_action_event && options->action != nullptr) {
       set_error(error_buffer, error_buffer_size,
                 "provide either the v1 action callback or action-event callback");
@@ -5430,7 +5558,8 @@ plainroot_toolkit_lua_view_create_v1(
       return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT;
     }
     if (!validate_action_nodes(&descriptor, action_definitions,
-                               has_action_event, &error)) {
+                               route_definitions, has_action_event,
+                               has_route_callback, &error)) {
       set_error(error_buffer, error_buffer_size, error);
       return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT;
     }
@@ -5445,16 +5574,21 @@ plainroot_toolkit_lua_view_create_v1(
     }
 
     bool has_action = false;
+    bool has_route = false;
     const auto inspect_actions = [&](const auto &self, const Node &node) -> void {
-      if (node.type == NodeType::button) has_action = true;
+      if (node.type == NodeType::button) {
+        has_action |= node.destination.empty();
+        has_route |= !node.destination.empty();
+      }
       for (const auto &child : node.children) self(self, child);
     };
     inspect_actions(inspect_actions, descriptor);
-    if (has_action &&
+    if ((has_action &&
         (options == nullptr ||
-         (options->action == nullptr && options->action_event == nullptr))) {
+         (options->action == nullptr && options->action_event == nullptr))) ||
+        (has_route && (options == nullptr || options->route == nullptr))) {
       set_error(error_buffer, error_buffer_size,
-                "view contains buttons but no host action callback was provided");
+                "view contains buttons without their required host callbacks");
       return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
     }
 
@@ -5467,7 +5601,9 @@ plainroot_toolkit_lua_view_create_v1(
     view->translate = options == nullptr ? nullptr : options->translate;
     view->action = options == nullptr ? nullptr : options->action;
     view->action_event = options == nullptr ? nullptr : options->action_event;
+    view->route = options == nullptr ? nullptr : options->route;
     view->action_definitions = std::move(action_definitions);
+    view->route_definitions = std::move(route_definitions);
     view->model_collections = std::move(model_collections);
     view->model_repeat_templates = std::move(model_repeat_templates);
     view->user_data = options == nullptr ? nullptr : options->user_data;

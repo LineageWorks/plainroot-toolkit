@@ -161,6 +161,17 @@ typedef struct plainroot_toolkit_lua_model_collection_v1 {
 typedef void (*plainroot_toolkit_lua_action_event_fn)(
     void *user_data, const plainroot_toolkit_lua_action_event_v1 *event);
 
+/* Invoked on the UI thread when a declared route button is activated. The
+ * route ID must be registered in the view options. */
+typedef void (*plainroot_toolkit_lua_route_fn)(
+    void *user_data, const char *route_id_utf8, uint32_t route_id_length);
+
+typedef struct plainroot_toolkit_lua_route_definition_v1 {
+  uint32_t struct_size;
+  const char *route_id_utf8;
+  uint32_t route_id_length;
+} plainroot_toolkit_lua_route_definition_v1;
+
 /* Reports edits to a bound text field on the UI thread. Binding and value
  * bytes are borrowed only for this callback. */
 typedef void (*plainroot_toolkit_lua_string_changed_fn)(
@@ -198,6 +209,11 @@ typedef struct plainroot_toolkit_lua_view_options_v1 {
    * validates snapshots before it creates any widgets. */
   const plainroot_toolkit_lua_model_collection_v1 *model_collections;
   uint32_t model_collection_count;
+  /* Optional host-owned route dispatch. A button may name either an action or
+   * a destination; destinations must match one of these definitions. */
+  plainroot_toolkit_lua_route_fn route;
+  const plainroot_toolkit_lua_route_definition_v1 *route_definitions;
+  uint32_t route_definition_count;
 } plainroot_toolkit_lua_view_options_v1;
 
 PLAINROOT_TOOLKIT_LUA_API uint32_t plainroot_toolkit_lua_abi_version(void);
@@ -220,19 +236,23 @@ PLAINROOT_TOOLKIT_LUA_API uint32_t plainroot_toolkit_lua_abi_version(void);
  * booleans, or localized text records. Components expand to ordinary widgets
  * during validation, with the same depth and node limits; recursive component
  * references are rejected.
- * Buttons name a host action with `action = "stable.action.id"`; an optional
- * `arguments` object supplies scalar literal arguments whose names and types
- * must match the host's action definition. With `action_event`, each button
- * action must be registered in `action_definitions`, including actions with
- * no arguments. Argument names and value types must match exactly. Lua
- * functions are not retained or called. Text may be a UTF-8 string or
+ * Buttons name either a host action with `action = "stable.action.id"` or a
+ * navigation destination with `destination = "route.id"`, never both. An
+ * optional action `arguments` object supplies scalar literal arguments whose
+ * names and types must match the host's action definition. When
+ * `action_event` is set, each action button must match a registered
+ * `action_definitions` entry, including actions with no arguments. Argument
+ * names and value types must match exactly. Route buttons must match a
+ * registered `route_definitions` entry and dispatch via the host's `route`
+ * callback. Destination changes remain host-owned. Lua functions are not
+ * retained or called. Text may be a UTF-8 string or
  * { message = "...", context = "..." } for host localization. CSS classes
  * are passed to plainroot-ui's stylesheet system. Labels, text inputs, and
  * buttons may share a string `binding`; a text input's `value` is its initial
  * value and bound labels or buttons display that value (a bound label may
  * omit `text`). A label-only or button-only binding can use its `text` as the
- * initial value. Native code can update it. A button's `action` remains
- * separate from its optional text `binding`.
+ * initial value. Native code can update it. A button's `action` or
+ * `destination` remains separate from its optional text `binding`.
  * Switches use `checked` and `binding` for boolean state; repeated switches
  * may share a binding when their initial values agree. Binding IDs cannot be
  * shared across string, boolean, and numeric value types. Sliders and number
