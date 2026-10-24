@@ -278,3 +278,13 @@ navigation_host_tests = executable(
                         include_directories('src')],
 )
 test('Toolkit navigation host', navigation_host_tests)
+
+navigation_host_consumer_tests = executable(
+  'plainroot-toolkit-navigation-host-consumer-tests',
+  'tests/navigation_host_consumer_test.cpp',
+  dependencies: [ui_dep, render_dep],
+  include_directories: include_directories('include'),
+  link_with: toolkit_library,
+)
+test('Toolkit navigation host public consumer',
+     navigation_host_consumer_tests)
