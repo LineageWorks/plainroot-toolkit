@@ -119,6 +119,42 @@ typedef struct plainroot_toolkit_image_data_v1 {
   size_t byte_count;
 } plainroot_toolkit_image_data_v1;
 
+/* Limits applied when About metadata is registered. Credit entries are
+ * copied, and optional logo pixels are copied and normalized to packed RGBA8. */
+#define PLAINROOT_TOOLKIT_ABOUT_MAX_APPLICATION_NAME_BYTES 256u
+#define PLAINROOT_TOOLKIT_ABOUT_MAX_VERSION_BYTES 128u
+#define PLAINROOT_TOOLKIT_ABOUT_MAX_COPYRIGHT_BYTES 512u
+#define PLAINROOT_TOOLKIT_ABOUT_MAX_SUMMARY_BYTES 2048u
+#define PLAINROOT_TOOLKIT_ABOUT_MAX_CREDITS 32u
+#define PLAINROOT_TOOLKIT_ABOUT_MAX_CREDIT_ROLE_BYTES 128u
+#define PLAINROOT_TOOLKIT_ABOUT_MAX_CREDIT_NAME_BYTES 256u
+#define PLAINROOT_TOOLKIT_ABOUT_MAX_TOTAL_TEXT_BYTES 16384u
+#define PLAINROOT_TOOLKIT_ABOUT_MAX_LOGO_DIMENSION 2048u
+#define PLAINROOT_TOOLKIT_ABOUT_MAX_LOGO_BYTES (16u * 1024u * 1024u)
+
+typedef struct plainroot_toolkit_about_credit_v1 {
+  uint32_t struct_size;
+  const char *role_utf8; /* Required, copied. */
+  uint32_t role_length;
+  const char *name_utf8; /* Required, copied. */
+  uint32_t name_length;
+} plainroot_toolkit_about_credit_v1;
+
+typedef struct plainroot_toolkit_about_info_v1 {
+  uint32_t struct_size;
+  const char *application_name_utf8; /* Required, copied. */
+  uint32_t application_name_length;
+  const char *version_utf8; /* Required, copied. */
+  uint32_t version_length;
+  const char *copyright_utf8; /* Optional, copied. */
+  uint32_t copyright_length;
+  const char *summary_utf8; /* Optional, copied. */
+  uint32_t summary_length;
+  const plainroot_toolkit_image_data_v1 *logo_rgba8; /* Optional, copied. */
+  const plainroot_toolkit_about_credit_v1 *credits; /* Optional, copied. */
+  uint32_t credit_count;
+} plainroot_toolkit_about_info_v1;
+
 typedef enum plainroot_toolkit_result_v1 {
   PLAINROOT_TOOLKIT_RESULT_OK = 0,
   PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT = 1,
@@ -553,6 +589,17 @@ plainroot_toolkit_application_create_v1(
     char *error_buffer, size_t error_buffer_size);
 PLAINROOT_TOOLKIT_API void plainroot_toolkit_application_destroy(
     plainroot_toolkit_application *application);
+/* Atomically replaces the copied application metadata used by the toolkit
+ * About view. The application name and version are required; copyright,
+ * summary, logo, and credits are optional. Text must be valid UTF-8 without
+ * embedded NUL bytes and stay within the public limits above. A null info
+ * pointer clears registration. Calls run on the creating thread; failed
+ * validation or allocation leaves the previous metadata intact. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_application_set_about_info_v1(
+    plainroot_toolkit_application *application,
+    const plainroot_toolkit_about_info_v1 *info,
+    char *error_buffer, size_t error_buffer_size);
 /* Opt a UI context into the desktop's selected generated PlainrootDE theme.
  * The toolkit loads the ActiveTheme snapshot from
  * $XDG_DATA_HOME/plainroot/appearance/themes/ (or ~/.local/share/...), applies

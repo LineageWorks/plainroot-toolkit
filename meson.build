@@ -1,7 +1,7 @@
 project(
   'plainroot-toolkit',
   ['c', 'cpp'],
-  version: '0.17.0',
+  version: '0.18.0',
   license: 'LGPL-3.0-or-later',
   license_files: ['LICENSE', 'COPYING'],
   meson_version: '>= 1.3.0',
@@ -27,6 +27,7 @@ toolkit_library = library(
   'plainroot-toolkit',
   [
     'src/application.cpp',
+    'src/application_about.cpp',
     'src/application_theme.cpp',
     'src/application_outputs.cpp',
     'src/application_tasks.cpp',

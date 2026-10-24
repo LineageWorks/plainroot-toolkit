@@ -10,6 +10,7 @@
 #include <memory>
 #include <deque>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <thread>
 #include <unordered_set>
@@ -44,6 +45,22 @@ struct plainroot_toolkit_sheet_state {
   plainroot_toolkit_sheet_dismissed_fn dismissed = nullptr;
   void *user_data = nullptr;
   bool notify_dismissed = true;
+};
+
+struct plainroot_toolkit_about_credit_data {
+  std::string role;
+  std::string name;
+};
+
+struct plainroot_toolkit_about_info_data {
+  std::string application_name;
+  std::string version;
+  std::string copyright;
+  std::string summary;
+  uint32_t logo_width = 0;
+  uint32_t logo_height = 0;
+  std::vector<uint8_t> logo_rgba;
+  std::vector<plainroot_toolkit_about_credit_data> credits;
 };
 
 struct plainroot_toolkit_window {
@@ -127,6 +144,7 @@ struct plainroot_toolkit_application {
   int32_t active_theme_variant = 0; // 0 follows bundle, 1 light, 2 dark
   bool follows_active_theme = true;
   std::vector<plainroot_toolkit_shortcut_entry> shortcuts;
+  std::optional<plainroot_toolkit_about_info_data> about_info;
   bool running = false;
   bool dispatching = false;
   int32_t key_repeat_rate = 0;

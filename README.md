@@ -20,6 +20,8 @@ The initial API provides:
 - Vulkan-backed rendering with output scale, surface generations, and
   compositor-paced frame scheduling;
 - per-window runtime RGBA images, available from a renderer-ready callback;
+- copied application About metadata with UTF-8 text, credits, and optional
+  straight-alpha RGBA8 logo pixels;
 - reusable in-window modal alert and confirmation dialogs plus bottom and
   logical-end side sheets through the attached context;
 - application, window, and modal-scope keyboard actions with runtime
