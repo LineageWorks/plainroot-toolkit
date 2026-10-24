@@ -255,7 +255,11 @@ PLAINROOT_TOOLKIT_LUA_API uint32_t plainroot_toolkit_lua_abi_version(void);
  * and dirty-value reload behavior. `reset_binding` does not reset external
  * state; update the app-owned store instead. The application and store must
  * share an owner thread, and one store may be attached to only one application
- * at a time.
+ * at a time. Any widget node may also use `visible_state_key` or
+ * `enabled_state_key` to reference an already-set Boolean state key. A true
+ * value shows or enables that widget; a false value hides or disables it.
+ * State changes update the widget on the application thread. Conditions are
+ * not supported inside `repeat` templates.
  *
  * `adaptive_grid` lays out children in source order using the shared UI
  * adaptive grid. It requires `min_column_width` (80–4096 logical units) and
