@@ -1002,18 +1002,10 @@ void number_changed(void *user_data, const char *binding_id,
 }
 
 bool create_host_root(Resources &resources, plainroot_ui_widget **host_widget) {
-  auto *scroll_area = plainroot_ui_vertical_scroll_area_create_v1(
-      resources.context, 0.0F, 0.0F, 1.0F);
-  auto *content = plainroot_ui_padding_create_v1(resources.context, 16.0F,
-                                                 16.0F, 16.0F, 16.0F, 1.0F);
   auto *container = plainroot_ui_box_create_v1(
       resources.context, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 1.0F);
-  if (scroll_area == nullptr || content == nullptr || container == nullptr ||
-      plainroot_ui_widget_add_child_v1(scroll_area, content) !=
-          PLAINROOT_UI_RESULT_OK ||
-      plainroot_ui_widget_add_child_v1(content, container) !=
-          PLAINROOT_UI_RESULT_OK ||
-      plainroot_ui_context_set_root_v1(resources.context, scroll_area) !=
+  if (container == nullptr ||
+      plainroot_ui_context_set_root_v1(resources.context, container) !=
           PLAINROOT_UI_RESULT_OK)
     return false;
   *host_widget = container;
