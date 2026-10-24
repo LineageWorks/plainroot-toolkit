@@ -141,7 +141,7 @@ std::string make_repeat_document(std::string_view button_text = "Remove") {
          "type = 'row', spacing = 8, children = {"
          "{ type = 'label', text = { item = 'title' } },"
          "{ type = 'button', text = '" + std::string(button_text) +
-         "', action = 'tasks.remove', "
+         "', accessible_name = { item = 'title' }, action = 'tasks.remove', "
          "arguments = { task_id = { key = true } } }"
          "} } } } } }";
 }
@@ -548,6 +548,17 @@ bool widget_accessibility_id(plainroot_ui_widget *widget, uint64_t *id) {
   return widget != nullptr && id != nullptr &&
       plainroot_ui_widget_get_accessibility_id_v1(widget, id) ==
           PLAINROOT_UI_RESULT_OK;
+}
+
+bool widget_accessible_name_is(plainroot_ui_widget *widget,
+                               std::string_view expected) {
+  if (widget == nullptr) return false;
+  plainroot_ui_accessibility_info_v1 info{};
+  info.struct_size = sizeof(info);
+  return plainroot_ui_widget_accessibility_v1(widget, &info) ==
+             PLAINROOT_UI_RESULT_OK &&
+         info.name_utf8 != nullptr &&
+         std::string_view(info.name_utf8, info.name_length) == expected;
 }
 
 bool focus_widget(plainroot_ui_widget *widget) {
@@ -1437,6 +1448,13 @@ bool test_host_model_repeat_and_refresh() {
                "binds repeated row actions to each typed stable item key"))
     return false;
 
+  if (!require(widget_accessible_name_is(model_row_action(fixture.view, 0),
+                                         "Task eleven") &&
+                   widget_accessible_name_is(model_row_action(fixture.view, 1),
+                                             "Task twenty-two"),
+               "uses each model field as its row action accessible name"))
+    return false;
+
   auto *row_eleven = model_row_widget(fixture.view, 0);
   auto *row_twenty_two = model_row_widget(fixture.view, 1);
   auto *button_twenty_two = model_row_action(fixture.view, 1);
@@ -1504,6 +1522,10 @@ bool test_host_model_repeat_and_refresh() {
     return false;
   if (!require(widget_is_focused(model_row_action(fixture.view, 0)),
                "restores focus to the same key after its row changes"))
+    return false;
+  if (!require(widget_accessible_name_is(model_row_action(fixture.view, 0),
+                                         "Updated task twenty-two"),
+               "refreshes model-backed accessible names with changed rows"))
     return false;
 
   if (!require(activate_model_row(fixture.view, 0) && capture.calls == 5 &&
@@ -1656,6 +1678,74 @@ bool test_repeat_expansion_byte_limit() {
                  "rejects repeated string expansion beyond its aggregate limit");
 }
 
+bool test_adaptive_grid_document() {
+  const std::string document =
+      "return { api_version = 1, root = { type = 'adaptive_grid', "
+      "min_column_width = 280, max_columns = 3, spacing = 16, "
+      "children = { { type = 'label', text = 'League' }, "
+      "{ type = 'label', text = 'Tournament' }, "
+      "{ type = 'label', text = 'Open match' } } } }";
+  for (const float width : {390.0F, 768.0F, 1366.0F}) {
+    Fixture fixture;
+    if (!require(fixture.initialize(document, nullptr, nullptr, 0, nullptr,
+                                    nullptr, 0, 0, false, width, 844.0F),
+                 "lays out adaptive Lua grids at phone, tablet, and laptop widths"))
+      return false;
+    const auto *grid = plainroot_toolkit_lua_view_get_root_v1(fixture.view);
+    std::array<plainroot_ui_rect_v1, 3> cells{};
+    for (size_t index = 0; index < cells.size(); ++index) {
+      const plainroot_ui_widget *child = nullptr;
+      cells[index].struct_size = sizeof(cells[index]);
+      if (!require(plainroot_ui_widget_accessibility_child_at_v1(
+                       grid, index, &child) == PLAINROOT_UI_RESULT_OK &&
+                       plainroot_ui_widget_bounds_v1(child, &cells[index]) ==
+                           PLAINROOT_UI_RESULT_OK,
+                   "exposes each adaptive grid cell"))
+        return false;
+    }
+    const bool phone = width == 390.0F;
+    const bool tablet = width == 768.0F;
+    if (!require((phone && cells[0].y < cells[1].y &&
+                  cells[1].y < cells[2].y) ||
+                     (tablet && cells[0].y == cells[1].y &&
+                      cells[1].y < cells[2].y) ||
+                     (!phone && !tablet && cells[0].y == cells[1].y &&
+                      cells[1].y == cells[2].y),
+                 "reflows three cells into one, two, then three columns"))
+      return false;
+  }
+  return true;
+}
+
+bool test_scoped_form_validation() {
+  Fixture fixture;
+  const std::string document =
+      "return { api_version = 1, root = { type = 'column', children = {"
+      "{ type = 'form_field', label = 'Event', binding = 'event', "
+      "rules = { { type = 'nonblank', message = 'Enter an event' } }, "
+      "children = { { type = 'text_field', value = '', binding = 'event', "
+      "accessible_name = 'Event' } } },"
+      "{ type = 'form_field', label = 'Player', binding = 'player', "
+      "rules = { { type = 'nonblank', message = 'Enter a player' } }, "
+      "children = { { type = 'text_field', value = 'Ada', binding = 'player', "
+      "accessible_name = 'Player' } } } } } }";
+  if (!require(fixture.initialize(document),
+               "creates a view with independently submitted form fields"))
+    return false;
+  uint32_t valid = 0;
+  std::array<char, 256> error{};
+  const auto validate = [&](const char *binding, uint32_t length) {
+    return plainroot_toolkit_lua_view_validate_field_v1(
+        fixture.view, binding, length, &valid, error.data(), error.size());
+  };
+  return require(validate("player", 6) == PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
+                     valid == 1,
+                 "accepts a populated field while another field is blank") &&
+         require(validate("event", 5) == PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
+                     valid == 0,
+                 "rejects only the submitted blank field");
+}
+
 } // namespace
 
 int main() {
@@ -1666,7 +1756,9 @@ int main() {
       !test_old_options_prefix() ||
       !test_typed_host_actions_and_reload() ||
       !test_host_model_repeat_and_refresh() ||
-      !test_repeat_expansion_byte_limit())
+      !test_repeat_expansion_byte_limit() ||
+      !test_adaptive_grid_document() ||
+      !test_scoped_form_validation())
     return 1;
   std::cout << "Toolkit Lua state tests passed\n";
   return 0;

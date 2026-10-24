@@ -257,11 +257,19 @@ PLAINROOT_TOOLKIT_LUA_API uint32_t plainroot_toolkit_lua_abi_version(void);
  * share an owner thread, and one store may be attached to only one application
  * at a time.
  *
+ * `adaptive_grid` lays out children in source order using the shared UI
+ * adaptive grid. It requires `min_column_width` (80–4096 logical units) and
+ * `max_columns` (1–12), and accepts `spacing`, `flex`, and `classes`. The
+ * column count follows available width; keyboard traversal stays in source
+ * order. For example: { type = "adaptive_grid", min_column_width = 280,
+ * max_columns = 3, spacing = 16, children = { ... } }.
+ *
  * `repeat` expands a bounded template over one supplied model collection:
  * { type = "repeat", collection = "tasks", spacing = 8,
  *   template = { type = "column", children = { ... } } }. A template text
- * label, paragraph, or button text property may use `{ item = "title" }` to
- * read a declared text field. A button action argument may use
+ * label, paragraph, button text, or button `accessible_name` property may use
+ * `{ item = "title" }` to read a declared text field. An accessible name field
+ * must contain nonempty text for every item. A button action argument may use
  * `{ item = "id" }` or `{ key = true }` for the record's stable key; the
  * referenced value type must exactly match the registered action argument
  * type. References are read-only
@@ -309,6 +317,8 @@ PLAINROOT_TOOLKIT_LUA_API uint32_t plainroot_toolkit_lua_abi_version(void);
  * OK with `valid = 0` for invalid input and displays the first failing message
  * for each field. After the first validation attempt, edits revalidate their
  * field. `reset_validation` clears messages without changing draft values.
+ * `validate_field` evaluates one named form binding when an action submits
+ * only that field, leaving other fields' validation state untouched.
  *
  * The loader uses plainroot-config's bounded Lua 5.4 data loader. It does not
  * expose file, process, module, debug, or native UI APIs to the document.
@@ -343,6 +353,12 @@ plainroot_toolkit_lua_view_get_root_v1(
 PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
 plainroot_toolkit_lua_view_validate_v1(
     plainroot_toolkit_lua_view *view, uint32_t *valid, char *error_buffer,
+    size_t error_buffer_size);
+
+PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_validate_field_v1(
+    plainroot_toolkit_lua_view *view, const char *binding_id_utf8,
+    uint32_t binding_id_length, uint32_t *valid, char *error_buffer,
     size_t error_buffer_size);
 
 /* Acquires an immutable typed projection of the Lua view's form state. The

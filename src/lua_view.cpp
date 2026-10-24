@@ -241,6 +241,7 @@ using ModelField = plainroot_toolkit_lua_view::ModelField;
 enum class NodeType {
   column,
   row,
+  adaptive_grid,
   padding,
   label,
   paragraph,
@@ -306,10 +307,13 @@ struct Node {
   std::string repeat_id;
   std::string model_repeat_id;
   std::string model_text_field;
+  std::string model_accessible_name_field;
   std::optional<ModelScalar> model_key;
   std::optional<size_t> model_item_index;
   float flex = 0.0F;
   float spacing = 0.0F;
+  float min_column_width = 0.0F;
+  uint32_t max_columns = 1;
   bool has_text = false;
   bool checked = false;
   double minimum = 0.0;
@@ -369,6 +373,7 @@ void append_node_signature(std::string *signature, const Node &node) {
   append_node_signature_part(signature, node.repeat_id);
   append_node_signature_part(signature, node.model_repeat_id);
   append_node_signature_part(signature, node.model_text_field);
+  append_node_signature_part(signature, node.model_accessible_name_field);
   append_node_signature_number(signature, node.model_key.has_value() ? 1U : 0U);
   if (node.model_key.has_value())
     append_node_signature_scalar(signature, *node.model_key);
@@ -379,6 +384,9 @@ void append_node_signature(std::string *signature, const Node &node) {
   append_node_signature_number(signature, std::bit_cast<uint32_t>(node.flex));
   append_node_signature_number(signature,
                                std::bit_cast<uint32_t>(node.spacing));
+  append_node_signature_number(signature,
+                               std::bit_cast<uint32_t>(node.min_column_width));
+  append_node_signature_number(signature, node.max_columns);
   append_node_signature_number(signature, node.has_text ? 1U : 0U);
   append_node_signature_number(signature, node.checked ? 1U : 0U);
   append_node_signature_number(signature,
@@ -1585,6 +1593,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   }
   if (type == "column") output->type = NodeType::column;
   else if (type == "row") output->type = NodeType::row;
+  else if (type == "adaptive_grid") output->type = NodeType::adaptive_grid;
   else if (type == "padding") output->type = NodeType::padding;
   else if (type == "label") output->type = NodeType::label;
   else if (type == "paragraph") output->type = NodeType::paragraph;
@@ -1622,6 +1631,13 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
     case NodeType::row:
       if (!object_keys_are(value,
                            {"type", "children", "spacing", "flex", "classes"},
+                           path, error))
+        return false;
+      break;
+    case NodeType::adaptive_grid:
+      if (!object_keys_are(value,
+                           {"type", "children", "min_column_width",
+                            "max_columns", "spacing", "flex", "classes"},
                            path, error))
         return false;
       break;
@@ -1871,7 +1887,23 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
     return true;
   }
 
-  if (output->type == NodeType::column || output->type == NodeType::row) {
+  if (output->type == NodeType::column || output->type == NodeType::row ||
+      output->type == NodeType::adaptive_grid) {
+    if (output->type == NodeType::adaptive_grid &&
+        (!object_has(value, "children") ||
+         !object_has(value, "min_column_width") ||
+         !object_has(value, "max_columns") ||
+         !read_number(field("min_column_width"), &output->min_column_width,
+                      std::string(path) + ".min_column_width", 80.0F,
+                      4096.0F, error) ||
+         !read_bounded_integer(field("max_columns"), &output->max_columns,
+                               std::string(path) + ".max_columns", 1, 12,
+                               error))) {
+      if (error->empty())
+        *error = std::string(path) +
+                 " adaptive_grid requires children, min_column_width, and max_columns";
+      return false;
+    }
     if (object_has(value, "spacing") &&
         !read_number(field("spacing"), &output->spacing,
                      std::string(path) + ".spacing", 0.0F, 256.0F, error))
@@ -2320,11 +2352,13 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       }
     }
     if (object_has(value, "accessible_name") &&
-        !resolve_text(field("accessible_name"), options,
-                      &output->accessible_name,
-                      std::string(path) + ".accessible_name", error))
+        !resolve_text_or_model_field(
+            field("accessible_name"), options, parameters, item_scope,
+            &output->accessible_name, &output->model_accessible_name_field,
+            std::string(path) + ".accessible_name", error))
       return false;
-    if (output->accessible_name.empty())
+    if (output->accessible_name.empty() &&
+        output->model_accessible_name_field.empty())
       output->accessible_name = output->text;
     if (object_has(value, "arguments")) {
       const Value arguments = field("arguments");
@@ -2608,6 +2642,27 @@ bool apply_model_item(Node *node, const ModelCollection &collection,
       return false;
     node->text = *text;
     node->model_text_field.clear();
+  }
+  if (!node->model_accessible_name_field.empty()) {
+    const auto field = std::find_if(
+        collection.fields.begin(), collection.fields.end(),
+        [node](const auto &candidate) {
+          return candidate.name == node->model_accessible_name_field;
+        });
+    if (field == collection.fields.end()) {
+      *error = "repeat template refers to an unavailable accessible name field";
+      return false;
+    }
+    const size_t index = static_cast<size_t>(field - collection.fields.begin());
+    const auto *name = std::get_if<std::string>(&item.fields[index]);
+    if (name == nullptr || name->empty()) {
+      *error = "repeat template accessible name must be nonempty text";
+      return false;
+    }
+    if (!charge_expanded_model(expanded_model_bytes, name->size(), error))
+      return false;
+    node->accessible_name = *name;
+    node->model_accessible_name_field.clear();
   }
   for (auto &argument : node->action_arguments) {
     if (argument.model_key) {
@@ -3913,6 +3968,11 @@ plainroot_ui_widget *build_node(
           node.type == NodeType::column ? PLAINROOT_UI_AXIS_VERTICAL
                                         : PLAINROOT_UI_AXIS_HORIZONTAL,
           node.spacing, node.flex);
+      break;
+    case NodeType::adaptive_grid:
+      guard.widget = plainroot_ui_adaptive_grid_create_v1(
+          view->context, node.min_column_width, node.max_columns,
+          node.spacing, node.spacing, node.flex);
       break;
     case NodeType::padding:
       guard.widget = plainroot_ui_padding_create_v1(
@@ -5305,6 +5365,55 @@ plainroot_toolkit_lua_view_validate_v1(plainroot_toolkit_lua_view *view,
   } catch (...) {
     set_error(error_buffer, error_buffer_size,
               "unexpected error while validating toolkit Lua form");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_VALIDATION_ERROR;
+  }
+}
+
+extern "C" plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_validate_field_v1(
+    plainroot_toolkit_lua_view *view, const char *binding_id_utf8,
+    uint32_t binding_id_length, uint32_t *valid, char *error_buffer,
+    size_t error_buffer_size) {
+  if (valid != nullptr) *valid = 0;
+  if (view == nullptr || binding_id_utf8 == nullptr ||
+      binding_id_length == 0 || valid == nullptr) {
+    set_error(error_buffer, error_buffer_size,
+              "invalid toolkit Lua field validation arguments");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
+  }
+  try {
+    const std::string_view binding_id(binding_id_utf8, binding_id_length);
+    auto *field = find_form_field(view, binding_id);
+    if (field == nullptr) {
+      set_error(error_buffer, error_buffer_size,
+                "toolkit Lua form field was not found");
+      return PLAINROOT_TOOLKIT_LUA_RESULT_BINDING_NOT_FOUND;
+    }
+    if (view->form_controller != nullptr) {
+      const auto touched = plainroot_state_form_set_touched_v1(
+          view->form_controller.get(), binding_id.data(), binding_id.size(), 1);
+      if (touched != PLAINROOT_STATE_OK &&
+          touched != PLAINROOT_STATE_UNCHANGED) {
+        set_error(error_buffer, error_buffer_size,
+                  "unable to mark toolkit Lua form field touched");
+        return PLAINROOT_TOOLKIT_LUA_RESULT_STATE_ERROR;
+      }
+    }
+    view->validation_attempted = true;
+    bool is_valid = false;
+    std::string error;
+    const auto result = evaluate_form_field(view, field, &is_valid, &error);
+    set_error(error_buffer, error_buffer_size, error);
+    if (result == PLAINROOT_TOOLKIT_LUA_RESULT_OK)
+      *valid = is_valid ? 1U : 0U;
+    return result;
+  } catch (const std::bad_alloc &) {
+    set_error(error_buffer, error_buffer_size,
+              "out of memory while validating toolkit Lua form field");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_OUT_OF_MEMORY;
+  } catch (...) {
+    set_error(error_buffer, error_buffer_size,
+              "unexpected error while validating toolkit Lua form field");
     return PLAINROOT_TOOLKIT_LUA_RESULT_VALIDATION_ERROR;
   }
 }
