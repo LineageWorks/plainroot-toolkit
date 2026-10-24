@@ -14,6 +14,7 @@
 #include <iostream>
 #include <iterator>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -161,6 +162,72 @@ bool read_file(const std::filesystem::path &path, std::string *content) {
   *content = std::string(std::istreambuf_iterator<char>(input),
                          std::istreambuf_iterator<char>());
   return input.good() || input.eof();
+}
+
+class TemporaryLuaFile {
+ public:
+  explicit TemporaryLuaFile(std::string_view prefix) {
+    const auto suffix = std::chrono::steady_clock::now()
+                            .time_since_epoch()
+                            .count();
+    path_ = std::filesystem::temp_directory_path() /
+        (std::string(prefix) + "-" + std::to_string(suffix) + ".lua");
+  }
+
+  ~TemporaryLuaFile() {
+    std::error_code ignored;
+    std::filesystem::remove(path_, ignored);
+  }
+
+  const std::filesystem::path &path() const noexcept { return path_; }
+
+ private:
+  std::filesystem::path path_;
+};
+
+struct ManifestLease {
+  plainroot_toolkit_lua_application_manifest *manifest = nullptr;
+  ~ManifestLease() {
+    plainroot_toolkit_lua_application_manifest_release_v1(manifest);
+  }
+};
+
+std::string make_manifest_document(std::string_view form_field) {
+  return "return { manifest_version = 1, "
+         "identity = { id = 'org.plainroot.test', "
+         "name = { message = 'Test', context = 'Application' }, "
+         "version = '1.0.0' }, "
+         "resources = { views = { home = 'home.ui.lua' } }, "
+         "windows = { { id = 'main', "
+         "title = { message = 'Test', context = 'Window' }, "
+         "initial_route = 'home' } }, "
+         "routes = { { id = 'home', window = 'main', view = 'home' } }, "
+         "models = { { id = 'items', key_type = 'u64', maximum_items = 10, "
+         "fields = { { id = 'title', type = 'text' } } } }, "
+         "forms = { { id = 'editor', view = 'home', fields = { '" +
+         std::string(form_field) + "' } } }, "
+         "required_capabilities = {} }";
+}
+
+std::string make_manifest_view_document(std::string_view collection,
+                                        std::string_view form_field,
+                                        std::string_view route) {
+  return "return { api_version = 1, navigation = { "
+         "application_title = { message = 'Test', context = 'Title' }, "
+         "open_navigation = { message = 'Open', context = 'Navigation' }, "
+         "close_navigation = { message = 'Close', context = 'Navigation' }, "
+         "start_destination = '" + std::string(route) + "', "
+         "destinations = { { id = 1, route_id = '" + std::string(route) +
+         "', label = { message = 'Home', context = 'Destination' }, "
+         "icon = 'home', page = 'home' } } }, "
+         "root = { type = 'column', children = { "
+         "{ type = 'repeat', collection = '" + std::string(collection) +
+         "', template = { type = 'label', text = { item = 'title' } } }, "
+         "{ type = 'form_field', label = 'Name', binding = '" +
+         std::string(form_field) + "', rules = { "
+         "{ type = 'required', message = 'Required' } }, children = { "
+         "{ type = 'text_field', binding = '" + std::string(form_field) +
+         "', value = '', accessible_name = 'Name' } } } } } }";
 }
 
 bool set_values(plainroot_state_store *store, plainroot_state_key_v1 name_key,
@@ -1746,6 +1813,91 @@ bool test_scoped_form_validation() {
                  "rejects only the submitted blank field");
 }
 
+bool test_manifest_view_validation() {
+  Fixture fixture;
+  if (!require(fixture.initialize(
+                   "return { api_version = 1, root = { type = 'column' } }"),
+               "creates a UI context for manifest view validation"))
+    return false;
+
+  TemporaryLuaFile manifest_file("plainroot-toolkit-lua-manifest");
+  TemporaryLuaFile view_file("plainroot-toolkit-lua-manifest-view");
+  if (!require(write_file(manifest_file.path(), make_manifest_document("name")),
+               "writes a valid application manifest") ||
+      !require(write_file(view_file.path(),
+                          make_manifest_view_document("items", "name", "home")),
+               "writes a view matching the application manifest"))
+    return false;
+
+  ManifestLease manifest;
+  std::array<char, 1024> error{};
+  if (!require(plainroot_toolkit_lua_application_manifest_load_v1(
+                   manifest_file.path().c_str(), nullptr, &manifest.manifest,
+                   error.data(), error.size()) ==
+                   PLAINROOT_TOOLKIT_LUA_RESULT_OK,
+               "loads a manifest for view validation"))
+    return false;
+
+  plainroot_toolkit_lua_view_options_v1 options{};
+  options.struct_size = sizeof(options);
+  options.application = &fixture.application;
+  plainroot_toolkit_lua_manifest_view_source_v1 source{};
+  source.struct_size = sizeof(source);
+  source.resource_id_utf8 = "home";
+  source.resource_id_length = 4;
+  source.resolved_path_utf8 = view_file.path().c_str();
+  source.view_options = &options;
+
+  auto result = plainroot_toolkit_lua_application_manifest_validate_views_v1(
+      manifest.manifest, fixture.context, &source, 1, error.data(),
+      error.size());
+  if (!require(result == PLAINROOT_TOOLKIT_LUA_RESULT_OK,
+               "accepts matching model, route, and form declarations")) {
+    std::cerr << "manifest validation error: " << error.data() << '\n';
+    return false;
+  }
+
+  if (!require(write_file(view_file.path(),
+                          make_manifest_view_document("items", "other", "home")),
+               "writes a view with a mismatched form binding"))
+    return false;
+  result = plainroot_toolkit_lua_application_manifest_validate_views_v1(
+      manifest.manifest, fixture.context, &source, 1, error.data(),
+      error.size());
+  if (!require(result == PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT,
+               "rejects form fields that differ from manifest declarations")) {
+    std::cerr << "manifest validation error: " << error.data() << '\n';
+    return false;
+  }
+
+  if (!require(write_file(view_file.path(),
+                          make_manifest_view_document("unknown", "name", "home")),
+               "writes a view with an undeclared model reference"))
+    return false;
+  result = plainroot_toolkit_lua_application_manifest_validate_views_v1(
+      manifest.manifest, fixture.context, &source, 1, error.data(),
+      error.size());
+  if (!require(result != PLAINROOT_TOOLKIT_LUA_RESULT_OK,
+               "rejects model references absent from the manifest")) {
+    std::cerr << "manifest validation error: " << error.data() << '\n';
+    return false;
+  }
+
+  if (!require(write_file(view_file.path(),
+                          make_manifest_view_document("items", "name", "missing")),
+               "writes a view with an undeclared route reference"))
+    return false;
+  result = plainroot_toolkit_lua_application_manifest_validate_views_v1(
+      manifest.manifest, fixture.context, &source, 1, error.data(),
+      error.size());
+  if (!require(result != PLAINROOT_TOOLKIT_LUA_RESULT_OK,
+               "rejects route references absent from the manifest")) {
+    std::cerr << "manifest validation error: " << error.data() << '\n';
+    return false;
+  }
+  return true;
+}
+
 } // namespace
 
 int main() {
@@ -1758,7 +1910,8 @@ int main() {
       !test_host_model_repeat_and_refresh() ||
       !test_repeat_expansion_byte_limit() ||
       !test_adaptive_grid_document() ||
-      !test_scoped_form_validation())
+      !test_scoped_form_validation() ||
+      !test_manifest_view_validation())
     return 1;
   std::cout << "Toolkit Lua state tests passed\n";
   return 0;

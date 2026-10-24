@@ -102,12 +102,13 @@ if not toolkit_lua_feature.disabled()
   if config_dep.found() and validation_dep.found()
     toolkit_lua_library = shared_library(
       'plainroot-toolkit-lua',
-      ['src/lua_view.cpp', 'src/application_manifest.cpp'],
+      ['src/lua_view.cpp', 'src/application_manifest.cpp',
+       'src/application_manifest_views.cpp'],
       dependencies: [ui_dep, config_dep, core_dep, state_dep, validation_dep],
       link_with: toolkit_library,
       include_directories: include_directories('include'),
       cpp_args: ['-DPLAINROOT_TOOLKIT_LUA_BUILD', '-fvisibility-inlines-hidden'],
-      version: '0.8.0',
+      version: '0.9.0',
       soversion: '0',
       gnu_symbol_visibility: 'hidden',
       link_args: ['-Wl,--version-script=' +
@@ -125,7 +126,7 @@ if not toolkit_lua_feature.disabled()
       toolkit_lua_library,
       name: 'plainroot-toolkit-lua',
       description: 'Declarative Lua views for PlainrootDE toolkit applications',
-      version: '0.8.0',
+      version: '0.9.0',
       subdirs: '.',
       requires: [
         'plainroot-toolkit >= 0.17.0',

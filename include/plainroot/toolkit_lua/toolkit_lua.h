@@ -498,6 +498,29 @@ typedef struct plainroot_toolkit_lua_view_options_v1 {
   plainroot_toolkit_lua_action_result_fn action_result;
 } plainroot_toolkit_lua_view_options_v1;
 
+/* A host-resolved source for one manifest view. The host must resolve the
+ * manifest's relative path within its application bundle before supplying
+ * resolved_path_utf8. view_options supplies callbacks and state services;
+ * manifest model schemas and route IDs replace the corresponding fields. */
+typedef struct plainroot_toolkit_lua_manifest_view_source_v1 {
+  uint32_t struct_size;
+  const char *resource_id_utf8;
+  uint32_t resource_id_length;
+  const char *resolved_path_utf8;
+  const plainroot_toolkit_lua_view_options_v1 *view_options;
+} plainroot_toolkit_lua_manifest_view_source_v1;
+
+/* Validates every declared view exactly once using a detached staging
+ * container, then destroys the temporary views. Call on the UI thread and
+ * only while the context has no open modal. This does not activate or replace
+ * application UI. */
+PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_application_manifest_validate_views_v1(
+    const plainroot_toolkit_lua_application_manifest *manifest,
+    plainroot_ui_context *context,
+    const plainroot_toolkit_lua_manifest_view_source_v1 *sources,
+    uint32_t source_count, char *error_buffer, size_t error_buffer_size);
+
 PLAINROOT_TOOLKIT_LUA_API uint32_t plainroot_toolkit_lua_abi_version(void);
 
 /* Loads a trusted, data-only Lua view document, validates its complete tree,
