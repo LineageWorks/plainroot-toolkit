@@ -1693,7 +1693,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
     case NodeType::button:
       if (!object_keys_are(value,
                            {"type", "text", "action", "arguments", "style",
-                            "accessible_name", "flex", "classes"},
+                            "binding", "accessible_name", "flex", "classes"},
                            path, error))
         return false;
       break;
@@ -2292,6 +2292,23 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
                      std::string(path) + ".action", kMaximumActionBytes,
                      error, false))
       return false;
+    output->has_text = true;
+    if (object_has(value, "binding")) {
+      if (!read_string(field("binding"), &output->binding,
+                       std::string(path) + ".binding",
+                       kMaximumBindingBytes, error, false))
+        return false;
+      if (item_scope != nullptr) {
+        *error = std::string(path) +
+                 " cannot use a shared binding inside a repeat template";
+        return false;
+      }
+      if (!output->model_text_field.empty()) {
+        *error = std::string(path) +
+                 ".binding cannot be combined with model-backed button text";
+        return false;
+      }
+    }
     if (object_has(value, "style")) {
       std::string style;
       if (!read_string(field("style"), &style,
@@ -3253,14 +3270,15 @@ bool collect_field_bindings(plainroot_toolkit_lua_view *view, const Node &node,
   return true;
 }
 
-bool collect_label_bindings(plainroot_toolkit_lua_view *view, const Node &node,
-                            std::string_view path, std::string *error) {
-  if (node.type == NodeType::label && !node.binding.empty()) {
+bool collect_text_bindings(plainroot_toolkit_lua_view *view, const Node &node,
+                           std::string_view path, std::string *error) {
+  if ((node.type == NodeType::label || node.type == NodeType::button) &&
+      !node.binding.empty()) {
     auto found = view->bindings.find(node.binding);
     if (found == view->bindings.end()) {
       if (!node.has_text) {
         *error = std::string(path) +
-                 " label binding has no initial text or text field";
+                 " text binding has no initial text or text field";
         return false;
       }
       auto binding = std::make_unique<plainroot_toolkit_lua_binding>();
@@ -3273,7 +3291,7 @@ bool collect_label_bindings(plainroot_toolkit_lua_view *view, const Node &node,
     } else if (!found->second->value_from_field && node.has_text &&
                found->second->value != node.text) {
       *error = std::string(path) +
-               " has a binding whose initial label text does not match";
+               " has a binding whose initial text does not match";
       return false;
     }
     if (!merge_state_key(view->bindings.at(node.binding)->state_key_name,
@@ -3284,7 +3302,7 @@ bool collect_label_bindings(plainroot_toolkit_lua_view *view, const Node &node,
   for (size_t index = 0; index < node.children.size(); ++index) {
     const std::string child_path = std::string(path) + ".children[" +
                                    std::to_string(index + 1) + "]";
-    if (!collect_label_bindings(view, node.children[index], child_path, error))
+    if (!collect_text_bindings(view, node.children[index], child_path, error))
       return false;
   }
   return true;
@@ -4092,6 +4110,14 @@ plainroot_ui_widget *build_node(
       break;
     }
     case NodeType::button: {
+      auto *text_binding = node.binding.empty()
+          ? nullptr : find_binding(view, node.binding);
+      if (!node.binding.empty() && text_binding == nullptr) {
+        *error = std::string(path) + " refers to a missing string binding";
+        return nullptr;
+      }
+      const std::string &text =
+          text_binding == nullptr ? node.text : text_binding->value;
       auto binding = std::make_unique<plainroot_toolkit_lua_action_binding>();
       binding->view = view;
       binding->action_id = node.action;
@@ -4106,8 +4132,8 @@ plainroot_ui_widget *build_node(
       auto *binding_pointer = binding.get();
       view->actions.push_back(std::move(binding));
       guard.widget = plainroot_ui_button_create_v1(
-          view->context, node.text.data(),
-          static_cast<uint32_t>(node.text.size()), node.flex,
+          view->context, text.data(), static_cast<uint32_t>(text.size()),
+          node.flex,
           dispatch_action, binding_pointer);
       binding_pointer->widget = guard.widget;
       if (guard.widget != nullptr &&
@@ -4124,6 +4150,8 @@ plainroot_ui_widget *build_node(
         *error = std::string(path) + " could not set button accessible name";
         return nullptr;
       }
+      if (guard.widget != nullptr && text_binding != nullptr)
+        text_binding->widgets.push_back(guard.widget);
       break;
     }
     case NodeType::table: {
@@ -5199,7 +5227,7 @@ plainroot_toolkit_lua_view_create_v1(
                 sizeof(options->state_store))
       view->state_store = options->state_store;
     if (!collect_field_bindings(view.get(), descriptor, "root", &error) ||
-        !collect_label_bindings(view.get(), descriptor, "root", &error) ||
+        !collect_text_bindings(view.get(), descriptor, "root", &error) ||
         !collect_boolean_bindings(view.get(), descriptor, "root", &error) ||
         !collect_number_bindings(view.get(), descriptor, "root", &error) ||
         !collect_form_fields(view.get(), descriptor, "root", &error)) {

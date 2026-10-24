@@ -227,10 +227,12 @@ PLAINROOT_TOOLKIT_LUA_API uint32_t plainroot_toolkit_lua_abi_version(void);
  * no arguments. Argument names and value types must match exactly. Lua
  * functions are not retained or called. Text may be a UTF-8 string or
  * { message = "...", context = "..." } for host localization. CSS classes
- * are passed to plainroot-ui's stylesheet system. Labels and text inputs may
- * share a string `binding`; a text input's `value` is its initial value and
- * labels display that value (a bound label may omit `text`). A label-only
- * binding can use its `text` as the initial value. Native code can update it.
+ * are passed to plainroot-ui's stylesheet system. Labels, text inputs, and
+ * buttons may share a string `binding`; a text input's `value` is its initial
+ * value and bound labels or buttons display that value (a bound label may
+ * omit `text`). A label-only or button-only binding can use its `text` as the
+ * initial value. Native code can update it. A button's `action` remains
+ * separate from its optional text `binding`.
  * Switches use `checked` and `binding` for boolean state; repeated switches
  * may share a binding when their initial values agree. Binding IDs cannot be
  * shared across string, boolean, and numeric value types. Sliders and number

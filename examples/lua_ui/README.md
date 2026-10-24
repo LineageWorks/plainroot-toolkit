@@ -342,12 +342,13 @@ Unknown parameters, invalid expansions, and recursive components are rejected
 within the configured tree depth and node limits. Use `paragraph` for body
 copy that should wrap to the width assigned by its parent; short `label` text
 remains a single line.
-Labels and text fields can share a string `binding`; the text field's
+Labels, text fields, and buttons can share a string `binding`; the text field's
 `value` initializes it, and bound labels display it without requiring a
-duplicate `text` value. A label-only binding can instead use `text` as its
-initial value. The native view API can update
-the binding, and text-field edits can notify the host. Buttons dispatch named
-actions. Lua functions are not retained or executed.
+duplicate `text` value. A label-only or button-only binding can instead use
+`text` as its initial value. The native view API can update the binding, and
+text-field edits can notify the host. Updating a bound button changes its label
+in place; its `action` remains separate. Buttons dispatch named actions. Lua
+functions are not retained or executed.
 
 The adapter delegates layout, focus, keyboard and pointer interaction, semantic
 colors, text shaping, and theme behavior to `plainroot-ui`. A `classes`

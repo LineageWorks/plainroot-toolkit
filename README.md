@@ -70,13 +70,15 @@ expand to native widgets during validation; unknown parameters, invalid
 expansions, and recursive components are rejected under the same depth and
 node limits as the main view.
 
-Labels and text fields can share a UTF-8 string binding. The native host can
-update it, and user edits can notify the host through a callback. Switches can
-share a boolean binding; the native host can read or update it and receive user
-changes through a callback. Sliders and number steppers can share a numeric
-binding when their initial value, range, and step agree; host code can read and
-update the value or receive change notifications. A bound label can omit its
-initial `text` when a text field owns the value. Buttons dispatch named actions.
+Labels, text fields, and buttons can share a UTF-8 string binding. The native
+host can update it, and user edits can notify the host through a callback.
+Button `binding` updates its visible label in place while keeping its `action`
+separate. Switches can share a boolean binding; the native host can read or
+update it and receive user changes through a callback. Sliders and number
+steppers can share a numeric binding when their initial value, range, and step
+agree; host code can read and update the value or receive change notifications.
+A bound label can omit its initial `text` when a text field owns the value.
+Buttons dispatch named actions.
 Host action definitions can declare typed scalar arguments. A repeat template
 reads an immutable host collection and can pass its declared fields to row
 actions, for example:
