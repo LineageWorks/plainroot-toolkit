@@ -30,6 +30,8 @@ typedef struct plainroot_toolkit_lua_action_request
 typedef struct plainroot_toolkit_application plainroot_toolkit_application;
 typedef struct plainroot_state_store plainroot_state_store;
 typedef struct plainroot_state_form_snapshot plainroot_state_form_snapshot;
+typedef struct plainroot_toolkit_lua_application_manifest
+    plainroot_toolkit_lua_application_manifest;
 
 typedef enum plainroot_toolkit_lua_result_v1 {
   PLAINROOT_TOOLKIT_LUA_RESULT_OK = 0,
@@ -46,14 +48,175 @@ typedef enum plainroot_toolkit_lua_result_v1 {
   PLAINROOT_TOOLKIT_LUA_RESULT_MODEL_ERROR = 11,
 } plainroot_toolkit_lua_result_v1;
 
-/* Called synchronously while a view is being created. Return UTF-8 whose bytes
- * remain readable until the adapter copies them immediately after this
- * callback returns. Returning NULL or an empty string uses the source
- * message. */
+/* Called synchronously while a Lua view or application manifest is being
+ * loaded. Return UTF-8 whose bytes remain readable until the adapter copies
+ * them immediately after this callback returns. Returning NULL or an empty
+ * string uses the source message. Do not throw across this callback boundary. */
 typedef const char *(*plainroot_toolkit_lua_translate_fn)(
     void *user_data, const char *message_utf8, uint32_t message_length,
     const char *context_utf8, uint32_t context_length,
     uint32_t *translated_length);
+
+typedef struct plainroot_toolkit_lua_capability_definition_v1 {
+  uint32_t struct_size;
+  const char *id_utf8;
+  uint32_t id_length;
+} plainroot_toolkit_lua_capability_definition_v1;
+
+typedef struct plainroot_toolkit_lua_application_manifest_options_v1 {
+  uint32_t struct_size;
+  plainroot_toolkit_lua_translate_fn translate;
+  void *user_data;
+  const plainroot_toolkit_lua_capability_definition_v1 *capabilities;
+  uint32_t capability_count;
+} plainroot_toolkit_lua_application_manifest_options_v1;
+
+typedef enum plainroot_toolkit_lua_manifest_resource_type_v1 {
+  PLAINROOT_TOOLKIT_LUA_MANIFEST_RESOURCE_VIEW = 1,
+} plainroot_toolkit_lua_manifest_resource_type_v1;
+
+typedef struct plainroot_toolkit_lua_manifest_identity_v1 {
+  uint32_t struct_size;
+  const char *id_utf8;
+  uint32_t id_length;
+  const char *name_utf8;
+  uint32_t name_length;
+  const char *version_utf8;
+  uint32_t version_length;
+} plainroot_toolkit_lua_manifest_identity_v1;
+
+typedef struct plainroot_toolkit_lua_manifest_resource_v1 {
+  uint32_t struct_size;
+  uint32_t resource_type;
+  const char *id_utf8;
+  uint32_t id_length;
+  const char *path_utf8;
+  uint32_t path_length;
+} plainroot_toolkit_lua_manifest_resource_v1;
+
+typedef struct plainroot_toolkit_lua_manifest_window_v1 {
+  uint32_t struct_size;
+  const char *id_utf8;
+  uint32_t id_length;
+  const char *title_utf8;
+  uint32_t title_length;
+  const char *initial_route_utf8;
+  uint32_t initial_route_length;
+} plainroot_toolkit_lua_manifest_window_v1;
+
+typedef struct plainroot_toolkit_lua_manifest_route_v1 {
+  uint32_t struct_size;
+  const char *id_utf8;
+  uint32_t id_length;
+  const char *window_id_utf8;
+  uint32_t window_id_length;
+  const char *view_resource_id_utf8;
+  uint32_t view_resource_id_length;
+} plainroot_toolkit_lua_manifest_route_v1;
+
+typedef struct plainroot_toolkit_lua_manifest_model_v1 {
+  uint32_t struct_size;
+  const char *id_utf8;
+  uint32_t id_length;
+  uint32_t key_type; /* Text, signed 64-bit, or unsigned 64-bit model value. */
+  uint32_t maximum_items;
+  uint32_t field_count;
+} plainroot_toolkit_lua_manifest_model_v1;
+
+typedef struct plainroot_toolkit_lua_manifest_model_field_v1 {
+  uint32_t struct_size;
+  const char *id_utf8;
+  uint32_t id_length;
+  uint32_t value_type; /* plainroot_toolkit_lua_model_value_type_v1 */
+} plainroot_toolkit_lua_manifest_model_field_v1;
+
+typedef struct plainroot_toolkit_lua_manifest_form_v1 {
+  uint32_t struct_size;
+  const char *id_utf8;
+  uint32_t id_length;
+  const char *view_resource_id_utf8;
+  uint32_t view_resource_id_length;
+  uint32_t field_count;
+} plainroot_toolkit_lua_manifest_form_v1;
+
+typedef struct plainroot_toolkit_lua_manifest_form_field_v1 {
+  uint32_t struct_size;
+  const char *binding_id_utf8;
+  uint32_t binding_id_length;
+} plainroot_toolkit_lua_manifest_form_field_v1;
+
+/* Loads and validates a bounded, data-only application manifest. Required
+ * capability IDs must be present in options->capabilities. The host retains
+ * ownership of capability definitions and translation data. */
+PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_application_manifest_load_v1(
+    const char *path_utf8,
+    const plainroot_toolkit_lua_application_manifest_options_v1 *options,
+    plainroot_toolkit_lua_application_manifest **manifest,
+    char *error_buffer, size_t error_buffer_size);
+
+PLAINROOT_TOOLKIT_LUA_API void
+plainroot_toolkit_lua_application_manifest_release_v1(
+    plainroot_toolkit_lua_application_manifest *manifest);
+
+/* Returned strings are borrowed from the immutable manifest and remain valid
+ * until its release. Getter outputs must be initialized with struct_size. */
+PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_application_manifest_get_identity_v1(
+    const plainroot_toolkit_lua_application_manifest *manifest,
+    plainroot_toolkit_lua_manifest_identity_v1 *identity);
+PLAINROOT_TOOLKIT_LUA_API uint32_t
+plainroot_toolkit_lua_application_manifest_resource_count_v1(
+    const plainroot_toolkit_lua_application_manifest *manifest);
+PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_application_manifest_get_resource_v1(
+    const plainroot_toolkit_lua_application_manifest *manifest,
+    uint32_t index, plainroot_toolkit_lua_manifest_resource_v1 *resource);
+PLAINROOT_TOOLKIT_LUA_API uint32_t
+plainroot_toolkit_lua_application_manifest_window_count_v1(
+    const plainroot_toolkit_lua_application_manifest *manifest);
+PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_application_manifest_get_window_v1(
+    const plainroot_toolkit_lua_application_manifest *manifest,
+    uint32_t index, plainroot_toolkit_lua_manifest_window_v1 *window);
+PLAINROOT_TOOLKIT_LUA_API uint32_t
+plainroot_toolkit_lua_application_manifest_route_count_v1(
+    const plainroot_toolkit_lua_application_manifest *manifest);
+PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_application_manifest_get_route_v1(
+    const plainroot_toolkit_lua_application_manifest *manifest,
+    uint32_t index, plainroot_toolkit_lua_manifest_route_v1 *route);
+PLAINROOT_TOOLKIT_LUA_API uint32_t
+plainroot_toolkit_lua_application_manifest_model_count_v1(
+    const plainroot_toolkit_lua_application_manifest *manifest);
+PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_application_manifest_get_model_v1(
+    const plainroot_toolkit_lua_application_manifest *manifest,
+    uint32_t index, plainroot_toolkit_lua_manifest_model_v1 *model);
+PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_application_manifest_get_model_field_v1(
+    const plainroot_toolkit_lua_application_manifest *manifest,
+    uint32_t model_index, uint32_t field_index,
+    plainroot_toolkit_lua_manifest_model_field_v1 *field);
+PLAINROOT_TOOLKIT_LUA_API uint32_t
+plainroot_toolkit_lua_application_manifest_form_count_v1(
+    const plainroot_toolkit_lua_application_manifest *manifest);
+PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_application_manifest_get_form_v1(
+    const plainroot_toolkit_lua_application_manifest *manifest,
+    uint32_t index, plainroot_toolkit_lua_manifest_form_v1 *form);
+PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_application_manifest_get_form_field_v1(
+    const plainroot_toolkit_lua_application_manifest *manifest,
+    uint32_t form_index, uint32_t field_index,
+    plainroot_toolkit_lua_manifest_form_field_v1 *field);
+PLAINROOT_TOOLKIT_LUA_API uint32_t
+plainroot_toolkit_lua_application_manifest_capability_count_v1(
+    const plainroot_toolkit_lua_application_manifest *manifest);
+PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_application_manifest_get_capability_v1(
+    const plainroot_toolkit_lua_application_manifest *manifest,
+    uint32_t index, const char **id_utf8, uint32_t *id_length);
 
 /* Invoked on the UI thread when a scripted button is activated. Do not throw
  * exceptions across this C callback boundary. */
