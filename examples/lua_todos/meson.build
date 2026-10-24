@@ -20,3 +20,10 @@ task_search_test = executable(
   install: false,
 )
 test('Lua todo filtering and sorting', task_search_test)
+
+resource_path_test = executable(
+  'plainroot-toolkit-lua-todos-resource-path-test',
+  'resource_path_test.cpp',
+  install: false,
+)
+test('Lua todo bundle resource paths', resource_path_test)

@@ -233,6 +233,35 @@ std::string make_manifest_view_document(std::string_view collection,
          "', value = '', accessible_name = 'Name' } } } } } }";
 }
 
+bool replace_once(std::string *document, std::string_view from,
+                  std::string_view to) {
+  if (document == nullptr) return false;
+  const size_t position = document->find(from);
+  if (position == std::string::npos) return false;
+  document->replace(position, from.size(), to);
+  return true;
+}
+
+const char *translate_manifest_text(
+    void *, const char *message_utf8, uint32_t message_length,
+    const char *context_utf8, uint32_t context_length,
+    uint32_t *translated_length) {
+  if (message_utf8 == nullptr || context_utf8 == nullptr ||
+      translated_length == nullptr)
+    return nullptr;
+  thread_local std::string translated;
+  const std::string_view context(context_utf8, context_length);
+  if (context == "Application")
+    translated = "App: ";
+  else if (context == "Window")
+    translated = "Window: ";
+  else
+    return nullptr;
+  translated.append(message_utf8, message_length);
+  *translated_length = static_cast<uint32_t>(translated.size());
+  return translated.c_str();
+}
+
 bool set_values(plainroot_state_store *store, plainroot_state_key_v1 name_key,
                 std::string_view name, plainroot_state_key_v1 enabled_key,
                 bool enabled, plainroot_state_key_v1 amount_key,
@@ -1901,6 +1930,119 @@ bool test_manifest_view_validation() {
   return true;
 }
 
+bool test_application_manifest_rejections_and_translation() {
+  TemporaryLuaFile manifest_file("plainroot-toolkit-lua-manifest-matrix");
+  std::array<char, 1024> error{};
+  const auto expect_rejected = [&](const std::string &document,
+                                   plainroot_toolkit_lua_result_v1 expected,
+                                   const char *message) {
+    if (!require(write_file(manifest_file.path(), document),
+                 "writes a manifest rejection fixture"))
+      return false;
+    ManifestLease candidate;
+    const auto result = plainroot_toolkit_lua_application_manifest_load_v1(
+        manifest_file.path().c_str(), nullptr, &candidate.manifest,
+        error.data(), error.size());
+    return require(result == expected && candidate.manifest == nullptr,
+                   message);
+  };
+
+  if (!expect_rejected(
+          "return { manifest_version = 1",
+          PLAINROOT_TOOLKIT_LUA_RESULT_LOAD_ERROR,
+          "rejects malformed Lua manifest syntax") ||
+      !expect_rejected(
+          "return {}\n--" + std::string(512U * 1024U, 'x') + "\n",
+          PLAINROOT_TOOLKIT_LUA_RESULT_LOAD_ERROR,
+          "rejects a manifest source larger than 512 KiB"))
+    return false;
+
+  std::string excessive_resources = make_manifest_document("name");
+  std::string resource_table =
+      "resources = { views = { home = 'home.ui.lua'";
+  for (uint32_t index = 0; index < 64; ++index) {
+    const std::string id = "extra" + std::to_string(index);
+    resource_table += ", " + id + " = '" + id + ".ui.lua'";
+  }
+  resource_table += " } }";
+  if (!require(replace_once(
+                   &excessive_resources,
+                   "resources = { views = { home = 'home.ui.lua' } }",
+                   resource_table),
+               "prepares a manifest exceeding the resource count bound") ||
+      !expect_rejected(excessive_resources,
+                       PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT,
+                       "rejects a manifest collection exceeding its bound"))
+    return false;
+
+  std::string traversal = make_manifest_document("name");
+  if (!require(replace_once(&traversal, "home.ui.lua", "../home.ui.lua"),
+               "prepares a traversing resource path") ||
+      !expect_rejected(traversal, PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT,
+                       "rejects a manifest resource path that traverses upward"))
+    return false;
+
+  std::string duplicate = make_manifest_document("name");
+  if (!require(replace_once(
+                   &duplicate,
+                   "routes = { { id = 'home', window = 'main', view = 'home' } },",
+                   "routes = { { id = 'home', window = 'main', view = 'home' }, "
+                   "{ id = 'home', window = 'main', view = 'home' } },"),
+               "prepares a duplicate route ID") ||
+      !expect_rejected(duplicate, PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT,
+                       "rejects duplicate IDs in manifest collections"))
+    return false;
+
+  std::string unresolved = make_manifest_document("name");
+  if (!require(replace_once(&unresolved, "window = 'main'",
+                            "window = 'missing'"),
+               "prepares an unresolved route reference") ||
+      !expect_rejected(unresolved,
+                       PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT,
+                       "rejects unresolved manifest references"))
+    return false;
+
+  std::string unsupported = make_manifest_document("name");
+  if (!require(replace_once(&unsupported, "required_capabilities = {}",
+                            "required_capabilities = { 'network.connect' }"),
+               "prepares an unsupported capability declaration") ||
+      !expect_rejected(unsupported,
+                       PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT,
+                       "rejects a required capability absent from the host allowlist"))
+    return false;
+
+  if (!require(write_file(manifest_file.path(), make_manifest_document("name")),
+               "writes a manifest for translation coverage"))
+    return false;
+  plainroot_toolkit_lua_application_manifest_options_v1 options{};
+  options.struct_size = sizeof(options);
+  options.translate = translate_manifest_text;
+  ManifestLease translated_manifest;
+  if (!require(plainroot_toolkit_lua_application_manifest_load_v1(
+                   manifest_file.path().c_str(), &options,
+                   &translated_manifest.manifest, error.data(), error.size()) ==
+                   PLAINROOT_TOOLKIT_LUA_RESULT_OK,
+               "loads a manifest through its translation callback"))
+    return false;
+
+  plainroot_toolkit_lua_manifest_identity_v1 identity{};
+  identity.struct_size = sizeof(identity);
+  plainroot_toolkit_lua_manifest_window_v1 window{};
+  window.struct_size = sizeof(window);
+  return require(plainroot_toolkit_lua_application_manifest_get_identity_v1(
+                     translated_manifest.manifest, &identity) ==
+                     PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
+                     std::string_view(identity.name_utf8, identity.name_length) ==
+                         "App: Test",
+                 "stores translated application identity text") &&
+         require(plainroot_toolkit_lua_application_manifest_get_window_v1(
+                     translated_manifest.manifest, 0, &window) ==
+                     PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
+                     std::string_view(window.title_utf8, window.title_length) ==
+                         "Window: Test",
+                 "stores translated window title text");
+}
+
 bool test_lua_todos_application_manifest() {
   Fixture fixture;
   if (!require(fixture.initialize(
@@ -2043,6 +2185,7 @@ int main() {
       !test_adaptive_grid_document() ||
       !test_scoped_form_validation() ||
       !test_manifest_view_validation() ||
+      !test_application_manifest_rejections_and_translation() ||
       !test_lua_todos_application_manifest())
     return 1;
   std::cout << "Toolkit Lua state tests passed\n";
