@@ -24,6 +24,7 @@
 #include <string_view>
 #include <type_traits>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -114,6 +115,28 @@ struct plainroot_toolkit_lua_route_definition {
   std::string route_id;
 };
 
+struct LuaNavigationTab {
+  std::string page_id;
+  std::string label;
+};
+
+struct LuaNavigationDestination {
+  uint32_t destination_id = 0;
+  std::string route_id;
+  std::string label;
+  uint32_t icon = 0;
+  std::string page_id;
+  std::vector<LuaNavigationTab> tabs;
+};
+
+struct LuaNavigationManifest {
+  std::string application_title;
+  std::string open_navigation;
+  std::string close_navigation;
+  std::string start_destination;
+  std::vector<LuaNavigationDestination> destinations;
+};
+
 struct plainroot_toolkit_lua_form_field;
 
 struct FormControllerDeleter {
@@ -142,6 +165,7 @@ struct plainroot_toolkit_lua_view {
   plainroot_toolkit_lua_route_fn route = nullptr;
   std::vector<plainroot_toolkit_lua_action_definition> action_definitions;
   std::vector<plainroot_toolkit_lua_route_definition> route_definitions;
+  LuaNavigationManifest navigation;
   struct ModelField {
     std::string name;
     uint32_t value_type = 0;
@@ -223,6 +247,8 @@ constexpr uint32_t kDefaultMaximumDepth = 24;
 constexpr uint32_t kHardMaximumDepth = 32;
 constexpr uint32_t kMaximumComponentDefinitions = 64;
 constexpr uint32_t kMaximumComponentParameters = 32;
+constexpr uint32_t kMaximumNavigationDestinations = 64;
+constexpr uint32_t kMaximumNavigationTabs = 32;
 constexpr size_t kMaximumTextBytes = 4096;
 constexpr size_t kMaximumClassBytes = 256;
 constexpr size_t kMaximumActionBytes = 128;
@@ -1205,6 +1231,183 @@ bool resolve_text(Value value, const plainroot_toolkit_lua_view_options_v1 *opti
     }
   }
   *output = std::move(message);
+  return true;
+}
+
+bool navigation_icon(Value value, uint32_t *icon, std::string_view path,
+                     std::string *error) {
+  *icon = 0;
+  std::string name;
+  if (!read_string(value, &name, path, 32, error, false)) return false;
+  constexpr std::pair<std::string_view, uint32_t> icons[]{
+      {"add", PLAINROOT_UI_ICON_ADD},
+      {"arrow_back", PLAINROOT_UI_ICON_ARROW_BACK},
+      {"arrow_forward", PLAINROOT_UI_ICON_ARROW_FORWARD},
+      {"check", PLAINROOT_UI_ICON_CHECK},
+      {"chevron_left", PLAINROOT_UI_ICON_CHEVRON_LEFT},
+      {"chevron_right", PLAINROOT_UI_ICON_CHEVRON_RIGHT},
+      {"close", PLAINROOT_UI_ICON_CLOSE},
+      {"delete", PLAINROOT_UI_ICON_DELETE},
+      {"edit", PLAINROOT_UI_ICON_EDIT},
+      {"favorite", PLAINROOT_UI_ICON_FAVORITE},
+      {"home", PLAINROOT_UI_ICON_HOME},
+      {"info", PLAINROOT_UI_ICON_INFO},
+      {"menu", PLAINROOT_UI_ICON_MENU},
+      {"more", PLAINROOT_UI_ICON_MORE},
+      {"search", PLAINROOT_UI_ICON_SEARCH},
+      {"settings", PLAINROOT_UI_ICON_SETTINGS},
+  };
+  const auto found = std::find_if(
+      std::begin(icons), std::end(icons),
+      [&name](const auto &entry) { return entry.first == name; });
+  if (found == std::end(icons)) {
+    *error = std::string(path) + " names an unsupported icon";
+    return false;
+  }
+  *icon = found->second;
+  return true;
+}
+
+bool parse_navigation_manifest(
+    Value value, const plainroot_toolkit_lua_view_options_v1 *options,
+    const std::vector<plainroot_toolkit_lua_route_definition> &route_definitions,
+    LuaNavigationManifest *output, std::string *error) {
+  if (!object_keys_are(value,
+                       {"application_title", "open_navigation",
+                        "close_navigation", "start_destination",
+                        "destinations"},
+                       "navigation", error))
+    return false;
+  if (!object_has(value, "application_title") ||
+      !object_has(value, "open_navigation") ||
+      !object_has(value, "close_navigation") ||
+      !object_has(value, "start_destination") ||
+      !object_has(value, "destinations")) {
+    *error = "navigation requires its app-bar labels and destinations";
+    return false;
+  }
+  if (!resolve_text(value.get("application_title"), options,
+                    &output->application_title,
+                    "navigation.application_title", error) ||
+      !resolve_text(value.get("open_navigation"), options,
+                    &output->open_navigation,
+                    "navigation.open_navigation", error) ||
+      !resolve_text(value.get("close_navigation"), options,
+                    &output->close_navigation,
+                    "navigation.close_navigation", error) ||
+      !read_string(value.get("start_destination"),
+                   &output->start_destination,
+                   "navigation.start_destination", kMaximumActionBytes, error,
+                   false) ||
+      !valid_identifier(output->start_destination)) {
+    if (error->empty())
+      *error = "navigation.start_destination must be a route ID";
+    return false;
+  }
+
+  const Value destinations = value.get("destinations");
+  if (destinations.type() != PLAINROOT_CONFIG_VALUE_ARRAY ||
+      destinations.size() == 0 ||
+      destinations.size() > kMaximumNavigationDestinations) {
+    *error = "navigation.destinations is empty or exceeds its limit";
+    return false;
+  }
+  output->destinations.reserve(destinations.size());
+  std::unordered_set<uint32_t> destination_ids;
+  std::unordered_set<std::string> route_ids;
+  std::unordered_set<std::string> page_ids;
+  bool has_start_destination = false;
+  for (size_t index = 0; index < destinations.size(); ++index) {
+    const std::string path =
+        "navigation.destinations[" + std::to_string(index + 1) + "]";
+    const Value source = destinations.at(index);
+    if (!object_keys_are(source,
+                         {"id", "route_id", "label", "icon", "page", "tabs"},
+                         path, error))
+      return false;
+    if (!object_has(source, "id") || !object_has(source, "route_id") ||
+        !object_has(source, "label") ||
+        object_has(source, "page") == object_has(source, "tabs")) {
+      *error = path + " requires id, route_id, label, and exactly one of page or tabs";
+      return false;
+    }
+
+    int64_t id = 0;
+    if (!source.get("id").integer(&id) || id <= 0 ||
+        id > std::numeric_limits<uint32_t>::max()) {
+      *error = path + ".id must be a nonzero 32-bit integer";
+      return false;
+    }
+    LuaNavigationDestination destination;
+    destination.destination_id = static_cast<uint32_t>(id);
+    if (!read_string(source.get("route_id"), &destination.route_id,
+                     path + ".route_id", kMaximumActionBytes, error, false) ||
+        !valid_identifier(destination.route_id) ||
+        !resolve_text(source.get("label"), options, &destination.label,
+                      path + ".label", error) ||
+        (object_has(source, "icon") &&
+         !navigation_icon(source.get("icon"), &destination.icon,
+                          path + ".icon", error))) {
+      if (error->empty()) *error = path + ".route_id must be a route ID";
+      return false;
+    }
+    if (!destination_ids.insert(destination.destination_id).second ||
+        !route_ids.insert(destination.route_id).second) {
+      *error = path + " duplicates a destination ID or route ID";
+      return false;
+    }
+    if (std::none_of(route_definitions.begin(), route_definitions.end(),
+                     [&destination](const auto &route) {
+                       return route.route_id == destination.route_id;
+                     })) {
+      *error = path + ".route_id is not registered by the host";
+      return false;
+    }
+    has_start_destination |=
+        destination.route_id == output->start_destination;
+    if (object_has(source, "page")) {
+      if (!read_string(source.get("page"), &destination.page_id,
+                       path + ".page", kMaximumActionBytes, error, false) ||
+          !valid_identifier(destination.page_id) ||
+          !page_ids.insert(destination.page_id).second) {
+        if (error->empty()) *error = path + ".page must be a unique page ID";
+        return false;
+      }
+    } else {
+      const Value tabs = source.get("tabs");
+      if (tabs.type() != PLAINROOT_CONFIG_VALUE_ARRAY || tabs.size() == 0 ||
+          tabs.size() > kMaximumNavigationTabs) {
+        *error = path + ".tabs is empty or exceeds its limit";
+        return false;
+      }
+      destination.tabs.reserve(tabs.size());
+      for (size_t tab_index = 0; tab_index < tabs.size(); ++tab_index) {
+        const std::string tab_path =
+            path + ".tabs[" + std::to_string(tab_index + 1) + "]";
+        const Value tab_value = tabs.at(tab_index);
+        if (!object_keys_are(tab_value, {"page", "label"}, tab_path, error))
+          return false;
+        LuaNavigationTab tab;
+        if (!object_has(tab_value, "page") || !object_has(tab_value, "label") ||
+            !read_string(tab_value.get("page"), &tab.page_id,
+                         tab_path + ".page", kMaximumActionBytes, error, false) ||
+            !valid_identifier(tab.page_id) ||
+            !resolve_text(tab_value.get("label"), options, &tab.label,
+                          tab_path + ".label", error) ||
+            !page_ids.insert(tab.page_id).second) {
+          if (error->empty())
+            *error = tab_path + " requires a unique page ID and label";
+          return false;
+        }
+        destination.tabs.push_back(std::move(tab));
+      }
+    }
+    output->destinations.push_back(std::move(destination));
+  }
+  if (!has_start_destination) {
+    *error = "navigation.start_destination does not name a destination";
+    return false;
+  }
   return true;
 }
 
@@ -5497,7 +5700,8 @@ plainroot_toolkit_lua_view_create_v1(
     }
 
     const Value root = document.root();
-    if (!object_keys_are(root, {"api_version", "root", "components"},
+    if (!object_keys_are(root,
+                         {"api_version", "root", "components", "navigation"},
                          "document", &error) ||
         !object_has(root, "api_version") || !object_has(root, "root")) {
       if (error.empty()) error = "document requires api_version and root";
@@ -5508,6 +5712,15 @@ plainroot_toolkit_lua_view_create_v1(
     if (!root.get("api_version").integer(&api_version) || api_version != 1) {
       set_error(error_buffer, error_buffer_size,
                 "document.api_version must be the integer 1");
+      return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT;
+    }
+
+    LuaNavigationManifest navigation;
+    if (object_has(root, "navigation") &&
+        !parse_navigation_manifest(root.get("navigation"), options,
+                                   route_definitions,
+                                   &navigation, &error)) {
+      set_error(error_buffer, error_buffer_size, error);
       return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT;
     }
 
@@ -5604,6 +5817,7 @@ plainroot_toolkit_lua_view_create_v1(
     view->route = options == nullptr ? nullptr : options->route;
     view->action_definitions = std::move(action_definitions);
     view->route_definitions = std::move(route_definitions);
+    view->navigation = std::move(navigation);
     view->model_collections = std::move(model_collections);
     view->model_repeat_templates = std::move(model_repeat_templates);
     view->user_data = options == nullptr ? nullptr : options->user_data;
@@ -5669,6 +5883,74 @@ plainroot_toolkit_lua_view_create_v1(
 extern "C" plainroot_ui_widget *plainroot_toolkit_lua_view_get_root_v1(
     const plainroot_toolkit_lua_view *view) {
   return view == nullptr ? nullptr : view->root;
+}
+
+extern "C" plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_get_navigation_v1(
+    const plainroot_toolkit_lua_view *view,
+    plainroot_toolkit_lua_navigation_manifest_v1 *manifest) {
+  if (view == nullptr || manifest == nullptr ||
+      manifest->struct_size < sizeof(*manifest))
+    return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
+  manifest->application_title_utf8 = view->navigation.application_title.data();
+  manifest->application_title_length =
+      static_cast<uint32_t>(view->navigation.application_title.size());
+  manifest->open_navigation_utf8 = view->navigation.open_navigation.data();
+  manifest->open_navigation_length =
+      static_cast<uint32_t>(view->navigation.open_navigation.size());
+  manifest->close_navigation_utf8 = view->navigation.close_navigation.data();
+  manifest->close_navigation_length =
+      static_cast<uint32_t>(view->navigation.close_navigation.size());
+  manifest->start_destination_utf8 =
+      view->navigation.start_destination.data();
+  manifest->start_destination_length =
+      static_cast<uint32_t>(view->navigation.start_destination.size());
+  manifest->destination_count =
+      static_cast<uint32_t>(view->navigation.destinations.size());
+  return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
+}
+
+extern "C" plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_get_navigation_destination_v1(
+    const plainroot_toolkit_lua_view *view, uint32_t index,
+    plainroot_toolkit_lua_navigation_destination_v1 *destination) {
+  if (view == nullptr || destination == nullptr ||
+      destination->struct_size < sizeof(*destination) ||
+      index >= view->navigation.destinations.size())
+    return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
+  const auto &source = view->navigation.destinations[index];
+  destination->destination_id = source.destination_id;
+  destination->route_id_utf8 = source.route_id.data();
+  destination->route_id_length =
+      static_cast<uint32_t>(source.route_id.size());
+  destination->label_utf8 = source.label.data();
+  destination->label_length = static_cast<uint32_t>(source.label.size());
+  destination->icon = source.icon;
+  destination->page_id_utf8 = source.page_id.data();
+  destination->page_id_length =
+      static_cast<uint32_t>(source.page_id.size());
+  destination->tab_count = static_cast<uint32_t>(source.tabs.size());
+  return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
+}
+
+extern "C" plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_get_navigation_tab_v1(
+    const plainroot_toolkit_lua_view *view, uint32_t destination_index,
+    uint32_t tab_index, plainroot_toolkit_lua_navigation_tab_v1 *tab) {
+  if (view == nullptr || tab == nullptr ||
+      tab->struct_size < sizeof(*tab) ||
+      destination_index >= view->navigation.destinations.size())
+    return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
+  const auto &destination =
+      view->navigation.destinations[destination_index];
+  if (tab_index >= destination.tabs.size())
+    return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
+  const auto &source = destination.tabs[tab_index];
+  tab->page_id_utf8 = source.page_id.data();
+  tab->page_id_length = static_cast<uint32_t>(source.page_id.size());
+  tab->label_utf8 = source.label.data();
+  tab->label_length = static_cast<uint32_t>(source.label.size());
+  return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
 }
 
 extern "C" plainroot_toolkit_lua_result_v1

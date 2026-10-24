@@ -172,6 +172,63 @@ typedef struct plainroot_toolkit_lua_route_definition_v1 {
   uint32_t route_id_length;
 } plainroot_toolkit_lua_route_definition_v1;
 
+typedef struct plainroot_toolkit_lua_navigation_manifest_v1 {
+  uint32_t struct_size;
+  const char *application_title_utf8;
+  uint32_t application_title_length;
+  const char *open_navigation_utf8;
+  uint32_t open_navigation_length;
+  const char *close_navigation_utf8;
+  uint32_t close_navigation_length;
+  const char *start_destination_utf8;
+  uint32_t start_destination_length;
+  uint32_t destination_count;
+} plainroot_toolkit_lua_navigation_manifest_v1;
+
+typedef struct plainroot_toolkit_lua_navigation_destination_v1 {
+  uint32_t struct_size;
+  uint32_t destination_id;
+  const char *route_id_utf8;
+  uint32_t route_id_length;
+  const char *label_utf8;
+  uint32_t label_length;
+  uint32_t icon; /* A plainroot-ui icon identifier; zero means no icon. */
+  const char *page_id_utf8; /* Empty when this destination contains tabs. */
+  uint32_t page_id_length;
+  uint32_t tab_count;
+} plainroot_toolkit_lua_navigation_destination_v1;
+
+typedef struct plainroot_toolkit_lua_navigation_tab_v1 {
+  uint32_t struct_size;
+  const char *page_id_utf8;
+  uint32_t page_id_length;
+  const char *label_utf8;
+  uint32_t label_length;
+} plainroot_toolkit_lua_navigation_tab_v1;
+
+/* Optional document.navigation metadata:
+ * {
+ *   application_title = <localized text>,
+ *   open_navigation = <localized text>,
+ *   close_navigation = <localized text>,
+ *   start_destination = <host-registered route ID>,
+ *   destinations = {
+ *     { id = <positive integer>, route_id = <host-registered route ID>,
+ *       label = <localized text>, icon = <optional supported icon name>,
+ *       page = <page ID> },
+ *     { id = <positive integer>, route_id = <host-registered route ID>,
+ *       label = <localized text>, tabs = {
+ *         { page = <page ID>, label = <localized text> }, ... } },
+ *   },
+ * }
+ * Each destination must define exactly one page or nonempty tabs list. Page
+ * IDs are unique across the manifest and resolved by the application host.
+ * Supported icon names are add, arrow_back, arrow_forward, check,
+ * chevron_left, chevron_right, close, delete, edit, favorite, home, info,
+ * menu, more, search, and settings. The manifest describes composition; the
+ * host still creates page widgets and owns route activation and lifecycle.
+ */
+
 /* Reports edits to a bound text field on the UI thread. Binding and value
  * bytes are borrowed only for this callback. */
 typedef void (*plainroot_toolkit_lua_string_changed_fn)(
@@ -368,6 +425,22 @@ plainroot_toolkit_lua_view_create_v1(
 PLAINROOT_TOOLKIT_LUA_API plainroot_ui_widget *
 plainroot_toolkit_lua_view_get_root_v1(
     const plainroot_toolkit_lua_view *view);
+
+/* Navigation strings are localized during view creation. Returned text
+ * pointers are borrowed until the view is reloaded or destroyed. A document
+ * without navigation metadata returns a valid manifest with zero destinations. */
+PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_get_navigation_v1(
+    const plainroot_toolkit_lua_view *view,
+    plainroot_toolkit_lua_navigation_manifest_v1 *manifest);
+PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_get_navigation_destination_v1(
+    const plainroot_toolkit_lua_view *view, uint32_t index,
+    plainroot_toolkit_lua_navigation_destination_v1 *destination);
+PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_get_navigation_tab_v1(
+    const plainroot_toolkit_lua_view *view, uint32_t destination_index,
+    uint32_t tab_index, plainroot_toolkit_lua_navigation_tab_v1 *tab);
 
 /* Evaluates all declared form-field rules and updates their visible errors.
  * Invalid input is a successful operation with valid set to zero. If the
