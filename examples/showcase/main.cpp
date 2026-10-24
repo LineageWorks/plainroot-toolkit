@@ -7,13 +7,12 @@
 
 #include <plainroot/i18n/i18n.h>
 #include <plainroot/toolkit/toolkit.h>
+#include <plainroot/core/filesystem.hpp>
 
 #include <array>
 #include <cstdint>
 #include <cstdio>
-#include <filesystem>
 #include <string>
-#include <system_error>
 
 namespace {
 
@@ -227,9 +226,12 @@ int main(int argc, char **argv) {
 
 #ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
   showcase::LuaViewHotReload lua_view_hot_reload;
-  std::error_code lua_source_error;
-  const bool lua_source_available = std::filesystem::is_regular_file(
-      SHOWCASE_LUA_VIEW_PATH, lua_source_error);
+  plainroot::core::filesystem::Metadata lua_source_metadata;
+  const bool lua_source_available =
+      plainroot::core::filesystem::stat(SHOWCASE_LUA_VIEW_PATH,
+                                        lua_source_metadata, true) ==
+          PLAINROOT_CORE_FS_OK &&
+      lua_source_metadata.kind == PLAINROOT_CORE_FS_ENTRY_REGULAR_FILE;
   if (watch_lua && !lua_source_available) {
     std::fprintf(stderr,
                  "plainroot-toolkit-showcase: Lua UI source is unavailable; "
