@@ -1,13 +1,101 @@
 #include "demo_motion.hpp"
 #include "i18n.hpp"
 
+#include <plainroot/render/render.h>
 #include <plainroot/ui/content.h>
 #include <plainroot/ui/motion.h>
+#include <plainroot/ui/widgets.h>
 
 #include <string_view>
 
 namespace showcase {
 namespace {
+
+struct OverlapDrawingProfile {
+  bool rounded_rectangles;
+};
+
+OverlapDrawingProfile kCircleDrawingProfile{false};
+OverlapDrawingProfile kRectangleDrawingProfile{true};
+
+bool append_shape(plainroot_render_command_list_v2* commands,
+                  const plainroot_ui_theme_v1* theme, uint32_t type,
+                  uint32_t color_role, float x, float y, float width,
+                  float height, float opacity, float corner_radius = 0.0F) {
+  if (commands == nullptr || theme == nullptr ||
+      color_role >= PLAINROOT_UI_COLOR_ROLE_COUNT)
+    return false;
+  plainroot_render_command_v2 command{};
+  command.struct_size = sizeof(command);
+  command.base.struct_size = sizeof(command.base);
+  command.base.type = type;
+  command.base.x = x;
+  command.base.y = y;
+  command.base.width = width;
+  command.base.height = height;
+  command.base.corner_radius = corner_radius;
+  for (size_t channel = 0; channel < 4; ++channel)
+    command.base.color[channel] = theme->colors[color_role][channel];
+  command.base.color[3] *= opacity;
+  return plainroot_render_command_list_v2_emit(commands, &command) != 0;
+}
+
+int render_overlapping_shapes(void* user_data,
+                              const plainroot_ui_rect_v1* bounds,
+                              const plainroot_ui_theme_v1* theme,
+                              plainroot_render_command_list_v2* commands) {
+  if (user_data == nullptr || bounds == nullptr || theme == nullptr ||
+      commands == nullptr)
+    return 0;
+  const auto* profile = static_cast<const OverlapDrawingProfile*>(user_data);
+  const float size = profile->rounded_rectangles ? 42.0F : 46.0F;
+  const float step = profile->rounded_rectangles ? 28.0F : 30.0F;
+  const float y = bounds->y + (bounds->height - size) * 0.5F;
+  const uint32_t type = profile->rounded_rectangles
+                            ? PLAINROOT_RENDER_COMMAND_RECTANGLE
+                            : PLAINROOT_RENDER_COMMAND_ELLIPSE;
+  const float radius = profile->rounded_rectangles ? 11.0F : 0.0F;
+  if (!append_shape(commands, theme, type, PLAINROOT_UI_COLOR_ACCENT,
+                    bounds->x + 2.0F,
+                    y + (profile->rounded_rectangles ? 0.0F : 5.0F), size, size,
+                    0.78F, radius) ||
+      !append_shape(commands, theme, type, PLAINROOT_UI_COLOR_DANGER,
+                    bounds->x + 2.0F + step, y, size, size, 0.78F, radius) ||
+      !append_shape(commands, theme, type, PLAINROOT_UI_COLOR_FOCUS,
+                    bounds->x + 2.0F + step * 2.0F,
+                    y + (profile->rounded_rectangles ? 0.0F : 5.0F), size, size,
+                    0.78F, radius))
+    return 0;
+
+  plainroot_render_command_v2 arc{};
+  arc.struct_size = sizeof(arc);
+  arc.base.struct_size = sizeof(arc.base);
+  arc.base.type = PLAINROOT_RENDER_COMMAND_ARC;
+  arc.base.x = bounds->x + 35.0F;
+  arc.base.y = bounds->y + 2.0F;
+  arc.base.width = 42.0F;
+  arc.base.height = 42.0F;
+  arc.base.corner_radius = 3.0F;
+  for (size_t channel = 0; channel < 4; ++channel)
+    arc.base.color[channel] =
+        theme->colors[PLAINROOT_UI_COLOR_TEXT_PRIMARY][channel];
+  arc.uv[0] = 0.08F;
+  arc.uv[1] = 0.7F;
+  return plainroot_render_command_list_v2_emit(commands, &arc) != 0;
+}
+
+plainroot_ui_widget* overlapping_shapes_widget(plainroot_ui_context* context,
+                                               OverlapDrawingProfile* profile) {
+  auto* widget = plainroot_ui_box_create_v1(
+      context, PLAINROOT_UI_AXIS_HORIZONTAL, 0.0F, 0.0F);
+  if (widget == nullptr ||
+      plainroot_ui_widget_set_minimum_size_v1(widget, 116.0F, 56.0F) !=
+          PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_set_render_callback_v1(
+          widget, render_overlapping_shapes, profile) != PLAINROOT_UI_RESULT_OK)
+    return nullptr;
+  return widget;
+}
 
 void set_error(std::string* error) {
   if (error != nullptr) *error = _("unable to build the motion showcase");
@@ -142,40 +230,47 @@ bool append_motion_view(
   auto* navigation_detail = paragraph(
       context,
       _("Forward and backward are explicit intents. The inline motion mirrors for right-to-left locales."));
-  auto* crossfade_card = plainroot_ui_card_create_v1(
-      context, PLAINROOT_UI_CARD_ELEVATED, 0.0F);
+  auto* crossfade_card =
+      plainroot_ui_card_create_v1(context, PLAINROOT_UI_CARD_ELEVATED, 0.0F);
   auto* crossfade_heading = label(context, _("Crossfade between pages"),
                                   PLAINROOT_UI_COLOR_ON_SURFACE_V3);
-  auto* crossfade_detail = paragraph(
-      context,
-      _("The current page fades out while the next one fades in."));
-  auto* crossfade_switcher = plainroot_ui_view_switcher_create_v1(context, 0.0F);
-  auto* first_sample = plainroot_ui_card_create_v1(
-      context, PLAINROOT_UI_CARD_ELEVATED, 0.0F);
+  auto* crossfade_detail =
+      paragraph(context, _("The retained pages crossfade. Each card includes "
+                           "overlapping custom-drawn shapes."));
+  auto* crossfade_switcher =
+      plainroot_ui_view_switcher_create_v1(context, 0.0F);
+  auto* first_sample =
+      plainroot_ui_card_create_v1(context, PLAINROOT_UI_CARD_ELEVATED, 0.0F);
   auto* first_sample_title = label(context, _("First sample"),
                                    PLAINROOT_UI_COLOR_PRIMARY_V3);
+  auto* first_overlap_shapes =
+      overlapping_shapes_widget(context, &kCircleDrawingProfile);
   auto* second_sample = plainroot_ui_card_create_v1(
       context, PLAINROOT_UI_CARD_FILLED, 0.0F);
   auto* second_sample_title = label(context, _("Second sample"),
                                     PLAINROOT_UI_COLOR_SECONDARY_V3);
+  auto* second_overlap_shapes =
+      overlapping_shapes_widget(context, &kRectangleDrawingProfile);
   auto* crossfade_button = button(context, _("Switch sample"), crossfade,
                                    user_data,
                                    PLAINROOT_UI_BUTTON_STYLE_OUTLINED);
 
   if (content == nullptr || heading == nullptr || introduction == nullptr ||
       motion_settings_card == nullptr || motion_settings_heading == nullptr ||
-      motion_settings_detail == nullptr || motion_settings_controls == nullptr ||
-      reduce_motion_switch == nullptr || duration_scale_stepper == nullptr ||
-      presence_section == nullptr || presence_heading == nullptr ||
-      presence_detail == nullptr || presence == nullptr ||
-      sample_title == nullptr || sample_detail == nullptr ||
-      navigation_card == nullptr || navigation_heading == nullptr ||
-      navigation_detail == nullptr || crossfade_card == nullptr ||
-      crossfade_heading == nullptr || crossfade_detail == nullptr ||
-      crossfade_switcher == nullptr || first_sample == nullptr ||
-      first_sample_title == nullptr || second_sample == nullptr ||
-      second_sample_title == nullptr || crossfade_button == nullptr ||
-      !add_child(parent, content, error) || !add_child(content, heading, error) ||
+      motion_settings_detail == nullptr ||
+      motion_settings_controls == nullptr || reduce_motion_switch == nullptr ||
+      duration_scale_stepper == nullptr || presence_section == nullptr ||
+      presence_heading == nullptr || presence_detail == nullptr ||
+      presence == nullptr || sample_title == nullptr ||
+      sample_detail == nullptr || navigation_card == nullptr ||
+      navigation_heading == nullptr || navigation_detail == nullptr ||
+      crossfade_card == nullptr || crossfade_heading == nullptr ||
+      crossfade_detail == nullptr || crossfade_switcher == nullptr ||
+      first_sample == nullptr || first_sample_title == nullptr ||
+      first_overlap_shapes == nullptr || second_sample == nullptr ||
+      second_sample_title == nullptr || second_overlap_shapes == nullptr ||
+      crossfade_button == nullptr || !add_child(parent, content, error) ||
+      !add_child(content, heading, error) ||
       !add_child(content, introduction, error) ||
       !add_child(content, motion_settings_card, error) ||
       !add_child(motion_settings_card, motion_settings_heading, error) ||
@@ -204,8 +299,10 @@ bool append_motion_view(
       !add_child(crossfade_card, crossfade_switcher, error) ||
       !add_child(crossfade_switcher, first_sample, error) ||
       !add_child(first_sample, first_sample_title, error) ||
+      !add_child(first_sample, first_overlap_shapes, error) ||
       !add_child(crossfade_switcher, second_sample, error) ||
       !add_child(second_sample, second_sample_title, error) ||
+      !add_child(second_sample, second_overlap_shapes, error) ||
       !add_child(crossfade_card, crossfade_button, error))
     return false;
 

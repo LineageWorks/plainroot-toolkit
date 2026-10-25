@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-toolkit-showcase 0.8.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-25 20:13+0200\n"
+"POT-Creation-Date: 2026-10-25 20:36+0200\n"
 "PO-Revision-Date: 2026-10-15 16:50+0300\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -1205,15 +1205,15 @@ msgstr "Eigenschaften"
 msgid "Invert selection"
 msgstr "Auswahl umkehren"
 
-#: examples/showcase/demo_motion.cpp:13
+#: examples/showcase/demo_motion.cpp:101
 msgid "unable to build the motion showcase"
 msgstr "Die Bewegungsdemo konnte nicht erstellt werden."
 
-#: examples/showcase/demo_motion.cpp:98
+#: examples/showcase/demo_motion.cpp:186
 msgid "Motion and transitions"
 msgstr "Bewegung und Übergänge"
 
-#: examples/showcase/demo_motion.cpp:102
+#: examples/showcase/demo_motion.cpp:190
 msgid ""
 "Destination changes use fade-through. Use these controls to replay a local "
 "fade or move through related pages with a shared-axis transition."
@@ -1222,11 +1222,11 @@ msgstr ""
 "Steuerelementen können Sie ein lokales Einblenden wiederholen oder mit einem "
 "Übergang entlang einer gemeinsamen Achse zwischen verwandten Seiten wechseln."
 
-#: examples/showcase/demo_motion.cpp:106
+#: examples/showcase/demo_motion.cpp:194
 msgid "Transition preview settings"
 msgstr "Einstellungen für die Übergangsvorschau"
 
-#: examples/showcase/demo_motion.cpp:110
+#: examples/showcase/demo_motion.cpp:198
 msgid ""
 "These controls affect the samples below only. A scale of 0 switches "
 "instantly; larger values run slower. The theme's reduced-motion setting is "
@@ -1236,19 +1236,19 @@ msgstr ""
 "0 wird sofort umgeschaltet; höhere Werte verlangsamen die Übergänge. Die "
 "Einstellung für reduzierte Bewegung im Design wird immer berücksichtigt."
 
-#: examples/showcase/demo_motion.cpp:114
+#: examples/showcase/demo_motion.cpp:202
 msgid "Reduce motion for samples"
 msgstr "Bewegung in Beispielen reduzieren"
 
-#: examples/showcase/demo_motion.cpp:119
+#: examples/showcase/demo_motion.cpp:207
 msgid "Duration scale"
 msgstr "Dauerskalierung"
 
-#: examples/showcase/demo_motion.cpp:126
+#: examples/showcase/demo_motion.cpp:214
 msgid "Fade visibility"
 msgstr "Sichtbarkeit einblenden"
 
-#: examples/showcase/demo_motion.cpp:130
+#: examples/showcase/demo_motion.cpp:218
 msgid ""
 "The sample stays in layout while fading out, then returns with the same "
 "retained state."
@@ -1256,20 +1256,20 @@ msgstr ""
 "Das Beispiel bleibt während des Ausblendens im Layout und kehrt anschließend "
 "mit seinem gespeicherten Zustand zurück."
 
-#: examples/showcase/demo_motion.cpp:133
+#: examples/showcase/demo_motion.cpp:221
 msgid "A retained sample card"
 msgstr "Beispielkarte mit beibehaltenem Zustand"
 
-#: examples/showcase/demo_motion.cpp:137
+#: examples/showcase/demo_motion.cpp:225
 msgid "Replay either direction to inspect the transition more than once."
 msgstr ""
 "Spielen Sie beide Richtungen erneut ab, um den Übergang wiederholt zu prüfen."
 
-#: examples/showcase/demo_motion.cpp:140
+#: examples/showcase/demo_motion.cpp:228
 msgid "Shared-axis navigation"
 msgstr "Navigation entlang einer gemeinsamen Achse"
 
-#: examples/showcase/demo_motion.cpp:144
+#: examples/showcase/demo_motion.cpp:232
 msgid ""
 "Forward and backward are explicit intents. The inline motion mirrors for "
 "right-to-left locales."
@@ -1277,40 +1277,43 @@ msgstr ""
 "Vorwärts und zurück sind ausdrücklich festgelegte Navigationsrichtungen. In "
 "Rechts-nach-links-Sprachen wird die horizontale Bewegung gespiegelt."
 
-#: examples/showcase/demo_motion.cpp:147
+#: examples/showcase/demo_motion.cpp:235
 msgid "Crossfade between pages"
 msgstr "Überblendung zwischen Seiten"
 
-#: examples/showcase/demo_motion.cpp:151
-msgid "The current page fades out while the next one fades in."
+#: examples/showcase/demo_motion.cpp:238
+msgid ""
+"The retained pages crossfade. Each card includes overlapping custom-drawn "
+"shapes."
 msgstr ""
-"Die aktuelle Seite wird ausgeblendet, während die nächste eingeblendet wird."
+"Die beibehaltenen Seiten überblenden. Jede Karte enthält überlappende, "
+"eigens gezeichnete Formen."
 
-#: examples/showcase/demo_motion.cpp:155
+#: examples/showcase/demo_motion.cpp:244
 msgid "First sample"
 msgstr "Erstes Beispiel"
 
-#: examples/showcase/demo_motion.cpp:159
+#: examples/showcase/demo_motion.cpp:250
 msgid "Second sample"
 msgstr "Zweites Beispiel"
 
-#: examples/showcase/demo_motion.cpp:161
+#: examples/showcase/demo_motion.cpp:254
 msgid "Switch sample"
 msgstr "Beispiel wechseln"
 
-#: examples/showcase/demo_motion.cpp:192
+#: examples/showcase/demo_motion.cpp:287
 msgid "Fade in"
 msgstr "Einblenden"
 
-#: examples/showcase/demo_motion.cpp:193
+#: examples/showcase/demo_motion.cpp:288
 msgid "Fade out"
 msgstr "Ausblenden"
 
-#: examples/showcase/demo_motion.cpp:198
+#: examples/showcase/demo_motion.cpp:293
 msgid "Forward to dialogs"
 msgstr "Weiter zu Dialogen"
 
-#: examples/showcase/demo_motion.cpp:199
+#: examples/showcase/demo_motion.cpp:294
 msgid "Back to icons and buttons"
 msgstr "Zurück zu Symbolen und Schaltflächen"
 
@@ -1933,6 +1936,11 @@ msgstr "Tastenkombinationen"
 #: examples/showcase/shortcut_bindings.cpp:297
 msgid "unable to show the Help dialog"
 msgstr "Der Hilfedialog konnte nicht angezeigt werden."
+
+#~ msgid "The current page fades out while the next one fades in."
+#~ msgstr ""
+#~ "Die aktuelle Seite wird ausgeblendet, während die nächste eingeblendet "
+#~ "wird."
 
 #~ msgid "Usage: plainroot-toolkit-showcase [FONT_PATH]"
 #~ msgstr "Usage: plainroot-toolkit-showcase [FONT_PATH]"

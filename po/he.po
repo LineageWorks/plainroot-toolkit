@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-toolkit-showcase 0.8.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-25 20:13+0200\n"
+"POT-Creation-Date: 2026-10-25 20:36+0200\n"
 "PO-Revision-Date: 2026-10-15 16:50+0300\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -1179,15 +1179,15 @@ msgstr "מאפיינים"
 msgid "Invert selection"
 msgstr "היפוך הבחירה"
 
-#: examples/showcase/demo_motion.cpp:13
+#: examples/showcase/demo_motion.cpp:101
 msgid "unable to build the motion showcase"
 msgstr "לא ניתן לבנות את תצוגת התנועה."
 
-#: examples/showcase/demo_motion.cpp:98
+#: examples/showcase/demo_motion.cpp:186
 msgid "Motion and transitions"
 msgstr "תנועה ומעברים"
 
-#: examples/showcase/demo_motion.cpp:102
+#: examples/showcase/demo_motion.cpp:190
 msgid ""
 "Destination changes use fade-through. Use these controls to replay a local "
 "fade or move through related pages with a shared-axis transition."
@@ -1195,11 +1195,11 @@ msgstr ""
 "מעבר בין יעדים משתמש במעבר דעיכה מדורג. השתמשו בפקדים כדי להפעיל שוב דעיכה "
 "מקומית או לעבור בין דפים קשורים במעבר לאורך ציר משותף."
 
-#: examples/showcase/demo_motion.cpp:106
+#: examples/showcase/demo_motion.cpp:194
 msgid "Transition preview settings"
 msgstr "הגדרות תצוגה מקדימה של מעברים"
 
-#: examples/showcase/demo_motion.cpp:110
+#: examples/showcase/demo_motion.cpp:198
 msgid ""
 "These controls affect the samples below only. A scale of 0 switches "
 "instantly; larger values run slower. The theme's reduced-motion setting is "
@@ -1208,37 +1208,37 @@ msgstr ""
 "ההגדרות האלה משפיעות רק על הדוגמאות למטה. קנה מידה 0 מחליף מיד; ערכים גבוהים "
 "יותר מאטים את המעברים. ההגדרה להפחתת תנועה בערכת הנושא תמיד נשמרת."
 
-#: examples/showcase/demo_motion.cpp:114
+#: examples/showcase/demo_motion.cpp:202
 msgid "Reduce motion for samples"
 msgstr "הפחתת תנועה בדוגמאות"
 
-#: examples/showcase/demo_motion.cpp:119
+#: examples/showcase/demo_motion.cpp:207
 msgid "Duration scale"
 msgstr "קנה מידה של משך המעבר"
 
-#: examples/showcase/demo_motion.cpp:126
+#: examples/showcase/demo_motion.cpp:214
 msgid "Fade visibility"
 msgstr "הופעה והיעלמות הדרגתית"
 
-#: examples/showcase/demo_motion.cpp:130
+#: examples/showcase/demo_motion.cpp:218
 msgid ""
 "The sample stays in layout while fading out, then returns with the same "
 "retained state."
 msgstr "הדוגמה נשארת בפריסה במהלך ההיעלמות, ואז חוזרת עם אותו מצב שמור."
 
-#: examples/showcase/demo_motion.cpp:133
+#: examples/showcase/demo_motion.cpp:221
 msgid "A retained sample card"
 msgstr "כרטיס דוגמה ששומר על מצבו"
 
-#: examples/showcase/demo_motion.cpp:137
+#: examples/showcase/demo_motion.cpp:225
 msgid "Replay either direction to inspect the transition more than once."
 msgstr "הפעילו שוב כל אחד מהכיוונים כדי לבדוק את המעבר שוב."
 
-#: examples/showcase/demo_motion.cpp:140
+#: examples/showcase/demo_motion.cpp:228
 msgid "Shared-axis navigation"
 msgstr "ניווט בציר משותף"
 
-#: examples/showcase/demo_motion.cpp:144
+#: examples/showcase/demo_motion.cpp:232
 msgid ""
 "Forward and backward are explicit intents. The inline motion mirrors for "
 "right-to-left locales."
@@ -1246,39 +1246,42 @@ msgstr ""
 "קדימה ואחורה הן כוונות ניווט מפורשות. התנועה האופקית מתהפכת בשפות הנכתבות "
 "מימין לשמאל."
 
-#: examples/showcase/demo_motion.cpp:147
+#: examples/showcase/demo_motion.cpp:235
 msgid "Crossfade between pages"
 msgstr "הצלבה בין דפים"
 
-#: examples/showcase/demo_motion.cpp:151
-msgid "The current page fades out while the next one fades in."
-msgstr "הדף הנוכחי דועך בזמן שהדף הבא מופיע בהדרגה."
+#: examples/showcase/demo_motion.cpp:238
+msgid ""
+"The retained pages crossfade. Each card includes overlapping custom-drawn "
+"shapes."
+msgstr ""
+"הדפים שנשמרו מוצלבים בדעיכה. כל כרטיס כולל צורות חופפות שצוירו בהתאמה אישית."
 
-#: examples/showcase/demo_motion.cpp:155
+#: examples/showcase/demo_motion.cpp:244
 msgid "First sample"
 msgstr "הדוגמה הראשונה"
 
-#: examples/showcase/demo_motion.cpp:159
+#: examples/showcase/demo_motion.cpp:250
 msgid "Second sample"
 msgstr "הדוגמה השנייה"
 
-#: examples/showcase/demo_motion.cpp:161
+#: examples/showcase/demo_motion.cpp:254
 msgid "Switch sample"
 msgstr "החלף דוגמה"
 
-#: examples/showcase/demo_motion.cpp:192
+#: examples/showcase/demo_motion.cpp:287
 msgid "Fade in"
 msgstr "הופעה הדרגתית"
 
-#: examples/showcase/demo_motion.cpp:193
+#: examples/showcase/demo_motion.cpp:288
 msgid "Fade out"
 msgstr "היעלמות הדרגתית"
 
-#: examples/showcase/demo_motion.cpp:198
+#: examples/showcase/demo_motion.cpp:293
 msgid "Forward to dialogs"
 msgstr "קדימה לתיבות הדו־שיח"
 
-#: examples/showcase/demo_motion.cpp:199
+#: examples/showcase/demo_motion.cpp:294
 msgid "Back to icons and buttons"
 msgstr "חזרה לסמלים וללחצנים"
 
@@ -1890,6 +1893,9 @@ msgstr "קיצורי מקלדת"
 #: examples/showcase/shortcut_bindings.cpp:297
 msgid "unable to show the Help dialog"
 msgstr "לא ניתן להציג את חלון העזרה."
+
+#~ msgid "The current page fades out while the next one fades in."
+#~ msgstr "הדף הנוכחי דועך בזמן שהדף הבא מופיע בהדרגה."
 
 #~ msgid "Usage: plainroot-toolkit-showcase [FONT_PATH]"
 #~ msgstr "Usage: plainroot-toolkit-showcase [FONT_PATH]"

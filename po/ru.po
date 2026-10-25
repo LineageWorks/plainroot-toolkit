@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-toolkit-showcase 0.8.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-25 20:13+0200\n"
+"POT-Creation-Date: 2026-10-25 20:36+0200\n"
 "PO-Revision-Date: 2026-10-15 16:50+0300\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -1203,15 +1203,15 @@ msgstr "Свойства"
 msgid "Invert selection"
 msgstr "Инвертировать выделение"
 
-#: examples/showcase/demo_motion.cpp:13
+#: examples/showcase/demo_motion.cpp:101
 msgid "unable to build the motion showcase"
 msgstr "Не удалось создать раздел анимации."
 
-#: examples/showcase/demo_motion.cpp:98
+#: examples/showcase/demo_motion.cpp:186
 msgid "Motion and transitions"
 msgstr "Движение и переходы"
 
-#: examples/showcase/demo_motion.cpp:102
+#: examples/showcase/demo_motion.cpp:190
 msgid ""
 "Destination changes use fade-through. Use these controls to replay a local "
 "fade or move through related pages with a shared-axis transition."
@@ -1220,11 +1220,11 @@ msgstr ""
 "повторить локальное затухание или перейти между связанными страницами с "
 "анимацией по общей оси."
 
-#: examples/showcase/demo_motion.cpp:106
+#: examples/showcase/demo_motion.cpp:194
 msgid "Transition preview settings"
 msgstr "Настройки предпросмотра переходов"
 
-#: examples/showcase/demo_motion.cpp:110
+#: examples/showcase/demo_motion.cpp:198
 msgid ""
 "These controls affect the samples below only. A scale of 0 switches "
 "instantly; larger values run slower. The theme's reduced-motion setting is "
@@ -1234,19 +1234,19 @@ msgstr ""
 "переключение происходит мгновенно; большие значения замедляют переходы. "
 "Настройка уменьшения движения в теме учитывается всегда."
 
-#: examples/showcase/demo_motion.cpp:114
+#: examples/showcase/demo_motion.cpp:202
 msgid "Reduce motion for samples"
 msgstr "Уменьшить движение в примерах"
 
-#: examples/showcase/demo_motion.cpp:119
+#: examples/showcase/demo_motion.cpp:207
 msgid "Duration scale"
 msgstr "Масштаб длительности"
 
-#: examples/showcase/demo_motion.cpp:126
+#: examples/showcase/demo_motion.cpp:214
 msgid "Fade visibility"
 msgstr "Появление и скрытие"
 
-#: examples/showcase/demo_motion.cpp:130
+#: examples/showcase/demo_motion.cpp:218
 msgid ""
 "The sample stays in layout while fading out, then returns with the same "
 "retained state."
@@ -1254,20 +1254,20 @@ msgstr ""
 "Образец остаётся в разметке во время скрытия и затем возвращается с "
 "сохранённым состоянием."
 
-#: examples/showcase/demo_motion.cpp:133
+#: examples/showcase/demo_motion.cpp:221
 msgid "A retained sample card"
 msgstr "Карточка примера с сохранением состояния"
 
-#: examples/showcase/demo_motion.cpp:137
+#: examples/showcase/demo_motion.cpp:225
 msgid "Replay either direction to inspect the transition more than once."
 msgstr ""
 "Повторите переход в любом направлении, чтобы рассмотреть его несколько раз."
 
-#: examples/showcase/demo_motion.cpp:140
+#: examples/showcase/demo_motion.cpp:228
 msgid "Shared-axis navigation"
 msgstr "Навигация по общей оси"
 
-#: examples/showcase/demo_motion.cpp:144
+#: examples/showcase/demo_motion.cpp:232
 msgid ""
 "Forward and backward are explicit intents. The inline motion mirrors for "
 "right-to-left locales."
@@ -1275,39 +1275,43 @@ msgstr ""
 "Направление вперёд или назад задаётся явно. В языках с письмом справа налево "
 "горизонтальное движение зеркально отражается."
 
-#: examples/showcase/demo_motion.cpp:147
+#: examples/showcase/demo_motion.cpp:235
 msgid "Crossfade between pages"
 msgstr "Перекрёстное затухание страниц"
 
-#: examples/showcase/demo_motion.cpp:151
-msgid "The current page fades out while the next one fades in."
-msgstr "Текущая страница исчезает, пока следующая постепенно появляется."
+#: examples/showcase/demo_motion.cpp:238
+msgid ""
+"The retained pages crossfade. Each card includes overlapping custom-drawn "
+"shapes."
+msgstr ""
+"Сохранённые страницы плавно сменяют друг друга. На каждой карточке есть "
+"перекрывающиеся фигуры, нарисованные вручную."
 
-#: examples/showcase/demo_motion.cpp:155
+#: examples/showcase/demo_motion.cpp:244
 msgid "First sample"
 msgstr "Первый пример"
 
-#: examples/showcase/demo_motion.cpp:159
+#: examples/showcase/demo_motion.cpp:250
 msgid "Second sample"
 msgstr "Второй пример"
 
-#: examples/showcase/demo_motion.cpp:161
+#: examples/showcase/demo_motion.cpp:254
 msgid "Switch sample"
 msgstr "Сменить пример"
 
-#: examples/showcase/demo_motion.cpp:192
+#: examples/showcase/demo_motion.cpp:287
 msgid "Fade in"
 msgstr "Показать с плавным появлением"
 
-#: examples/showcase/demo_motion.cpp:193
+#: examples/showcase/demo_motion.cpp:288
 msgid "Fade out"
 msgstr "Скрыть с плавным исчезновением"
 
-#: examples/showcase/demo_motion.cpp:198
+#: examples/showcase/demo_motion.cpp:293
 msgid "Forward to dialogs"
 msgstr "Вперёд к диалогам"
 
-#: examples/showcase/demo_motion.cpp:199
+#: examples/showcase/demo_motion.cpp:294
 msgid "Back to icons and buttons"
 msgstr "Назад к значкам и кнопкам"
 
@@ -1929,6 +1933,9 @@ msgstr "Сочетания клавиш"
 #: examples/showcase/shortcut_bindings.cpp:297
 msgid "unable to show the Help dialog"
 msgstr "Не удалось открыть справку."
+
+#~ msgid "The current page fades out while the next one fades in."
+#~ msgstr "Текущая страница исчезает, пока следующая постепенно появляется."
 
 #~ msgid "Usage: plainroot-toolkit-showcase [FONT_PATH]"
 #~ msgstr "Usage: plainroot-toolkit-showcase [FONT_PATH]"

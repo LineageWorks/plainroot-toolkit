@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-toolkit-showcase 0.8.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-25 20:13+0200\n"
+"POT-Creation-Date: 2026-10-25 20:36+0200\n"
 "PO-Revision-Date: 2026-10-15 16:50+0300\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -1182,15 +1182,15 @@ msgstr "الخصائص"
 msgid "Invert selection"
 msgstr "عكس التحديد"
 
-#: examples/showcase/demo_motion.cpp:13
+#: examples/showcase/demo_motion.cpp:101
 msgid "unable to build the motion showcase"
 msgstr "تعذّر إنشاء عرض الحركة."
 
-#: examples/showcase/demo_motion.cpp:98
+#: examples/showcase/demo_motion.cpp:186
 msgid "Motion and transitions"
 msgstr "الحركة والانتقالات"
 
-#: examples/showcase/demo_motion.cpp:102
+#: examples/showcase/demo_motion.cpp:190
 msgid ""
 "Destination changes use fade-through. Use these controls to replay a local "
 "fade or move through related pages with a shared-axis transition."
@@ -1199,11 +1199,11 @@ msgstr ""
 "لإعادة تشغيل تلاشي محلي أو للتنقل بين الصفحات المرتبطة بانتقال على محور "
 "مشترك."
 
-#: examples/showcase/demo_motion.cpp:106
+#: examples/showcase/demo_motion.cpp:194
 msgid "Transition preview settings"
 msgstr "إعدادات معاينة الانتقالات"
 
-#: examples/showcase/demo_motion.cpp:110
+#: examples/showcase/demo_motion.cpp:198
 msgid ""
 "These controls affect the samples below only. A scale of 0 switches "
 "instantly; larger values run slower. The theme's reduced-motion setting is "
@@ -1212,19 +1212,19 @@ msgstr ""
 "تؤثر عناصر التحكم هذه في العينات أدناه فقط. يبدّل المقياس 0 فورًا، وتبطئ القيم "
 "الأكبر الانتقالات. ويظل إعداد تقليل الحركة في السمة مطبقًا دائمًا."
 
-#: examples/showcase/demo_motion.cpp:114
+#: examples/showcase/demo_motion.cpp:202
 msgid "Reduce motion for samples"
 msgstr "تقليل الحركة في العينات"
 
-#: examples/showcase/demo_motion.cpp:119
+#: examples/showcase/demo_motion.cpp:207
 msgid "Duration scale"
 msgstr "مقياس المدة"
 
-#: examples/showcase/demo_motion.cpp:126
+#: examples/showcase/demo_motion.cpp:214
 msgid "Fade visibility"
 msgstr "الظهور والاختفاء بالتلاشي"
 
-#: examples/showcase/demo_motion.cpp:130
+#: examples/showcase/demo_motion.cpp:218
 msgid ""
 "The sample stays in layout while fading out, then returns with the same "
 "retained state."
@@ -1232,19 +1232,19 @@ msgstr ""
 "يبقى النموذج ضمن التخطيط أثناء اختفائه بالتلاشي، ثم يعود بالحالة المحفوظة "
 "نفسها."
 
-#: examples/showcase/demo_motion.cpp:133
+#: examples/showcase/demo_motion.cpp:221
 msgid "A retained sample card"
 msgstr "بطاقة نموذجية محفوظة"
 
-#: examples/showcase/demo_motion.cpp:137
+#: examples/showcase/demo_motion.cpp:225
 msgid "Replay either direction to inspect the transition more than once."
 msgstr "أعد تشغيل أي اتجاه لمعاينة الانتقال مرارًا."
 
-#: examples/showcase/demo_motion.cpp:140
+#: examples/showcase/demo_motion.cpp:228
 msgid "Shared-axis navigation"
 msgstr "تنقل بالمحور المشترك"
 
-#: examples/showcase/demo_motion.cpp:144
+#: examples/showcase/demo_motion.cpp:232
 msgid ""
 "Forward and backward are explicit intents. The inline motion mirrors for "
 "right-to-left locales."
@@ -1252,39 +1252,43 @@ msgstr ""
 "الاتجاهان للأمام والخلف محددان صراحةً. تنعكس الحركة الأفقية في اللغات "
 "المكتوبة من اليمين إلى اليسار."
 
-#: examples/showcase/demo_motion.cpp:147
+#: examples/showcase/demo_motion.cpp:235
 msgid "Crossfade between pages"
 msgstr "تلاشي متداخل بين الصفحات"
 
-#: examples/showcase/demo_motion.cpp:151
-msgid "The current page fades out while the next one fades in."
-msgstr "تتلاشى الصفحة الحالية بينما تظهر الصفحة التالية تدريجيًا."
+#: examples/showcase/demo_motion.cpp:238
+msgid ""
+"The retained pages crossfade. Each card includes overlapping custom-drawn "
+"shapes."
+msgstr ""
+"تتلاشى الصفحات المحتفَظ بها تدريجيًا. تحتوي كل بطاقة على أشكال متداخلة مرسومة "
+"خصيصًا."
 
-#: examples/showcase/demo_motion.cpp:155
+#: examples/showcase/demo_motion.cpp:244
 msgid "First sample"
 msgstr "العينة الأولى"
 
-#: examples/showcase/demo_motion.cpp:159
+#: examples/showcase/demo_motion.cpp:250
 msgid "Second sample"
 msgstr "العينة الثانية"
 
-#: examples/showcase/demo_motion.cpp:161
+#: examples/showcase/demo_motion.cpp:254
 msgid "Switch sample"
 msgstr "تبديل العينة"
 
-#: examples/showcase/demo_motion.cpp:192
+#: examples/showcase/demo_motion.cpp:287
 msgid "Fade in"
 msgstr "إظهار بالتلاشي"
 
-#: examples/showcase/demo_motion.cpp:193
+#: examples/showcase/demo_motion.cpp:288
 msgid "Fade out"
 msgstr "إخفاء بالتلاشي"
 
-#: examples/showcase/demo_motion.cpp:198
+#: examples/showcase/demo_motion.cpp:293
 msgid "Forward to dialogs"
 msgstr "المتابعة إلى مربعات الحوار"
 
-#: examples/showcase/demo_motion.cpp:199
+#: examples/showcase/demo_motion.cpp:294
 msgid "Back to icons and buttons"
 msgstr "العودة إلى الأيقونات والأزرار"
 
@@ -1895,6 +1899,9 @@ msgstr "اختصارات لوحة المفاتيح"
 #: examples/showcase/shortcut_bindings.cpp:297
 msgid "unable to show the Help dialog"
 msgstr "تعذّر عرض مربع المساعدة."
+
+#~ msgid "The current page fades out while the next one fades in."
+#~ msgstr "تتلاشى الصفحة الحالية بينما تظهر الصفحة التالية تدريجيًا."
 
 #~ msgid "Usage: plainroot-toolkit-showcase [FONT_PATH]"
 #~ msgstr "Usage: plainroot-toolkit-showcase [FONT_PATH]"
