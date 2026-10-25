@@ -353,9 +353,10 @@ bool rtl_geometry_and_keyboard_drawer() {
   auto* body = child(root, 1);
   auto* rail = child(body, 0);
   auto* content = child(body, 1);
-  if (!require(bounds(rail).width > 0.0F && bounds(content).width > 0.0F &&
+  if (!require(bounds(rail).width >= 191.0F &&
+                   bounds(content).width > 0.0F &&
                    bounds(rail).x > bounds(content).x,
-               "RTL places the persistent navigation rail at logical start"))
+               "RTL places the wide labeled navigation rail at logical start"))
     return false;
 
   plainroot::toolkit::navigation_host_on_resize(fixture.host, 390);

@@ -7,7 +7,7 @@
 namespace {
 constexpr uint32_t kCompactBreakpoint = 600;
 constexpr uint32_t kExpandedBreakpoint = 840;
-constexpr uint32_t kNavigationRailWidth = 144;
+constexpr uint32_t kNavigationRailWidth = 192;
 constexpr uint32_t kNavigationDrawerWidth = 256;
 constexpr uint32_t kModalNavigationPreferredWidth = 360;
 constexpr float kCompactContentInset = 16.0F;
