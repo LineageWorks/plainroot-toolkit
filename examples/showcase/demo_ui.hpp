@@ -133,6 +133,10 @@ private:
                                         plainroot_ui_widget* button);
   static void motion_crossfade_activated(void* data,
                                          plainroot_ui_widget* button);
+  static void motion_reduced_motion_changed(
+      void* data, plainroot_ui_widget* control);
+  static void motion_duration_scale_changed(
+      void* data, plainroot_ui_widget* control);
   static void motion_navigate_forward_activated(
       void* data, plainroot_ui_widget* button);
   static void motion_navigate_backward_activated(
@@ -182,6 +186,9 @@ private:
   plainroot_ui_widget* sheets_status_label_ = nullptr;
   plainroot_ui_widget* motion_presence_sample_ = nullptr;
   plainroot_ui_widget* motion_crossfade_switcher_ = nullptr;
+  bool motion_presence_visible_ = true;
+  bool motion_reduced_preview_ = false;
+  double motion_duration_scale_ = 1.0;
   plainroot_ui_widget* action_snackbar_ = nullptr;
   plainroot_ui_widget* persistent_snackbar_ = nullptr;
   plainroot_ui_widget* snackbar_status_label_ = nullptr;
