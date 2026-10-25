@@ -4,6 +4,7 @@
 #include <plainroot/ui/widgets.h>
 
 #include <array>
+#include <cmath>
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
@@ -107,9 +108,11 @@ bool dispatch_key(plainroot_ui_context* context, uint32_t key) {
              PLAINROOT_UI_RESULT_OK;
 }
 
-bool transition_inline_offsets(plainroot_ui_context* context,
-                               std::array<float, 2>* offsets) {
-  if (context == nullptr || offsets == nullptr) return false;
+bool transition_inline_layers(plainroot_ui_context* context,
+                              std::array<float, 2>* offsets,
+                              std::array<float, 2>* opacities) {
+  if (context == nullptr || offsets == nullptr || opacities == nullptr)
+    return false;
   auto* commands = plainroot_render_command_list_v2_create();
   if (commands == nullptr) return false;
   bool valid = plainroot_ui_context_emit_v1(context, commands) ==
@@ -126,7 +129,10 @@ bool transition_inline_offsets(plainroot_ui_context* context,
     if (command.base.type != PLAINROOT_RENDER_COMMAND_PUSH_LAYER ||
         command.base.x == 0.0F || command.base.y != 0.0F)
       continue;
-    if (found < offsets->size()) (*offsets)[found] = command.base.x;
+    if (found < offsets->size()) {
+      (*offsets)[found] = command.base.x;
+      (*opacities)[found] = command.base.color[3];
+    }
     ++found;
   }
   plainroot_render_command_list_v2_destroy(commands);
@@ -415,15 +421,23 @@ bool navigation_direction_mirrors_in_rtl() {
            PLAINROOT_TOOLKIT_NAVIGATION_INTENT_BACKWARD, false,
            "backward navigation mirrors to inline start in RTL"},
   };
+  const plainroot_ui_transition_options_v1 shared_axis{
+      sizeof(plainroot_ui_transition_options_v1),
+      PLAINROOT_UI_TRANSITION_SHARED_AXIS,
+      PLAINROOT_UI_TRANSITION_AXIS_INLINE,
+      PLAINROOT_UI_TRANSITION_FORWARD,
+      1U,
+      PLAINROOT_UI_TRANSITION_EASING_STANDARD,
+      0.30F};
   for (const auto& test : cases) {
     Fixture fixture(test.text_direction, 1.0F);
     if (!require(fixture.valid(), "creates a directional navigation fixture") ||
         !require(fixture.layout(1000.0F, 800.0F),
                  "lays out pages before directional navigation") ||
         !require(plainroot_toolkit_navigation_host_navigate_v2(
-                     fixture.host, 20, test.intent, nullptr) ==
+                     fixture.host, 20, test.intent, &shared_axis) ==
                      PLAINROOT_TOOLKIT_RESULT_OK,
-                 "starts a direction-aware destination transition"))
+                 "starts an explicit shared-axis destination transition"))
       return false;
     uint32_t redraw = 0;
     uint32_t active = 0;
@@ -434,7 +448,9 @@ bool navigation_direction_mirrors_in_rtl() {
                  "advances a shared-axis destination transition"))
       return false;
     std::array<float, 2> offsets{};
-    if (!require(transition_inline_offsets(fixture.context, &offsets),
+    std::array<float, 2> opacities{};
+    if (!require(transition_inline_layers(fixture.context, &offsets,
+                                          &opacities),
                  "emits outgoing and incoming inline layer offsets"))
       return false;
     const bool outgoing_positive = offsets[0] > 0.0F;
@@ -442,6 +458,11 @@ bool navigation_direction_mirrors_in_rtl() {
     if (!require(outgoing_positive == test.outgoing_positive &&
                      incoming_opposite == test.outgoing_positive,
                  test.description))
+      return false;
+    if (!require(opacities[0] > 0.0F && opacities[0] < 1.0F &&
+                     opacities[1] > 0.0F && opacities[1] < 1.0F &&
+                     std::abs(opacities[0] + opacities[1] - 1.0F) < 0.001F,
+                 "shared-axis navigation keeps both pages visible during the transition"))
       return false;
   }
   return true;
