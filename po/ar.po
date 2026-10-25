@@ -302,9 +302,8 @@ msgid "Date & time"
 msgstr "التاريخ والوقت"
 
 #: examples/showcase/demo_ui.cpp:1046
-#, fuzzy
 msgid "Motion"
-msgstr "مزيد من الخيارات"
+msgstr "الحركة"
 
 #: examples/showcase/demo_ui.cpp:1048 examples/showcase/demo_ui.cpp:1053
 msgid "unable to add a showcase destination"

@@ -303,9 +303,8 @@ msgid "Date & time"
 msgstr "Дата и время"
 
 #: examples/showcase/demo_ui.cpp:1046
-#, fuzzy
 msgid "Motion"
-msgstr "Дополнительные параметры"
+msgstr "Движение"
 
 #: examples/showcase/demo_ui.cpp:1048 examples/showcase/demo_ui.cpp:1053
 msgid "unable to add a showcase destination"
