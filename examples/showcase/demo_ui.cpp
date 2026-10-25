@@ -701,6 +701,25 @@ void DemoUi::motion_fade_out_activated(void* data, plainroot_ui_widget*) {
       self->motion_presence_sample_, 0U, &options);
 }
 
+void DemoUi::motion_crossfade_activated(void* data, plainroot_ui_widget*) {
+  auto* self = static_cast<DemoUi*>(data);
+  if (self == nullptr || self->motion_crossfade_switcher_ == nullptr) return;
+  uint32_t active = 0U;
+  if (plainroot_ui_view_switcher_get_active_v1(
+          self->motion_crossfade_switcher_, &active) != PLAINROOT_UI_RESULT_OK)
+    return;
+  const plainroot_ui_transition_options_v1 options{
+      sizeof(plainroot_ui_transition_options_v1),
+      PLAINROOT_UI_TRANSITION_CROSSFADE,
+      PLAINROOT_UI_TRANSITION_AXIS_NONE,
+      PLAINROOT_UI_TRANSITION_FORWARD,
+      1U,
+      PLAINROOT_UI_TRANSITION_EASING_STANDARD,
+      0.0F};
+  (void)plainroot_ui_view_switcher_set_active_transition_v1(
+      self->motion_crossfade_switcher_, active == 0U ? 1U : 0U, &options);
+}
+
 void DemoUi::motion_navigate_forward_activated(void* data,
                                               plainroot_ui_widget*) {
   auto* self = static_cast<DemoUi*>(data);
@@ -895,6 +914,7 @@ bool DemoUi::build_screen(std::string *error) {
   wavy_progress_label_ = nullptr;
   progress_toggle_button_ = nullptr;
   motion_presence_sample_ = nullptr;
+  motion_crossfade_switcher_ = nullptr;
   download_progress_ = 0.35F;
   const char *app_title = _("PlainrootDE Toolkit Showcase");
   plainroot_toolkit_navigation_host_options_v1 host_options{};
@@ -1104,9 +1124,11 @@ bool DemoUi::build_screen(std::string *error) {
 
   if (!append_motion_view(context_, motion_page, motion_fade_in_activated,
                           motion_fade_out_activated,
+                          motion_crossfade_activated,
                           motion_navigate_forward_activated,
                           motion_navigate_backward_activated, this,
-                          &motion_presence_sample_, error))
+                          &motion_presence_sample_,
+                          &motion_crossfade_switcher_, error))
     return false;
 
 #ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI

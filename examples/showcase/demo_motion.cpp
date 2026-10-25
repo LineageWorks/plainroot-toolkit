@@ -77,12 +77,15 @@ bool append_motion_view(
     plainroot_ui_context* context, plainroot_ui_widget* parent,
     plainroot_ui_button_activated_fn fade_in,
     plainroot_ui_button_activated_fn fade_out,
+    plainroot_ui_button_activated_fn crossfade,
     plainroot_ui_button_activated_fn navigate_forward,
     plainroot_ui_button_activated_fn navigate_backward, void* user_data,
-    plainroot_ui_widget** presence_sample, std::string* error) {
+    plainroot_ui_widget** presence_sample,
+    plainroot_ui_widget** crossfade_switcher_out, std::string* error) {
   if (context == nullptr || parent == nullptr || fade_in == nullptr ||
-      fade_out == nullptr || navigate_forward == nullptr ||
-      navigate_backward == nullptr || presence_sample == nullptr) {
+      fade_out == nullptr || crossfade == nullptr ||
+      navigate_forward == nullptr || navigate_backward == nullptr ||
+      presence_sample == nullptr || crossfade_switcher_out == nullptr) {
     set_error(error);
     return false;
   }
@@ -115,13 +118,36 @@ bool append_motion_view(
   auto* navigation_detail = paragraph(
       context,
       _("Forward and backward are explicit intents. The inline motion mirrors for right-to-left locales."));
+  auto* crossfade_card = plainroot_ui_card_create_v1(
+      context, PLAINROOT_UI_CARD_ELEVATED, 0.0F);
+  auto* crossfade_heading = label(context, _("Crossfade between pages"),
+                                  PLAINROOT_UI_COLOR_ON_SURFACE_V3);
+  auto* crossfade_detail = paragraph(
+      context,
+      _("The current page fades out while the next one fades in."));
+  auto* crossfade_switcher = plainroot_ui_view_switcher_create_v1(context, 0.0F);
+  auto* first_sample = plainroot_ui_card_create_v1(
+      context, PLAINROOT_UI_CARD_ELEVATED, 0.0F);
+  auto* first_sample_title = label(context, _("First sample"),
+                                   PLAINROOT_UI_COLOR_PRIMARY_V3);
+  auto* second_sample = plainroot_ui_card_create_v1(
+      context, PLAINROOT_UI_CARD_FILLED, 0.0F);
+  auto* second_sample_title = label(context, _("Second sample"),
+                                    PLAINROOT_UI_COLOR_SECONDARY_V3);
+  auto* crossfade_button = button(context, _("Switch sample"), crossfade,
+                                   user_data,
+                                   PLAINROOT_UI_BUTTON_STYLE_OUTLINED);
 
   if (content == nullptr || heading == nullptr || introduction == nullptr ||
       presence_section == nullptr || presence_heading == nullptr ||
       presence_detail == nullptr || presence == nullptr ||
       sample_title == nullptr || sample_detail == nullptr ||
       navigation_card == nullptr || navigation_heading == nullptr ||
-      navigation_detail == nullptr ||
+      navigation_detail == nullptr || crossfade_card == nullptr ||
+      crossfade_heading == nullptr || crossfade_detail == nullptr ||
+      crossfade_switcher == nullptr || first_sample == nullptr ||
+      first_sample_title == nullptr || second_sample == nullptr ||
+      second_sample_title == nullptr || crossfade_button == nullptr ||
       !add_child(parent, content, error) || !add_child(content, heading, error) ||
       !add_child(content, introduction, error) ||
       !add_child(content, presence_section, error) ||
@@ -138,10 +164,20 @@ bool append_motion_view(
       !add_adaptive_action_row(context, navigation_card,
                                _("Forward to dialogs"), navigate_forward,
                                _("Back to icons and buttons"),
-                               navigate_backward, user_data, error))
+                               navigate_backward, user_data, error) ||
+      !add_child(content, crossfade_card, error) ||
+      !add_child(crossfade_card, crossfade_heading, error) ||
+      !add_child(crossfade_card, crossfade_detail, error) ||
+      !add_child(crossfade_card, crossfade_switcher, error) ||
+      !add_child(crossfade_switcher, first_sample, error) ||
+      !add_child(first_sample, first_sample_title, error) ||
+      !add_child(crossfade_switcher, second_sample, error) ||
+      !add_child(second_sample, second_sample_title, error) ||
+      !add_child(crossfade_card, crossfade_button, error))
     return false;
 
   *presence_sample = presence;
+  *crossfade_switcher_out = crossfade_switcher;
   return true;
 }
 

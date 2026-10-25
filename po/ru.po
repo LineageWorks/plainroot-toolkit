@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-toolkit-showcase 0.8.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-25 07:24+0200\n"
+"POT-Creation-Date: 2026-10-25 19:27+0200\n"
 "PO-Revision-Date: 2026-10-15 16:50+0300\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -24,7 +24,7 @@ msgid "unable to set the preview image"
 msgstr "unable to set the preview image"
 
 #: examples/showcase/main.cpp:140 examples/showcase/main.cpp:169
-#: examples/showcase/demo_ui.cpp:899 examples/showcase/demo_range_media.cpp:107
+#: examples/showcase/demo_ui.cpp:919 examples/showcase/demo_range_media.cpp:107
 msgid "PlainrootDE Toolkit Showcase"
 msgstr "Обзор PlainrootDE Toolkit"
 
@@ -176,165 +176,165 @@ msgstr "Не удалось открыть нижнюю панель."
 msgid "unable to open the side sheet"
 msgstr "Не удалось открыть боковую панель."
 
-#: examples/showcase/demo_ui.cpp:713
+#: examples/showcase/demo_ui.cpp:732
 msgid "unable to navigate forward from the motion showcase"
 msgstr "Не удалось перейти вперёд из раздела анимации."
 
-#: examples/showcase/demo_ui.cpp:725
+#: examples/showcase/demo_ui.cpp:744
 msgid "unable to navigate backward from the motion showcase"
 msgstr "Не удалось вернуться из раздела анимации."
 
-#: examples/showcase/demo_ui.cpp:731
+#: examples/showcase/demo_ui.cpp:750
 msgid "Link copied in this demo."
 msgstr "Ссылка скопирована в этом примере."
 
-#: examples/showcase/demo_ui.cpp:737
+#: examples/showcase/demo_ui.cpp:756
 msgid "Details closed."
 msgstr "Сведения закрыты."
 
-#: examples/showcase/demo_ui.cpp:747
+#: examples/showcase/demo_ui.cpp:766
 msgid "Sheet dismissed."
 msgstr "Панель закрыта."
 
-#: examples/showcase/demo_ui.cpp:778
+#: examples/showcase/demo_ui.cpp:797
 msgid "unable to close the sheet"
 msgstr "Не удалось закрыть панель."
 
-#: examples/showcase/demo_ui.cpp:801
+#: examples/showcase/demo_ui.cpp:820
 msgid "Connection restored"
 msgstr "Подключение восстановлено"
 
-#: examples/showcase/demo_ui.cpp:802
+#: examples/showcase/demo_ui.cpp:821
 msgid "You're back online. Your changes are syncing."
 msgstr "Вы снова в сети. Изменения синхронизируются."
 
-#: examples/showcase/demo_ui.cpp:803
+#: examples/showcase/demo_ui.cpp:822
 msgid "Got it"
 msgstr "Понятно"
 
-#: examples/showcase/demo_ui.cpp:815
+#: examples/showcase/demo_ui.cpp:834
 msgid "Discard this draft?"
 msgstr "Отбросить этот черновик?"
 
-#: examples/showcase/demo_ui.cpp:816
+#: examples/showcase/demo_ui.cpp:835
 msgid "Your unsaved changes will be permanently discarded."
 msgstr "Несохранённые изменения будут удалены без возможности восстановления."
 
-#: examples/showcase/demo_ui.cpp:817
+#: examples/showcase/demo_ui.cpp:836
 msgid "Discard"
 msgstr "Отбросить"
 
-#: examples/showcase/demo_ui.cpp:818
+#: examples/showcase/demo_ui.cpp:837
 msgid "Keep editing"
 msgstr "Продолжить редактирование"
 
-#: examples/showcase/demo_ui.cpp:871
+#: examples/showcase/demo_ui.cpp:890
 msgid "unable to clear the previous UI screen"
 msgstr "unable to clear the previous UI screen"
 
-#: examples/showcase/demo_ui.cpp:908 examples/showcase/demo_ui.cpp:922
-#: examples/showcase/demo_ui.cpp:933
+#: examples/showcase/demo_ui.cpp:928 examples/showcase/demo_ui.cpp:942
+#: examples/showcase/demo_ui.cpp:953
 msgid "unable to create the showcase navigation layout"
 msgstr "Не удалось создать макет навигации демонстрации."
 
-#: examples/showcase/demo_ui.cpp:925
+#: examples/showcase/demo_ui.cpp:945
 msgid "Open navigation"
 msgstr "Открыть навигацию"
 
-#: examples/showcase/demo_ui.cpp:926
+#: examples/showcase/demo_ui.cpp:946
 msgid "Close navigation"
 msgstr "Закрыть навигацию"
 
-#: examples/showcase/demo_ui.cpp:1018 examples/showcase/demo_app_bar.cpp:48
+#: examples/showcase/demo_ui.cpp:1038 examples/showcase/demo_app_bar.cpp:48
 #: examples/showcase/demo_app_bar.cpp:67
 msgid "Text & forms"
 msgstr "Текст и формы"
 
-#: examples/showcase/demo_ui.cpp:1020
+#: examples/showcase/demo_ui.cpp:1040
 msgid "Choices"
 msgstr "Выбор"
 
-#: examples/showcase/demo_ui.cpp:1022
+#: examples/showcase/demo_ui.cpp:1042
 msgid "Range"
 msgstr "Диапазон"
 
-#: examples/showcase/demo_ui.cpp:1024
+#: examples/showcase/demo_ui.cpp:1044
 msgid "Media"
 msgstr "Медиа"
 
-#: examples/showcase/demo_ui.cpp:1026
+#: examples/showcase/demo_ui.cpp:1046
 msgid "Markdown"
 msgstr "Markdown"
 
-#: examples/showcase/demo_ui.cpp:1028
+#: examples/showcase/demo_ui.cpp:1048
 msgid "System info"
 msgstr "Сведения о системе"
 
-#: examples/showcase/demo_ui.cpp:1030
+#: examples/showcase/demo_ui.cpp:1050
 msgid "Styling"
 msgstr "Оформление"
 
-#: examples/showcase/demo_ui.cpp:1032
+#: examples/showcase/demo_ui.cpp:1052
 msgid "Icons & buttons"
 msgstr "Значки и кнопки"
 
-#: examples/showcase/demo_ui.cpp:1034
+#: examples/showcase/demo_ui.cpp:1054
 msgid "Cards and chips"
 msgstr "Карточки и чипы"
 
-#: examples/showcase/demo_ui.cpp:1036
+#: examples/showcase/demo_ui.cpp:1056
 msgid "Menus & tooltips"
 msgstr "Меню и подсказки"
 
-#: examples/showcase/demo_ui.cpp:1038
+#: examples/showcase/demo_ui.cpp:1058
 msgid "Progress & feedback"
 msgstr "Прогресс и уведомления"
 
-#: examples/showcase/demo_ui.cpp:1040 examples/showcase/demo_dialogs.cpp:92
+#: examples/showcase/demo_ui.cpp:1060 examples/showcase/demo_dialogs.cpp:92
 msgid "Dialogs"
 msgstr "Диалоги"
 
-#: examples/showcase/demo_ui.cpp:1042 examples/showcase/demo_sheets.cpp:124
+#: examples/showcase/demo_ui.cpp:1062 examples/showcase/demo_sheets.cpp:124
 msgid "Sheets"
 msgstr "Панели"
 
-#: examples/showcase/demo_ui.cpp:1044
+#: examples/showcase/demo_ui.cpp:1064
 msgid "Date & time"
 msgstr "Дата и время"
 
-#: examples/showcase/demo_ui.cpp:1046
+#: examples/showcase/demo_ui.cpp:1066
 msgid "Motion"
 msgstr "Движение"
 
-#: examples/showcase/demo_ui.cpp:1048 examples/showcase/demo_ui.cpp:1053
+#: examples/showcase/demo_ui.cpp:1068 examples/showcase/demo_ui.cpp:1073
 msgid "unable to add a showcase destination"
 msgstr "Не удалось добавить раздел демонстрации."
 
-#: examples/showcase/demo_ui.cpp:1052
+#: examples/showcase/demo_ui.cpp:1072
 msgid "Lua UI"
 msgstr "Интерфейс Lua"
 
-#: examples/showcase/demo_ui.cpp:1099
+#: examples/showcase/demo_ui.cpp:1119
 msgid "unable to create the date and time showcase"
 msgstr "не удалось создать демонстрацию даты и времени"
 
-#: examples/showcase/demo_ui.cpp:1156
+#: examples/showcase/demo_ui.cpp:1178
 msgid "Display name"
 msgstr "Отображаемое имя"
 
-#: examples/showcase/demo_ui.cpp:1157
+#: examples/showcase/demo_ui.cpp:1179
 msgid "Enter a name for this device."
 msgstr "Введите имя этого устройства."
 
-#: examples/showcase/demo_ui.cpp:1158
+#: examples/showcase/demo_ui.cpp:1180
 msgid "e.g. Workstation"
 msgstr "например, рабочая станция"
 
-#: examples/showcase/demo_ui.cpp:1171
+#: examples/showcase/demo_ui.cpp:1193
 msgid "Notes"
 msgstr "Заметки"
 
-#: examples/showcase/demo_ui.cpp:1173
+#: examples/showcase/demo_ui.cpp:1195
 msgid ""
 "Scroll to browse all lines. Double-click a word or triple-click a line, then "
 "drag to extend the selection."
@@ -342,11 +342,11 @@ msgstr ""
 "Прокручивайте список строк. Дважды нажмите слово или трижды строку, затем "
 "перетащите, чтобы расширить выделение."
 
-#: examples/showcase/demo_ui.cpp:1175
+#: examples/showcase/demo_ui.cpp:1197
 msgid "Write a few lines..."
 msgstr "Введите несколько строк…"
 
-#: examples/showcase/demo_ui.cpp:1177
+#: examples/showcase/demo_ui.cpp:1199
 msgid ""
 "First line\n"
 "Second line\n"
@@ -366,96 +366,96 @@ msgstr ""
 "Седьмая строка\n"
 "Восьмая строка"
 
-#: examples/showcase/demo_ui.cpp:1192
+#: examples/showcase/demo_ui.cpp:1214
 msgid "Start with the desktop"
 msgstr "Запускать вместе с рабочим столом"
 
-#: examples/showcase/demo_ui.cpp:1200
+#: examples/showcase/demo_ui.cpp:1222
 msgid "Enable notifications"
 msgstr "Включить уведомления"
 
-#: examples/showcase/demo_ui.cpp:1208
+#: examples/showcase/demo_ui.cpp:1230
 msgid "Startup behavior"
 msgstr "Поведение при запуске"
 
-#: examples/showcase/demo_ui.cpp:1216 examples/showcase/demo_ui.cpp:1217
+#: examples/showcase/demo_ui.cpp:1238 examples/showcase/demo_ui.cpp:1239
 msgid "Restore last session"
 msgstr "Восстановить последний сеанс"
 
-#: examples/showcase/demo_ui.cpp:1220 examples/showcase/demo_ui.cpp:1221
+#: examples/showcase/demo_ui.cpp:1242 examples/showcase/demo_ui.cpp:1243
 msgid "Open a clean session"
 msgstr "Открыть новый сеанс"
 
-#: examples/showcase/demo_ui.cpp:1229
+#: examples/showcase/demo_ui.cpp:1251
 msgid "unable to create the list box example"
 msgstr "unable to create the list box example"
 
-#: examples/showcase/demo_ui.cpp:1233
+#: examples/showcase/demo_ui.cpp:1255
 msgid "Appearance preset"
 msgstr "Оформление"
 
-#: examples/showcase/demo_ui.cpp:1239 examples/showcase/demo_ui.cpp:1240
+#: examples/showcase/demo_ui.cpp:1261 examples/showcase/demo_ui.cpp:1262
 msgid "Choose a preset"
 msgstr "Выберите вариант"
 
-#: examples/showcase/demo_ui.cpp:1242
+#: examples/showcase/demo_ui.cpp:1264
 msgid "Wallpaper colors"
 msgstr "Цвета обоев"
 
-#: examples/showcase/demo_ui.cpp:1242 examples/showcase/demo_ui.cpp:1301
+#: examples/showcase/demo_ui.cpp:1264 examples/showcase/demo_ui.cpp:1323
 msgid "Dark"
 msgstr "Тёмная"
 
-#: examples/showcase/demo_ui.cpp:1242 examples/showcase/demo_ui.cpp:1301
+#: examples/showcase/demo_ui.cpp:1264 examples/showcase/demo_ui.cpp:1323
 msgid "Light"
 msgstr "Светлая"
 
-#: examples/showcase/demo_ui.cpp:1256
+#: examples/showcase/demo_ui.cpp:1278
 msgid "unable to select the initial dropdown option"
 msgstr "unable to select the initial dropdown option"
 
-#: examples/showcase/demo_ui.cpp:1260
+#: examples/showcase/demo_ui.cpp:1282
 msgid "Password"
 msgstr "Пароль"
 
-#: examples/showcase/demo_ui.cpp:1261
+#: examples/showcase/demo_ui.cpp:1283
 msgid "The value is masked while editing."
 msgstr "Введённое значение скрыто."
 
-#: examples/showcase/demo_ui.cpp:1269 examples/showcase/demo_ui.cpp:1270
+#: examples/showcase/demo_ui.cpp:1291 examples/showcase/demo_ui.cpp:1292
 msgid "Enter a password"
 msgstr "Введите пароль"
 
-#: examples/showcase/demo_ui.cpp:1276
+#: examples/showcase/demo_ui.cpp:1298
 #: examples/showcase/demo_icons_buttons.cpp:240
 msgid "Search"
 msgstr "Поиск"
 
-#: examples/showcase/demo_ui.cpp:1278
+#: examples/showcase/demo_ui.cpp:1300
 msgid "Search fields use the same UTF-8 editing contract."
 msgstr "Поля поиска поддерживают тот же ввод UTF-8."
 
-#: examples/showcase/demo_ui.cpp:1280 examples/showcase/demo_ui.cpp:1281
+#: examples/showcase/demo_ui.cpp:1302 examples/showcase/demo_ui.cpp:1303
 msgid "Search settings"
 msgstr "Поиск по настройкам"
 
-#: examples/showcase/demo_ui.cpp:1291
+#: examples/showcase/demo_ui.cpp:1313
 msgid "Color preference"
 msgstr "Цветовая схема"
 
-#: examples/showcase/demo_ui.cpp:1301
+#: examples/showcase/demo_ui.cpp:1323
 msgid "System"
 msgstr "Системная"
 
-#: examples/showcase/demo_ui.cpp:1312
+#: examples/showcase/demo_ui.cpp:1334
 msgid "unable to select the initial color preference"
 msgstr "unable to select the initial color preference"
 
-#: examples/showcase/demo_ui.cpp:1320
+#: examples/showcase/demo_ui.cpp:1342
 msgid "unable to set the showcase window content"
 msgstr "unable to set the showcase window content"
 
-#: examples/showcase/demo_ui.cpp:1333
+#: examples/showcase/demo_ui.cpp:1355
 msgid "unable to apply the selected theme"
 msgstr "unable to apply the selected theme"
 
@@ -1206,57 +1206,85 @@ msgstr "Инвертировать выделение"
 msgid "unable to build the motion showcase"
 msgstr "Не удалось создать раздел анимации."
 
-#: examples/showcase/demo_motion.cpp:92
+#: examples/showcase/demo_motion.cpp:95
 msgid "Motion and transitions"
 msgstr "Движение и переходы"
 
-#: examples/showcase/demo_motion.cpp:96
+#: examples/showcase/demo_motion.cpp:99
 msgid ""
 "Destination changes use fade-through. Use these controls to replay a local "
 "fade or move through related pages with a shared-axis transition."
-msgstr "При смене разделов используется сквозное затухание. Кнопки позволяют повторить локальное затухание или перейти между связанными страницами с анимацией по общей оси."
+msgstr ""
+"При смене разделов используется сквозное затухание. Кнопки позволяют "
+"повторить локальное затухание или перейти между связанными страницами с "
+"анимацией по общей оси."
 
-#: examples/showcase/demo_motion.cpp:99
+#: examples/showcase/demo_motion.cpp:102
 msgid "Fade visibility"
 msgstr "Появление и скрытие"
 
-#: examples/showcase/demo_motion.cpp:103
+#: examples/showcase/demo_motion.cpp:106
 msgid ""
 "The sample stays in layout while fading out, then returns with the same "
 "retained state."
-msgstr "Образец остаётся в разметке во время скрытия и затем возвращается с сохранённым состоянием."
+msgstr ""
+"Образец остаётся в разметке во время скрытия и затем возвращается с "
+"сохранённым состоянием."
 
-#: examples/showcase/demo_motion.cpp:106
+#: examples/showcase/demo_motion.cpp:109
 msgid "A retained sample card"
 msgstr "Карточка примера с сохранением состояния"
 
-#: examples/showcase/demo_motion.cpp:110
-msgid "Replay either direction to inspect the transition more than once."
-msgstr "Повторите переход в любом направлении, чтобы рассмотреть его несколько раз."
-
 #: examples/showcase/demo_motion.cpp:113
+msgid "Replay either direction to inspect the transition more than once."
+msgstr ""
+"Повторите переход в любом направлении, чтобы рассмотреть его несколько раз."
+
+#: examples/showcase/demo_motion.cpp:116
 msgid "Shared-axis navigation"
 msgstr "Навигация по общей оси"
 
-#: examples/showcase/demo_motion.cpp:117
+#: examples/showcase/demo_motion.cpp:120
 msgid ""
 "Forward and backward are explicit intents. The inline motion mirrors for "
 "right-to-left locales."
-msgstr "Направление вперёд или назад задаётся явно. В языках с письмом справа налево горизонтальное движение зеркально отражается."
+msgstr ""
+"Направление вперёд или назад задаётся явно. В языках с письмом справа налево "
+"горизонтальное движение зеркально отражается."
 
-#: examples/showcase/demo_motion.cpp:133
+#: examples/showcase/demo_motion.cpp:123
+msgid "Crossfade between pages"
+msgstr "Перекрёстное затухание страниц"
+
+#: examples/showcase/demo_motion.cpp:127
+msgid "The current page fades out while the next one fades in."
+msgstr "Текущая страница исчезает, пока следующая постепенно появляется."
+
+#: examples/showcase/demo_motion.cpp:131
+msgid "First sample"
+msgstr "Первый пример"
+
+#: examples/showcase/demo_motion.cpp:135
+msgid "Second sample"
+msgstr "Второй пример"
+
+#: examples/showcase/demo_motion.cpp:137
+msgid "Switch sample"
+msgstr "Сменить пример"
+
+#: examples/showcase/demo_motion.cpp:159
 msgid "Fade in"
 msgstr "Показать с плавным появлением"
 
-#: examples/showcase/demo_motion.cpp:134
+#: examples/showcase/demo_motion.cpp:160
 msgid "Fade out"
 msgstr "Скрыть с плавным исчезновением"
 
-#: examples/showcase/demo_motion.cpp:139
+#: examples/showcase/demo_motion.cpp:165
 msgid "Forward to dialogs"
 msgstr "Вперёд к диалогам"
 
-#: examples/showcase/demo_motion.cpp:140
+#: examples/showcase/demo_motion.cpp:166
 msgid "Back to icons and buttons"
 msgstr "Назад к значкам и кнопкам"
 

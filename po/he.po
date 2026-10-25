@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-toolkit-showcase 0.8.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-25 07:24+0200\n"
+"POT-Creation-Date: 2026-10-25 19:27+0200\n"
 "PO-Revision-Date: 2026-10-15 16:50+0300\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -22,7 +22,7 @@ msgid "unable to set the preview image"
 msgstr "unable to set the preview image"
 
 #: examples/showcase/main.cpp:140 examples/showcase/main.cpp:169
-#: examples/showcase/demo_ui.cpp:899 examples/showcase/demo_range_media.cpp:107
+#: examples/showcase/demo_ui.cpp:919 examples/showcase/demo_range_media.cpp:107
 msgid "PlainrootDE Toolkit Showcase"
 msgstr "סקירת ערכת הכלים של PlainrootDE"
 
@@ -174,165 +174,165 @@ msgstr "לא ניתן לפתוח משטח תחתון."
 msgid "unable to open the side sheet"
 msgstr "לא ניתן לפתוח משטח צד."
 
-#: examples/showcase/demo_ui.cpp:713
+#: examples/showcase/demo_ui.cpp:732
 msgid "unable to navigate forward from the motion showcase"
 msgstr "לא ניתן לנווט קדימה מתצוגת התנועה."
 
-#: examples/showcase/demo_ui.cpp:725
+#: examples/showcase/demo_ui.cpp:744
 msgid "unable to navigate backward from the motion showcase"
 msgstr "לא ניתן לנווט אחורה מתצוגת התנועה."
 
-#: examples/showcase/demo_ui.cpp:731
+#: examples/showcase/demo_ui.cpp:750
 msgid "Link copied in this demo."
 msgstr "הקישור הועתק בהדגמה הזו."
 
-#: examples/showcase/demo_ui.cpp:737
+#: examples/showcase/demo_ui.cpp:756
 msgid "Details closed."
 msgstr "הפרטים נסגרו."
 
-#: examples/showcase/demo_ui.cpp:747
+#: examples/showcase/demo_ui.cpp:766
 msgid "Sheet dismissed."
 msgstr "המשטח נסגר."
 
-#: examples/showcase/demo_ui.cpp:778
+#: examples/showcase/demo_ui.cpp:797
 msgid "unable to close the sheet"
 msgstr "לא ניתן לסגור את המשטח."
 
-#: examples/showcase/demo_ui.cpp:801
+#: examples/showcase/demo_ui.cpp:820
 msgid "Connection restored"
 msgstr "החיבור שוחזר"
 
-#: examples/showcase/demo_ui.cpp:802
+#: examples/showcase/demo_ui.cpp:821
 msgid "You're back online. Your changes are syncing."
 msgstr "החיבור חזר. השינויים מסתנכרנים."
 
-#: examples/showcase/demo_ui.cpp:803
+#: examples/showcase/demo_ui.cpp:822
 msgid "Got it"
 msgstr "הבנתי"
 
-#: examples/showcase/demo_ui.cpp:815
+#: examples/showcase/demo_ui.cpp:834
 msgid "Discard this draft?"
 msgstr "להשליך את הטיוטה הזו?"
 
-#: examples/showcase/demo_ui.cpp:816
+#: examples/showcase/demo_ui.cpp:835
 msgid "Your unsaved changes will be permanently discarded."
 msgstr "השינויים שלא שמרת יימחקו לצמיתות."
 
-#: examples/showcase/demo_ui.cpp:817
+#: examples/showcase/demo_ui.cpp:836
 msgid "Discard"
 msgstr "השלכה"
 
-#: examples/showcase/demo_ui.cpp:818
+#: examples/showcase/demo_ui.cpp:837
 msgid "Keep editing"
 msgstr "המשך עריכה"
 
-#: examples/showcase/demo_ui.cpp:871
+#: examples/showcase/demo_ui.cpp:890
 msgid "unable to clear the previous UI screen"
 msgstr "unable to clear the previous UI screen"
 
-#: examples/showcase/demo_ui.cpp:908 examples/showcase/demo_ui.cpp:922
-#: examples/showcase/demo_ui.cpp:933
+#: examples/showcase/demo_ui.cpp:928 examples/showcase/demo_ui.cpp:942
+#: examples/showcase/demo_ui.cpp:953
 msgid "unable to create the showcase navigation layout"
 msgstr "לא ניתן ליצור את פריסת הניווט של ההדגמה."
 
-#: examples/showcase/demo_ui.cpp:925
+#: examples/showcase/demo_ui.cpp:945
 msgid "Open navigation"
 msgstr "פתיחת הניווט"
 
-#: examples/showcase/demo_ui.cpp:926
+#: examples/showcase/demo_ui.cpp:946
 msgid "Close navigation"
 msgstr "סגירת הניווט"
 
-#: examples/showcase/demo_ui.cpp:1018 examples/showcase/demo_app_bar.cpp:48
+#: examples/showcase/demo_ui.cpp:1038 examples/showcase/demo_app_bar.cpp:48
 #: examples/showcase/demo_app_bar.cpp:67
 msgid "Text & forms"
 msgstr "טקסט וטפסים"
 
-#: examples/showcase/demo_ui.cpp:1020
+#: examples/showcase/demo_ui.cpp:1040
 msgid "Choices"
 msgstr "בחירות"
 
-#: examples/showcase/demo_ui.cpp:1022
+#: examples/showcase/demo_ui.cpp:1042
 msgid "Range"
 msgstr "טווח"
 
-#: examples/showcase/demo_ui.cpp:1024
+#: examples/showcase/demo_ui.cpp:1044
 msgid "Media"
 msgstr "מדיה"
 
-#: examples/showcase/demo_ui.cpp:1026
+#: examples/showcase/demo_ui.cpp:1046
 msgid "Markdown"
 msgstr "Markdown"
 
-#: examples/showcase/demo_ui.cpp:1028
+#: examples/showcase/demo_ui.cpp:1048
 msgid "System info"
 msgstr "מידע מערכת"
 
-#: examples/showcase/demo_ui.cpp:1030
+#: examples/showcase/demo_ui.cpp:1050
 msgid "Styling"
 msgstr "עיצוב"
 
-#: examples/showcase/demo_ui.cpp:1032
+#: examples/showcase/demo_ui.cpp:1052
 msgid "Icons & buttons"
 msgstr "סמלים ולחצנים"
 
-#: examples/showcase/demo_ui.cpp:1034
+#: examples/showcase/demo_ui.cpp:1054
 msgid "Cards and chips"
 msgstr "כרטיסים וצ׳יפים"
 
-#: examples/showcase/demo_ui.cpp:1036
+#: examples/showcase/demo_ui.cpp:1056
 msgid "Menus & tooltips"
 msgstr "תפריטים והסברים קצרים"
 
-#: examples/showcase/demo_ui.cpp:1038
+#: examples/showcase/demo_ui.cpp:1058
 msgid "Progress & feedback"
 msgstr "התקדמות ומשוב"
 
-#: examples/showcase/demo_ui.cpp:1040 examples/showcase/demo_dialogs.cpp:92
+#: examples/showcase/demo_ui.cpp:1060 examples/showcase/demo_dialogs.cpp:92
 msgid "Dialogs"
 msgstr "תיבות דו־שיח"
 
-#: examples/showcase/demo_ui.cpp:1042 examples/showcase/demo_sheets.cpp:124
+#: examples/showcase/demo_ui.cpp:1062 examples/showcase/demo_sheets.cpp:124
 msgid "Sheets"
 msgstr "משטחים"
 
-#: examples/showcase/demo_ui.cpp:1044
+#: examples/showcase/demo_ui.cpp:1064
 msgid "Date & time"
 msgstr "תאריך ושעה"
 
-#: examples/showcase/demo_ui.cpp:1046
+#: examples/showcase/demo_ui.cpp:1066
 msgid "Motion"
 msgstr "תנועה"
 
-#: examples/showcase/demo_ui.cpp:1048 examples/showcase/demo_ui.cpp:1053
+#: examples/showcase/demo_ui.cpp:1068 examples/showcase/demo_ui.cpp:1073
 msgid "unable to add a showcase destination"
 msgstr "לא ניתן להוסיף יעד להדגמה."
 
-#: examples/showcase/demo_ui.cpp:1052
+#: examples/showcase/demo_ui.cpp:1072
 msgid "Lua UI"
 msgstr "ממשק Lua"
 
-#: examples/showcase/demo_ui.cpp:1099
+#: examples/showcase/demo_ui.cpp:1119
 msgid "unable to create the date and time showcase"
 msgstr "לא ניתן ליצור את דוגמת התאריך והשעה"
 
-#: examples/showcase/demo_ui.cpp:1156
+#: examples/showcase/demo_ui.cpp:1178
 msgid "Display name"
 msgstr "שם לתצוגה"
 
-#: examples/showcase/demo_ui.cpp:1157
+#: examples/showcase/demo_ui.cpp:1179
 msgid "Enter a name for this device."
 msgstr "הקלידו שם למכשיר הזה."
 
-#: examples/showcase/demo_ui.cpp:1158
+#: examples/showcase/demo_ui.cpp:1180
 msgid "e.g. Workstation"
 msgstr "לדוגמה: תחנת עבודה"
 
-#: examples/showcase/demo_ui.cpp:1171
+#: examples/showcase/demo_ui.cpp:1193
 msgid "Notes"
 msgstr "הערות"
 
-#: examples/showcase/demo_ui.cpp:1173
+#: examples/showcase/demo_ui.cpp:1195
 msgid ""
 "Scroll to browse all lines. Double-click a word or triple-click a line, then "
 "drag to extend the selection."
@@ -340,11 +340,11 @@ msgstr ""
 "גללו כדי לעיין בכל השורות. לחצו פעמיים על מילה או שלוש פעמים על שורה, ואז "
 "גררו להרחבת הבחירה."
 
-#: examples/showcase/demo_ui.cpp:1175
+#: examples/showcase/demo_ui.cpp:1197
 msgid "Write a few lines..."
 msgstr "כתבו כמה שורות..."
 
-#: examples/showcase/demo_ui.cpp:1177
+#: examples/showcase/demo_ui.cpp:1199
 msgid ""
 "First line\n"
 "Second line\n"
@@ -364,96 +364,96 @@ msgstr ""
 "שורה שביעית\n"
 "שורה שמינית"
 
-#: examples/showcase/demo_ui.cpp:1192
+#: examples/showcase/demo_ui.cpp:1214
 msgid "Start with the desktop"
 msgstr "הפעלה עם שולחן העבודה"
 
-#: examples/showcase/demo_ui.cpp:1200
+#: examples/showcase/demo_ui.cpp:1222
 msgid "Enable notifications"
 msgstr "הפעלת התראות"
 
-#: examples/showcase/demo_ui.cpp:1208
+#: examples/showcase/demo_ui.cpp:1230
 msgid "Startup behavior"
 msgstr "התנהגות בהפעלה"
 
-#: examples/showcase/demo_ui.cpp:1216 examples/showcase/demo_ui.cpp:1217
+#: examples/showcase/demo_ui.cpp:1238 examples/showcase/demo_ui.cpp:1239
 msgid "Restore last session"
 msgstr "שחזור ההפעלה הקודמת"
 
-#: examples/showcase/demo_ui.cpp:1220 examples/showcase/demo_ui.cpp:1221
+#: examples/showcase/demo_ui.cpp:1242 examples/showcase/demo_ui.cpp:1243
 msgid "Open a clean session"
 msgstr "פתיחת הפעלה חדשה"
 
-#: examples/showcase/demo_ui.cpp:1229
+#: examples/showcase/demo_ui.cpp:1251
 msgid "unable to create the list box example"
 msgstr "unable to create the list box example"
 
-#: examples/showcase/demo_ui.cpp:1233
+#: examples/showcase/demo_ui.cpp:1255
 msgid "Appearance preset"
 msgstr "הגדרת מראה"
 
-#: examples/showcase/demo_ui.cpp:1239 examples/showcase/demo_ui.cpp:1240
+#: examples/showcase/demo_ui.cpp:1261 examples/showcase/demo_ui.cpp:1262
 msgid "Choose a preset"
 msgstr "בחירת הגדרה"
 
-#: examples/showcase/demo_ui.cpp:1242
+#: examples/showcase/demo_ui.cpp:1264
 msgid "Wallpaper colors"
 msgstr "צבעי טפט"
 
-#: examples/showcase/demo_ui.cpp:1242 examples/showcase/demo_ui.cpp:1301
+#: examples/showcase/demo_ui.cpp:1264 examples/showcase/demo_ui.cpp:1323
 msgid "Dark"
 msgstr "כהה"
 
-#: examples/showcase/demo_ui.cpp:1242 examples/showcase/demo_ui.cpp:1301
+#: examples/showcase/demo_ui.cpp:1264 examples/showcase/demo_ui.cpp:1323
 msgid "Light"
 msgstr "בהיר"
 
-#: examples/showcase/demo_ui.cpp:1256
+#: examples/showcase/demo_ui.cpp:1278
 msgid "unable to select the initial dropdown option"
 msgstr "unable to select the initial dropdown option"
 
-#: examples/showcase/demo_ui.cpp:1260
+#: examples/showcase/demo_ui.cpp:1282
 msgid "Password"
 msgstr "סיסמה"
 
-#: examples/showcase/demo_ui.cpp:1261
+#: examples/showcase/demo_ui.cpp:1283
 msgid "The value is masked while editing."
 msgstr "הערך מוסתר בזמן העריכה."
 
-#: examples/showcase/demo_ui.cpp:1269 examples/showcase/demo_ui.cpp:1270
+#: examples/showcase/demo_ui.cpp:1291 examples/showcase/demo_ui.cpp:1292
 msgid "Enter a password"
 msgstr "הקלידו סיסמה"
 
-#: examples/showcase/demo_ui.cpp:1276
+#: examples/showcase/demo_ui.cpp:1298
 #: examples/showcase/demo_icons_buttons.cpp:240
 msgid "Search"
 msgstr "חיפוש"
 
-#: examples/showcase/demo_ui.cpp:1278
+#: examples/showcase/demo_ui.cpp:1300
 msgid "Search fields use the same UTF-8 editing contract."
 msgstr "שדות החיפוש משתמשים באותה תמיכה בעריכת UTF-8."
 
-#: examples/showcase/demo_ui.cpp:1280 examples/showcase/demo_ui.cpp:1281
+#: examples/showcase/demo_ui.cpp:1302 examples/showcase/demo_ui.cpp:1303
 msgid "Search settings"
 msgstr "חיפוש בהגדרות"
 
-#: examples/showcase/demo_ui.cpp:1291
+#: examples/showcase/demo_ui.cpp:1313
 msgid "Color preference"
 msgstr "העדפת צבעים"
 
-#: examples/showcase/demo_ui.cpp:1301
+#: examples/showcase/demo_ui.cpp:1323
 msgid "System"
 msgstr "מערכת"
 
-#: examples/showcase/demo_ui.cpp:1312
+#: examples/showcase/demo_ui.cpp:1334
 msgid "unable to select the initial color preference"
 msgstr "unable to select the initial color preference"
 
-#: examples/showcase/demo_ui.cpp:1320
+#: examples/showcase/demo_ui.cpp:1342
 msgid "unable to set the showcase window content"
 msgstr "unable to set the showcase window content"
 
-#: examples/showcase/demo_ui.cpp:1333
+#: examples/showcase/demo_ui.cpp:1355
 msgid "unable to apply the selected theme"
 msgstr "unable to apply the selected theme"
 
@@ -1182,57 +1182,81 @@ msgstr "היפוך הבחירה"
 msgid "unable to build the motion showcase"
 msgstr "לא ניתן לבנות את תצוגת התנועה."
 
-#: examples/showcase/demo_motion.cpp:92
+#: examples/showcase/demo_motion.cpp:95
 msgid "Motion and transitions"
 msgstr "תנועה ומעברים"
 
-#: examples/showcase/demo_motion.cpp:96
+#: examples/showcase/demo_motion.cpp:99
 msgid ""
 "Destination changes use fade-through. Use these controls to replay a local "
 "fade or move through related pages with a shared-axis transition."
-msgstr "מעבר בין יעדים משתמש במעבר דעיכה מדורג. השתמשו בפקדים כדי להפעיל שוב דעיכה מקומית או לעבור בין דפים קשורים במעבר לאורך ציר משותף."
+msgstr ""
+"מעבר בין יעדים משתמש במעבר דעיכה מדורג. השתמשו בפקדים כדי להפעיל שוב דעיכה "
+"מקומית או לעבור בין דפים קשורים במעבר לאורך ציר משותף."
 
-#: examples/showcase/demo_motion.cpp:99
+#: examples/showcase/demo_motion.cpp:102
 msgid "Fade visibility"
 msgstr "הופעה והיעלמות הדרגתית"
 
-#: examples/showcase/demo_motion.cpp:103
+#: examples/showcase/demo_motion.cpp:106
 msgid ""
 "The sample stays in layout while fading out, then returns with the same "
 "retained state."
 msgstr "הדוגמה נשארת בפריסה במהלך ההיעלמות, ואז חוזרת עם אותו מצב שמור."
 
-#: examples/showcase/demo_motion.cpp:106
+#: examples/showcase/demo_motion.cpp:109
 msgid "A retained sample card"
 msgstr "כרטיס דוגמה ששומר על מצבו"
 
-#: examples/showcase/demo_motion.cpp:110
+#: examples/showcase/demo_motion.cpp:113
 msgid "Replay either direction to inspect the transition more than once."
 msgstr "הפעילו שוב כל אחד מהכיוונים כדי לבדוק את המעבר שוב."
 
-#: examples/showcase/demo_motion.cpp:113
+#: examples/showcase/demo_motion.cpp:116
 msgid "Shared-axis navigation"
 msgstr "ניווט בציר משותף"
 
-#: examples/showcase/demo_motion.cpp:117
+#: examples/showcase/demo_motion.cpp:120
 msgid ""
 "Forward and backward are explicit intents. The inline motion mirrors for "
 "right-to-left locales."
-msgstr "קדימה ואחורה הן כוונות ניווט מפורשות. התנועה האופקית מתהפכת בשפות הנכתבות מימין לשמאל."
+msgstr ""
+"קדימה ואחורה הן כוונות ניווט מפורשות. התנועה האופקית מתהפכת בשפות הנכתבות "
+"מימין לשמאל."
 
-#: examples/showcase/demo_motion.cpp:133
+#: examples/showcase/demo_motion.cpp:123
+msgid "Crossfade between pages"
+msgstr "הצלבה בין דפים"
+
+#: examples/showcase/demo_motion.cpp:127
+msgid "The current page fades out while the next one fades in."
+msgstr "הדף הנוכחי דועך בזמן שהדף הבא מופיע בהדרגה."
+
+#: examples/showcase/demo_motion.cpp:131
+msgid "First sample"
+msgstr "הדוגמה הראשונה"
+
+#: examples/showcase/demo_motion.cpp:135
+msgid "Second sample"
+msgstr "הדוגמה השנייה"
+
+#: examples/showcase/demo_motion.cpp:137
+msgid "Switch sample"
+msgstr "החלף דוגמה"
+
+#: examples/showcase/demo_motion.cpp:159
 msgid "Fade in"
 msgstr "הופעה הדרגתית"
 
-#: examples/showcase/demo_motion.cpp:134
+#: examples/showcase/demo_motion.cpp:160
 msgid "Fade out"
 msgstr "היעלמות הדרגתית"
 
-#: examples/showcase/demo_motion.cpp:139
+#: examples/showcase/demo_motion.cpp:165
 msgid "Forward to dialogs"
 msgstr "קדימה לתיבות הדו־שיח"
 
-#: examples/showcase/demo_motion.cpp:140
+#: examples/showcase/demo_motion.cpp:166
 msgid "Back to icons and buttons"
 msgstr "חזרה לסמלים וללחצנים"
 
