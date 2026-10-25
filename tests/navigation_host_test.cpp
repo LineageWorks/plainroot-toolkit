@@ -321,7 +321,7 @@ bool explicit_navigation_intent() {
   uint32_t active = 0;
   if (!require(plainroot_ui_context_advance_animations_v1(
                    fixture.context, 0.1F, &redraw, &active) ==
-                       PLAINROOT_UI_RESULT_OK && active == 1,
+                       PLAINROOT_UI_RESULT_OK && redraw == 1U && active == 1U,
                "forward intent uses the shared-axis transition when no host preset is configured"))
     return false;
 
@@ -335,8 +335,43 @@ bool explicit_navigation_intent() {
     return false;
   if (!require(plainroot_ui_context_advance_animations_v1(
                    fixture.context, 0.5F, &redraw, &active) ==
-                       PLAINROOT_UI_RESULT_OK && active == 0,
+                       PLAINROOT_UI_RESULT_OK && redraw == 1U && active == 0U,
                "the latest navigation request settles on the UI timeline"))
+    return false;
+
+  if (!require(plainroot_ui_context_advance_animations_v1(
+                   fixture.context, 1.0F / 60.0F, &redraw, &active) ==
+                       PLAINROOT_UI_RESULT_OK && redraw == 0U && active == 0U,
+               "a settled navigation transition does not request idle redraws"))
+    return false;
+
+  for (uint32_t index = 0; index < 32U; ++index) {
+    const uint32_t destination = index % 2U == 0U ? 20U : 10U;
+    const uint32_t intent = destination == 20U
+        ? PLAINROOT_TOOLKIT_NAVIGATION_INTENT_FORWARD
+        : PLAINROOT_TOOLKIT_NAVIGATION_INTENT_BACKWARD;
+    if (!require(plainroot_toolkit_navigation_host_navigate_v2(
+                     fixture.host, destination, intent, nullptr) ==
+                     PLAINROOT_TOOLKIT_RESULT_OK &&
+                     plainroot_toolkit_navigation_host_get_active_v1(
+                         fixture.host) == destination,
+                 "rapid repeated navigation keeps the latest destination active"))
+      return false;
+    if (!require(plainroot_ui_context_advance_animations_v1(
+                     fixture.context, 0.01F, &redraw, &active) ==
+                     PLAINROOT_UI_RESULT_OK && active == 1U,
+                 "rapid navigation keeps one transition on the shared timeline"))
+      return false;
+  }
+  if (!require(plainroot_ui_context_advance_animations_v1(
+                   fixture.context, 0.5F, &redraw, &active) ==
+                       PLAINROOT_UI_RESULT_OK && active == 0U,
+               "the last rapid navigation request settles"))
+    return false;
+  if (!require(plainroot_ui_context_advance_animations_v1(
+                   fixture.context, 1.0F / 60.0F, &redraw, &active) ==
+                       PLAINROOT_UI_RESULT_OK && redraw == 0U && active == 0U,
+               "rapid navigation also reaches an idle redraw state"))
     return false;
 
   if (!require(plainroot_toolkit_navigation_host_navigate_v2(
@@ -409,6 +444,53 @@ bool navigation_direction_mirrors_in_rtl() {
                  test.description))
       return false;
   }
+  return true;
+}
+
+bool resize_during_page_transition() {
+  Fixture fixture(PLAINROOT_UI_TEXT_LTR, 1.0F);
+  if (!require(fixture.valid(), "creates a host for resize transition coverage") ||
+      !require(fixture.layout(1000.0F, 800.0F),
+               "lays out the wide destination before navigation") ||
+      !require(plainroot_toolkit_navigation_host_navigate_v2(
+                   fixture.host, 20,
+                   PLAINROOT_TOOLKIT_NAVIGATION_INTENT_FORWARD, nullptr) ==
+                   PLAINROOT_TOOLKIT_RESULT_OK,
+               "starts a page transition before resizing"))
+    return false;
+
+  uint32_t redraw = 0;
+  uint32_t active = 0;
+  if (!require(plainroot_ui_context_advance_animations_v1(
+                   fixture.context, 0.05F, &redraw, &active) ==
+                   PLAINROOT_UI_RESULT_OK && active == 1U,
+               "advances the page transition before resizing") ||
+      !require(fixture.layout(1000.0F, 800.0F),
+               "lays out the in-flight transition"))
+    return false;
+
+  plainroot::toolkit::navigation_host_on_resize(fixture.host, 599U);
+  if (!require(plainroot_toolkit_navigation_host_get_presentation_v1(
+                   fixture.host) == PLAINROOT_TOOLKIT_NAVIGATION_MODAL &&
+                   fixture.layout(390.0F, 844.0F),
+               "resizes the adaptive host to a phone while the page is moving"))
+    return false;
+
+  if (!require(plainroot_ui_context_advance_animations_v1(
+                   fixture.context, 0.01F, &redraw, &active) ==
+                       PLAINROOT_UI_RESULT_OK && redraw == 1U && active == 1U &&
+                   fixture.layout(390.0F, 844.0F),
+               "the in-flight page transition continues after adaptive resize"))
+    return false;
+
+  if (!require(plainroot_ui_context_advance_animations_v1(
+                   fixture.context, 0.5F, &redraw, &active) ==
+                       PLAINROOT_UI_RESULT_OK && active == 0U &&
+                   fixture.layout(390.0F, 844.0F) &&
+                   plainroot_toolkit_navigation_host_get_active_v1(
+                       fixture.host) == 20U,
+               "the page transition completes on the resized layout"))
+    return false;
   return true;
 }
 
@@ -576,6 +658,29 @@ bool destination_actions_and_state() {
                    !has_accessible_name(app_bar, home_action_name) &&
                    has_accessible_name(app_bar, global_action_name),
                "active title and destination action update while global action remains"))
+    return false;
+
+  bool repeated_switches_consistent = true;
+  for (uint32_t index = 0; index < 32U; ++index) {
+    const bool settings = index % 2U == 1U;
+    const uint32_t destination = settings ? 20U : 10U;
+    const char* title = settings ? "Settings" : "Home";
+    const char* action = settings ? settings_action_name : home_action_name;
+    const char* inactive_action = settings ? home_action_name
+                                           : settings_action_name;
+    repeated_switches_consistent =
+        plainroot_toolkit_navigation_host_set_active_v1(
+            fixture.host, destination) == PLAINROOT_TOOLKIT_RESULT_OK &&
+        plainroot_toolkit_navigation_host_get_active_v1(fixture.host) ==
+            destination &&
+        has_accessible_name(app_bar, title) &&
+        has_accessible_name(app_bar, action) &&
+        !has_accessible_name(app_bar, inactive_action) &&
+        has_accessible_name(app_bar, global_action_name);
+    if (!repeated_switches_consistent) break;
+  }
+  if (!require(repeated_switches_consistent,
+               "repeated navigation keeps app-bar title, scoped actions, and global actions consistent"))
     return false;
 
   plainroot::toolkit::navigation_host_on_resize(fixture.host, 599);
@@ -758,6 +863,7 @@ int main() {
   }
   if (!adaptive_breakpoints() || !explicit_navigation_intent() ||
       !navigation_direction_mirrors_in_rtl() ||
+      !resize_during_page_transition() ||
       !modal_drawer_uses_transition_timeline() ||
       !destination_actions_and_state() ||
       !rtl_geometry_and_keyboard_drawer() || !rtl_wide_drawer_geometry())
