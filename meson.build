@@ -289,3 +289,13 @@ navigation_host_consumer_tests = executable(
 )
 test('Toolkit navigation host public consumer',
      navigation_host_consumer_tests)
+
+window_event_tests = executable(
+  'plainroot-toolkit-window-event-tests',
+  ['tests/window_event_test.cpp', 'src/events.cpp', 'src/shortcut_keys.cpp'],
+  dependencies: [ui_dep, core_dep, wayland_dep, gfx_vulkan_dep, vulkan_dep,
+                 xkbcommon_dep, fontconfig_dep, settings_client_dep, state_dep],
+  include_directories: [include_directories('include'),
+                        include_directories('src')],
+)
+test('Toolkit window close events', window_event_tests)
