@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-toolkit-showcase 0.8.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-17 22:00+0300\n"
+"POT-Creation-Date: 2026-10-25 07:24+0200\n"
 "PO-Revision-Date: 2026-10-15 16:50+0300\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -17,287 +17,323 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: examples/showcase/main.cpp:58
+#: examples/showcase/main.cpp:49
 msgid "unable to set the preview image"
 msgstr "unable to set the preview image"
 
-#: examples/showcase/main.cpp:84
-msgid "Usage: plainroot-toolkit-showcase [FONT_PATH]"
-msgstr "Usage: plainroot-toolkit-showcase [FONT_PATH]"
-
-#: examples/showcase/main.cpp:106 examples/showcase/demo_ui.cpp:648
+#: examples/showcase/main.cpp:140 examples/showcase/main.cpp:169
+#: examples/showcase/demo_ui.cpp:899 examples/showcase/demo_range_media.cpp:107
 msgid "PlainrootDE Toolkit Showcase"
 msgstr "סקירת ערכת הכלים של PlainrootDE"
 
-#: examples/showcase/main.cpp:130
+#: examples/showcase/main.cpp:142
+msgid "An interactive showcase of PlainrootDE toolkit components."
+msgstr "הדגמה אינטראקטיבית של רכיבי ערכת הכלים של PlainrootDE."
+
+#: examples/showcase/main.cpp:194
 msgid "unable to attach the showcase navigation host"
 msgstr "לא ניתן לחבר את ניווט ההדגמה לחלון."
 
-#: examples/showcase/main.cpp:138
+#: examples/showcase/main.cpp:202
 msgid "unable to register window ready callback"
 msgstr "unable to register window ready callback"
 
-#: examples/showcase/main.cpp:148
-msgid "invalid Help shortcut"
-msgstr "invalid Help shortcut"
-
-#: examples/showcase/main.cpp:156
-msgid "Show help and About information"
-msgstr "הצגת עזרה ומידע על האפליקציה"
-
-#: examples/showcase/main.cpp:164
-msgid "unable to register Help shortcut"
-msgstr "unable to register Help shortcut"
-
-#: examples/showcase/main.cpp:171
-msgid "Close the help dialog"
-msgstr "סגירת חלון העזרה"
-
-#: examples/showcase/main.cpp:176
-msgid "unable to register modal Help shortcut"
-msgstr "unable to register modal Help shortcut"
-
-#: examples/showcase/main.cpp:185
+#: examples/showcase/main.cpp:242
 msgid "system information polling is unavailable"
 msgstr "system information polling is unavailable"
 
-#: examples/showcase/main.cpp:188
-msgid "audio source discovery is unavailable"
-msgstr "audio source discovery is unavailable"
-
-#: examples/showcase/main.cpp:191
+#: examples/showcase/main.cpp:245
 msgid "progress simulator is unavailable"
 msgstr "סימולטור ההתקדמות אינו זמין."
 
-#: examples/showcase/demo_ui.cpp:35
+#: examples/showcase/demo_ui.cpp:38
 msgid "unable to add a widget to the showcase window"
 msgstr "unable to add a widget to the showcase window"
 
-#: examples/showcase/demo_ui.cpp:88 examples/showcase/demo_status.cpp:129
+#: examples/showcase/demo_ui.cpp:145 examples/showcase/demo_status.cpp:129
+#: examples/showcase/demo_range_media.cpp:229
 msgid "Pause"
 msgstr "השהיה"
 
-#: examples/showcase/demo_ui.cpp:88
+#: examples/showcase/demo_ui.cpp:145
 msgid "Start"
 msgstr "הפעלה"
 
-#: examples/showcase/demo_ui.cpp:165
+#: examples/showcase/demo_ui.cpp:208 examples/showcase/demo_ui.cpp:231
+msgid "unable to show the About dialog"
+msgstr "לא ניתן להציג את חלון המידע."
+
+#: examples/showcase/demo_ui.cpp:211
+#: examples/showcase/shortcut_bindings.cpp:274
+msgid "About"
+msgstr "אודות"
+
+#: examples/showcase/demo_ui.cpp:212
+msgid "Version"
+msgstr "גרסה"
+
+#: examples/showcase/demo_ui.cpp:213
+msgid "Credits"
+msgstr "תודות"
+
+#: examples/showcase/demo_ui.cpp:214
+#: examples/showcase/demo_icons_buttons.cpp:244
+#: examples/showcase/shortcut_bindings.cpp:280
+msgid "Close"
+msgstr "סגירה"
+
+#: examples/showcase/demo_ui.cpp:246
 msgid "unable to create the default UI theme"
 msgstr "unable to create the default UI theme"
 
-#: examples/showcase/demo_ui.cpp:196
+#: examples/showcase/demo_ui.cpp:277
 msgid "unable to resolve system fonts for the active language"
 msgstr "unable to resolve system fonts for the active language"
 
-#: examples/showcase/demo_ui.cpp:206
+#: examples/showcase/demo_ui.cpp:287
 msgid "unable to create the UI context"
 msgstr "unable to create the UI context"
 
-#: examples/showcase/demo_ui.cpp:214
+#: examples/showcase/demo_ui.cpp:295
 msgid "unable to build the showcase UI screen"
 msgstr "unable to build the showcase UI screen"
 
-#: examples/showcase/demo_ui.cpp:274 examples/showcase/demo_ui.cpp:310
+#: examples/showcase/demo_ui.cpp:340
+#, c-format
+msgid "Settings saved for %s"
+msgstr "ההגדרות עבור %s נשמרו"
+
+#: examples/showcase/demo_ui.cpp:363
+msgid "Changes discarded"
+msgstr "השינויים בוטלו"
+
+#: examples/showcase/demo_ui.cpp:456 examples/showcase/demo_ui.cpp:492
 #: examples/showcase/demo_status.cpp:145
 msgid "Start progress"
 msgstr "התחלת ההתקדמות"
 
-#: examples/showcase/demo_ui.cpp:284 examples/showcase/demo_ui.cpp:296
+#: examples/showcase/demo_ui.cpp:466 examples/showcase/demo_ui.cpp:478
 msgid "Pause progress"
 msgstr "השהיית ההתקדמות"
 
-#: examples/showcase/demo_ui.cpp:323
+#: examples/showcase/demo_ui.cpp:505
 msgid "Unable to show the snackbar."
 msgstr "לא ניתן להציג את ההודעה הזמנית."
 
-#: examples/showcase/demo_ui.cpp:333
+#: examples/showcase/demo_ui.cpp:515
 msgid "Unable to dismiss the snackbar."
 msgstr "לא ניתן לסגור את ההודעה הזמנית."
 
-#: examples/showcase/demo_ui.cpp:336
+#: examples/showcase/demo_ui.cpp:518
 msgid "Snackbar dismissed."
 msgstr "ההודעה הזמנית נסגרה."
 
-#: examples/showcase/demo_ui.cpp:343 examples/showcase/demo_status.cpp:166
-#: examples/showcase/demo_status.cpp:167
+#: examples/showcase/demo_ui.cpp:525 examples/showcase/demo_status.cpp:165
+#: examples/showcase/demo_status.cpp:166
 msgid "File saved"
 msgstr "הקובץ נשמר"
 
-#: examples/showcase/demo_ui.cpp:351 examples/showcase/demo_status.cpp:171
-#: examples/showcase/demo_status.cpp:173
+#: examples/showcase/demo_ui.cpp:533 examples/showcase/demo_status.cpp:170
+#: examples/showcase/demo_status.cpp:172
 msgid "Synchronization complete"
 msgstr "הסנכרון הושלם"
 
-#: examples/showcase/demo_ui.cpp:363
+#: examples/showcase/demo_ui.cpp:545
 msgid "Last save undone."
 msgstr "השמירה האחרונה בוטלה."
 
-#: examples/showcase/demo_ui.cpp:413
+#: examples/showcase/demo_ui.cpp:595
 msgid "unable to show the alert dialog"
 msgstr "לא ניתן להציג את תיבת הדו־שיח של ההתראה."
 
-#: examples/showcase/demo_ui.cpp:420
+#: examples/showcase/demo_ui.cpp:602
 msgid "unable to show the confirmation dialog"
 msgstr "לא ניתן להציג את תיבת הדו־שיח לאישור."
 
-#: examples/showcase/demo_ui.cpp:427
+#: examples/showcase/demo_ui.cpp:609
 msgid "Alert acknowledged."
 msgstr "ההתראה אושרה."
 
-#: examples/showcase/demo_ui.cpp:434 examples/showcase/demo_ui.cpp:457
+#: examples/showcase/demo_ui.cpp:616 examples/showcase/demo_ui.cpp:639
 msgid "Draft kept."
 msgstr "הטיוטה נשמרה."
 
-#: examples/showcase/demo_ui.cpp:441
+#: examples/showcase/demo_ui.cpp:623
 msgid "Draft discarded in this demo."
 msgstr "הטיוטה הושלכה בהדגמה הזו."
 
-#: examples/showcase/demo_ui.cpp:455
+#: examples/showcase/demo_ui.cpp:637
 msgid "Alert dismissed."
 msgstr "ההתראה נסגרה."
 
-#: examples/showcase/demo_ui.cpp:482
+#: examples/showcase/demo_ui.cpp:664
 msgid "unable to open the bottom sheet"
 msgstr "לא ניתן לפתוח משטח תחתון."
 
-#: examples/showcase/demo_ui.cpp:489
+#: examples/showcase/demo_ui.cpp:671
 msgid "unable to open the side sheet"
 msgstr "לא ניתן לפתוח משטח צד."
 
-#: examples/showcase/demo_ui.cpp:495
+#: examples/showcase/demo_ui.cpp:713
+msgid "unable to navigate forward from the motion showcase"
+msgstr "לא ניתן לנווט קדימה מתצוגת התנועה."
+
+#: examples/showcase/demo_ui.cpp:725
+msgid "unable to navigate backward from the motion showcase"
+msgstr "לא ניתן לנווט אחורה מתצוגת התנועה."
+
+#: examples/showcase/demo_ui.cpp:731
 msgid "Link copied in this demo."
 msgstr "הקישור הועתק בהדגמה הזו."
 
-#: examples/showcase/demo_ui.cpp:501
+#: examples/showcase/demo_ui.cpp:737
 msgid "Details closed."
 msgstr "הפרטים נסגרו."
 
-#: examples/showcase/demo_ui.cpp:511
+#: examples/showcase/demo_ui.cpp:747
 msgid "Sheet dismissed."
 msgstr "המשטח נסגר."
 
-#: examples/showcase/demo_ui.cpp:539
+#: examples/showcase/demo_ui.cpp:778
 msgid "unable to close the sheet"
 msgstr "לא ניתן לסגור את המשטח."
 
-#: examples/showcase/demo_ui.cpp:562
+#: examples/showcase/demo_ui.cpp:801
 msgid "Connection restored"
 msgstr "החיבור שוחזר"
 
-#: examples/showcase/demo_ui.cpp:563
+#: examples/showcase/demo_ui.cpp:802
 msgid "You're back online. Your changes are syncing."
 msgstr "החיבור חזר. השינויים מסתנכרנים."
 
-#: examples/showcase/demo_ui.cpp:564
+#: examples/showcase/demo_ui.cpp:803
 msgid "Got it"
 msgstr "הבנתי"
 
-#: examples/showcase/demo_ui.cpp:576
+#: examples/showcase/demo_ui.cpp:815
 msgid "Discard this draft?"
 msgstr "להשליך את הטיוטה הזו?"
 
-#: examples/showcase/demo_ui.cpp:577
+#: examples/showcase/demo_ui.cpp:816
 msgid "Your unsaved changes will be permanently discarded."
 msgstr "השינויים שלא שמרת יימחקו לצמיתות."
 
-#: examples/showcase/demo_ui.cpp:578
+#: examples/showcase/demo_ui.cpp:817
 msgid "Discard"
 msgstr "השלכה"
 
-#: examples/showcase/demo_ui.cpp:579
+#: examples/showcase/demo_ui.cpp:818
 msgid "Keep editing"
 msgstr "המשך עריכה"
 
-#: examples/showcase/demo_ui.cpp:620
+#: examples/showcase/demo_ui.cpp:871
 msgid "unable to clear the previous UI screen"
 msgstr "unable to clear the previous UI screen"
 
-#: examples/showcase/demo_ui.cpp:657 examples/showcase/demo_ui.cpp:668
+#: examples/showcase/demo_ui.cpp:908 examples/showcase/demo_ui.cpp:922
+#: examples/showcase/demo_ui.cpp:933
 msgid "unable to create the showcase navigation layout"
 msgstr "לא ניתן ליצור את פריסת הניווט של ההדגמה."
 
-#: examples/showcase/demo_ui.cpp:660
+#: examples/showcase/demo_ui.cpp:925
 msgid "Open navigation"
 msgstr "פתיחת הניווט"
 
-#: examples/showcase/demo_ui.cpp:661
+#: examples/showcase/demo_ui.cpp:926
 msgid "Close navigation"
 msgstr "סגירת הניווט"
 
-#: examples/showcase/demo_ui.cpp:750 examples/showcase/demo_app_bar.cpp:48
+#: examples/showcase/demo_ui.cpp:1018 examples/showcase/demo_app_bar.cpp:48
 #: examples/showcase/demo_app_bar.cpp:67
 msgid "Text & forms"
 msgstr "טקסט וטפסים"
 
-#: examples/showcase/demo_ui.cpp:752
+#: examples/showcase/demo_ui.cpp:1020
 msgid "Choices"
 msgstr "בחירות"
 
-#: examples/showcase/demo_ui.cpp:756
+#: examples/showcase/demo_ui.cpp:1022
+msgid "Range"
+msgstr "טווח"
+
+#: examples/showcase/demo_ui.cpp:1024
+msgid "Media"
+msgstr "מדיה"
+
+#: examples/showcase/demo_ui.cpp:1026
 msgid "Markdown"
 msgstr "Markdown"
 
-#: examples/showcase/demo_ui.cpp:758
+#: examples/showcase/demo_ui.cpp:1028
 msgid "System info"
 msgstr "מידע מערכת"
 
-#: examples/showcase/demo_ui.cpp:760
+#: examples/showcase/demo_ui.cpp:1030
 msgid "Styling"
 msgstr "עיצוב"
 
-#: examples/showcase/demo_ui.cpp:762
+#: examples/showcase/demo_ui.cpp:1032
 msgid "Icons & buttons"
 msgstr "סמלים ולחצנים"
 
-#: examples/showcase/demo_ui.cpp:764
+#: examples/showcase/demo_ui.cpp:1034
 msgid "Cards and chips"
 msgstr "כרטיסים וצ׳יפים"
 
-#: examples/showcase/demo_ui.cpp:766
+#: examples/showcase/demo_ui.cpp:1036
 msgid "Menus & tooltips"
 msgstr "תפריטים והסברים קצרים"
 
-#: examples/showcase/demo_ui.cpp:768
+#: examples/showcase/demo_ui.cpp:1038
 msgid "Progress & feedback"
 msgstr "התקדמות ומשוב"
 
-#: examples/showcase/demo_ui.cpp:770 examples/showcase/demo_dialogs.cpp:90
+#: examples/showcase/demo_ui.cpp:1040 examples/showcase/demo_dialogs.cpp:92
 msgid "Dialogs"
 msgstr "תיבות דו־שיח"
 
-#: examples/showcase/demo_ui.cpp:772 examples/showcase/demo_sheets.cpp:128
+#: examples/showcase/demo_ui.cpp:1042 examples/showcase/demo_sheets.cpp:124
 msgid "Sheets"
 msgstr "משטחים"
 
-#: examples/showcase/demo_ui.cpp:774
+#: examples/showcase/demo_ui.cpp:1044
 msgid "Date & time"
 msgstr "תאריך ושעה"
 
-#: examples/showcase/demo_ui.cpp:776
+#: examples/showcase/demo_ui.cpp:1046
+#, fuzzy
+msgid "Motion"
+msgstr "אפשרויות נוספות"
+
+#: examples/showcase/demo_ui.cpp:1048 examples/showcase/demo_ui.cpp:1053
 msgid "unable to add a showcase destination"
 msgstr "לא ניתן להוסיף יעד להדגמה."
 
-#: examples/showcase/demo_ui.cpp:821
+#: examples/showcase/demo_ui.cpp:1052
+msgid "Lua UI"
+msgstr "ממשק Lua"
+
+#: examples/showcase/demo_ui.cpp:1099
 msgid "unable to create the date and time showcase"
 msgstr "לא ניתן ליצור את דוגמת התאריך והשעה"
 
-#: examples/showcase/demo_ui.cpp:827
+#: examples/showcase/demo_ui.cpp:1156
 msgid "Display name"
 msgstr "שם לתצוגה"
 
-#: examples/showcase/demo_ui.cpp:828
+#: examples/showcase/demo_ui.cpp:1157
 msgid "Enter a name for this device."
 msgstr "הקלידו שם למכשיר הזה."
 
-#: examples/showcase/demo_ui.cpp:829
+#: examples/showcase/demo_ui.cpp:1158
 msgid "e.g. Workstation"
 msgstr "לדוגמה: תחנת עבודה"
 
-#: examples/showcase/demo_ui.cpp:842
+#: examples/showcase/demo_ui.cpp:1171
 msgid "Notes"
 msgstr "הערות"
 
-#: examples/showcase/demo_ui.cpp:844
+#: examples/showcase/demo_ui.cpp:1173
 msgid ""
 "Scroll to browse all lines. Double-click a word or triple-click a line, then "
 "drag to extend the selection."
@@ -305,11 +341,11 @@ msgstr ""
 "גללו כדי לעיין בכל השורות. לחצו פעמיים על מילה או שלוש פעמים על שורה, ואז "
 "גררו להרחבת הבחירה."
 
-#: examples/showcase/demo_ui.cpp:846
+#: examples/showcase/demo_ui.cpp:1175
 msgid "Write a few lines..."
 msgstr "כתבו כמה שורות..."
 
-#: examples/showcase/demo_ui.cpp:848
+#: examples/showcase/demo_ui.cpp:1177
 msgid ""
 "First line\n"
 "Second line\n"
@@ -329,148 +365,110 @@ msgstr ""
 "שורה שביעית\n"
 "שורה שמינית"
 
-#: examples/showcase/demo_ui.cpp:863
+#: examples/showcase/demo_ui.cpp:1192
 msgid "Start with the desktop"
 msgstr "הפעלה עם שולחן העבודה"
 
-#: examples/showcase/demo_ui.cpp:871
+#: examples/showcase/demo_ui.cpp:1200
 msgid "Enable notifications"
 msgstr "הפעלת התראות"
 
-#: examples/showcase/demo_ui.cpp:879
-msgid "Volume"
-msgstr "עוצמת שמע"
-
-#: examples/showcase/demo_ui.cpp:887
-msgid "Scale"
-msgstr "קנה מידה"
-
-#: examples/showcase/demo_ui.cpp:895
+#: examples/showcase/demo_ui.cpp:1208
 msgid "Startup behavior"
 msgstr "התנהגות בהפעלה"
 
-#: examples/showcase/demo_ui.cpp:903 examples/showcase/demo_ui.cpp:904
+#: examples/showcase/demo_ui.cpp:1216 examples/showcase/demo_ui.cpp:1217
 msgid "Restore last session"
 msgstr "שחזור ההפעלה הקודמת"
 
-#: examples/showcase/demo_ui.cpp:907 examples/showcase/demo_ui.cpp:908
+#: examples/showcase/demo_ui.cpp:1220 examples/showcase/demo_ui.cpp:1221
 msgid "Open a clean session"
 msgstr "פתיחת הפעלה חדשה"
 
-#: examples/showcase/demo_ui.cpp:916
+#: examples/showcase/demo_ui.cpp:1229
 msgid "unable to create the list box example"
 msgstr "unable to create the list box example"
 
-#: examples/showcase/demo_ui.cpp:920
+#: examples/showcase/demo_ui.cpp:1233
 msgid "Appearance preset"
 msgstr "הגדרת מראה"
 
-#: examples/showcase/demo_ui.cpp:926 examples/showcase/demo_ui.cpp:927
+#: examples/showcase/demo_ui.cpp:1239 examples/showcase/demo_ui.cpp:1240
 msgid "Choose a preset"
 msgstr "בחירת הגדרה"
 
-#: examples/showcase/demo_ui.cpp:929
+#: examples/showcase/demo_ui.cpp:1242
 msgid "Wallpaper colors"
 msgstr "צבעי טפט"
 
-#: examples/showcase/demo_ui.cpp:929 examples/showcase/demo_ui.cpp:988
+#: examples/showcase/demo_ui.cpp:1242 examples/showcase/demo_ui.cpp:1301
 msgid "Dark"
 msgstr "כהה"
 
-#: examples/showcase/demo_ui.cpp:929 examples/showcase/demo_ui.cpp:988
+#: examples/showcase/demo_ui.cpp:1242 examples/showcase/demo_ui.cpp:1301
 msgid "Light"
 msgstr "בהיר"
 
-#: examples/showcase/demo_ui.cpp:943
+#: examples/showcase/demo_ui.cpp:1256
 msgid "unable to select the initial dropdown option"
 msgstr "unable to select the initial dropdown option"
 
-#: examples/showcase/demo_ui.cpp:947
+#: examples/showcase/demo_ui.cpp:1260
 msgid "Password"
 msgstr "סיסמה"
 
-#: examples/showcase/demo_ui.cpp:948
+#: examples/showcase/demo_ui.cpp:1261
 msgid "The value is masked while editing."
 msgstr "הערך מוסתר בזמן העריכה."
 
-#: examples/showcase/demo_ui.cpp:956 examples/showcase/demo_ui.cpp:957
+#: examples/showcase/demo_ui.cpp:1269 examples/showcase/demo_ui.cpp:1270
 msgid "Enter a password"
 msgstr "הקלידו סיסמה"
 
-#: examples/showcase/demo_ui.cpp:963
-#: examples/showcase/demo_icons_buttons.cpp:115
+#: examples/showcase/demo_ui.cpp:1276
+#: examples/showcase/demo_icons_buttons.cpp:240
 msgid "Search"
 msgstr "חיפוש"
 
-#: examples/showcase/demo_ui.cpp:965
+#: examples/showcase/demo_ui.cpp:1278
 msgid "Search fields use the same UTF-8 editing contract."
 msgstr "שדות החיפוש משתמשים באותה תמיכה בעריכת UTF-8."
 
-#: examples/showcase/demo_ui.cpp:967 examples/showcase/demo_ui.cpp:968
+#: examples/showcase/demo_ui.cpp:1280 examples/showcase/demo_ui.cpp:1281
 msgid "Search settings"
 msgstr "חיפוש בהגדרות"
 
-#: examples/showcase/demo_ui.cpp:978
+#: examples/showcase/demo_ui.cpp:1291
 msgid "Color preference"
 msgstr "העדפת צבעים"
 
-#: examples/showcase/demo_ui.cpp:988
+#: examples/showcase/demo_ui.cpp:1301
 msgid "System"
 msgstr "מערכת"
 
-#: examples/showcase/demo_ui.cpp:999
+#: examples/showcase/demo_ui.cpp:1312
 msgid "unable to select the initial color preference"
 msgstr "unable to select the initial color preference"
 
-#: examples/showcase/demo_ui.cpp:1003
-msgid "Image widget"
-msgstr "רכיב תמונה"
-
-#: examples/showcase/demo_ui.cpp:1008
-msgid "Color gradient preview"
-msgstr "תצוגה מקדימה של מעבר צבעים"
-
-#: examples/showcase/demo_ui.cpp:1018 examples/showcase/demo_app_bar.cpp:57
-#: examples/showcase/demo_app_bar.cpp:81
-msgid "Change theme"
-msgstr "שינוי ערכת עיצוב"
-
-#: examples/showcase/demo_ui.cpp:1026
+#: examples/showcase/demo_ui.cpp:1320
 msgid "unable to set the showcase window content"
 msgstr "unable to set the showcase window content"
 
-#: examples/showcase/demo_ui.cpp:1038
-msgid "unable to create the showcase modal dialog"
-msgstr "unable to create the showcase modal dialog"
-
-#: examples/showcase/demo_ui.cpp:1041 examples/showcase/demo_app_bar.cpp:56
-#: examples/showcase/demo_app_bar.cpp:69
-msgid "About this demo"
-msgstr "על ההדגמה"
-
-#: examples/showcase/demo_ui.cpp:1043
-msgid "This in-window modal keeps focus here until you close it."
-msgstr "חלון זה שומר על המיקוד עד לסגירתו."
-
-#: examples/showcase/demo_ui.cpp:1054
-msgid "Close dialog"
-msgstr "סגירת תיבת דו־שיח"
-
-#: examples/showcase/demo_ui.cpp:1073
-msgid "unable to show the showcase modal dialog"
-msgstr "unable to show the showcase modal dialog"
-
-#: examples/showcase/demo_ui.cpp:1081
-msgid "unable to close the showcase modal dialog"
-msgstr "unable to close the showcase modal dialog"
-
-#: examples/showcase/demo_ui.cpp:1097
+#: examples/showcase/demo_ui.cpp:1333
 msgid "unable to apply the selected theme"
 msgstr "unable to apply the selected theme"
 
 #: examples/showcase/demo_app_bar.cpp:48
 msgid "Back to Text & forms"
 msgstr "חזרה אל טקסט וטפסים"
+
+#: examples/showcase/demo_app_bar.cpp:56 examples/showcase/demo_app_bar.cpp:69
+msgid "About this demo"
+msgstr "על ההדגמה"
+
+#: examples/showcase/demo_app_bar.cpp:57 examples/showcase/demo_app_bar.cpp:81
+msgid "Change theme"
+msgstr "שינוי ערכת עיצוב"
 
 #: examples/showcase/demo_app_bar.cpp:62
 msgid "Unable to update app bar actions."
@@ -520,15 +518,15 @@ msgstr "לא ניתן ליצור את הדוגמה לתאריך ולשעה"
 msgid "Cancel"
 msgstr "ביטול"
 
-#: examples/showcase/demo_datetime.cpp:89 examples/showcase/demo_sheets.cpp:144
+#: examples/showcase/demo_datetime.cpp:89 examples/showcase/demo_sheets.cpp:140
 msgid "Done"
 msgstr "סיום"
 
-#: examples/showcase/demo_datetime.cpp:167
+#: examples/showcase/demo_datetime.cpp:169
 msgid "Date and time"
 msgstr "תאריך ושעה"
 
-#: examples/showcase/demo_datetime.cpp:170
+#: examples/showcase/demo_datetime.cpp:172
 msgid ""
 "Choose a calendar date or a wall-clock time. The examples open modal pickers "
 "and use the system's local date and time."
@@ -536,243 +534,243 @@ msgstr ""
 "בחרו תאריך בלוח השנה או שעה. הדוגמאות פותחות בוררים בחלון מודאלי ומשתמשות "
 "בתאריך ובשעה המקומיים של המערכת."
 
-#: examples/showcase/demo_datetime.cpp:173
+#: examples/showcase/demo_datetime.cpp:175
 msgid "Choose a picker example."
 msgstr "בחרו דוגמה לבורר."
 
-#: examples/showcase/demo_datetime.cpp:188
+#: examples/showcase/demo_datetime.cpp:193
 msgid "January"
 msgstr "ינואר"
 
-#: examples/showcase/demo_datetime.cpp:188
+#: examples/showcase/demo_datetime.cpp:193
 msgid "February"
 msgstr "פברואר"
 
-#: examples/showcase/demo_datetime.cpp:188
+#: examples/showcase/demo_datetime.cpp:193
 msgid "March"
 msgstr "מרץ"
 
-#: examples/showcase/demo_datetime.cpp:188
+#: examples/showcase/demo_datetime.cpp:193
 msgid "April"
 msgstr "אפריל"
 
-#: examples/showcase/demo_datetime.cpp:188
+#: examples/showcase/demo_datetime.cpp:193
 msgid "May"
 msgstr "מאי"
 
-#: examples/showcase/demo_datetime.cpp:189
+#: examples/showcase/demo_datetime.cpp:194
 msgid "June"
 msgstr "יוני"
 
-#: examples/showcase/demo_datetime.cpp:189
+#: examples/showcase/demo_datetime.cpp:194
 msgid "July"
 msgstr "יולי"
 
-#: examples/showcase/demo_datetime.cpp:189
+#: examples/showcase/demo_datetime.cpp:194
 msgid "August"
 msgstr "אוגוסט"
 
-#: examples/showcase/demo_datetime.cpp:189
+#: examples/showcase/demo_datetime.cpp:194
 msgid "September"
 msgstr "ספטמבר"
 
-#: examples/showcase/demo_datetime.cpp:189
+#: examples/showcase/demo_datetime.cpp:194
 msgid "October"
 msgstr "אוקטובר"
 
-#: examples/showcase/demo_datetime.cpp:190
+#: examples/showcase/demo_datetime.cpp:195
 msgid "November"
 msgstr "נובמבר"
 
-#: examples/showcase/demo_datetime.cpp:190
+#: examples/showcase/demo_datetime.cpp:195
 msgid "December"
 msgstr "דצמבר"
 
-#: examples/showcase/demo_datetime.cpp:196
+#: examples/showcase/demo_datetime.cpp:201
 msgid "Su"
 msgstr "א׳"
 
-#: examples/showcase/demo_datetime.cpp:196
+#: examples/showcase/demo_datetime.cpp:201
 msgid "Mo"
 msgstr "ב׳"
 
-#: examples/showcase/demo_datetime.cpp:196
+#: examples/showcase/demo_datetime.cpp:201
 msgid "Tu"
 msgstr "ג׳"
 
-#: examples/showcase/demo_datetime.cpp:196
+#: examples/showcase/demo_datetime.cpp:201
 msgid "We"
 msgstr "ד׳"
 
-#: examples/showcase/demo_datetime.cpp:196
+#: examples/showcase/demo_datetime.cpp:201
 msgid "Th"
 msgstr "ה׳"
 
-#: examples/showcase/demo_datetime.cpp:196
+#: examples/showcase/demo_datetime.cpp:201
 msgid "Fr"
 msgstr "ו׳"
 
-#: examples/showcase/demo_datetime.cpp:196
+#: examples/showcase/demo_datetime.cpp:201
 msgid "Sa"
 msgstr "ש׳"
 
-#: examples/showcase/demo_datetime.cpp:213
-#: examples/showcase/demo_datetime.cpp:301
+#: examples/showcase/demo_datetime.cpp:218
+#: examples/showcase/demo_datetime.cpp:322
 msgid "Date picker"
 msgstr "בורר תאריכים"
 
-#: examples/showcase/demo_datetime.cpp:222
-#: examples/showcase/demo_datetime.cpp:442
+#: examples/showcase/demo_datetime.cpp:227
+#: examples/showcase/demo_datetime.cpp:463
 msgid "AM"
 msgstr "לפנה״צ"
 
-#: examples/showcase/demo_datetime.cpp:223
-#: examples/showcase/demo_datetime.cpp:443
+#: examples/showcase/demo_datetime.cpp:228
+#: examples/showcase/demo_datetime.cpp:464
 msgid "PM"
 msgstr "אחה״צ"
 
-#: examples/showcase/demo_datetime.cpp:224
+#: examples/showcase/demo_datetime.cpp:229
 msgid "Clock dial"
 msgstr "לוח שעון"
 
-#: examples/showcase/demo_datetime.cpp:225
+#: examples/showcase/demo_datetime.cpp:230
 msgid "Text input"
 msgstr "הזנת טקסט"
 
-#: examples/showcase/demo_datetime.cpp:226
-#: examples/showcase/demo_datetime.cpp:304
+#: examples/showcase/demo_datetime.cpp:231
+#: examples/showcase/demo_datetime.cpp:325
 msgid "Time picker"
 msgstr "בורר שעות"
 
-#: examples/showcase/demo_datetime.cpp:248
+#: examples/showcase/demo_datetime.cpp:263
 msgid "Select date"
 msgstr "בחירת תאריך"
 
-#: examples/showcase/demo_datetime.cpp:250
+#: examples/showcase/demo_datetime.cpp:265
 msgid "Select time"
 msgstr "בחירת שעה"
 
-#: examples/showcase/demo_datetime.cpp:252
+#: examples/showcase/demo_datetime.cpp:267
 msgid "Calendar system"
 msgstr "שיטת לוח השנה"
 
-#: examples/showcase/demo_datetime.cpp:260
+#: examples/showcase/demo_datetime.cpp:275
 msgid "Gregorian"
 msgstr "גרגוריאני"
 
-#: examples/showcase/demo_datetime.cpp:261
+#: examples/showcase/demo_datetime.cpp:276
 msgid "Islamic Civil"
 msgstr "אסלאמי (אזרחי)"
 
-#: examples/showcase/demo_datetime.cpp:262
+#: examples/showcase/demo_datetime.cpp:277
 msgid "Hebrew"
 msgstr "עברי"
 
-#: examples/showcase/demo_datetime.cpp:302
+#: examples/showcase/demo_datetime.cpp:323
 msgid "Select a date from a localized calendar."
 msgstr "בחרו תאריך מלוח שנה מותאם לשפה."
 
-#: examples/showcase/demo_datetime.cpp:303
+#: examples/showcase/demo_datetime.cpp:324
 msgid "Choose date"
 msgstr "בחירת תאריך"
 
-#: examples/showcase/demo_datetime.cpp:305
+#: examples/showcase/demo_datetime.cpp:326
 msgid "Choose a wall-clock time with a clock dial or text input."
 msgstr "בחרו שעה באמצעות לוח השעון או הזנת טקסט."
 
-#: examples/showcase/demo_datetime.cpp:306
+#: examples/showcase/demo_datetime.cpp:327
 msgid "Choose time"
 msgstr "בחירת שעה"
 
-#: examples/showcase/demo_datetime.cpp:327
+#: examples/showcase/demo_datetime.cpp:348
 msgid "Date selection updated."
 msgstr "בחירת התאריך עודכנה."
 
-#: examples/showcase/demo_datetime.cpp:345
+#: examples/showcase/demo_datetime.cpp:366
 msgid "Calendar system changed."
 msgstr "שיטת לוח השנה שונתה."
 
-#: examples/showcase/demo_datetime.cpp:346
+#: examples/showcase/demo_datetime.cpp:367
 msgid "Unable to change calendar system."
 msgstr "לא ניתן לשנות את שיטת לוח השנה."
 
-#: examples/showcase/demo_datetime.cpp:352
+#: examples/showcase/demo_datetime.cpp:373
 msgid "Time selection updated."
 msgstr "בחירת השעה עודכנה."
 
-#: examples/showcase/demo_datetime.cpp:358
+#: examples/showcase/demo_datetime.cpp:379
 msgid "Date selection canceled."
 msgstr "בחירת התאריך בוטלה."
 
-#: examples/showcase/demo_datetime.cpp:363
+#: examples/showcase/demo_datetime.cpp:384
 msgid "Date selected."
 msgstr "התאריך נבחר."
 
-#: examples/showcase/demo_datetime.cpp:368
+#: examples/showcase/demo_datetime.cpp:389
 msgid "Time selection canceled."
 msgstr "בחירת השעה בוטלה."
 
-#: examples/showcase/demo_datetime.cpp:373
+#: examples/showcase/demo_datetime.cpp:394
 msgid "Time selected."
 msgstr "השעה נבחרה."
 
-#: examples/showcase/demo_datetime.cpp:384
+#: examples/showcase/demo_datetime.cpp:405
 msgid "Picker closed."
 msgstr "הבורר נסגר."
 
-#: examples/showcase/demo_datetime.cpp:402
+#: examples/showcase/demo_datetime.cpp:423
 msgid "Unable to open the date picker."
 msgstr "לא ניתן לפתוח את בורר התאריכים."
 
-#: examples/showcase/demo_datetime.cpp:403
+#: examples/showcase/demo_datetime.cpp:424
 msgid "Unable to open the time picker."
 msgstr "לא ניתן לפתוח את בורר השעות."
 
-#: examples/showcase/demo_datetime.cpp:408
+#: examples/showcase/demo_datetime.cpp:429
 msgid "Choose a date."
 msgstr "בחרו תאריך."
 
-#: examples/showcase/demo_datetime.cpp:408
+#: examples/showcase/demo_datetime.cpp:429
 msgid "Choose a time."
 msgstr "בחרו שעה."
 
-#: examples/showcase/demo_datetime.cpp:417
+#: examples/showcase/demo_datetime.cpp:438
 msgid "Unable to close the picker."
 msgstr "לא ניתן לסגור את הבורר."
 
-#: examples/showcase/demo_datetime.cpp:428
+#: examples/showcase/demo_datetime.cpp:449
 msgid "Selected date:"
 msgstr "התאריך שנבחר:"
 
-#: examples/showcase/demo_datetime.cpp:444
+#: examples/showcase/demo_datetime.cpp:465
 msgid "Selected time:"
 msgstr "השעה שנבחרה:"
 
-#: examples/showcase/demo_cards.cpp:15
+#: examples/showcase/demo_cards.cpp:16
 msgid "unable to build the Cards showcase"
 msgstr "unable to build the Cards showcase"
 
-#: examples/showcase/demo_cards.cpp:31
+#: examples/showcase/demo_cards.cpp:32
 msgid "Action chip activated"
 msgstr "פעולת הצ׳יפ הופעלה"
 
-#: examples/showcase/demo_cards.cpp:34
+#: examples/showcase/demo_cards.cpp:35
 msgid "Filter selected"
 msgstr "המסנן נבחר"
 
-#: examples/showcase/demo_cards.cpp:34
+#: examples/showcase/demo_cards.cpp:35
 msgid "Filter cleared"
 msgstr "המסנן הוסר"
 
-#: examples/showcase/demo_cards.cpp:61
+#: examples/showcase/demo_cards.cpp:62
 msgid "Remove token"
 msgstr "הסרת פריט"
 
-#: examples/showcase/demo_cards.cpp:63
+#: examples/showcase/demo_cards.cpp:64
 msgid "Press Enter, Space, Backspace, or Delete to remove this token."
 msgstr "הקישו Enter, Space, Backspace או Delete כדי להסיר את הפריט הזה."
 
-#: examples/showcase/demo_cards.cpp:93
+#: examples/showcase/demo_cards.cpp:96
 msgid ""
 "Cards group related content. These non-interactive examples show the three "
 "Material 3 surface treatments."
@@ -780,15 +778,15 @@ msgstr ""
 "כרטיסים מקבצים תוכן קשור. הדוגמאות הלא אינטראקטיביות מציגות את שלושת סגנונות "
 "המשטח של Material 3."
 
-#: examples/showcase/demo_cards.cpp:95
+#: examples/showcase/demo_cards.cpp:98
 msgid "Cards"
 msgstr "כרטיסים"
 
-#: examples/showcase/demo_cards.cpp:103
+#: examples/showcase/demo_cards.cpp:104
 msgid "Chips"
 msgstr "צ׳יפים"
 
-#: examples/showcase/demo_cards.cpp:105
+#: examples/showcase/demo_cards.cpp:106
 msgid ""
 "Assist and suggestion chips perform actions. Filter chips toggle criteria on "
 "or off."
@@ -819,65 +817,68 @@ msgstr ""
 "לחצו על סמל הסגירה או העבירו את המיקוד לפריט והקישו Enter, Space, Backspace "
 "או Delete כדי להסיר אותו."
 
-#: examples/showcase/demo_cards.cpp:132
+#: examples/showcase/demo_cards.cpp:131
 msgid "Activate a chip to see its action or filter state here."
 msgstr "הפעל צ׳יפ כדי לראות כאן את הפעולה או את מצב המסנן."
 
-#: examples/showcase/demo_cards.cpp:147
-#: examples/showcase/demo_icons_buttons.cpp:64
-#: examples/showcase/demo_icons_buttons.cpp:65
+#: examples/showcase/demo_cards.cpp:146
+#: examples/showcase/demo_icons_buttons.cpp:147
+#: examples/showcase/demo_icons_buttons.cpp:148
+#: examples/showcase/demo_icons_buttons.cpp:186
 msgid "Elevated"
 msgstr "מורם"
 
-#: examples/showcase/demo_cards.cpp:148
+#: examples/showcase/demo_cards.cpp:147
 msgid "Uses the low surface container with a subtle shadow."
 msgstr "משתמש במכל משטח נמוך עם צל עדין."
 
-#: examples/showcase/demo_cards.cpp:150
-#: examples/showcase/demo_icons_buttons.cpp:56
-#: examples/showcase/demo_icons_buttons.cpp:57
+#: examples/showcase/demo_cards.cpp:149
+#: examples/showcase/demo_icons_buttons.cpp:139
+#: examples/showcase/demo_icons_buttons.cpp:140
+#: examples/showcase/demo_icons_buttons.cpp:183
 msgid "Filled"
 msgstr "מלא"
 
-#: examples/showcase/demo_cards.cpp:151
+#: examples/showcase/demo_cards.cpp:150
 msgid "Uses a higher surface container for emphasis."
 msgstr "משתמש במכל משטח גבוה יותר להדגשה."
 
-#: examples/showcase/demo_cards.cpp:152
-#: examples/showcase/demo_icons_buttons.cpp:68
-#: examples/showcase/demo_icons_buttons.cpp:69
+#: examples/showcase/demo_cards.cpp:151
+#: examples/showcase/demo_icons_buttons.cpp:151
+#: examples/showcase/demo_icons_buttons.cpp:152
+#: examples/showcase/demo_icons_buttons.cpp:188
 msgid "Outlined"
 msgstr "תחום"
 
-#: examples/showcase/demo_cards.cpp:153
+#: examples/showcase/demo_cards.cpp:152
 msgid "Uses the surface with an outline variant boundary."
 msgstr "משתמש במשטח עם גבול בצבע מתאר חלופי."
 
-#: examples/showcase/demo_cards.cpp:160
+#: examples/showcase/demo_cards.cpp:159
 msgid "Add reminder"
 msgstr "הוספת תזכורת"
 
-#: examples/showcase/demo_cards.cpp:162
+#: examples/showcase/demo_cards.cpp:161
 msgid "Schedule event"
 msgstr "תזמון אירוע"
 
-#: examples/showcase/demo_cards.cpp:165 examples/showcase/demo_cards.cpp:180
+#: examples/showcase/demo_cards.cpp:164 examples/showcase/demo_cards.cpp:179
 msgid "Work"
 msgstr "עבודה"
 
-#: examples/showcase/demo_cards.cpp:168 examples/showcase/demo_cards.cpp:181
+#: examples/showcase/demo_cards.cpp:167 examples/showcase/demo_cards.cpp:180
 msgid "Personal"
 msgstr "אישי"
 
-#: examples/showcase/demo_cards.cpp:169 examples/showcase/demo_cards.cpp:182
+#: examples/showcase/demo_cards.cpp:168 examples/showcase/demo_cards.cpp:181
 msgid "Travel"
 msgstr "נסיעות"
 
-#: examples/showcase/demo_cards.cpp:174
+#: examples/showcase/demo_cards.cpp:173
 msgid "Search nearby"
 msgstr "חיפוש בקרבת מקום"
 
-#: examples/showcase/demo_cards.cpp:176
+#: examples/showcase/demo_cards.cpp:175
 msgid "Try another query"
 msgstr "ניסיון של שאילתה אחרת"
 
@@ -885,40 +886,40 @@ msgstr "ניסיון של שאילתה אחרת"
 msgid "unable to build the dialogs showcase"
 msgstr "לא ניתן ליצור את הדגמת תיבות הדו־שיח."
 
-#: examples/showcase/demo_dialogs.cpp:93
+#: examples/showcase/demo_dialogs.cpp:95
 msgid ""
 "Use an alert to share important information. Use a confirmation when an "
 "action needs a clear choice."
 msgstr "התראה מציגה מידע חשוב. אישור מתאים לפעולה שדורשת בחירה ברורה."
 
-#: examples/showcase/demo_dialogs.cpp:95
+#: examples/showcase/demo_dialogs.cpp:97
 msgid "Choose a dialog example."
 msgstr "בחרו דוגמה לתיבת דו־שיח."
 
-#: examples/showcase/demo_dialogs.cpp:103
+#: examples/showcase/demo_dialogs.cpp:106
 msgid "Alert dialog"
 msgstr "תיבת דו־שיח של התראה"
 
-#: examples/showcase/demo_dialogs.cpp:104
+#: examples/showcase/demo_dialogs.cpp:107
 msgid ""
 "An alert explains important information and gives the user one clear way to "
 "acknowledge it."
 msgstr "התראה מציגה מידע חשוב ומספקת דרך ברורה לאשר אותו."
 
-#: examples/showcase/demo_dialogs.cpp:106
+#: examples/showcase/demo_dialogs.cpp:109
 msgid "Show alert"
 msgstr "הצגת התראה"
 
-#: examples/showcase/demo_dialogs.cpp:107
+#: examples/showcase/demo_dialogs.cpp:110
 msgid "Confirmation dialog"
 msgstr "תיבת דו־שיח לאישור"
 
-#: examples/showcase/demo_dialogs.cpp:108
+#: examples/showcase/demo_dialogs.cpp:111
 msgid ""
 "A confirmation describes the outcome and lets the user continue or cancel."
 msgstr "אישור מתאר את תוצאת הפעולה ומאפשר להמשיך או לבטל."
 
-#: examples/showcase/demo_dialogs.cpp:110
+#: examples/showcase/demo_dialogs.cpp:113
 msgid "Discard draft"
 msgstr "השלכת טיוטה"
 
@@ -926,7 +927,7 @@ msgstr "השלכת טיוטה"
 msgid "unable to build the sheets showcase"
 msgstr "לא ניתן ליצור את הדגמת המשטחים."
 
-#: examples/showcase/demo_sheets.cpp:130
+#: examples/showcase/demo_sheets.cpp:126
 msgid ""
 "Sheets present supplementary content in a focused surface. Use a bottom "
 "sheet for a compact task and an end sheet for details alongside the current "
@@ -935,72 +936,72 @@ msgstr ""
 "משטחים מציגים תוכן משלים באזור ממוקד. משטח תחתון מתאים למשימה קצרה, ומשטח צד "
 "מציג פרטים לצד הדף הנוכחי."
 
-#: examples/showcase/demo_sheets.cpp:133
+#: examples/showcase/demo_sheets.cpp:129
 msgid "Choose a sheet example."
 msgstr "בחרו דוגמה למשטח."
 
-#: examples/showcase/demo_sheets.cpp:136
+#: examples/showcase/demo_sheets.cpp:132
 msgid "Share this item"
 msgstr "שיתוף הפריט הזה"
 
-#: examples/showcase/demo_sheets.cpp:137
+#: examples/showcase/demo_sheets.cpp:133
 msgid ""
 "Choose how you would like to share this item. This is a showcase example; no "
 "data will be sent."
 msgstr "בחרו כיצד לשתף את הפריט הזה. זו דוגמה בלבד ולא יישלח מידע."
 
-#: examples/showcase/demo_sheets.cpp:139
+#: examples/showcase/demo_sheets.cpp:135
 msgid "Copy link"
 msgstr "העתקת קישור"
 
-#: examples/showcase/demo_sheets.cpp:141
+#: examples/showcase/demo_sheets.cpp:137
 msgid "Item details"
 msgstr "פרטי הפריט"
 
-#: examples/showcase/demo_sheets.cpp:142
+#: examples/showcase/demo_sheets.cpp:138
 msgid ""
 "This side sheet keeps supplementary information close to the page while "
 "giving it room to breathe."
 msgstr "משטח הצד מציג מידע משלים לצד הדף ומעניק לו מספיק מקום."
 
-#: examples/showcase/demo_sheets.cpp:151
+#: examples/showcase/demo_sheets.cpp:149
 msgid "Bottom sheet"
 msgstr "משטח תחתון"
 
-#: examples/showcase/demo_sheets.cpp:152
+#: examples/showcase/demo_sheets.cpp:150
 msgid "A modal sheet rises from the bottom for a focused, short task."
 msgstr "משטח מודאלי עולה מלמטה ומתאים למשימה קצרה וממוקדת."
 
-#: examples/showcase/demo_sheets.cpp:154
+#: examples/showcase/demo_sheets.cpp:152
 msgid "Show bottom sheet"
 msgstr "הצגת משטח תחתון"
 
-#: examples/showcase/demo_sheets.cpp:156
+#: examples/showcase/demo_sheets.cpp:154
 msgid "Side sheet"
 msgstr "משטח צד"
 
-#: examples/showcase/demo_sheets.cpp:157
+#: examples/showcase/demo_sheets.cpp:155
 msgid ""
 "A modal sheet enters from the logical end edge for supplementary details."
 msgstr "משטח מודאלי נכנס מהקצה הלוגי ומציג פרטים משלימים."
 
-#: examples/showcase/demo_sheets.cpp:159
+#: examples/showcase/demo_sheets.cpp:157
 msgid "Show side sheet"
 msgstr "הצגת משטח צד"
 
-#: examples/showcase/demo_menus.cpp:16
+#: examples/showcase/demo_menus.cpp:17
 msgid "unable to build the menus and tooltips showcase"
 msgstr "לא ניתן ליצור את ההדגמה של תפריטים והסברים קצרים"
 
-#: examples/showcase/demo_menus.cpp:57
+#: examples/showcase/demo_menus.cpp:58
 msgid "Selected action: "
 msgstr "הפעולה שנבחרה: "
 
-#: examples/showcase/demo_menus.cpp:89
+#: examples/showcase/demo_menus.cpp:90
 msgid "Menus and tooltips"
 msgstr "תפריטים והסברים קצרים"
 
-#: examples/showcase/demo_menus.cpp:92
+#: examples/showcase/demo_menus.cpp:93
 msgid ""
 "Menus group related actions on a temporary surface. Hover an icon or move "
 "keyboard focus to reveal its tooltip."
@@ -1008,7 +1009,7 @@ msgstr ""
 "תפריטים מקבצים פעולות קשורות במשטח זמני. הצב את המצביע מעל סמל או העבר אליו "
 "את מיקוד המקלדת כדי להציג הסבר קצר."
 
-#: examples/showcase/demo_menus.cpp:96
+#: examples/showcase/demo_menus.cpp:97
 msgid "Action menu"
 msgstr "תפריט פעולות"
 
@@ -1024,7 +1025,7 @@ msgstr "פעולות קובץ"
 msgid "Open positioned menu"
 msgstr "פתיחת תפריט במיקום מוגדר"
 
-#: examples/showcase/demo_menus.cpp:112
+#: examples/showcase/demo_menus.cpp:113
 msgid "Menus can also open at logical pointer coordinates for context actions."
 msgstr ""
 "אפשר לפתוח תפריטים גם בקואורדינטות הלוגיות של המצביע עבור פעולות הקשריות."
@@ -1062,18 +1063,18 @@ msgstr "פתיחת תפריט ארוך"
 msgid "Tooltips"
 msgstr "הסברים קצרים"
 
-#: examples/showcase/demo_menus.cpp:147 examples/showcase/demo_menus.cpp:148
+#: examples/showcase/demo_menus.cpp:146 examples/showcase/demo_menus.cpp:147
 msgid "Search files"
 msgstr "חיפוש קבצים"
 
-#: examples/showcase/demo_menus.cpp:151 examples/showcase/demo_menus.cpp:152
-#: examples/showcase/demo_icons_buttons.cpp:98
-#: examples/showcase/demo_icons_buttons.cpp:99
+#: examples/showcase/demo_menus.cpp:150 examples/showcase/demo_menus.cpp:151
+#: examples/showcase/demo_icons_buttons.cpp:223
+#: examples/showcase/demo_icons_buttons.cpp:224
 msgid "Favorite"
 msgstr "מועדפים"
 
-#: examples/showcase/demo_menus.cpp:155 examples/showcase/demo_menus.cpp:156
-#: examples/showcase/demo_menus.cpp:194 examples/showcase/demo_menus.cpp:195
+#: examples/showcase/demo_menus.cpp:154 examples/showcase/demo_menus.cpp:155
+#: examples/showcase/demo_menus.cpp:193 examples/showcase/demo_menus.cpp:194
 msgid "Export report"
 msgstr "ייצוא דוח"
 
@@ -1082,101 +1083,159 @@ msgid ""
 "Tooltips add a brief hint; each control still has its own accessible name."
 msgstr "הסברים קצרים מוסיפים רמז תמציתי; לכל רכיב בקרה נשאר שם נגיש משלו."
 
-#: examples/showcase/demo_menus.cpp:179 examples/showcase/demo_menus.cpp:181
+#: examples/showcase/demo_menus.cpp:178 examples/showcase/demo_menus.cpp:180
 msgid "Open file actions"
 msgstr "פתיחת פעולות קובץ"
 
-#: examples/showcase/demo_menus.cpp:184 examples/showcase/demo_menus.cpp:186
+#: examples/showcase/demo_menus.cpp:183 examples/showcase/demo_menus.cpp:185
 msgid "Search for files and folders"
 msgstr "חיפוש קבצים ותיקיות"
 
-#: examples/showcase/demo_menus.cpp:189 examples/showcase/demo_menus.cpp:191
+#: examples/showcase/demo_menus.cpp:188 examples/showcase/demo_menus.cpp:190
 msgid "Add or remove from favorites"
 msgstr "הוספה למועדפים או הסרה מהם"
 
-#: examples/showcase/demo_menus.cpp:196 examples/showcase/demo_menus.cpp:198
+#: examples/showcase/demo_menus.cpp:195 examples/showcase/demo_menus.cpp:197
 msgid "Create a PDF copy with the current charts and source data."
 msgstr "יוצר עותק PDF עם התרשימים ונתוני המקור הנוכחיים."
 
-#: examples/showcase/demo_menus.cpp:231
+#: examples/showcase/demo_menus.cpp:230
 msgid "Open"
 msgstr "פתיחה"
 
-#: examples/showcase/demo_menus.cpp:232
+#: examples/showcase/demo_menus.cpp:231
 msgid "Duplicate"
 msgstr "שכפול"
 
-#: examples/showcase/demo_menus.cpp:236
+#: examples/showcase/demo_menus.cpp:235
 msgid "Delete"
 msgstr "מחיקה"
 
-#: examples/showcase/demo_menus.cpp:237
+#: examples/showcase/demo_menus.cpp:236
 msgid "Paste"
 msgstr "הדבקה"
 
-#: examples/showcase/demo_menus.cpp:238 examples/showcase/demo_menus.cpp:259
+#: examples/showcase/demo_menus.cpp:237 examples/showcase/demo_menus.cpp:258
 msgid "Select all"
 msgstr "בחירת הכול"
 
-#: examples/showcase/demo_menus.cpp:240 examples/showcase/demo_menus.cpp:250
+#: examples/showcase/demo_menus.cpp:239 examples/showcase/demo_menus.cpp:249
 msgid "Preferences"
 msgstr "העדפות"
 
-#: examples/showcase/demo_menus.cpp:245
+#: examples/showcase/demo_menus.cpp:244
 msgid "Open recent"
 msgstr "פתיחת פריטים אחרונים"
 
-#: examples/showcase/demo_menus.cpp:249
+#: examples/showcase/demo_menus.cpp:248
 msgid "New window"
 msgstr "חלון חדש"
 
-#: examples/showcase/demo_menus.cpp:251
+#: examples/showcase/demo_menus.cpp:250
 msgid "Project Alpha"
 msgstr "פרויקט אלפא"
 
-#: examples/showcase/demo_menus.cpp:252
+#: examples/showcase/demo_menus.cpp:251
 msgid "Project Beta"
 msgstr "פרויקט בטא"
 
-#: examples/showcase/demo_menus.cpp:253
+#: examples/showcase/demo_menus.cpp:252
 msgid "Downloads"
 msgstr "הורדות"
 
-#: examples/showcase/demo_menus.cpp:257
+#: examples/showcase/demo_menus.cpp:256
 msgid "Sort by name"
 msgstr "מיון לפי שם"
 
-#: examples/showcase/demo_menus.cpp:257
+#: examples/showcase/demo_menus.cpp:256
 msgid "Sort by date"
 msgstr "מיון לפי תאריך"
 
-#: examples/showcase/demo_menus.cpp:257
+#: examples/showcase/demo_menus.cpp:256
 msgid "Sort by type"
 msgstr "מיון לפי סוג"
 
-#: examples/showcase/demo_menus.cpp:258
+#: examples/showcase/demo_menus.cpp:257
 msgid "Show hidden files"
 msgstr "הצגת קבצים מוסתרים"
 
-#: examples/showcase/demo_menus.cpp:258
+#: examples/showcase/demo_menus.cpp:257
 msgid "Compact view"
 msgstr "תצוגה קומפקטית"
 
-#: examples/showcase/demo_menus.cpp:258
+#: examples/showcase/demo_menus.cpp:257
 msgid "Details view"
 msgstr "תצוגת פרטים"
 
-#: examples/showcase/demo_menus.cpp:259
+#: examples/showcase/demo_menus.cpp:258
 msgid "Refresh"
 msgstr "רענון"
 
-#: examples/showcase/demo_menus.cpp:259
+#: examples/showcase/demo_menus.cpp:258
 msgid "Properties"
 msgstr "מאפיינים"
 
-#: examples/showcase/demo_menus.cpp:260
+#: examples/showcase/demo_menus.cpp:259
 msgid "Invert selection"
 msgstr "היפוך הבחירה"
+
+#: examples/showcase/demo_motion.cpp:13
+msgid "unable to build the motion showcase"
+msgstr "לא ניתן לבנות את תצוגת התנועה."
+
+#: examples/showcase/demo_motion.cpp:92
+msgid "Motion and transitions"
+msgstr "תנועה ומעברים"
+
+#: examples/showcase/demo_motion.cpp:96
+msgid ""
+"Destination changes use fade-through. Use these controls to replay a local "
+"fade or move through related pages with a shared-axis transition."
+msgstr "מעבר בין יעדים משתמש במעבר דעיכה מדורג. השתמשו בפקדים כדי להפעיל שוב דעיכה מקומית או לעבור בין דפים קשורים במעבר לאורך ציר משותף."
+
+#: examples/showcase/demo_motion.cpp:99
+msgid "Fade visibility"
+msgstr "הופעה והיעלמות הדרגתית"
+
+#: examples/showcase/demo_motion.cpp:103
+msgid ""
+"The sample stays in layout while fading out, then returns with the same "
+"retained state."
+msgstr "הדוגמה נשארת בפריסה במהלך ההיעלמות, ואז חוזרת עם אותו מצב שמור."
+
+#: examples/showcase/demo_motion.cpp:106
+msgid "A retained sample card"
+msgstr "כרטיס דוגמה ששומר על מצבו"
+
+#: examples/showcase/demo_motion.cpp:110
+msgid "Replay either direction to inspect the transition more than once."
+msgstr "הפעילו שוב כל אחד מהכיוונים כדי לבדוק את המעבר שוב."
+
+#: examples/showcase/demo_motion.cpp:113
+msgid "Shared-axis navigation"
+msgstr "ניווט בציר משותף"
+
+#: examples/showcase/demo_motion.cpp:117
+msgid ""
+"Forward and backward are explicit intents. The inline motion mirrors for "
+"right-to-left locales."
+msgstr "קדימה ואחורה הן כוונות ניווט מפורשות. התנועה האופקית מתהפכת בשפות הנכתבות מימין לשמאל."
+
+#: examples/showcase/demo_motion.cpp:133
+msgid "Fade in"
+msgstr "הופעה הדרגתית"
+
+#: examples/showcase/demo_motion.cpp:134
+msgid "Fade out"
+msgstr "היעלמות הדרגתית"
+
+#: examples/showcase/demo_motion.cpp:139
+msgid "Forward to dialogs"
+msgstr "קדימה לתיבות הדו־שיח"
+
+#: examples/showcase/demo_motion.cpp:140
+msgid "Back to icons and buttons"
+msgstr "חזרה לסמלים וללחצנים"
 
 #: examples/showcase/demo_status.cpp:15
 msgid "unable to build the progress and feedback showcase"
@@ -1227,71 +1286,74 @@ msgstr "הודעות זמניות"
 msgid "Snackbars provide brief updates and allow a single optional action."
 msgstr "הודעות זמניות מציגות עדכון קצר ומאפשרות פעולה אחת לפי בחירה."
 
-#: examples/showcase/demo_status.cpp:159
+#: examples/showcase/demo_status.cpp:158
 msgid "Show snackbar with action"
 msgstr "הצגת הודעה עם פעולה"
 
-#: examples/showcase/demo_status.cpp:162
+#: examples/showcase/demo_status.cpp:161
 msgid "Show persistent snackbar"
 msgstr "הצגת הודעה קבועה"
 
-#: examples/showcase/demo_status.cpp:163
+#: examples/showcase/demo_status.cpp:162
 msgid "Dismiss snackbar"
 msgstr "סגירת הודעה"
 
-#: examples/showcase/demo_status.cpp:168
+#: examples/showcase/demo_status.cpp:167
 msgid "Undo"
 msgstr "ביטול פעולה"
 
-#: examples/showcase/demo_status.cpp:175
+#: examples/showcase/demo_status.cpp:174
 msgid "Choose a snackbar example."
 msgstr "בחרו דוגמה להודעה זמנית."
 
-#: examples/showcase/demo_status.cpp:200
+#: examples/showcase/demo_status.cpp:199
 msgid "Download progress"
 msgstr "התקדמות הורדה"
 
-#: examples/showcase/demo_status.cpp:201
+#: examples/showcase/demo_status.cpp:200
 msgid "Installation progress"
 msgstr "התקדמות התקנה"
 
-#: examples/showcase/demo_status.cpp:202
+#: examples/showcase/demo_status.cpp:201
 msgid "Loading progress"
 msgstr "התקדמות טעינה"
 
-#: examples/showcase/demo_status.cpp:203
+#: examples/showcase/demo_status.cpp:202
 msgid "Background task progress"
 msgstr "התקדמות משימה ברקע"
 
-#: examples/showcase/demo_status.cpp:217
+#: examples/showcase/demo_status.cpp:216
 msgid "Wavy loading progress"
 msgstr "מחוון טעינה גלי"
 
-#: examples/showcase/demo_status.cpp:219
+#: examples/showcase/demo_status.cpp:218
 msgid "Wavy background task progress"
 msgstr "מחוון גלי למשימת רקע"
 
-#: examples/showcase/demo_status.cpp:221
+#: examples/showcase/demo_status.cpp:220
 msgid "Wavy download progress"
 msgstr "מחוון הורדה גלי"
 
-#: examples/showcase/demo_status.cpp:223
+#: examples/showcase/demo_status.cpp:222
 msgid "Wavy installation progress"
 msgstr "מחוון התקנה גלי"
 
-#: examples/showcase/demo_icons_buttons.cpp:18
+#: examples/showcase/demo_icons_buttons.cpp:21
+#: examples/showcase/demo_icons_buttons.cpp:75
+#: examples/showcase/demo_icons_buttons.cpp:92
+#: examples/showcase/demo_icons_buttons.cpp:107
 msgid "unable to build the icons and buttons page"
 msgstr "unable to build the icons and buttons page"
 
-#: examples/showcase/demo_icons_buttons.cpp:31
+#: examples/showcase/demo_icons_buttons.cpp:115
 msgid "Primary action activated."
 msgstr "הפעולה הראשית הופעלה."
 
-#: examples/showcase/demo_icons_buttons.cpp:45
+#: examples/showcase/demo_icons_buttons.cpp:129
 msgid "Icons and buttons"
 msgstr "סמלים ולחצנים"
 
-#: examples/showcase/demo_icons_buttons.cpp:48
+#: examples/showcase/demo_icons_buttons.cpp:132
 msgid ""
 "Tab through the controls, then use Enter or Space. Icon buttons have "
 "accessible names; Favorite toggles its selected state."
@@ -1299,161 +1361,340 @@ msgstr ""
 "עברו בין הפקדים עם Tab והפעילו בעזרת Enter או רווח. לכפתורי הסמלים יש שמות "
 "נגישים; מועדפים מחליף את מצב הבחירה."
 
-#: examples/showcase/demo_icons_buttons.cpp:52
+#: examples/showcase/demo_icons_buttons.cpp:136
 msgid "Button styles"
 msgstr "סגנונות לחצנים"
 
-#: examples/showcase/demo_icons_buttons.cpp:60
-#: examples/showcase/demo_icons_buttons.cpp:61
+#: examples/showcase/demo_icons_buttons.cpp:143
+#: examples/showcase/demo_icons_buttons.cpp:144
+#: examples/showcase/demo_icons_buttons.cpp:184
 msgid "Tonal"
 msgstr "גוון"
 
-#: examples/showcase/demo_icons_buttons.cpp:72
-#: examples/showcase/demo_icons_buttons.cpp:73
+#: examples/showcase/demo_icons_buttons.cpp:155
+#: examples/showcase/demo_icons_buttons.cpp:156
+#: examples/showcase/demo_icons_buttons.cpp:159
+#: examples/showcase/demo_icons_buttons.cpp:160
+#: examples/showcase/demo_icons_buttons.cpp:189
 msgid "Text"
 msgstr "טקסט"
 
-#: examples/showcase/demo_icons_buttons.cpp:75
+#: examples/showcase/demo_icons_buttons.cpp:163
+#: examples/showcase/demo_styling.cpp:306
+msgid "Button color roles"
+msgstr "תפקידי צבע לכפתורים"
+
+#: examples/showcase/demo_icons_buttons.cpp:169
+#: examples/showcase/demo_styling.cpp:310
+msgid "Text color roles"
+msgstr "תפקידי צבע לטקסט"
+
+#: examples/showcase/demo_icons_buttons.cpp:174
+#: examples/showcase/demo_icons_buttons.cpp:195
+#: examples/showcase/demo_styling.cpp:314
+#: examples/showcase/demo_styling.cpp:325
+msgid "Primary"
+msgstr "ראשי"
+
+#: examples/showcase/demo_icons_buttons.cpp:175
+#: examples/showcase/demo_styling.cpp:315
+msgid "Secondary"
+msgstr "משני"
+
+#: examples/showcase/demo_icons_buttons.cpp:176
+#: examples/showcase/demo_icons_buttons.cpp:196
+#: examples/showcase/demo_styling.cpp:316
+#: examples/showcase/demo_styling.cpp:326
+msgid "Tertiary"
+msgstr "שלישוני"
+
+#: examples/showcase/demo_icons_buttons.cpp:177
+#: examples/showcase/demo_styling.cpp:317
+msgid "Danger"
+msgstr "סכנה"
+
+#: examples/showcase/demo_icons_buttons.cpp:178
+#: examples/showcase/demo_icons_buttons.cpp:198
+#: examples/showcase/demo_styling.cpp:318
+#: examples/showcase/demo_styling.cpp:328
+msgid "Success"
+msgstr "הצלחה"
+
+#: examples/showcase/demo_icons_buttons.cpp:179
+#: examples/showcase/demo_icons_buttons.cpp:199
+#: examples/showcase/demo_styling.cpp:319
+#: examples/showcase/demo_styling.cpp:329
+msgid "Warning"
+msgstr "אזהרה"
+
+#: examples/showcase/demo_icons_buttons.cpp:180
+#: examples/showcase/demo_icons_buttons.cpp:200
+#: examples/showcase/demo_styling.cpp:320
+#: examples/showcase/demo_styling.cpp:330
+msgid "Info"
+msgstr "מידע"
+
+#: examples/showcase/demo_icons_buttons.cpp:192
+#: examples/showcase/demo_styling.cpp:323
+msgid "On surface"
+msgstr "טקסט על המשטח"
+
+#: examples/showcase/demo_icons_buttons.cpp:193
+#: examples/showcase/demo_styling.cpp:324
+msgid "On surface variant"
+msgstr "טקסט על וריאציית המשטח"
+
+#: examples/showcase/demo_icons_buttons.cpp:197
+#: examples/showcase/demo_styling.cpp:327
+msgid "Error"
+msgstr "שגיאה"
+
+#: examples/showcase/demo_icons_buttons.cpp:202
 msgid "Material Symbols Outlined"
 msgstr "Material Symbols Outlined"
 
-#: examples/showcase/demo_icons_buttons.cpp:80
+#: examples/showcase/demo_icons_buttons.cpp:206
 msgid "Icon buttons"
 msgstr "כפתורי סמלים"
 
-#: examples/showcase/demo_icons_buttons.cpp:84
+#: examples/showcase/demo_icons_buttons.cpp:210
 msgid "Floating action buttons"
 msgstr "כפתורי פעולה צפים"
 
-#: examples/showcase/demo_icons_buttons.cpp:87
+#: examples/showcase/demo_icons_buttons.cpp:213
 msgid "FABs highlight a screen's primary action. Use Tab, then Enter or Space."
 msgstr ""
 "כפתורי FAB מדגישים את הפעולה העיקרית במסך. עברו באמצעות Tab והפעילו בעזרת "
 "Enter או רווח."
 
-#: examples/showcase/demo_icons_buttons.cpp:91
+#: examples/showcase/demo_icons_buttons.cpp:216
 msgid "Try a floating action button."
 msgstr "נסו כפתור פעולה צף."
 
-#: examples/showcase/demo_icons_buttons.cpp:94
-#: examples/showcase/demo_icons_buttons.cpp:95
-#: examples/showcase/demo_icons_buttons.cpp:120
+#: examples/showcase/demo_icons_buttons.cpp:219
+#: examples/showcase/demo_icons_buttons.cpp:220
+#: examples/showcase/demo_icons_buttons.cpp:245
 msgid "More options"
 msgstr "אפשרויות נוספות"
 
-#: examples/showcase/demo_icons_buttons.cpp:102
-#: examples/showcase/demo_icons_buttons.cpp:103
+#: examples/showcase/demo_icons_buttons.cpp:227
+#: examples/showcase/demo_icons_buttons.cpp:228
 msgid "Add item"
 msgstr "הוספת פריט"
 
-#: examples/showcase/demo_icons_buttons.cpp:106
-#: examples/showcase/demo_icons_buttons.cpp:107
-#: examples/showcase/demo_icons_buttons.cpp:110
-#: examples/showcase/demo_icons_buttons.cpp:111
+#: examples/showcase/demo_icons_buttons.cpp:231
+#: examples/showcase/demo_icons_buttons.cpp:232
+#: examples/showcase/demo_icons_buttons.cpp:235
+#: examples/showcase/demo_icons_buttons.cpp:236
 msgid "Create note"
 msgstr "יצירת פתק"
 
-#: examples/showcase/demo_icons_buttons.cpp:114
+#: examples/showcase/demo_icons_buttons.cpp:239
 msgid "Home"
 msgstr "בית"
 
-#: examples/showcase/demo_icons_buttons.cpp:116
+#: examples/showcase/demo_icons_buttons.cpp:241
 msgid "Settings"
 msgstr "הגדרות"
 
-#: examples/showcase/demo_icons_buttons.cpp:117
+#: examples/showcase/demo_icons_buttons.cpp:242
 msgid "Add"
 msgstr "הוספה"
 
-#: examples/showcase/demo_icons_buttons.cpp:118
+#: examples/showcase/demo_icons_buttons.cpp:243
 msgid "Confirm"
 msgstr "אישור"
 
-#: examples/showcase/demo_icons_buttons.cpp:119
-msgid "Close"
-msgstr "סגירה"
-
-#: examples/showcase/demo_icons_buttons.cpp:121
+#: examples/showcase/demo_icons_buttons.cpp:246
+#: examples/showcase/demo_range_media.cpp:123
+#: examples/showcase/demo_range_media.cpp:124
 msgid "Next"
 msgstr "הבא"
 
-#: examples/showcase/demo_icons_buttons.cpp:131
+#: examples/showcase/demo_icons_buttons.cpp:256
 msgid "3 unread notifications"
 msgstr "3 התראות שלא נקראו"
 
-#: examples/showcase/demo_icons_buttons.cpp:132
+#: examples/showcase/demo_icons_buttons.cpp:257
 msgid "New notifications available"
 msgstr "יש התראות חדשות"
 
-#: examples/showcase/demo_markdown.cpp:53
-#: examples/showcase/demo_markdown.cpp:134
+#: examples/showcase/demo_markdown.cpp:52
+#: examples/showcase/demo_markdown.cpp:137
 msgid "unable to build the Markdown showcase view"
 msgstr "unable to build the Markdown showcase view"
 
-#: examples/showcase/demo_markdown.cpp:58
+#: examples/showcase/demo_markdown.cpp:57
 msgid "Markdown link:"
 msgstr "קישור Markdown:"
 
-#: examples/showcase/demo_markdown.cpp:66
-msgid "unable to open plainroot-toolkit/README.md"
-msgstr "unable to open plainroot-toolkit/README.md"
-
-#: examples/showcase/demo_markdown.cpp:72
-msgid "unable to read plainroot-toolkit/README.md"
-msgstr "unable to read plainroot-toolkit/README.md"
-
-#: examples/showcase/demo_markdown.cpp:76
+#: examples/showcase/demo_markdown.cpp:69
 msgid "plainroot-toolkit/README.md is too large to display"
 msgstr "plainroot-toolkit/README.md is too large to display"
 
-#: examples/showcase/demo_markdown.cpp:95
-#: examples/showcase/demo_markdown.cpp:96
-msgid "Source"
-msgstr "מקור"
+#: examples/showcase/demo_markdown.cpp:73
+msgid "unable to open plainroot-toolkit/README.md"
+msgstr "unable to open plainroot-toolkit/README.md"
+
+#: examples/showcase/demo_markdown.cpp:78
+msgid "unable to read plainroot-toolkit/README.md"
+msgstr "unable to read plainroot-toolkit/README.md"
 
 #: examples/showcase/demo_markdown.cpp:98
 #: examples/showcase/demo_markdown.cpp:99
+msgid "Source"
+msgstr "מקור"
+
+#: examples/showcase/demo_markdown.cpp:101
+#: examples/showcase/demo_markdown.cpp:102
 msgid "Preview"
 msgstr "תצוגה מקדימה"
 
-#: examples/showcase/demo_markdown.cpp:122
+#: examples/showcase/demo_markdown.cpp:125
 msgid "unable to render plainroot-toolkit/README.md"
 msgstr "unable to render plainroot-toolkit/README.md"
 
-#: examples/showcase/demo_markdown.cpp:152
+#: examples/showcase/demo_markdown.cpp:155
 msgid "Browse the toolkit README as Markdown source or as a rendered document."
 msgstr "אפשר לעיין בקובץ README של ערכת הכלים כמקור Markdown או כמסמך מעוצב."
 
-#: examples/showcase/demo_markdown.cpp:155
-#: examples/showcase/demo_markdown.cpp:156
+#: examples/showcase/demo_markdown.cpp:158
+#: examples/showcase/demo_markdown.cpp:159
 msgid "Markdown viewer"
 msgstr "מציג Markdown"
 
-#: examples/showcase/demo_styling.cpp:70
-msgid "unable to open showcase stylesheet: "
-msgstr "unable to open showcase stylesheet: "
+#: examples/showcase/demo_range_media.cpp:18
+#: examples/showcase/demo_range_media.cpp:61
+#: examples/showcase/demo_range_media.cpp:191
+msgid "unable to build the Range and Media showcase"
+msgstr "לא ניתן לבנות את הדגמת הטווח והמדיה"
 
-#: examples/showcase/demo_styling.cpp:79
+#: examples/showcase/demo_range_media.cpp:66
+msgid "Range controls"
+msgstr "פקדי טווח"
+
+#: examples/showcase/demo_range_media.cpp:68
+msgid "Adjust these controls with a pointer or keyboard."
+msgstr "כוונו את הפקדים באמצעות העכבר או המקלדת."
+
+#: examples/showcase/demo_range_media.cpp:74
+#: examples/showcase/demo_range_media.cpp:75
+msgid "Output level"
+msgstr "רמת פלט"
+
+#: examples/showcase/demo_range_media.cpp:78
+#: examples/showcase/demo_range_media.cpp:79
+msgid "Zoom"
+msgstr "הגדלה"
+
+#: examples/showcase/demo_range_media.cpp:82
+#: examples/showcase/demo_range_media.cpp:83
+msgid "Scale"
+msgstr "קנה מידה"
+
+#: examples/showcase/demo_range_media.cpp:87
+msgid "Media controls"
+msgstr "פקדי מדיה"
+
+#: examples/showcase/demo_range_media.cpp:90
+msgid "This player is an interactive demo. It does not play audio."
+msgstr "נגן זה הוא הדגמה אינטראקטיבית ואינו מנגן שמע."
+
+#: examples/showcase/demo_range_media.cpp:99
+#: examples/showcase/demo_range_media.cpp:100
+msgid "Sample track artwork"
+msgstr "תמונת עטיפה של רצועת הדגמה"
+
+#: examples/showcase/demo_range_media.cpp:105
+#: examples/showcase/demo_range_media.cpp:234
+msgid "Night ambience"
+msgstr "אווירת לילה"
+
+#: examples/showcase/demo_range_media.cpp:110
+#: examples/showcase/demo_range_media.cpp:111
+msgid "Track position"
+msgstr "מיקום הרצועה"
+
+#: examples/showcase/demo_range_media.cpp:115
+#: examples/showcase/demo_range_media.cpp:116
+msgid "Previous"
+msgstr "הקודם"
+
+#: examples/showcase/demo_range_media.cpp:119
+#: examples/showcase/demo_range_media.cpp:120
+#: examples/showcase/demo_range_media.cpp:229
+msgid "Play"
+msgstr "הפעלה"
+
+#: examples/showcase/demo_range_media.cpp:127
+#: examples/showcase/demo_range_media.cpp:128
+msgid "Volume"
+msgstr "עוצמת שמע"
+
+#: examples/showcase/demo_range_media.cpp:130
+#: examples/showcase/demo_range_media.cpp:228
+msgid "Playback paused"
+msgstr "ההפעלה מושהית"
+
+#: examples/showcase/demo_range_media.cpp:166
+msgid "Continuous slider"
+msgstr "מחוון רציף"
+
+#: examples/showcase/demo_range_media.cpp:167
+msgid "Values move freely between the limits."
+msgstr "הערכים נעים בחופשיות בין הגבולות."
+
+#: examples/showcase/demo_range_media.cpp:169
+msgid "Stepped slider"
+msgstr "מחוון מדורג"
+
+#: examples/showcase/demo_range_media.cpp:170
+msgid "Values snap to fixed increments."
+msgstr "הערכים נצמדים למרווחים קבועים."
+
+#: examples/showcase/demo_range_media.cpp:172
+msgid "Number stepper"
+msgstr "מכוון מספרי"
+
+#: examples/showcase/demo_range_media.cpp:173
+msgid "Change the value with arrow keys or the buttons."
+msgstr "שנו את הערך באמצעות מקשי החצים או הכפתורים."
+
+#: examples/showcase/demo_range_media.cpp:228
+msgid "Playing demo"
+msgstr "הדגמת ההפעלה פעילה"
+
+#: examples/showcase/demo_range_media.cpp:234
+msgid "Morning light"
+msgstr "אור בוקר"
+
+#: examples/showcase/demo_range_media.cpp:234
+msgid "Quiet orbit"
+msgstr "מסלול שקט"
+
+#: examples/showcase/demo_styling.cpp:128
 msgid "showcase stylesheet is too large"
 msgstr "showcase stylesheet is too large"
 
-#: examples/showcase/demo_styling.cpp:89
-msgid "unable to read showcase stylesheet"
-msgstr "unable to read showcase stylesheet"
+#: examples/showcase/demo_styling.cpp:133
+msgid "unable to open showcase stylesheet: "
+msgstr "unable to open showcase stylesheet: "
 
-#: examples/showcase/demo_styling.cpp:105
+#: examples/showcase/demo_styling.cpp:152
+#: examples/showcase/demo_styling.cpp:186
+#: examples/showcase/demo_styling.cpp:197
 msgid "unable to build the styling showcase"
 msgstr "unable to build the styling showcase"
 
-#: examples/showcase/demo_styling.cpp:160
+#: examples/showcase/demo_styling.cpp:252
 msgid "unable to parse showcase stylesheet"
 msgstr "unable to parse showcase stylesheet"
 
-#: examples/showcase/demo_styling.cpp:166
+#: examples/showcase/demo_styling.cpp:258
 msgid "Style the toolkit with CSS"
 msgstr "עיצוב ערכת הכלים באמצעות CSS"
 
-#: examples/showcase/demo_styling.cpp:170
+#: examples/showcase/demo_styling.cpp:262
 msgid ""
 "Each example pairs a live widget with the CSS rules that style it. Theme "
 "variables keep colors and spacing consistent across themes."
@@ -1461,64 +1702,78 @@ msgstr ""
 "כל דוגמה משלבת רכיב פעיל עם כללי CSS לעיצובו. משתני ערכת העיצוב שומרים על "
 "אחידות בצבעים ובריווח."
 
-#: examples/showcase/demo_styling.cpp:179
+#: examples/showcase/demo_styling.cpp:271
 msgid "Surface container"
 msgstr "מכל משטח"
 
-#: examples/showcase/demo_styling.cpp:181
+#: examples/showcase/demo_styling.cpp:273
 msgid "Semantic colors, a subtle outline, and theme-based padding."
 msgstr "צבעים סמנטיים, מתאר עדין וריפוד לפי ערכת העיצוב."
 
-#: examples/showcase/demo_styling.cpp:189
-#: examples/showcase/demo_styling.cpp:191
+#: examples/showcase/demo_styling.cpp:281
+#: examples/showcase/demo_styling.cpp:283
 msgid "Try hover, focus, or press"
 msgstr "נסו ריחוף, מיקוד או לחיצה"
 
-#: examples/showcase/demo_styling.cpp:193
+#: examples/showcase/demo_styling.cpp:285
 msgid "Tab to focus the button"
 msgstr "לחצו Tab כדי למקד את הכפתור"
 
-#: examples/showcase/demo_styling.cpp:199
-#: examples/showcase/demo_styling.cpp:200
+#: examples/showcase/demo_styling.cpp:291
+#: examples/showcase/demo_styling.cpp:292
 msgid "First"
 msgstr "ראשון"
 
-#: examples/showcase/demo_styling.cpp:203
-#: examples/showcase/demo_styling.cpp:204
+#: examples/showcase/demo_styling.cpp:295
+#: examples/showcase/demo_styling.cpp:296
 msgid "Second"
 msgstr "שני"
 
-#: examples/showcase/demo_styling.cpp:207
-#: examples/showcase/demo_styling.cpp:208
+#: examples/showcase/demo_styling.cpp:299
+#: examples/showcase/demo_styling.cpp:300
 msgid "Third"
 msgstr "שלישי"
 
-#: examples/showcase/demo_styling.cpp:232
+#: examples/showcase/demo_styling.cpp:357
 msgid "Cards and theme tokens"
 msgstr "כרטיסים ואסימוני ערכת העיצוב"
 
-#: examples/showcase/demo_styling.cpp:233
+#: examples/showcase/demo_styling.cpp:358
 msgid ""
 "Use semantic color and spacing variables to adapt with the active theme."
 msgstr "משתני צבע וריווח סמנטיים מתאימים את התצוגה לערכת העיצוב הפעילה."
 
-#: examples/showcase/demo_styling.cpp:236
+#: examples/showcase/demo_styling.cpp:361
 msgid "Button interaction states"
 msgstr "מצבי לחצן"
 
-#: examples/showcase/demo_styling.cpp:237
+#: examples/showcase/demo_styling.cpp:362
 msgid ""
 "State selectors let hover, keyboard focus, and press each have clear "
 "feedback."
 msgstr "בוררי מצבים מספקים משוב ברור לריחוף, למיקוד מקלדת וללחיצה."
 
-#: examples/showcase/demo_styling.cpp:240
+#: examples/showcase/demo_styling.cpp:365
 msgid "Consistent spacing"
 msgstr "ריווח אחיד"
 
-#: examples/showcase/demo_styling.cpp:241
+#: examples/showcase/demo_styling.cpp:366
 msgid "A single gap rule keeps controls evenly spaced as content changes."
 msgstr "כלל מרווח יחיד שומר על ריווח אחיד בין פקדים."
+
+#: examples/showcase/demo_styling.cpp:383
+msgid "Semantic color roles"
+msgstr "תפקידי צבע סמנטיים"
+
+#: examples/showcase/demo_styling.cpp:384
+msgid ""
+"Pair button labels with their matching on-colors. Keep regular text on "
+"surface roles; use error for destructive actions. Success, warning, and info "
+"are additional Plainroot status roles."
+msgstr ""
+"יש להשתמש בתפקיד on התואם לצבע המילוי של הכפתור. טקסט רגיל משתמש בתפקידי "
+"משטח; שגיאה מיועדת לפעולות הרסניות. הצלחה, אזהרה ומידע הם תפקידי מצב נוספים "
+"של Plainroot."
 
 #: examples/showcase/demo_system_info.cpp:16
 msgid "unable to add system information widget"
@@ -1558,448 +1813,6 @@ msgstr "זיכרון: לא זמין"
 msgid "unable to post system information update"
 msgstr "unable to post system information update"
 
-#: examples/showcase/demo_ui.cpp
-msgid "Range"
-msgstr "טווח"
-
-#: examples/showcase/demo_ui.cpp
-msgid "Media"
-msgstr "מדיה"
-
-#: examples/showcase/demo_range_media.cpp
-msgid "unable to build the Range and Media showcase"
-msgstr "לא ניתן לבנות את הדגמת הטווח והמדיה"
-
-#: examples/showcase/demo_range_media.cpp
-msgid "Range controls"
-msgstr "פקדי טווח"
-
-#: examples/showcase/demo_range_media.cpp
-msgid "Adjust these controls with a pointer or keyboard."
-msgstr "כוונו את הפקדים באמצעות העכבר או המקלדת."
-
-#: examples/showcase/demo_range_media.cpp
-msgid "Output level"
-msgstr "רמת פלט"
-
-#: examples/showcase/demo_range_media.cpp
-msgid "Zoom"
-msgstr "הגדלה"
-
-#: examples/showcase/demo_range_media.cpp
-msgid "Media controls"
-msgstr "פקדי מדיה"
-
-#: examples/showcase/demo_range_media.cpp
-msgid "This player is an interactive demo. It does not play audio."
-msgstr "נגן זה הוא הדגמה אינטראקטיבית ואינו מנגן שמע."
-
-#: examples/showcase/demo_range_media.cpp
-msgid "Sample track artwork"
-msgstr "תמונת עטיפה של רצועת הדגמה"
-
-#: examples/showcase/demo_range_media.cpp
-msgid "Quiet orbit"
-msgstr "מסלול שקט"
-
-#: examples/showcase/demo_range_media.cpp
-msgid "Track position"
-msgstr "מיקום הרצועה"
-
-#: examples/showcase/demo_range_media.cpp
-msgid "Previous"
-msgstr "הקודם"
-
-#: examples/showcase/demo_range_media.cpp
-msgid "Play"
-msgstr "הפעלה"
-
-#: examples/showcase/demo_range_media.cpp
-msgid "Playback paused"
-msgstr "ההפעלה מושהית"
-
-#: examples/showcase/demo_range_media.cpp
-msgid "Continuous slider"
-msgstr "מחוון רציף"
-
-#: examples/showcase/demo_range_media.cpp
-msgid "Values move freely between the limits."
-msgstr "הערכים נעים בחופשיות בין הגבולות."
-
-#: examples/showcase/demo_range_media.cpp
-msgid "Stepped slider"
-msgstr "מחוון מדורג"
-
-#: examples/showcase/demo_range_media.cpp
-msgid "Values snap to fixed increments."
-msgstr "הערכים נצמדים למרווחים קבועים."
-
-#: examples/showcase/demo_range_media.cpp
-msgid "Number stepper"
-msgstr "מכוון מספרי"
-
-#: examples/showcase/demo_range_media.cpp
-msgid "Change the value with arrow keys or the buttons."
-msgstr "שנו את הערך באמצעות מקשי החצים או הכפתורים."
-
-#: examples/showcase/demo_range_media.cpp
-msgid "Playing demo"
-msgstr "הדגמת ההפעלה פעילה"
-
-#: examples/showcase/demo_range_media.cpp
-msgid "Night ambience"
-msgstr "אווירת לילה"
-
-#: examples/showcase/demo_range_media.cpp
-msgid "Morning light"
-msgstr "אור בוקר"
-
-#: examples/showcase/demo_ui.cpp
-msgid "Lua UI"
-msgstr "ממשק Lua"
-
-msgctxt "sample Lua view heading"
-msgid "Account settings"
-msgstr "הגדרות החשבון"
-
-msgctxt "sample Lua view description"
-msgid "This view is described in Lua and uses native toolkit widgets."
-msgstr "התצוגה הזו מתוארת ב-Lua ומשתמשת ברכיבי ממשק מקוריים של ערכת הכלים."
-
-msgctxt "sample Lua view action"
-msgid "Save"
-msgstr "שמירה"
-
-msgctxt "sample Lua view action"
-msgid "Cancel"
-msgstr "ביטול"
-
-#: examples/showcase/demo_ui.cpp
-msgid "Settings saved"
-msgstr "ההגדרות נשמרו"
-
-#: examples/showcase/demo_ui.cpp
-msgid "Changes discarded"
-msgstr "השינויים בוטלו"
-
-#~ msgid "unable to create the showcase window layout"
-#~ msgstr "unable to create the showcase window layout"
-
-#~ msgid ""
-#~ "Choose a section from the sidebar to browse widgets and toolkit features."
-#~ msgstr "בחרו מקטע בסרגל הצד כדי לעיין ברכיבים ובתכונות ערכת הכלים."
-
-#~ msgid "Sections"
-#~ msgstr "מקטעים"
-
-#~ msgid "unable to close the dialog"
-#~ msgstr "לא ניתן לסגור את תיבת הדו־שיח."
-
-#~ msgid "Open dialog"
-#~ msgstr "פתיחת תיבת דו־שיח"
-
-#~ msgid "Wavy progress"
-#~ msgstr "מחוון התקדמות גלי"
-
-msgctxt "Lua binding example text field"
-msgid "Type a display name"
-msgstr "הקלידו שם תצוגה"
-
-msgctxt "Lua binding example text field"
-msgid "Display name"
-msgstr "שם לתצוגה"
-
-msgctxt "Lua binding example preview label"
-msgid "Preview"
-msgstr "תצוגה מקדימה"
-
-#, c-format
-msgid "Settings saved for %s"
-msgstr "ההגדרות עבור %s נשמרו"
-
-#: examples/lua_ui/settings.ui.lua:43
-msgctxt "Lua boolean binding example switch"
-msgid "Enable notifications"
-msgstr "הפעלת התראות"
-
-#: examples/lua_ui/settings.ui.lua:52
-msgctxt "Lua numeric binding slider"
-msgid "Notification level"
-msgstr "רמת ההתראות"
-
-#: examples/lua_ui/settings.ui.lua:64
-msgctxt "Lua numeric binding number stepper"
-msgid "Notification level"
-msgstr "רמת ההתראות"
-
-#: examples/showcase/demo_styling.cpp
-msgid "Button color roles"
-msgstr "תפקידי צבע לכפתורים"
-
-#: examples/showcase/demo_styling.cpp
-msgid "Text color roles"
-msgstr "תפקידי צבע לטקסט"
-
-#: examples/showcase/demo_styling.cpp
-msgid "Primary"
-msgstr "ראשי"
-
-#: examples/showcase/demo_styling.cpp
-msgid "Secondary"
-msgstr "משני"
-
-#: examples/showcase/demo_styling.cpp
-msgid "Tertiary"
-msgstr "שלישוני"
-
-#: examples/showcase/demo_styling.cpp
-msgid "Danger"
-msgstr "סכנה"
-
-#: examples/showcase/demo_styling.cpp
-msgid "Success"
-msgstr "הצלחה"
-
-#: examples/showcase/demo_styling.cpp
-msgid "Warning"
-msgstr "אזהרה"
-
-#: examples/showcase/demo_styling.cpp
-msgid "Info"
-msgstr "מידע"
-
-#: examples/showcase/demo_styling.cpp
-msgid "On surface"
-msgstr "טקסט על המשטח"
-
-#: examples/showcase/demo_styling.cpp
-msgid "On surface variant"
-msgstr "טקסט על וריאציית המשטח"
-
-#: examples/showcase/demo_styling.cpp
-msgid "Error"
-msgstr "שגיאה"
-
-#: examples/showcase/demo_styling.cpp
-msgid "Semantic color roles"
-msgstr "תפקידי צבע סמנטיים"
-
-#: examples/showcase/demo_styling.cpp
-msgid "Pair button labels with their matching on-colors. Keep regular text on surface roles; use error for destructive actions. Success, warning, and info are additional Plainroot status roles."
-msgstr "יש להשתמש בתפקיד on התואם לצבע המילוי של הכפתור. טקסט רגיל משתמש בתפקידי משטח; שגיאה מיועדת לפעולות הרסניות. הצלחה, אזהרה ומידע הם תפקידי מצב נוספים של Plainroot."
-
-#: examples/showcase/demo_todos.cpp
-msgid "Unable to build the todo list example."
-msgstr "לא ניתן ליצור את הדוגמה של רשימת המשימות."
-
-#: examples/showcase/demo_todos.cpp
-msgid "Enter a valid title."
-msgstr "יש להזין כותרת תקינה."
-
-#: examples/showcase/demo_todos.cpp
-msgid "Enter a valid description."
-msgstr "יש להזין תיאור תקין."
-
-#: examples/showcase/demo_todos.cpp
-msgid "Check the title and try again."
-msgstr "יש לבדוק את הכותרת ולנסות שוב."
-
-#: examples/showcase/demo_todos.cpp
-msgid "Check the description and try again."
-msgstr "יש לבדוק את התיאור ולנסות שוב."
-
-#: examples/showcase/demo_todos.cpp
-msgid "Enter a title."
-msgstr "יש להזין כותרת."
-
-#: examples/showcase/demo_todos.cpp
-msgid "Title must be at most 80 characters and 256 bytes."
-msgstr "הכותרת יכולה להכיל עד 80 תווים ו־256 בתים."
-
-#: examples/showcase/demo_todos.cpp
-msgid "Description must be at most 2048 bytes."
-msgstr "התיאור יכול להכיל עד 2048 בתים."
-
-#: examples/showcase/demo_todos.cpp
-msgid "Unable to create todo application state."
-msgstr "לא ניתן ליצור את מצב יישום המשימות."
-
-#: examples/showcase/demo_todos.cpp
-msgid "Unable to initialize todo application state."
-msgstr "לא ניתן לאתחל את מצב יישום המשימות."
-
-#: examples/showcase/demo_todos.cpp examples/showcase/demo_ui.cpp
-msgid "Tasks"
-msgstr "משימות"
-
-#: examples/showcase/demo_todos.cpp
-msgid "Create and manage tasks with a title, an optional description, and a priority."
-msgstr "יצירה וניהול של משימות עם כותרת, תיאור אופציונלי ועדיפות."
-
-#: examples/showcase/demo_todos.cpp
-msgid "New task"
-msgstr "משימה חדשה"
-
-#: examples/showcase/demo_todos.cpp
-msgid "Task list"
-msgstr "רשימת משימות"
-
-#: examples/showcase/demo_todos.cpp
-msgid "No tasks yet. Add one above."
-msgstr "עדיין אין משימות. אפשר להוסיף אחת למעלה."
-
-#: examples/showcase/demo_todos.cpp
-msgid "Unable to update task state."
-msgstr "לא ניתן לעדכן את מצב המשימה."
-
-#: examples/showcase/demo_todos.cpp
-msgid "Unable to read the todo form state."
-msgstr "לא ניתן לקרוא את מצב טופס המשימה."
-
-#: examples/showcase/demo_todos.cpp
-msgid "Title"
-msgstr "כותרת"
-
-#: examples/showcase/demo_todos.cpp
-msgid "Description"
-msgstr "תיאור"
-
-#: examples/showcase/demo_todos.cpp
-msgid "Priority"
-msgstr "עדיפות"
-
-#: examples/showcase/demo_todos.cpp
-msgid "Choose how urgent this task is."
-msgstr "בחירת רמת הדחיפות של המשימה."
-
-#: examples/showcase/demo_todos.cpp
-msgid "Choose a priority"
-msgstr "בחירת עדיפות"
-
-#: examples/showcase/demo_todos.cpp
-msgid "What needs to be done?"
-msgstr "מה צריך לעשות?"
-
-#: examples/showcase/demo_todos.cpp
-msgid "Add a few details"
-msgstr "הוספת פרטים"
-
-#: examples/showcase/demo_todos.cpp
-msgid "Unable to build the todo task form."
-msgstr "לא ניתן ליצור את טופס המשימה."
-
-#: examples/showcase/demo_todos.cpp
-msgid "Low"
-msgstr "נמוכה"
-
-#: examples/showcase/demo_todos.cpp
-msgid "Medium"
-msgstr "בינונית"
-
-#: examples/showcase/demo_todos.cpp
-msgid "High"
-msgstr "גבוהה"
-
-#: examples/showcase/demo_todos.cpp
-msgid "Edit task"
-msgstr "עריכת משימה"
-
-#: examples/showcase/demo_todos.cpp
-msgid "Unable to read the todo list state."
-msgstr "לא ניתן לקרוא את מצב רשימת המשימות."
-
-#: examples/showcase/demo_todos.cpp
-msgid "Unable to update the todo list view."
-msgstr "לא ניתן לעדכן את תצוגת רשימת המשימות."
-
-#: examples/showcase/demo_todos.cpp
-msgid "Tasks: "
-msgstr "משימות: "
-
-#: examples/showcase/demo_todos.cpp
-msgid "No description provided."
-msgstr "לא נוסף תיאור."
-
-#: examples/showcase/demo_todos.cpp
-msgid "Low priority"
-msgstr "עדיפות נמוכה"
-
-#: examples/showcase/demo_todos.cpp
-msgid "High priority"
-msgstr "עדיפות גבוהה"
-
-#: examples/showcase/demo_todos.cpp
-msgid "Medium priority"
-msgstr "עדיפות בינונית"
-
-#: examples/showcase/demo_todos.cpp
-msgid "Edit"
-msgstr "עריכה"
-
-#: examples/showcase/demo_todos.cpp
-msgid "Remove"
-msgstr "הסרה"
-
-#: examples/showcase/demo_todos.cpp
-msgid "Fix the marked fields before saving."
-msgstr "יש לתקן את השדות המסומנים לפני השמירה."
-
-#: examples/showcase/demo_todos.cpp
-msgid "The task list can contain up to 50 tasks."
-msgstr "רשימת המשימות יכולה להכיל עד 50 משימות."
-
-#: examples/showcase/demo_todos.cpp
-msgid "Task updated."
-msgstr "המשימה עודכנה."
-
-#: examples/showcase/demo_todos.cpp
-msgid "Task added."
-msgstr "המשימה נוספה."
-
-#: examples/showcase/demo_todos.cpp
-msgid "Editing canceled."
-msgstr "העריכה בוטלה."
-
-#: examples/showcase/demo_todos.cpp
-msgid "Task completed."
-msgstr "המשימה הושלמה."
-
-#: examples/showcase/demo_todos.cpp
-msgid "Task reopened."
-msgstr "המשימה נפתחה מחדש."
-
-#: examples/showcase/demo_todos.cpp
-msgid "Editing task."
-msgstr "המשימה בעריכה."
-
-#: examples/showcase/demo_todos.cpp
-msgid "Task removed."
-msgstr "המשימה הוסרה."
-
-#: examples/showcase/main.cpp:193
-msgid "unable to open the Tasks page"
-msgstr "לא ניתן לפתוח את דף המשימות."
-
-#: examples/showcase/main.cpp:142
-msgid "An interactive showcase of PlainrootDE toolkit components."
-msgstr "הדגמה אינטראקטיבית של רכיבי ערכת הכלים של PlainrootDE."
-
-#: examples/showcase/demo_ui.cpp:207 examples/showcase/demo_ui.cpp:230
-msgid "unable to show the About dialog"
-msgstr "לא ניתן להציג את חלון המידע."
-
-#: examples/showcase/demo_ui.cpp:210 examples/showcase/shortcut_bindings.cpp:274
-msgid "About"
-msgstr "אודות"
-
-#: examples/showcase/demo_ui.cpp:211
-msgid "Version"
-msgstr "גרסה"
-
-#: examples/showcase/demo_ui.cpp:212
-msgid "Credits"
-msgstr "תודות"
-
 #: examples/showcase/shortcut_bindings.cpp:222
 msgid "Show help"
 msgstr "הצגת העזרה"
@@ -2022,7 +1835,8 @@ msgstr "טעינת קיצורי דרך מחדש"
 
 #: examples/showcase/shortcut_bindings.cpp:278
 msgid "Edit shortcuts.lua, then press the reload shortcut to apply changes."
-msgstr "ערכו את shortcuts.lua, ואז לחצו על קיצור הטעינה מחדש כדי להחיל את השינויים."
+msgstr ""
+"ערכו את shortcuts.lua, ואז לחצו על קיצור הטעינה מחדש כדי להחיל את השינויים."
 
 #: examples/showcase/shortcut_bindings.cpp:279
 msgid "Keyboard shortcuts"
@@ -2031,3 +1845,256 @@ msgstr "קיצורי מקלדת"
 #: examples/showcase/shortcut_bindings.cpp:297
 msgid "unable to show the Help dialog"
 msgstr "לא ניתן להציג את חלון העזרה."
+
+#~ msgid "Usage: plainroot-toolkit-showcase [FONT_PATH]"
+#~ msgstr "Usage: plainroot-toolkit-showcase [FONT_PATH]"
+
+#~ msgid "invalid Help shortcut"
+#~ msgstr "invalid Help shortcut"
+
+#~ msgid "Show help and About information"
+#~ msgstr "הצגת עזרה ומידע על האפליקציה"
+
+#~ msgid "unable to register Help shortcut"
+#~ msgstr "unable to register Help shortcut"
+
+#~ msgid "Close the help dialog"
+#~ msgstr "סגירת חלון העזרה"
+
+#~ msgid "unable to register modal Help shortcut"
+#~ msgstr "unable to register modal Help shortcut"
+
+#~ msgid "audio source discovery is unavailable"
+#~ msgstr "audio source discovery is unavailable"
+
+#~ msgid "Image widget"
+#~ msgstr "רכיב תמונה"
+
+#~ msgid "Color gradient preview"
+#~ msgstr "תצוגה מקדימה של מעבר צבעים"
+
+#~ msgid "unable to create the showcase modal dialog"
+#~ msgstr "unable to create the showcase modal dialog"
+
+#~ msgid "This in-window modal keeps focus here until you close it."
+#~ msgstr "חלון זה שומר על המיקוד עד לסגירתו."
+
+#~ msgid "Close dialog"
+#~ msgstr "סגירת תיבת דו־שיח"
+
+#~ msgid "unable to show the showcase modal dialog"
+#~ msgstr "unable to show the showcase modal dialog"
+
+#~ msgid "unable to close the showcase modal dialog"
+#~ msgstr "unable to close the showcase modal dialog"
+
+#~ msgid "unable to read showcase stylesheet"
+#~ msgstr "unable to read showcase stylesheet"
+
+#~ msgctxt "sample Lua view heading"
+#~ msgid "Account settings"
+#~ msgstr "הגדרות החשבון"
+
+#~ msgctxt "sample Lua view description"
+#~ msgid "This view is described in Lua and uses native toolkit widgets."
+#~ msgstr "התצוגה הזו מתוארת ב-Lua ומשתמשת ברכיבי ממשק מקוריים של ערכת הכלים."
+
+#~ msgctxt "sample Lua view action"
+#~ msgid "Save"
+#~ msgstr "שמירה"
+
+#~ msgctxt "sample Lua view action"
+#~ msgid "Cancel"
+#~ msgstr "ביטול"
+
+#~ msgid "Settings saved"
+#~ msgstr "ההגדרות נשמרו"
+
+#~ msgid "unable to create the showcase window layout"
+#~ msgstr "unable to create the showcase window layout"
+
+#~ msgid ""
+#~ "Choose a section from the sidebar to browse widgets and toolkit features."
+#~ msgstr "בחרו מקטע בסרגל הצד כדי לעיין ברכיבים ובתכונות ערכת הכלים."
+
+#~ msgid "Sections"
+#~ msgstr "מקטעים"
+
+#~ msgid "unable to close the dialog"
+#~ msgstr "לא ניתן לסגור את תיבת הדו־שיח."
+
+#~ msgid "Open dialog"
+#~ msgstr "פתיחת תיבת דו־שיח"
+
+#~ msgid "Wavy progress"
+#~ msgstr "מחוון התקדמות גלי"
+
+#~ msgctxt "Lua binding example text field"
+#~ msgid "Type a display name"
+#~ msgstr "הקלידו שם תצוגה"
+
+#~ msgctxt "Lua binding example text field"
+#~ msgid "Display name"
+#~ msgstr "שם לתצוגה"
+
+#~ msgctxt "Lua binding example preview label"
+#~ msgid "Preview"
+#~ msgstr "תצוגה מקדימה"
+
+#~ msgctxt "Lua boolean binding example switch"
+#~ msgid "Enable notifications"
+#~ msgstr "הפעלת התראות"
+
+#~ msgctxt "Lua numeric binding slider"
+#~ msgid "Notification level"
+#~ msgstr "רמת ההתראות"
+
+#~ msgctxt "Lua numeric binding number stepper"
+#~ msgid "Notification level"
+#~ msgstr "רמת ההתראות"
+
+#~ msgid "Unable to build the todo list example."
+#~ msgstr "לא ניתן ליצור את הדוגמה של רשימת המשימות."
+
+#~ msgid "Enter a valid title."
+#~ msgstr "יש להזין כותרת תקינה."
+
+#~ msgid "Enter a valid description."
+#~ msgstr "יש להזין תיאור תקין."
+
+#~ msgid "Check the title and try again."
+#~ msgstr "יש לבדוק את הכותרת ולנסות שוב."
+
+#~ msgid "Check the description and try again."
+#~ msgstr "יש לבדוק את התיאור ולנסות שוב."
+
+#~ msgid "Enter a title."
+#~ msgstr "יש להזין כותרת."
+
+#~ msgid "Title must be at most 80 characters and 256 bytes."
+#~ msgstr "הכותרת יכולה להכיל עד 80 תווים ו־256 בתים."
+
+#~ msgid "Description must be at most 2048 bytes."
+#~ msgstr "התיאור יכול להכיל עד 2048 בתים."
+
+#~ msgid "Unable to create todo application state."
+#~ msgstr "לא ניתן ליצור את מצב יישום המשימות."
+
+#~ msgid "Unable to initialize todo application state."
+#~ msgstr "לא ניתן לאתחל את מצב יישום המשימות."
+
+#~ msgid "Tasks"
+#~ msgstr "משימות"
+
+#~ msgid ""
+#~ "Create and manage tasks with a title, an optional description, and a "
+#~ "priority."
+#~ msgstr "יצירה וניהול של משימות עם כותרת, תיאור אופציונלי ועדיפות."
+
+#~ msgid "New task"
+#~ msgstr "משימה חדשה"
+
+#~ msgid "Task list"
+#~ msgstr "רשימת משימות"
+
+#~ msgid "No tasks yet. Add one above."
+#~ msgstr "עדיין אין משימות. אפשר להוסיף אחת למעלה."
+
+#~ msgid "Unable to update task state."
+#~ msgstr "לא ניתן לעדכן את מצב המשימה."
+
+#~ msgid "Unable to read the todo form state."
+#~ msgstr "לא ניתן לקרוא את מצב טופס המשימה."
+
+#~ msgid "Title"
+#~ msgstr "כותרת"
+
+#~ msgid "Description"
+#~ msgstr "תיאור"
+
+#~ msgid "Priority"
+#~ msgstr "עדיפות"
+
+#~ msgid "Choose how urgent this task is."
+#~ msgstr "בחירת רמת הדחיפות של המשימה."
+
+#~ msgid "Choose a priority"
+#~ msgstr "בחירת עדיפות"
+
+#~ msgid "What needs to be done?"
+#~ msgstr "מה צריך לעשות?"
+
+#~ msgid "Add a few details"
+#~ msgstr "הוספת פרטים"
+
+#~ msgid "Unable to build the todo task form."
+#~ msgstr "לא ניתן ליצור את טופס המשימה."
+
+#~ msgid "Low"
+#~ msgstr "נמוכה"
+
+#~ msgid "Medium"
+#~ msgstr "בינונית"
+
+#~ msgid "High"
+#~ msgstr "גבוהה"
+
+#~ msgid "Edit task"
+#~ msgstr "עריכת משימה"
+
+#~ msgid "Unable to read the todo list state."
+#~ msgstr "לא ניתן לקרוא את מצב רשימת המשימות."
+
+#~ msgid "Unable to update the todo list view."
+#~ msgstr "לא ניתן לעדכן את תצוגת רשימת המשימות."
+
+#~ msgid "Tasks: "
+#~ msgstr "משימות: "
+
+#~ msgid "No description provided."
+#~ msgstr "לא נוסף תיאור."
+
+#~ msgid "Low priority"
+#~ msgstr "עדיפות נמוכה"
+
+#~ msgid "High priority"
+#~ msgstr "עדיפות גבוהה"
+
+#~ msgid "Medium priority"
+#~ msgstr "עדיפות בינונית"
+
+#~ msgid "Edit"
+#~ msgstr "עריכה"
+
+#~ msgid "Remove"
+#~ msgstr "הסרה"
+
+#~ msgid "Fix the marked fields before saving."
+#~ msgstr "יש לתקן את השדות המסומנים לפני השמירה."
+
+#~ msgid "The task list can contain up to 50 tasks."
+#~ msgstr "רשימת המשימות יכולה להכיל עד 50 משימות."
+
+#~ msgid "Task updated."
+#~ msgstr "המשימה עודכנה."
+
+#~ msgid "Task added."
+#~ msgstr "המשימה נוספה."
+
+#~ msgid "Editing canceled."
+#~ msgstr "העריכה בוטלה."
+
+#~ msgid "Task completed."
+#~ msgstr "המשימה הושלמה."
+
+#~ msgid "Task reopened."
+#~ msgstr "המשימה נפתחה מחדש."
+
+#~ msgid "Editing task."
+#~ msgstr "המשימה בעריכה."
+
+#~ msgid "Task removed."
+#~ msgstr "המשימה הוסרה."
+
+#~ msgid "unable to open the Tasks page"
+#~ msgstr "לא ניתן לפתוח את דף המשימות."

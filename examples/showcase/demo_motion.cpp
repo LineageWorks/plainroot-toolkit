@@ -1,0 +1,148 @@
+#include "demo_motion.hpp"
+#include "i18n.hpp"
+
+#include <plainroot/ui/content.h>
+#include <plainroot/ui/motion.h>
+
+#include <string_view>
+
+namespace showcase {
+namespace {
+
+void set_error(std::string* error) {
+  if (error != nullptr) *error = _("unable to build the motion showcase");
+}
+
+bool add_child(plainroot_ui_widget* parent, plainroot_ui_widget* child,
+               std::string* error) {
+  if (parent != nullptr && child != nullptr &&
+      plainroot_ui_widget_add_child_v1(parent, child) == PLAINROOT_UI_RESULT_OK)
+    return true;
+  set_error(error);
+  return false;
+}
+
+plainroot_ui_widget* label(plainroot_ui_context* context, const char* text,
+                           uint32_t color_role) {
+  return plainroot_ui_label_create_v1(
+      context, text, static_cast<uint32_t>(std::string_view(text).size()),
+      color_role, 0.0F);
+}
+
+plainroot_ui_widget* paragraph(plainroot_ui_context* context,
+                               const char* text) {
+  auto* widget = plainroot_ui_rich_text_create_v1(context, 0.0F, 0.0F);
+  if (widget == nullptr ||
+      plainroot_ui_rich_text_append_v1(
+          widget, text, static_cast<uint32_t>(std::string_view(text).size()),
+          PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0U, nullptr, 0U, nullptr,
+          nullptr) != PLAINROOT_UI_RESULT_OK)
+    return nullptr;
+  return widget;
+}
+
+plainroot_ui_widget* button(plainroot_ui_context* context, const char* text,
+                            plainroot_ui_button_activated_fn activated,
+                            void* user_data, uint32_t style) {
+  auto* widget = plainroot_ui_button_create_v1(
+      context, text, static_cast<uint32_t>(std::string_view(text).size()),
+      0.0F, activated, user_data);
+  if (widget == nullptr ||
+      plainroot_ui_button_set_style_v1(widget, style) !=
+          PLAINROOT_UI_RESULT_OK)
+    return nullptr;
+  return widget;
+}
+
+bool add_adaptive_action_row(
+    plainroot_ui_context* context, plainroot_ui_widget* parent,
+    const char* first_label, plainroot_ui_button_activated_fn first_action,
+    const char* second_label, plainroot_ui_button_activated_fn second_action,
+    void* user_data, std::string* error) {
+  auto* row = plainroot_ui_adaptive_box_create_v1(
+      context, PLAINROOT_UI_AXIS_VERTICAL, PLAINROOT_UI_AXIS_HORIZONTAL,
+      520.0F, 8.0F, 0.0F);
+  auto* first = button(context, first_label, first_action, user_data,
+                       PLAINROOT_UI_BUTTON_STYLE_OUTLINED);
+  auto* second = button(context, second_label, second_action, user_data,
+                        PLAINROOT_UI_BUTTON_STYLE_OUTLINED);
+  return row != nullptr && first != nullptr && second != nullptr &&
+         add_child(parent, row, error) && add_child(row, first, error) &&
+         add_child(row, second, error);
+}
+
+}  // namespace
+
+bool append_motion_view(
+    plainroot_ui_context* context, plainroot_ui_widget* parent,
+    plainroot_ui_button_activated_fn fade_in,
+    plainroot_ui_button_activated_fn fade_out,
+    plainroot_ui_button_activated_fn navigate_forward,
+    plainroot_ui_button_activated_fn navigate_backward, void* user_data,
+    plainroot_ui_widget** presence_sample, std::string* error) {
+  if (context == nullptr || parent == nullptr || fade_in == nullptr ||
+      fade_out == nullptr || navigate_forward == nullptr ||
+      navigate_backward == nullptr || presence_sample == nullptr) {
+    set_error(error);
+    return false;
+  }
+
+  auto* content = plainroot_ui_box_create_v1(
+      context, PLAINROOT_UI_AXIS_VERTICAL, 16.0F, 0.0F);
+  auto* heading = label(context, _("Motion and transitions"),
+                        PLAINROOT_UI_COLOR_ON_SURFACE_V3);
+  auto* introduction = paragraph(
+      context,
+      _("Destination changes use fade-through. Use these controls to replay a local fade or move through related pages with a shared-axis transition."));
+  auto* presence_section = plainroot_ui_box_create_v1(
+      context, PLAINROOT_UI_AXIS_VERTICAL, 8.0F, 0.0F);
+  auto* presence_heading = label(context, _("Fade visibility"),
+                                 PLAINROOT_UI_COLOR_ON_SURFACE_V3);
+  auto* presence_detail = paragraph(
+      context,
+      _("The sample stays in layout while fading out, then returns with the same retained state."));
+  auto* presence = plainroot_ui_card_create_v1(
+      context, PLAINROOT_UI_CARD_ELEVATED, 0.0F);
+  auto* sample_title = label(context, _("A retained sample card"),
+                             PLAINROOT_UI_COLOR_PRIMARY_V3);
+  auto* sample_detail = paragraph(
+      context,
+      _("Replay either direction to inspect the transition more than once."));
+  auto* navigation_card = plainroot_ui_card_create_v1(
+      context, PLAINROOT_UI_CARD_ELEVATED, 0.0F);
+  auto* navigation_heading = label(context, _("Shared-axis navigation"),
+                                   PLAINROOT_UI_COLOR_ON_SURFACE_V3);
+  auto* navigation_detail = paragraph(
+      context,
+      _("Forward and backward are explicit intents. The inline motion mirrors for right-to-left locales."));
+
+  if (content == nullptr || heading == nullptr || introduction == nullptr ||
+      presence_section == nullptr || presence_heading == nullptr ||
+      presence_detail == nullptr || presence == nullptr ||
+      sample_title == nullptr || sample_detail == nullptr ||
+      navigation_card == nullptr || navigation_heading == nullptr ||
+      navigation_detail == nullptr ||
+      !add_child(parent, content, error) || !add_child(content, heading, error) ||
+      !add_child(content, introduction, error) ||
+      !add_child(content, presence_section, error) ||
+      !add_child(presence_section, presence_heading, error) ||
+      !add_child(presence_section, presence_detail, error) ||
+      !add_child(presence_section, presence, error) ||
+      !add_child(presence, sample_title, error) ||
+      !add_child(presence, sample_detail, error) ||
+      !add_adaptive_action_row(context, presence_section, _("Fade in"), fade_in,
+                               _("Fade out"), fade_out, user_data, error) ||
+      !add_child(content, navigation_card, error) ||
+      !add_child(navigation_card, navigation_heading, error) ||
+      !add_child(navigation_card, navigation_detail, error) ||
+      !add_adaptive_action_row(context, navigation_card,
+                               _("Forward to dialogs"), navigate_forward,
+                               _("Back to icons and buttons"),
+                               navigate_backward, user_data, error))
+    return false;
+
+  *presence_sample = presence;
+  return true;
+}
+
+}  // namespace showcase

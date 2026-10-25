@@ -1,7 +1,7 @@
 project(
   'plainroot-toolkit',
   ['c', 'cpp'],
-  version: '0.19.0',
+  version: '0.20.0',
   license: 'LGPL-3.0-or-later',
   license_files: ['LICENSE', 'COPYING'],
   meson_version: '>= 1.3.0',
@@ -210,6 +210,7 @@ if get_option('build_showcase')
       'examples/showcase/demo_dialogs.cpp',
       'examples/showcase/demo_sheets.cpp',
       'examples/showcase/demo_menus.cpp',
+      'examples/showcase/demo_motion.cpp',
       'examples/showcase/demo_status.cpp',
       'examples/showcase/demo_range_media.cpp',
       'examples/showcase/demo_markdown.cpp',

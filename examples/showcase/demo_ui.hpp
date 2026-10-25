@@ -127,6 +127,14 @@ private:
                                           plainroot_ui_widget* button);
   static void show_end_sheet_activated(void* data,
                                        plainroot_ui_widget* button);
+  static void motion_fade_in_activated(void* data,
+                                       plainroot_ui_widget* button);
+  static void motion_fade_out_activated(void* data,
+                                        plainroot_ui_widget* button);
+  static void motion_navigate_forward_activated(
+      void* data, plainroot_ui_widget* button);
+  static void motion_navigate_backward_activated(
+      void* data, plainroot_ui_widget* button);
   static void copy_link_activated(void* data, plainroot_ui_widget* button);
   static void close_sheet_activated(void* data, plainroot_ui_widget* button);
   static void example_sheet_dismissed(
@@ -170,6 +178,7 @@ private:
   plainroot_ui_widget* bottom_sheet_root_ = nullptr;
   plainroot_ui_widget* end_sheet_root_ = nullptr;
   plainroot_ui_widget* sheets_status_label_ = nullptr;
+  plainroot_ui_widget* motion_presence_sample_ = nullptr;
   plainroot_ui_widget* action_snackbar_ = nullptr;
   plainroot_ui_widget* persistent_snackbar_ = nullptr;
   plainroot_ui_widget* snackbar_status_label_ = nullptr;

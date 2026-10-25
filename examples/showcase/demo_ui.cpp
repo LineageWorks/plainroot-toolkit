@@ -4,6 +4,7 @@
 #include "demo_icons_buttons.hpp"
 #include "demo_markdown.hpp"
 #include "demo_menus.hpp"
+#include "demo_motion.hpp"
 #include "demo_styling.hpp"
 #include "demo_status.hpp"
 #include "demo_system_info.hpp"
@@ -670,6 +671,60 @@ void DemoUi::show_end_sheet_activated(void* data, plainroot_ui_widget*) {
                              _("unable to open the side sheet"));
 }
 
+void DemoUi::motion_fade_in_activated(void* data, plainroot_ui_widget*) {
+  auto* self = static_cast<DemoUi*>(data);
+  if (self == nullptr || self->motion_presence_sample_ == nullptr) return;
+  const plainroot_ui_transition_options_v1 options{
+      sizeof(plainroot_ui_transition_options_v1),
+      PLAINROOT_UI_TRANSITION_FADE,
+      PLAINROOT_UI_TRANSITION_AXIS_NONE,
+      PLAINROOT_UI_TRANSITION_FORWARD,
+      1U,
+      PLAINROOT_UI_TRANSITION_EASING_STANDARD,
+      0.0F};
+  (void)plainroot_ui_widget_set_visible_transition_v1(
+      self->motion_presence_sample_, 1U, &options);
+}
+
+void DemoUi::motion_fade_out_activated(void* data, plainroot_ui_widget*) {
+  auto* self = static_cast<DemoUi*>(data);
+  if (self == nullptr || self->motion_presence_sample_ == nullptr) return;
+  const plainroot_ui_transition_options_v1 options{
+      sizeof(plainroot_ui_transition_options_v1),
+      PLAINROOT_UI_TRANSITION_FADE,
+      PLAINROOT_UI_TRANSITION_AXIS_NONE,
+      PLAINROOT_UI_TRANSITION_BACKWARD,
+      0U,
+      PLAINROOT_UI_TRANSITION_EASING_STANDARD,
+      0.0F};
+  (void)plainroot_ui_widget_set_visible_transition_v1(
+      self->motion_presence_sample_, 0U, &options);
+}
+
+void DemoUi::motion_navigate_forward_activated(void* data,
+                                              plainroot_ui_widget*) {
+  auto* self = static_cast<DemoUi*>(data);
+  if (self == nullptr || self->navigation_host_ == nullptr) return;
+  const auto result = plainroot_toolkit_navigation_host_navigate_v2(
+      self->navigation_host_, 12,
+      PLAINROOT_TOOLKIT_NAVIGATION_INTENT_FORWARD, nullptr);
+  if (result != PLAINROOT_TOOLKIT_RESULT_OK)
+    std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n",
+                 _("unable to navigate forward from the motion showcase"));
+}
+
+void DemoUi::motion_navigate_backward_activated(void* data,
+                                               plainroot_ui_widget*) {
+  auto* self = static_cast<DemoUi*>(data);
+  if (self == nullptr || self->navigation_host_ == nullptr) return;
+  const auto result = plainroot_toolkit_navigation_host_navigate_v2(
+      self->navigation_host_, 8,
+      PLAINROOT_TOOLKIT_NAVIGATION_INTENT_BACKWARD, nullptr);
+  if (result != PLAINROOT_TOOLKIT_RESULT_OK)
+    std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n",
+                 _("unable to navigate backward from the motion showcase"));
+}
+
 void DemoUi::copy_link_activated(void* data, plainroot_ui_widget*) {
   auto* self = static_cast<DemoUi*>(data);
   if (self != nullptr)
@@ -839,6 +894,7 @@ bool DemoUi::build_screen(std::string *error) {
   progress_label_ = nullptr;
   wavy_progress_label_ = nullptr;
   progress_toggle_button_ = nullptr;
+  motion_presence_sample_ = nullptr;
   download_progress_ = 0.35F;
   const char *app_title = _("PlainrootDE Toolkit Showcase");
   plainroot_toolkit_navigation_host_options_v1 host_options{};
@@ -905,6 +961,8 @@ bool DemoUi::build_screen(std::string *error) {
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
   auto *date_time_page = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
+  auto *motion_page = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
 #ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
   auto *lua_page = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
@@ -930,6 +988,7 @@ bool DemoUi::build_screen(std::string *error) {
       menus_page == nullptr ||
       status_page == nullptr || dialogs_page == nullptr ||
       sheets_page == nullptr || date_time_page == nullptr ||
+      motion_page == nullptr ||
 #ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
       lua_page == nullptr ||
 #endif
@@ -983,7 +1042,9 @@ bool DemoUi::build_screen(std::string *error) {
       !add_destination(13, _("Sheets"), PLAINROOT_UI_ICON_MENU,
                        sheets_page) ||
       !add_destination(14, _("Date & time"), PLAINROOT_UI_ICON_SETTINGS,
-                       date_time_page)) {
+                       date_time_page) ||
+      !add_destination(15, _("Motion"), PLAINROOT_UI_ICON_MORE,
+                       motion_page)) {
     set_error(error, _("unable to add a showcase destination"));
     return false;
   }
@@ -1039,6 +1100,13 @@ bool DemoUi::build_screen(std::string *error) {
     return false;
   }
   if (!date_time_demo_->append(context_, date_time_page, language_tag_, error))
+    return false;
+
+  if (!append_motion_view(context_, motion_page, motion_fade_in_activated,
+                          motion_fade_out_activated,
+                          motion_navigate_forward_activated,
+                          motion_navigate_backward_activated, this,
+                          &motion_presence_sample_, error))
     return false;
 
 #ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI

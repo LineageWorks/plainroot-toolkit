@@ -34,17 +34,21 @@ bool add_child(plainroot_ui_widget* parent, plainroot_ui_widget* child) {
 }
 
 plainroot_toolkit_result_v1 apply_destination(
-    plainroot_toolkit_navigation_host* host, size_t index) {
+    plainroot_toolkit_navigation_host* host, size_t index,
+    const plainroot_ui_transition_options_v1* request_transition = nullptr) {
   auto& destination = host->destinations[index];
   const auto descriptors = plainroot::toolkit::action_descriptors(destination.actions);
   const auto result = plainroot::toolkit::configure_navigation_bar(
       host, destination.label.data(), static_cast<uint32_t>(destination.label.size()),
       descriptors.data(), static_cast<uint32_t>(destination.actions.size()), host->presentation);
   if (result != PLAINROOT_TOOLKIT_RESULT_OK) return result;
-  const auto view_result = host->has_navigation_transition
+  const auto* transition = request_transition != nullptr
+      ? request_transition
+      : host->has_navigation_transition ? &host->navigation_transition : nullptr;
+  const auto view_result = transition != nullptr
       ? plainroot_ui_view_switcher_set_active_transition_v1(
             host->views, static_cast<uint32_t>(index),
-            &host->navigation_transition)
+            transition)
       : plainroot_ui_view_switcher_set_active_v1(
             host->views, static_cast<uint32_t>(index));
   if (view_result != PLAINROOT_UI_RESULT_OK)
@@ -55,6 +59,52 @@ plainroot_toolkit_result_v1 apply_destination(
   if (selected != PLAINROOT_UI_RESULT_OK) return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
   host->active_id = destination.id;
   return PLAINROOT_TOOLKIT_RESULT_OK;
+}
+
+bool resolve_navigation_transition(
+    const plainroot_toolkit_navigation_host* host, uint32_t intent,
+    const plainroot_ui_transition_options_v1* requested,
+    plainroot_ui_transition_options_v1* resolved, bool* animate) {
+  if (host == nullptr || resolved == nullptr || animate == nullptr ||
+      intent > PLAINROOT_TOOLKIT_NAVIGATION_INTENT_BACKWARD)
+    return false;
+  *animate = true;
+  const plainroot_ui_transition_options_v1* source = requested;
+  if (source == nullptr && host->has_navigation_transition)
+    source = &host->navigation_transition;
+  if (source != nullptr) {
+    if (source->struct_size < sizeof(*source)) return false;
+    *resolved = *source;
+    resolved->struct_size = sizeof(*resolved);
+    resolved->entering = 1U;
+  } else if (intent == PLAINROOT_TOOLKIT_NAVIGATION_INTENT_STANDARD) {
+    *animate = false;
+    return true;
+  } else {
+    *resolved = {};
+    resolved->struct_size = sizeof(*resolved);
+    resolved->pattern = PLAINROOT_UI_TRANSITION_SHARED_AXIS;
+    resolved->axis = PLAINROOT_UI_TRANSITION_AXIS_INLINE;
+    resolved->easing = PLAINROOT_UI_TRANSITION_EASING_STANDARD;
+    resolved->duration_seconds = 0.0F;
+    resolved->entering = 1U;
+  }
+  if (requested == nullptr &&
+      intent != PLAINROOT_TOOLKIT_NAVIGATION_INTENT_STANDARD) {
+    resolved->pattern = PLAINROOT_UI_TRANSITION_SHARED_AXIS;
+    resolved->axis = PLAINROOT_UI_TRANSITION_AXIS_INLINE;
+  }
+  if (intent == PLAINROOT_TOOLKIT_NAVIGATION_INTENT_FORWARD)
+    resolved->direction = PLAINROOT_UI_TRANSITION_FORWARD;
+  else if (intent == PLAINROOT_TOOLKIT_NAVIGATION_INTENT_BACKWARD)
+    resolved->direction = PLAINROOT_UI_TRANSITION_BACKWARD;
+
+  auto state = plainroot_ui_transition_state_v1{};
+  state.struct_size = sizeof(state);
+  const plainroot_ui_motion_policy_v1 policy{
+      sizeof(plainroot_ui_motion_policy_v1), 1.0F, 0U};
+  return plainroot_ui_transition_begin_v1(resolved, &policy, &state) ==
+         PLAINROOT_UI_RESULT_OK;
 }
 
 void selection_changed(void* data, plainroot_ui_widget* drawer) {
@@ -297,6 +347,31 @@ plainroot_toolkit_navigation_host_set_active_v1(
   plainroot::toolkit::close_navigation_drawer(host);
   if (host->active_id == destination_id) return PLAINROOT_TOOLKIT_RESULT_OK;
   return apply_destination(host, static_cast<size_t>(found - host->destinations.begin()));
+}
+
+extern "C" plainroot_toolkit_result_v1
+plainroot_toolkit_navigation_host_navigate_v2(
+    plainroot_toolkit_navigation_host* host, uint32_t destination_id,
+    uint32_t intent,
+    const plainroot_ui_transition_options_v1* transition_override) {
+  if (host == nullptr ||
+      intent > PLAINROOT_TOOLKIT_NAVIGATION_INTENT_BACKWARD)
+    return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  const auto found = std::find_if(
+      host->destinations.begin(), host->destinations.end(),
+      [destination_id](const auto& item) { return item.id == destination_id; });
+  if (found == host->destinations.end())
+    return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  plainroot_ui_transition_options_v1 resolved{};
+  bool animate = false;
+  if (!resolve_navigation_transition(host, intent, transition_override,
+                                    &resolved, &animate))
+    return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  plainroot::toolkit::close_navigation_drawer(host);
+  if (host->active_id == destination_id) return PLAINROOT_TOOLKIT_RESULT_OK;
+  return apply_destination(
+      host, static_cast<size_t>(found - host->destinations.begin()),
+      animate ? &resolved : nullptr);
 }
 
 extern "C" plainroot_toolkit_result_v1

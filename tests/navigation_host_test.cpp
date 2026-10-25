@@ -1,5 +1,6 @@
 #include "navigation_host_internal.hpp"
 
+#include <plainroot/render/render.h>
 #include <plainroot/ui/widgets.h>
 
 #include <array>
@@ -106,6 +107,60 @@ bool dispatch_key(plainroot_ui_context* context, uint32_t key) {
              PLAINROOT_UI_RESULT_OK;
 }
 
+bool transition_inline_offsets(plainroot_ui_context* context,
+                               std::array<float, 2>* offsets) {
+  if (context == nullptr || offsets == nullptr) return false;
+  auto* commands = plainroot_render_command_list_v2_create();
+  if (commands == nullptr) return false;
+  bool valid = plainroot_ui_context_emit_v1(context, commands) ==
+               PLAINROOT_UI_RESULT_OK;
+  size_t found = 0;
+  for (size_t index = 0; valid &&
+       index < plainroot_render_command_list_v2_count(commands); ++index) {
+    plainroot_render_command_v2 command{};
+    command.struct_size = sizeof(command);
+    if (plainroot_render_command_list_v2_get(commands, index, &command) != 1) {
+      valid = false;
+      break;
+    }
+    if (command.base.type != PLAINROOT_RENDER_COMMAND_PUSH_LAYER ||
+        command.base.x == 0.0F || command.base.y != 0.0F)
+      continue;
+    if (found < offsets->size()) (*offsets)[found] = command.base.x;
+    ++found;
+  }
+  plainroot_render_command_list_v2_destroy(commands);
+  return valid && found == offsets->size();
+}
+
+bool modal_scrim_alpha(plainroot_ui_context* context, float width, float height,
+                       float* opacity) {
+  if (context == nullptr || opacity == nullptr) return false;
+  auto* commands = plainroot_render_command_list_v2_create();
+  if (commands == nullptr) return false;
+  bool found = false;
+  if (plainroot_ui_context_emit_v1(context, commands) == PLAINROOT_UI_RESULT_OK) {
+    for (size_t index = 0;
+         index < plainroot_render_command_list_v2_count(commands); ++index) {
+      plainroot_render_command_v2 command{};
+      command.struct_size = sizeof(command);
+      if (plainroot_render_command_list_v2_get(commands, index, &command) != 1)
+        break;
+      const auto& base = command.base;
+      if (base.type == PLAINROOT_RENDER_COMMAND_RECTANGLE &&
+          base.x == 0.0F && base.y == 0.0F && base.width == width &&
+          base.height == height && base.color[0] == 0.0F &&
+          base.color[1] == 0.0F && base.color[2] == 0.0F) {
+        *opacity = base.color[3];
+        found = true;
+        break;
+      }
+    }
+  }
+  plainroot_render_command_list_v2_destroy(commands);
+  return found;
+}
+
 void unused_action(void*, plainroot_ui_widget*) {}
 
 struct Fixture {
@@ -119,15 +174,14 @@ struct Fixture {
   plainroot_toolkit_application application;
   plainroot_toolkit_window window;
 
-  explicit Fixture(uint32_t direction) {
+  explicit Fixture(uint32_t direction, float motion_scale = 0.0F) {
     if (font.empty()) return;
     plainroot_ui_theme_v1 theme{};
     theme.struct_size = sizeof(theme);
     if (plainroot_ui_theme_default_v1(PLAINROOT_UI_THEME_DARK, &theme) !=
         PLAINROOT_UI_RESULT_OK)
       return;
-    // Make modal dismissal synchronous and deterministic for keyboard tests.
-    theme.motion_scale = 0.0F;
+    theme.motion_scale = motion_scale;
 
     plainroot_ui_context_options_v1 ui_options{};
     ui_options.struct_size = sizeof(ui_options);
@@ -246,6 +300,203 @@ bool adaptive_breakpoints() {
     if (!require(plainroot_toolkit_navigation_host_get_presentation_v1(
                      fixture.host) == test.presentation,
                  test.description))
+      return false;
+  }
+  return true;
+}
+
+bool explicit_navigation_intent() {
+  Fixture fixture(PLAINROOT_UI_TEXT_LTR, 1.0F);
+  if (!require(fixture.valid(), "creates a navigation host for motion tests"))
+    return false;
+  if (!require(plainroot_toolkit_navigation_host_navigate_v2(
+                   fixture.host, 20,
+                   PLAINROOT_TOOLKIT_NAVIGATION_INTENT_FORWARD, nullptr) ==
+                   PLAINROOT_TOOLKIT_RESULT_OK &&
+                   plainroot_toolkit_navigation_host_get_active_v1(
+                       fixture.host) == 20,
+               "forward intent selects its destination"))
+    return false;
+  uint32_t redraw = 0;
+  uint32_t active = 0;
+  if (!require(plainroot_ui_context_advance_animations_v1(
+                   fixture.context, 0.1F, &redraw, &active) ==
+                       PLAINROOT_UI_RESULT_OK && active == 1,
+               "forward intent uses the shared-axis transition when no host preset is configured"))
+    return false;
+
+  if (!require(plainroot_toolkit_navigation_host_navigate_v2(
+                   fixture.host, 10,
+                   PLAINROOT_TOOLKIT_NAVIGATION_INTENT_BACKWARD, nullptr) ==
+                   PLAINROOT_TOOLKIT_RESULT_OK &&
+                   plainroot_toolkit_navigation_host_get_active_v1(
+                       fixture.host) == 10,
+               "backward intent selects its destination during an active transition"))
+    return false;
+  if (!require(plainroot_ui_context_advance_animations_v1(
+                   fixture.context, 0.5F, &redraw, &active) ==
+                       PLAINROOT_UI_RESULT_OK && active == 0,
+               "the latest navigation request settles on the UI timeline"))
+    return false;
+
+  if (!require(plainroot_toolkit_navigation_host_navigate_v2(
+                   fixture.host, 20, 99, nullptr) ==
+                   PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT &&
+                   plainroot_toolkit_navigation_host_get_active_v1(
+                       fixture.host) == 10,
+               "invalid navigation intent leaves the active destination unchanged"))
+    return false;
+
+  plainroot_ui_transition_options_v1 truncated_transition{};
+  truncated_transition.struct_size = sizeof(truncated_transition) - 1U;
+  return require(plainroot_toolkit_navigation_host_navigate_v2(
+                     fixture.host, 20,
+                     PLAINROOT_TOOLKIT_NAVIGATION_INTENT_FORWARD,
+                     &truncated_transition) ==
+                     PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT &&
+                     plainroot_toolkit_navigation_host_get_active_v1(
+                         fixture.host) == 10,
+                 "truncated per-request transitions are rejected without changing the active destination");
+}
+
+bool navigation_direction_mirrors_in_rtl() {
+  struct Case {
+    uint32_t text_direction;
+    uint32_t intent;
+    bool outgoing_positive;
+    const char* description;
+  };
+  const std::array cases{
+      Case{PLAINROOT_UI_TEXT_LTR,
+           PLAINROOT_TOOLKIT_NAVIGATION_INTENT_FORWARD, false,
+           "forward navigation enters from inline end in LTR"},
+      Case{PLAINROOT_UI_TEXT_LTR,
+           PLAINROOT_TOOLKIT_NAVIGATION_INTENT_BACKWARD, true,
+           "backward navigation enters from inline start in LTR"},
+      Case{PLAINROOT_UI_TEXT_RTL,
+           PLAINROOT_TOOLKIT_NAVIGATION_INTENT_FORWARD, true,
+           "forward navigation mirrors to inline end in RTL"},
+      Case{PLAINROOT_UI_TEXT_RTL,
+           PLAINROOT_TOOLKIT_NAVIGATION_INTENT_BACKWARD, false,
+           "backward navigation mirrors to inline start in RTL"},
+  };
+  for (const auto& test : cases) {
+    Fixture fixture(test.text_direction, 1.0F);
+    if (!require(fixture.valid(), "creates a directional navigation fixture") ||
+        !require(fixture.layout(1000.0F, 800.0F),
+                 "lays out pages before directional navigation") ||
+        !require(plainroot_toolkit_navigation_host_navigate_v2(
+                     fixture.host, 20, test.intent, nullptr) ==
+                     PLAINROOT_TOOLKIT_RESULT_OK,
+                 "starts a direction-aware destination transition"))
+      return false;
+    uint32_t redraw = 0;
+    uint32_t active = 0;
+    if (!require(plainroot_ui_context_advance_animations_v1(
+                     fixture.context, 0.05F, &redraw, &active) ==
+                     PLAINROOT_UI_RESULT_OK && active == 1U &&
+                     fixture.layout(1000.0F, 800.0F),
+                 "advances a shared-axis destination transition"))
+      return false;
+    std::array<float, 2> offsets{};
+    if (!require(transition_inline_offsets(fixture.context, &offsets),
+                 "emits outgoing and incoming inline layer offsets"))
+      return false;
+    const bool outgoing_positive = offsets[0] > 0.0F;
+    const bool incoming_opposite = offsets[1] < 0.0F;
+    if (!require(outgoing_positive == test.outgoing_positive &&
+                     incoming_opposite == test.outgoing_positive,
+                 test.description))
+      return false;
+  }
+  return true;
+}
+
+bool modal_drawer_uses_transition_timeline() {
+  constexpr float width = 390.0F;
+  constexpr float height = 844.0F;
+  for (const auto direction : {PLAINROOT_UI_TEXT_LTR,
+                               PLAINROOT_UI_TEXT_RTL}) {
+    Fixture fixture(direction, 1.0F);
+    if (!require(fixture.valid(), "creates a host for modal motion tests"))
+      return false;
+    plainroot::toolkit::navigation_host_on_resize(fixture.host, 390);
+    if (!require(fixture.layout(width, height) &&
+                     plainroot_toolkit_navigation_host_set_drawer_open_v1(
+                         fixture.host, 1) == PLAINROOT_TOOLKIT_RESULT_OK &&
+                     fixture.layout(width, height),
+                 "opens the compact navigation drawer with motion enabled"))
+      return false;
+
+    uint8_t modal = 0;
+    uint32_t redraw = 0;
+    uint32_t active = 0;
+    float scrim_start = -1.0F;
+    const float panel_start = bounds(fixture.host->modal_panel).x;
+    if (!require(modal_scrim_alpha(fixture.context, width, height,
+                                   &scrim_start) &&
+                     scrim_start >= 0.0F && scrim_start < 0.001F &&
+                     plainroot_ui_context_has_modal_v1(fixture.context,
+                                                       &modal) ==
+                         PLAINROOT_UI_RESULT_OK && modal == 1,
+                 "sheet begins with a transparent scrim and live modal state"))
+      return false;
+    if (!require(plainroot_ui_context_advance_animations_v1(
+                     fixture.context, 0.1F, &redraw, &active) ==
+                     PLAINROOT_UI_RESULT_OK && active == 1U &&
+                     fixture.layout(width, height),
+                 "drawer opening advances on the shared transition timeline"))
+      return false;
+    float scrim_middle = -1.0F;
+    const float panel_middle = bounds(fixture.host->modal_panel).x;
+    const bool moves_toward_start = direction == PLAINROOT_UI_TEXT_LTR
+        ? panel_middle > panel_start : panel_middle < panel_start;
+    if (!require(moves_toward_start &&
+                     modal_scrim_alpha(fixture.context, width, height,
+                                       &scrim_middle) &&
+                     scrim_middle > 0.0F && scrim_middle < 0.58F,
+                 "drawer panel travel and scrim fade share progress and mirror in RTL"))
+      return false;
+    if (!require(plainroot_ui_context_advance_animations_v1(
+                     fixture.context, 0.25F, &redraw, &active) ==
+                     PLAINROOT_UI_RESULT_OK &&
+                     plainroot_ui_context_has_modal_v1(fixture.context,
+                                                       &modal) ==
+                         PLAINROOT_UI_RESULT_OK && modal == 1U,
+                 "drawer opening completes while keeping its modal active"))
+      return false;
+
+    if (!require(dispatch_key(fixture.context, PLAINROOT_UI_KEY_ESCAPE) &&
+                     plainroot_ui_context_has_modal_v1(fixture.context,
+                                                       &modal) ==
+                         PLAINROOT_UI_RESULT_OK && modal == 1U,
+                 "Escape starts the animated drawer exit while retaining modal state"))
+      return false;
+    if (!require(plainroot_ui_context_advance_animations_v1(
+                     fixture.context, 0.15F, &redraw, &active) ==
+                     PLAINROOT_UI_RESULT_OK && active == 1U &&
+                     fixture.layout(width, height) &&
+                     plainroot_ui_context_has_modal_v1(fixture.context,
+                                                       &modal) ==
+                         PLAINROOT_UI_RESULT_OK && modal == 1U,
+                 "drawer dismissal keeps its modal lifetime during exit"))
+      return false;
+    float scrim_exit = -1.0F;
+    if (!require(modal_scrim_alpha(fixture.context, width, height,
+                                  &scrim_exit) &&
+                     scrim_exit > 0.0F && scrim_exit < 0.58F,
+                 "scrim fades out with the drawer panel"))
+      return false;
+    if (!require(plainroot_ui_context_advance_animations_v1(
+                     fixture.context, 0.2F, &redraw, &active) ==
+                     PLAINROOT_UI_RESULT_OK,
+                 "advances the drawer exit timeline"))
+      return false;
+    if (!require(plainroot_ui_context_has_modal_v1(fixture.context, &modal) ==
+                     PLAINROOT_UI_RESULT_OK && modal == 0U &&
+                     plainroot_toolkit_navigation_host_is_drawer_open_v1(
+                         fixture.host) == 0U,
+                 "drawer completion releases modal state after the shared timeline ends"))
       return false;
   }
   return true;
@@ -505,7 +756,10 @@ int main() {
     std::cerr << "No test font found. Set PLAINROOT_UI_TEST_FONT to a TTF/OTF file.\n";
     return 77;
   }
-  if (!adaptive_breakpoints() || !destination_actions_and_state() ||
+  if (!adaptive_breakpoints() || !explicit_navigation_intent() ||
+      !navigation_direction_mirrors_in_rtl() ||
+      !modal_drawer_uses_transition_timeline() ||
+      !destination_actions_and_state() ||
       !rtl_geometry_and_keyboard_drawer() || !rtl_wide_drawer_geometry())
     return 1;
   std::cout << "Toolkit navigation host tests passed\n";

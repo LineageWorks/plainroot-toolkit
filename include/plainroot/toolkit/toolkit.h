@@ -99,6 +99,12 @@ typedef enum plainroot_toolkit_navigation_presentation_v1 {
   PLAINROOT_TOOLKIT_NAVIGATION_MODAL = 3,
 } plainroot_toolkit_navigation_presentation_v1;
 
+typedef enum plainroot_toolkit_navigation_intent_v1 {
+  PLAINROOT_TOOLKIT_NAVIGATION_INTENT_STANDARD = 0,
+  PLAINROOT_TOOLKIT_NAVIGATION_INTENT_FORWARD = 1,
+  PLAINROOT_TOOLKIT_NAVIGATION_INTENT_BACKWARD = 2,
+} plainroot_toolkit_navigation_intent_v1;
+
 /* Opt-in adaptive navigation. Labels are required, localized, and copied. */
 typedef struct plainroot_toolkit_navigation_adaptive_options_v1 {
   uint32_t struct_size;
@@ -379,6 +385,17 @@ plainroot_toolkit_navigation_host_add_destination_v2(
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_navigation_host_set_active_v1(
     plainroot_toolkit_navigation_host *host, uint32_t destination_id);
+/* Navigate with explicit flow intent. STANDARD uses the host's configured
+ * transition, or changes immediately when none is configured. FORWARD and
+ * BACKWARD use logical inline shared-axis motion, taking timing and easing
+ * from the host policy when present. A non-null per-request descriptor
+ * overrides pattern, axis, easing, and duration; intent sets its direction
+ * and pages always enter. The descriptor is copied for the request. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_navigation_host_navigate_v2(
+    plainroot_toolkit_navigation_host *host, uint32_t destination_id,
+    uint32_t intent,
+    const plainroot_ui_transition_options_v1 *transition_override);
 /* Navigation transitions are opt-in. Passing null restores immediate
  * destination changes. The options are copied by the host. */
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
