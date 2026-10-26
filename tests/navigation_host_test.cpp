@@ -139,6 +139,31 @@ bool transition_inline_layers(plainroot_ui_context* context,
   return valid && found == offsets->size();
 }
 
+bool count_translated_transition_layers(plainroot_ui_context* context,
+                                        size_t* count) {
+  if (context == nullptr || count == nullptr) return false;
+  auto* commands = plainroot_render_command_list_v2_create();
+  if (commands == nullptr) return false;
+  bool valid = plainroot_ui_context_emit_v1(context, commands) ==
+               PLAINROOT_UI_RESULT_OK;
+  *count = 0;
+  for (size_t index = 0; valid &&
+       index < plainroot_render_command_list_v2_count(commands); ++index) {
+    plainroot_render_command_v2 command{};
+    command.struct_size = sizeof(command);
+    if (plainroot_render_command_list_v2_get(commands, index, &command) != 1) {
+      valid = false;
+      break;
+    }
+    const auto& base = command.base;
+    if (base.type == PLAINROOT_RENDER_COMMAND_PUSH_LAYER &&
+        (base.x != 0.0F || base.y != 0.0F))
+      ++*count;
+  }
+  plainroot_render_command_list_v2_destroy(commands);
+  return valid;
+}
+
 bool modal_scrim_alpha(plainroot_ui_context* context, float width, float height,
                        float* opacity) {
   if (context == nullptr || opacity == nullptr) return false;
@@ -180,7 +205,8 @@ struct Fixture {
   plainroot_toolkit_application application;
   plainroot_toolkit_window window;
 
-  explicit Fixture(uint32_t direction, float motion_scale = 0.0F) {
+  explicit Fixture(uint32_t direction, float motion_scale = 0.0F,
+                   uint32_t reduced_motion = 0U) {
     if (font.empty()) return;
     plainroot_ui_theme_v1 theme{};
     theme.struct_size = sizeof(theme);
@@ -188,6 +214,7 @@ struct Fixture {
         PLAINROOT_UI_RESULT_OK)
       return;
     theme.motion_scale = motion_scale;
+    theme.reduced_motion = reduced_motion;
 
     plainroot_ui_context_options_v1 ui_options{};
     ui_options.struct_size = sizeof(ui_options);
@@ -398,6 +425,57 @@ bool explicit_navigation_intent() {
                      plainroot_toolkit_navigation_host_get_active_v1(
                          fixture.host) == 10,
                  "truncated per-request transitions are rejected without changing the active destination");
+}
+
+bool navigation_respects_reduced_motion() {
+  struct PolicyCase {
+    float motion_scale;
+    uint32_t reduced_motion;
+    const char* description;
+  };
+  const std::array cases{
+      PolicyCase{1.0F, 1U, "reduced motion"},
+      PolicyCase{0.0F, 0U, "zero motion scale"},
+  };
+  const plainroot_ui_transition_options_v1 shared_axis{
+      sizeof(plainroot_ui_transition_options_v1),
+      PLAINROOT_UI_TRANSITION_SHARED_AXIS,
+      PLAINROOT_UI_TRANSITION_AXIS_INLINE,
+      PLAINROOT_UI_TRANSITION_FORWARD,
+      1U,
+      PLAINROOT_UI_TRANSITION_EASING_STANDARD,
+      0.30F};
+  for (const auto& test : cases) {
+    Fixture fixture(PLAINROOT_UI_TEXT_LTR, test.motion_scale,
+                    test.reduced_motion);
+    if (!require(fixture.valid(), "creates a navigation host for motion policy tests") ||
+        !require(fixture.layout(1000.0F, 800.0F),
+                 "lays out pages before a motion policy navigation") ||
+        !require(plainroot_toolkit_navigation_host_navigate_v2(
+                     fixture.host, 20,
+                     PLAINROOT_TOOLKIT_NAVIGATION_INTENT_FORWARD,
+                     &shared_axis) == PLAINROOT_TOOLKIT_RESULT_OK &&
+                     plainroot_toolkit_navigation_host_get_active_v1(
+                         fixture.host) == 20 &&
+                     fixture.layout(1000.0F, 800.0F),
+                 "motion policy navigation reaches its destination"))
+      return false;
+
+    uint32_t redraw = 99U;
+    uint32_t active = 99U;
+    if (!require(plainroot_ui_context_advance_animations_v1(
+                     fixture.context, 0.05F, &redraw, &active) ==
+                     PLAINROOT_UI_RESULT_OK && redraw == 0U && active == 0U,
+                 test.description))
+      return false;
+    size_t transition_layers = 99U;
+    if (!require(count_translated_transition_layers(fixture.context,
+                                                     &transition_layers) &&
+                     transition_layers == 0U,
+                 "motion policy settles navigation without spatial page layers"))
+      return false;
+  }
+  return true;
 }
 
 bool navigation_direction_mirrors_in_rtl() {
@@ -897,6 +975,7 @@ int main() {
     return 77;
   }
   if (!adaptive_breakpoints() || !explicit_navigation_intent() ||
+      !navigation_respects_reduced_motion() ||
       !navigation_direction_mirrors_in_rtl() ||
       !resize_during_page_transition() ||
       !modal_drawer_uses_transition_timeline() ||
