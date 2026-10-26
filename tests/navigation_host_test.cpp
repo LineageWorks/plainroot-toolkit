@@ -421,6 +421,15 @@ bool navigation_direction_mirrors_in_rtl() {
            PLAINROOT_TOOLKIT_NAVIGATION_INTENT_BACKWARD, false,
            "backward navigation mirrors to inline start in RTL"},
   };
+  struct Viewport {
+    float width;
+    float height;
+  };
+  const std::array viewports{
+      Viewport{390.0F, 844.0F},
+      Viewport{768.0F, 1024.0F},
+      Viewport{1366.0F, 768.0F},
+  };
   const plainroot_ui_transition_options_v1 shared_axis{
       sizeof(plainroot_ui_transition_options_v1),
       PLAINROOT_UI_TRANSITION_SHARED_AXIS,
@@ -430,40 +439,45 @@ bool navigation_direction_mirrors_in_rtl() {
       PLAINROOT_UI_TRANSITION_EASING_STANDARD,
       0.30F};
   for (const auto& test : cases) {
-    Fixture fixture(test.text_direction, 1.0F);
-    if (!require(fixture.valid(), "creates a directional navigation fixture") ||
-        !require(fixture.layout(1000.0F, 800.0F),
-                 "lays out pages before directional navigation") ||
-        !require(plainroot_toolkit_navigation_host_navigate_v2(
-                     fixture.host, 20, test.intent, &shared_axis) ==
-                     PLAINROOT_TOOLKIT_RESULT_OK,
-                 "starts an explicit shared-axis destination transition"))
-      return false;
-    uint32_t redraw = 0;
-    uint32_t active = 0;
-    if (!require(plainroot_ui_context_advance_animations_v1(
-                     fixture.context, 0.05F, &redraw, &active) ==
-                     PLAINROOT_UI_RESULT_OK && active == 1U &&
-                     fixture.layout(1000.0F, 800.0F),
-                 "advances a shared-axis destination transition"))
-      return false;
-    std::array<float, 2> offsets{};
-    std::array<float, 2> opacities{};
-    if (!require(transition_inline_layers(fixture.context, &offsets,
-                                          &opacities),
-                 "emits outgoing and incoming inline layer offsets"))
-      return false;
-    const bool outgoing_positive = offsets[0] > 0.0F;
-    const bool incoming_opposite = offsets[1] < 0.0F;
-    if (!require(outgoing_positive == test.outgoing_positive &&
-                     incoming_opposite == test.outgoing_positive,
-                 test.description))
-      return false;
-    if (!require(opacities[0] > 0.0F && opacities[0] < 1.0F &&
-                     opacities[1] > 0.0F && opacities[1] < 1.0F &&
-                     std::abs(opacities[0] + opacities[1] - 1.0F) < 0.001F,
-                 "shared-axis navigation keeps both pages visible during the transition"))
-      return false;
+    for (const auto& viewport : viewports) {
+      Fixture fixture(test.text_direction, 1.0F);
+      if (!require(fixture.valid(), "creates a directional navigation fixture"))
+        return false;
+      plainroot::toolkit::navigation_host_on_resize(
+          fixture.host, static_cast<uint32_t>(viewport.width));
+      if (!require(fixture.layout(viewport.width, viewport.height),
+                   "lays out pages before directional navigation") ||
+          !require(plainroot_toolkit_navigation_host_navigate_v2(
+                       fixture.host, 20, test.intent, &shared_axis) ==
+                       PLAINROOT_TOOLKIT_RESULT_OK,
+                   "starts an explicit shared-axis destination transition"))
+        return false;
+      uint32_t redraw = 0;
+      uint32_t active = 0;
+      if (!require(plainroot_ui_context_advance_animations_v1(
+                       fixture.context, 0.05F, &redraw, &active) ==
+                       PLAINROOT_UI_RESULT_OK && active == 1U &&
+                       fixture.layout(viewport.width, viewport.height),
+                   "advances a shared-axis destination transition"))
+        return false;
+      std::array<float, 2> offsets{};
+      std::array<float, 2> opacities{};
+      if (!require(transition_inline_layers(fixture.context, &offsets,
+                                            &opacities),
+                   "emits outgoing and incoming inline layer offsets"))
+        return false;
+      const bool outgoing_positive = offsets[0] > 0.0F;
+      const bool incoming_opposite = offsets[1] < 0.0F;
+      if (!require(outgoing_positive == test.outgoing_positive &&
+                       incoming_opposite == test.outgoing_positive,
+                   test.description))
+        return false;
+      if (!require(opacities[0] > 0.0F && opacities[0] < 1.0F &&
+                       opacities[1] > 0.0F && opacities[1] < 1.0F &&
+                       std::abs(opacities[0] + opacities[1] - 1.0F) < 0.001F,
+                   "shared-axis navigation keeps both pages visible during the transition"))
+        return false;
+    }
   }
   return true;
 }
