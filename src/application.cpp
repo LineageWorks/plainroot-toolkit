@@ -189,6 +189,11 @@ plainroot_toolkit_application_run_v1(plainroot_toolkit_application *application,
         application, 16, error_buffer, error_buffer_size);
     if (result != PLAINROOT_TOOLKIT_RESULT_OK)
       return result;
+    if (plainroot::toolkit::profile_enabled()) {
+      const double loop_ms = std::chrono::duration<double, std::milli>(
+          std::chrono::steady_clock::now() - now).count();
+      plainroot::toolkit::record_profile_loop(loop_ms);
+    }
   }
   return PLAINROOT_TOOLKIT_RESULT_OK;
 }

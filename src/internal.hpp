@@ -177,6 +177,8 @@ bool on_owner_thread(const plainroot_toolkit_application *application);
 void detach_application_state_stores(
     plainroot_toolkit_application *application) noexcept;
 void dispatch_settings(plainroot_toolkit_application *application);
+bool profile_enabled();
+void record_profile_loop(double milliseconds);
 plainroot_toolkit_result_v1
 dispatch_events(plainroot_toolkit_application *application,
                 int timeout_milliseconds, char *error_buffer,

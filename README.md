@@ -41,6 +41,25 @@ consumers can switch between them with
 variant with `plainroot_toolkit_application_set_theme_variant_v1`. UI contexts
 remain application-owned and must outlive the toolkit application.
 
+## UI and render profiling
+
+Set `PLAINROOT_PROFILE_RENDER=1` to log toolkit event-loop, layout, command
+emission, comparison, submit, and render timings, plus text-shaping and Vulkan
+preparation timings. Reports include sample counts, averages, maxima, emitted
+command counts, and allocated intermediate-layer memory. These are CPU-side
+wall-clock durations; the event-loop measurement includes its Wayland wait.
+They do not measure GPU execution time.
+
+Pass `--profile-quiet` to the showcase to disable its Lua file watcher, system
+information poller, and progress simulator while profiling. For example:
+
+```sh
+PLAINROOT_PROFILE_RENDER=1 just run-showcase --profile-quiet
+```
+
+The option is for profiling reproducible idle and page-render costs; it does
+not change the default showcase behavior.
+
 ## Application About dialog
 
 Register application name and version once with

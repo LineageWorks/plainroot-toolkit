@@ -55,10 +55,11 @@ void print_usage() {
 #ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
   std::fprintf(stderr,
                "Usage: plainroot-toolkit-showcase [FONT_PATH] "
-               "[--shortcut-config PATH] [--watch-lua | --no-watch-lua]\n");
+               "[--shortcut-config PATH] [--watch-lua | --no-watch-lua] "
+               "[--profile-quiet]\n");
 #else
   std::fprintf(stderr, "Usage: plainroot-toolkit-showcase [FONT_PATH] "
-                       "[--shortcut-config PATH]\n");
+                       "[--shortcut-config PATH] [--profile-quiet]\n");
 #endif
 }
 
@@ -84,6 +85,7 @@ int main(int argc, char **argv) {
 #ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
   bool watch_lua = true;
 #endif
+  bool profile_quiet = false;
   bool font_path_provided = false;
   std::string font_path;
   std::string shortcut_config_path =
@@ -112,6 +114,8 @@ int main(int argc, char **argv) {
                            "not enabled in this build.\n");
       return 2;
 #endif
+    } else if (argument == "--profile-quiet") {
+      profile_quiet = true;
     } else if (!argument.empty() && argument.front() == '-') {
       print_usage();
       return 2;
@@ -123,6 +127,10 @@ int main(int argc, char **argv) {
       return 2;
     }
   }
+#ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
+  if (profile_quiet)
+    watch_lua = false;
+#endif
   showcase::DemoUi ui;
   if (!ui.initialize(font_path, plainroot_i18n_language_tag_v1(), &error)) {
     std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n", error.c_str());
@@ -237,10 +245,10 @@ int main(int argc, char **argv) {
 #endif
 
   showcase::SystemInfoPoller system_info_poller;
-  if (!system_info_poller.start(application, &ui))
+  if (!profile_quiet && !system_info_poller.start(application, &ui))
     std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n",
                  _("system information polling is unavailable"));
-  if (!ui.start_progress_simulator(application))
+  if (!profile_quiet && !ui.start_progress_simulator(application))
     std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n",
                  _("progress simulator is unavailable"));
 

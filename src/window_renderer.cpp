@@ -13,7 +13,9 @@
 
 namespace {
 
-enum class ProfileStage : std::size_t { layout, emit, compare, submit, render, count };
+enum class ProfileStage : std::size_t {
+  layout, emit, compare, submit, render, loop, count
+};
 
 struct ProfileMetrics {
   bool enabled = [] {
@@ -23,29 +25,74 @@ struct ProfileMetrics {
   std::chrono::steady_clock::time_point started =
       std::chrono::steady_clock::now();
   std::array<double, static_cast<std::size_t>(ProfileStage::count)> milliseconds{};
+  std::array<double, static_cast<std::size_t>(ProfileStage::count)> maximum_ms{};
   std::array<std::uint64_t, static_cast<std::size_t>(ProfileStage::count)> counts{};
+  std::uint64_t refresh_count = 0;
+  std::uint64_t last_command_count = 0;
+  std::uint64_t peak_command_count = 0;
 };
 
-void record_profile(ProfileStage stage, double milliseconds) {
+ProfileMetrics& profile_metrics() {
   static ProfileMetrics metrics;
+  return metrics;
+}
+
+void record_profile(ProfileStage stage, double milliseconds) {
+  auto& metrics = profile_metrics();
   if (!metrics.enabled) return;
   const auto index = static_cast<std::size_t>(stage);
   metrics.milliseconds[index] += milliseconds;
+  metrics.maximum_ms[index] = std::max(metrics.maximum_ms[index], milliseconds);
   ++metrics.counts[index];
   const auto now = std::chrono::steady_clock::now();
   const double elapsed = std::chrono::duration<double>(now - metrics.started).count();
   if (elapsed < 1.0) return;
   std::fprintf(stderr,
-      "plainroot-toolkit-profile interval_s=%.2f layout_ms=%.3f emit_ms=%.3f compare_ms=%.3f submit_cpu_ms=%.3f render_cpu_ms=%.3f\n",
+      "plainroot-toolkit-profile interval_s=%.2f "
+      "loop_n=%llu loop_avg_ms=%.3f loop_max_ms=%.3f "
+      "layout_n=%llu layout_avg_ms=%.3f layout_max_ms=%.3f "
+      "emit_n=%llu emit_avg_ms=%.3f emit_max_ms=%.3f "
+      "compare_n=%llu compare_avg_ms=%.3f compare_max_ms=%.3f "
+      "submit_n=%llu submit_avg_ms=%.3f submit_max_ms=%.3f "
+      "render_n=%llu render_avg_ms=%.3f render_max_ms=%.3f "
+      "refresh_n=%llu commands_last=%llu commands_peak=%llu\n",
       elapsed,
+      static_cast<unsigned long long>(metrics.counts[5]),
+      metrics.counts[5] ? metrics.milliseconds[5] / metrics.counts[5] : 0.0,
+      metrics.maximum_ms[5],
+      static_cast<unsigned long long>(metrics.counts[0]),
       metrics.counts[0] ? metrics.milliseconds[0] / metrics.counts[0] : 0.0,
+      metrics.maximum_ms[0],
+      static_cast<unsigned long long>(metrics.counts[1]),
       metrics.counts[1] ? metrics.milliseconds[1] / metrics.counts[1] : 0.0,
+      metrics.maximum_ms[1],
+      static_cast<unsigned long long>(metrics.counts[2]),
       metrics.counts[2] ? metrics.milliseconds[2] / metrics.counts[2] : 0.0,
+      metrics.maximum_ms[2],
+      static_cast<unsigned long long>(metrics.counts[3]),
       metrics.counts[3] ? metrics.milliseconds[3] / metrics.counts[3] : 0.0,
-      metrics.counts[4] ? metrics.milliseconds[4] / metrics.counts[4] : 0.0);
+      metrics.maximum_ms[3],
+      static_cast<unsigned long long>(metrics.counts[4]),
+      metrics.counts[4] ? metrics.milliseconds[4] / metrics.counts[4] : 0.0,
+      metrics.maximum_ms[4],
+      static_cast<unsigned long long>(metrics.refresh_count),
+      static_cast<unsigned long long>(metrics.last_command_count),
+      static_cast<unsigned long long>(metrics.peak_command_count));
   metrics.started = now;
   metrics.milliseconds.fill(0.0);
+  metrics.maximum_ms.fill(0.0);
   metrics.counts.fill(0);
+  metrics.refresh_count = 0;
+  metrics.peak_command_count = metrics.last_command_count;
+}
+
+void record_profile_commands(std::size_t count) {
+  auto& metrics = profile_metrics();
+  if (!metrics.enabled) return;
+  metrics.last_command_count = static_cast<std::uint64_t>(count);
+  metrics.peak_command_count =
+      std::max(metrics.peak_command_count, metrics.last_command_count);
+  ++metrics.refresh_count;
 }
 
 double elapsed_ms(std::chrono::steady_clock::time_point started) {
@@ -117,6 +164,12 @@ int create_surface(void *data, VkInstance instance,
 } // namespace
 
 namespace plainroot::toolkit {
+
+bool profile_enabled() { return profile_metrics().enabled; }
+
+void record_profile_loop(double milliseconds) {
+  record_profile(ProfileStage::loop, milliseconds);
+}
 
 void close_window_backend(plainroot_toolkit_window *window) {
   if (window == nullptr)
@@ -223,6 +276,8 @@ plainroot_toolkit_result_v1 refresh_window_ui(plainroot_toolkit_window *window,
     return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
   }
   record_profile(ProfileStage::emit, elapsed_ms(stage_started));
+  record_profile_commands(
+      plainroot_render_command_list_v2_count(next_commands));
   stage_started = std::chrono::steady_clock::now();
   if (same_commands(window->commands, next_commands)) {
     plainroot_render_command_list_v2_destroy(next_commands);
