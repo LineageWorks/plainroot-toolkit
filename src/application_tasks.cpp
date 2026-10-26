@@ -1,6 +1,8 @@
 #include "internal.hpp"
 
+#include <cerrno>
 #include <new>
+#include <unistd.h>
 #include <utility>
 
 namespace plainroot::toolkit {
@@ -49,6 +51,18 @@ extern "C" plainroot_toolkit_result_v1 plainroot_toolkit_application_post_v1(
   try {
     std::lock_guard lock(application->posted_tasks_mutex);
     application->posted_tasks.push_back({callback, destroy, user_data});
+    if (application->wake_fd >= 0) {
+      const uint64_t wake_count = 1;
+      ssize_t written;
+      do {
+        written = write(application->wake_fd, &wake_count, sizeof(wake_count));
+      } while (written < 0 && errno == EINTR);
+      if (written != static_cast<ssize_t>(sizeof(wake_count)) &&
+          !(written < 0 && errno == EAGAIN)) {
+        application->posted_tasks.pop_back();
+        return PLAINROOT_TOOLKIT_RESULT_INTERNAL_ERROR;
+      }
+    }
     return PLAINROOT_TOOLKIT_RESULT_OK;
   } catch (const std::bad_alloc &) {
     return PLAINROOT_TOOLKIT_RESULT_OUT_OF_MEMORY;

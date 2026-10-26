@@ -1,12 +1,17 @@
 #include "internal.hpp"
 
+#include <gio/gio.h>
 #include <plainroot/settings/client.h>
 
 #include <algorithm>
 #include <array>
 #include <chrono>
 #include <cstdio>
+#include <cerrno>
+#include <cstring>
 #include <new>
+#include <sys/eventfd.h>
+#include <unistd.h>
 #include <utility>
 
 namespace plainroot::toolkit {
@@ -50,7 +55,15 @@ plainroot_toolkit_application::~plainroot_toolkit_application() {
     } catch (...) {
     }
   }
+  if (wake_fd >= 0) {
+    close(wake_fd);
+    wake_fd = -1;
+  }
   windows.clear();
+  if (main_context != nullptr) {
+    g_main_context_unref(main_context);
+    main_context = nullptr;
+  }
   if (display != nullptr) {
     plainroot_wayland_display_destroy(display);
     display = nullptr;
@@ -74,6 +87,19 @@ extern "C" plainroot_toolkit_application *plainroot_toolkit_application_create_v
   try {
     auto application = std::make_unique<plainroot_toolkit_application>();
     application->owner_thread = std::this_thread::get_id();
+    application->main_context =
+        g_main_context_ref(g_main_context_default());
+    application->wake_fd = eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
+    if (application->main_context == nullptr || application->wake_fd < 0) {
+      const std::string message =
+          application->wake_fd < 0
+              ? std::string("unable to create the event-loop wake descriptor: ") +
+                    std::strerror(errno)
+              : "unable to acquire the application's GLib main context";
+      plainroot::toolkit::set_error(error_buffer, error_buffer_size,
+                                    message.c_str());
+      return nullptr;
+    }
     if (options->struct_size >= sizeof(*options)) {
       if ((options->flags & ~PLAINROOT_TOOLKIT_APPLICATION_MANUAL_THEME) != 0) {
         plainroot::toolkit::set_error(error_buffer, error_buffer_size,
@@ -128,6 +154,7 @@ plainroot_toolkit_application_run_v1(plainroot_toolkit_application *application,
 
   while (!application->quit_requested) {
     bool any_open = false;
+    bool any_active_animations = false;
     const auto now = std::chrono::steady_clock::now();
     for (const auto &window : application->windows) {
       if (window->closed)
@@ -169,6 +196,8 @@ plainroot_toolkit_application_run_v1(plainroot_toolkit_application *application,
               "unable to advance UI motion animations");
           return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
         }
+        any_active_animations =
+            any_active_animations || has_active_animations != 0U;
         if (needs_redraw != 0U && window->configured) {
           const auto refresh_result = plainroot::toolkit::refresh_window_ui(
               window.get(), error_buffer, error_buffer_size);
@@ -185,8 +214,13 @@ plainroot_toolkit_application_run_v1(plainroot_toolkit_application *application,
     }
     if (!any_open)
       break;
+    application->animations_active = any_active_animations;
+    application->animation_deadline_active = any_active_animations;
+    if (any_active_animations)
+      application->animation_deadline =
+          std::chrono::steady_clock::now() + std::chrono::milliseconds(16);
     const auto result = plainroot::toolkit::dispatch_events(
-        application, 16, error_buffer, error_buffer_size);
+        application, -1, error_buffer, error_buffer_size);
     if (result != PLAINROOT_TOOLKIT_RESULT_OK)
       return result;
     if (plainroot::toolkit::profile_enabled()) {

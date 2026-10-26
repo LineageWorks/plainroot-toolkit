@@ -17,6 +17,7 @@
 #include <vector>
 
 struct plainroot_settings_client;
+struct _GMainContext;
 
 struct plainroot_toolkit_shortcut_entry {
   std::string action_id;
@@ -136,6 +137,8 @@ struct StateStoreDispatcher;
 
 struct plainroot_toolkit_application {
   plainroot_wayland_display *display = nullptr;
+  _GMainContext *main_context = nullptr;
+  int wake_fd = -1;
   std::vector<std::unique_ptr<plainroot_toolkit_window>> windows;
   plainroot_settings_client *settings_client = nullptr;
   std::vector<plainroot_ui_context *> active_theme_contexts;
@@ -153,6 +156,9 @@ struct plainroot_toolkit_application {
   int32_t key_repeat_rate = 0;
   int32_t key_repeat_delay = 0;
   bool quit_requested = false;
+  bool animations_active = false;
+  bool animation_deadline_active = false;
+  std::chrono::steady_clock::time_point animation_deadline{};
   std::thread::id owner_thread;
   std::mutex posted_tasks_mutex;
   std::deque<plainroot_toolkit_posted_task> posted_tasks;

@@ -243,7 +243,11 @@ thread that created the application. Destroy windows after `application_run`
 returns; window destruction is rejected while the event loop is active.
 Worker threads can return results with `plainroot_toolkit_application_post_v1`;
 posted callbacks run on the application thread. The application must outlive
-all threads that may post tasks to it.
+all threads that may post tasks to it. Posting a task wakes the event loop.
+The loop waits on Wayland input, posted work, and settings notifications; it
+uses deadlines for key repeat and snackbar expiry, and ticks active animations
+at roughly 60 Hz. With no pending work or deadline, it sleeps until an event
+arrives instead of polling at a fixed rate.
 Output enumeration is a connection-time snapshot. Output IDs are stable for
 that connection; hotplug notifications and refreshed snapshots are not yet
 part of the API.

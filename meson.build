@@ -1,7 +1,7 @@
 project(
   'plainroot-toolkit',
   ['c', 'cpp'],
-  version: '0.20.0',
+  version: '0.20.1',
   license: 'LGPL-3.0-or-later',
   license_files: ['LICENSE', 'COPYING'],
   meson_version: '>= 1.3.0',
@@ -15,13 +15,14 @@ project(
 ui_dep = dependency('plainroot-ui', version: '>= 0.24.0')
 render_dep = dependency('plainroot-render', version: '>= 0.6.0')
 core_dep = dependency('plainroot-core', version: '>= 0.5.0')
-wayland_dep = dependency('plainroot-wayland', version: '>= 0.5.0')
+wayland_dep = dependency('plainroot-wayland', version: '>= 0.5.2')
 gfx_vulkan_dep = dependency('plainroot-gfx-vulkan', version: '>= 0.4.0')
 vulkan_dep = dependency('vulkan', version: '>= 1.2')
 xkbcommon_dep = dependency('xkbcommon')
 fontconfig_dep = dependency('fontconfig', version: '>= 2.13.0')
 settings_client_dep = dependency('plainroot-settings-client', version: '>= 0.1.0')
 state_dep = dependency('plainroot-state', version: '>= 0.1.0')
+gio_dep = dependency('gio-2.0', version: '>= 2.66')
 
 toolkit_library = library(
   'plainroot-toolkit',
@@ -50,7 +51,7 @@ toolkit_library = library(
     'src/window_renderer.cpp',
   ],
   dependencies: [ui_dep, core_dep, wayland_dep, gfx_vulkan_dep, vulkan_dep,
-                 settings_client_dep, state_dep,
+                 settings_client_dep, state_dep, gio_dep,
                  xkbcommon_dep, fontconfig_dep],
   include_directories: include_directories('include'),
   cpp_args: ['-DPLAINROOT_TOOLKIT_BUILD', '-fvisibility-inlines-hidden'],
@@ -78,7 +79,7 @@ pkg.generate(
   # Propagate Wayland at link time as toolkit's versioned Wayland references
   # must resolve for consumers using --no-undefined, including uninstalled
   # workspace builds.
-  requires: ['plainroot-ui >= 0.24.0', 'plainroot-wayland >= 0.5.0'],
+  requires: ['plainroot-ui >= 0.24.0', 'plainroot-wayland >= 0.5.2'],
   requires_private: [
     'plainroot-gfx-vulkan >= 0.4.0',
     'plainroot-core >= 0.5.0',
@@ -87,6 +88,7 @@ pkg.generate(
     'fontconfig >= 2.13.0',
     'plainroot-settings-client >= 0.1.0',
     'plainroot-state >= 0.1.0',
+    'gio-2.0 >= 2.66',
   ],
 )
 
@@ -294,7 +296,8 @@ window_event_tests = executable(
   'plainroot-toolkit-window-event-tests',
   ['tests/window_event_test.cpp', 'src/events.cpp', 'src/shortcut_keys.cpp'],
   dependencies: [ui_dep, core_dep, wayland_dep, gfx_vulkan_dep, vulkan_dep,
-                 xkbcommon_dep, fontconfig_dep, settings_client_dep, state_dep],
+                 xkbcommon_dep, fontconfig_dep, settings_client_dep, state_dep,
+                 gio_dep],
   include_directories: [include_directories('include'),
                         include_directories('src')],
 )

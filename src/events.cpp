@@ -2,9 +2,14 @@
 
 #include <array>
 #include <algorithm>
+#include <chrono>
 #include <cmath>
+#include <cerrno>
 #include <limits>
+#include <unistd.h>
+#include <vector>
 
+#include <gio/gio.h>
 #include <linux/input-event-codes.h>
 #include <xkbcommon/xkbcommon.h>
 
@@ -31,6 +36,62 @@ uint32_t map_ui_modifiers(uint32_t modifiers) {
   if ((modifiers & PLAINROOT_WAYLAND_MODIFIER_SUPER) != 0)
     mapped |= PLAINROOT_UI_MODIFIER_SUPER;
   return mapped;
+}
+
+uint32_t wayland_poll_events(gushort events) {
+  uint32_t mapped = 0;
+  if ((events & G_IO_IN) != 0)
+    mapped |= PLAINROOT_WAYLAND_POLL_READABLE;
+  if ((events & G_IO_OUT) != 0)
+    mapped |= PLAINROOT_WAYLAND_POLL_WRITABLE;
+  if ((events & G_IO_PRI) != 0)
+    mapped |= PLAINROOT_WAYLAND_POLL_PRIORITY;
+  return mapped;
+}
+
+gushort glib_poll_revents(uint32_t events) {
+  gushort mapped = 0;
+  if ((events & PLAINROOT_WAYLAND_POLL_READABLE) != 0)
+    mapped |= G_IO_IN;
+  if ((events & PLAINROOT_WAYLAND_POLL_WRITABLE) != 0)
+    mapped |= G_IO_OUT;
+  if ((events & PLAINROOT_WAYLAND_POLL_PRIORITY) != 0)
+    mapped |= G_IO_PRI;
+  if ((events & PLAINROOT_WAYLAND_POLL_ERROR) != 0)
+    mapped |= G_IO_ERR;
+  if ((events & PLAINROOT_WAYLAND_POLL_HANGUP) != 0)
+    mapped |= G_IO_HUP;
+  if ((events & PLAINROOT_WAYLAND_POLL_INVALID) != 0)
+    mapped |= G_IO_NVAL;
+  return mapped;
+}
+
+int milliseconds_until(std::chrono::steady_clock::time_point deadline,
+                       std::chrono::steady_clock::time_point now) {
+  if (deadline <= now)
+    return 0;
+  const auto remaining = deadline - now;
+  auto milliseconds =
+      std::chrono::duration_cast<std::chrono::milliseconds>(remaining);
+  if (milliseconds < remaining)
+    ++milliseconds;
+  return static_cast<int>(std::min<int64_t>(
+      milliseconds.count(), std::numeric_limits<int>::max()));
+}
+
+void drain_wakeup_fd(plainroot_toolkit_application *application) noexcept {
+  if (application == nullptr || application->wake_fd < 0)
+    return;
+  uint64_t wake_count = 0;
+  for (;;) {
+    const auto read_count =
+        read(application->wake_fd, &wake_count, sizeof(wake_count));
+    if (read_count == static_cast<ssize_t>(sizeof(wake_count)))
+      continue;
+    if (read_count < 0 && errno == EINTR)
+      continue;
+    break;
+  }
 }
 
 plainroot_toolkit_result_v1 send_ui_key(plainroot_toolkit_window *window,
@@ -402,27 +463,146 @@ dispatch_events(plainroot_toolkit_application *application,
     }
   } guard{application};
 
-  auto now = std::chrono::steady_clock::now();
+  const bool animations_were_active = application->animations_active;
+  auto *main_context = reinterpret_cast<GMainContext *>(application->main_context);
+  if (main_context == nullptr || timeout_milliseconds < -1) {
+    set_error(error_buffer, error_buffer_size,
+              "the application event loop is not initialized");
+    return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  }
+  if (!g_main_context_acquire(main_context)) {
+    set_error(error_buffer, error_buffer_size,
+              "unable to acquire the application's GLib main context");
+    return PLAINROOT_TOOLKIT_RESULT_BACKEND_ERROR;
+  }
+  struct MainContextGuard {
+    GMainContext *context;
+    bool acquired = true;
+    void release() {
+      if (!acquired) return;
+      g_main_context_release(context);
+      acquired = false;
+    }
+    ~MainContextGuard() { release(); }
+  } context_guard{main_context};
+
+  gint glib_priority = G_PRIORITY_DEFAULT;
+  const gboolean glib_pending =
+      g_main_context_prepare(main_context, &glib_priority);
+  gint glib_timeout = -1;
+  gint required_poll_fds = g_main_context_query(
+      main_context, glib_priority, &glib_timeout, nullptr, 0);
+  if (required_poll_fds < 0) {
+    set_error(error_buffer, error_buffer_size,
+              "unable to query the application's main context");
+    return PLAINROOT_TOOLKIT_RESULT_BACKEND_ERROR;
+  }
+
+  std::vector<GPollFD> glib_poll_fds;
+  std::vector<plainroot_wayland_poll_fd_v1> additional_fds;
+  std::vector<size_t> glib_fd_indices;
+  size_t wake_fd_index = std::numeric_limits<size_t>::max();
+  try {
+    for (;;) {
+      glib_poll_fds.resize(static_cast<size_t>(required_poll_fds));
+      const gint actual_poll_fds = g_main_context_query(
+          main_context, glib_priority, &glib_timeout,
+          glib_poll_fds.empty() ? nullptr : glib_poll_fds.data(),
+          required_poll_fds);
+      if (actual_poll_fds < 0) {
+        set_error(error_buffer, error_buffer_size,
+                  "unable to query the application's main context");
+        return PLAINROOT_TOOLKIT_RESULT_BACKEND_ERROR;
+      }
+      if (actual_poll_fds <= required_poll_fds) {
+        glib_poll_fds.resize(static_cast<size_t>(actual_poll_fds));
+        required_poll_fds = actual_poll_fds;
+        break;
+      }
+      required_poll_fds = actual_poll_fds;
+    }
+
+    additional_fds.reserve(glib_poll_fds.size() +
+                           (application->wake_fd >= 0 ? 1U : 0U));
+    glib_fd_indices.reserve(glib_poll_fds.size());
+    if (application->wake_fd >= 0) {
+      plainroot_wayland_poll_fd_v1 descriptor{};
+      descriptor.struct_size = sizeof(descriptor);
+      descriptor.fd = application->wake_fd;
+      descriptor.events = PLAINROOT_WAYLAND_POLL_READABLE;
+      wake_fd_index = additional_fds.size();
+      additional_fds.push_back(descriptor);
+    }
+    for (const auto &glib_fd : glib_poll_fds) {
+      if (glib_fd.fd < 0) {
+        glib_fd_indices.push_back(std::numeric_limits<size_t>::max());
+        continue;
+      }
+      plainroot_wayland_poll_fd_v1 descriptor{};
+      descriptor.struct_size = sizeof(descriptor);
+      descriptor.fd = glib_fd.fd;
+      descriptor.events = wayland_poll_events(glib_fd.events);
+      glib_fd_indices.push_back(additional_fds.size());
+      additional_fds.push_back(descriptor);
+    }
+  } catch (...) {
+    set_error(error_buffer, error_buffer_size,
+              "unable to allocate event-loop poll descriptors");
+    return PLAINROOT_TOOLKIT_RESULT_OUT_OF_MEMORY;
+  }
+
   auto effective_timeout = timeout_milliseconds;
+  auto now = std::chrono::steady_clock::now();
+  const auto include_timeout = [&effective_timeout](int candidate) {
+    if (effective_timeout < 0 || candidate < effective_timeout)
+      effective_timeout = candidate;
+  };
+  if (glib_pending)
+    include_timeout(0);
+  if (glib_timeout >= 0)
+    include_timeout(glib_timeout);
+  if (application->animation_deadline_active)
+    include_timeout(milliseconds_until(application->animation_deadline, now));
   for (const auto &window : application->windows) {
-    if (!window->key_repeat_active || window->closed) continue;
-    const auto remaining = std::chrono::duration_cast<std::chrono::milliseconds>(
-        window->key_repeat_deadline - now).count();
-    const int until_repeat = remaining <= 0 ? 0 :
-        remaining > std::numeric_limits<int>::max()
-            ? std::numeric_limits<int>::max()
-            : static_cast<int>(remaining);
-    if (effective_timeout < 0 || until_repeat < effective_timeout)
-      effective_timeout = until_repeat;
+    if (window->closed) continue;
+    if (window->key_repeat_active)
+      include_timeout(milliseconds_until(window->key_repeat_deadline, now));
+    if (window->snackbar_deadline_active)
+      include_timeout(milliseconds_until(window->snackbar_expires_at, now));
   }
 
   std::array<char, 512> message{};
-  if (!plainroot_wayland_display_dispatch(application->display,
-                                        effective_timeout, message.data(),
-                                        message.size())) {
+  if (!plainroot_wayland_display_dispatch_with_fds_v1(
+          application->display,
+          additional_fds.empty() ? nullptr : additional_fds.data(),
+          additional_fds.size(), effective_timeout, message.data(),
+          message.size())) {
     set_error(error_buffer, error_buffer_size, message.data());
     return PLAINROOT_TOOLKIT_RESULT_BACKEND_ERROR;
   }
+  for (size_t index = 0; index < glib_poll_fds.size(); ++index) {
+    const auto poll_index = glib_fd_indices[index];
+    glib_poll_fds[index].revents =
+        poll_index == std::numeric_limits<size_t>::max()
+            ? 0
+            : glib_poll_revents(additional_fds[poll_index].revents);
+  }
+  if (g_main_context_check(
+          main_context, glib_priority,
+          glib_poll_fds.empty() ? nullptr : glib_poll_fds.data(),
+          required_poll_fds))
+    g_main_context_dispatch(main_context);
+  context_guard.release();
+
+  if (wake_fd_index != std::numeric_limits<size_t>::max() &&
+      (additional_fds[wake_fd_index].revents &
+       (PLAINROOT_WAYLAND_POLL_ERROR | PLAINROOT_WAYLAND_POLL_HANGUP |
+        PLAINROOT_WAYLAND_POLL_INVALID)) != 0) {
+    set_error(error_buffer, error_buffer_size,
+              "the toolkit event-loop wake descriptor failed");
+    return PLAINROOT_TOOLKIT_RESULT_BACKEND_ERROR;
+  }
+  drain_wakeup_fd(application);
   plainroot_wayland_event_v1 event{};
   event.struct_size = sizeof(event);
   while (plainroot_wayland_display_next_event(application->display, &event)) {
@@ -457,6 +637,14 @@ dispatch_events(plainroot_toolkit_application *application,
     const auto refresh_result =
         refresh_window_ui(window.get(), error_buffer, error_buffer_size);
     if (refresh_result != PLAINROOT_TOOLKIT_RESULT_OK) return refresh_result;
+  }
+  if (!animations_were_active) {
+    const auto tick = std::chrono::steady_clock::now();
+    for (const auto &window : application->windows) {
+      if (window->ui_context == nullptr || window->closed) continue;
+      window->last_animation_tick = tick;
+      window->animation_tick_initialized = true;
+    }
   }
   return PLAINROOT_TOOLKIT_RESULT_OK;
 }

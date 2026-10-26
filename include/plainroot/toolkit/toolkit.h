@@ -694,8 +694,8 @@ plainroot_toolkit_application_remove_shortcut_v1(
     plainroot_toolkit_application *application, const char *action_id);
 /* May be called from worker threads. The application must outlive every
  * thread that can post to it. On failure, ownership of user_data stays with
- * the caller. While running, the event loop checks posted work after Wayland
- * dispatch and waits in slices of at most 16 ms when idle. */
+ * the caller. While running, posting wakes the event loop and the callback is
+ * dispatched on the application thread. */
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_application_post_v1(
     plainroot_toolkit_application *application,
