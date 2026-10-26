@@ -13,6 +13,7 @@ struct plainroot_toolkit_navigation_host {
     int32_t value = 0;
     std::string label;
     plainroot_ui_widget* widget = nullptr;
+    plainroot_ui_widget* page_scroll = nullptr;
     std::vector<plainroot::toolkit::OwnedAppBarAction> actions;
   };
   plainroot_ui_context *context = nullptr;

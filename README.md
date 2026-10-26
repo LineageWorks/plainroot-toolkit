@@ -307,6 +307,8 @@ no other active modal. Escape, backdrop, close action, and destination selection
 dismiss it. Programmatic close and window teardown are synchronous. Keyboard
 arrows move focus through drawer destinations; Enter or Space activates the
 focused destination. The selected page and its state survive responsive changes.
+Each destination has its own scroll viewport, so switching pages does not
+transfer the previous destination's scroll offset.
 
 The showcase's Icons & buttons page changes its real top-bar actions at runtime:
 one/two actions, a disabled theme action, clearing actions, and Home/Back icon

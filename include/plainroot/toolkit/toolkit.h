@@ -327,10 +327,11 @@ plainroot_toolkit_app_bar_set_actions_v2(
     const plainroot_toolkit_app_bar_action_v2 *actions, uint32_t action_count);
 
 /* Toolkit-owned desktop scaffold: standardized small app bar, permanent
- * navigation drawer, and a scrollable destination view. Destination IDs must
- * be unique and nonzero. Labels are copied; page widgets remain owned by the
- * supplied UI context and must be detached when added. Destroy the host handle
- * before destroying its context. The host's root widget is borrowed. */
+ * navigation drawer, and independently scrollable destination views. Each
+ * destination retains its own scroll position when revisited. Destination IDs
+ * must be unique and nonzero. Labels are copied; page widgets remain owned by
+ * the supplied UI context and must be detached when added. Destroy the host
+ * handle before destroying its context. The host's root widget is borrowed. */
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_navigation_host_create_v1(
     plainroot_ui_context *context,

@@ -338,6 +338,89 @@ bool adaptive_breakpoints() {
   return true;
 }
 
+bool destination_scroll_positions_are_independent() {
+  Fixture fixture(PLAINROOT_UI_TEXT_LTR);
+  if (!require(fixture.valid(),
+               "creates a navigation host for scroll-state tests"))
+    return false;
+
+  static constexpr char row[] = "Scrollable destination row";
+  for (uint32_t index = 0; index < 80; ++index) {
+    auto* first_row = plainroot_ui_label_create_v1(
+        fixture.context, row, sizeof(row) - 1,
+        PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0);
+    auto* second_row = plainroot_ui_label_create_v1(
+        fixture.context, row, sizeof(row) - 1,
+        PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0);
+    if (!require(first_row != nullptr && second_row != nullptr &&
+                     plainroot_ui_widget_add_child_v1(fixture.first_page,
+                                                      first_row) ==
+                         PLAINROOT_UI_RESULT_OK &&
+                     plainroot_ui_widget_add_child_v1(fixture.second_page,
+                                                      second_row) ==
+                         PLAINROOT_UI_RESULT_OK,
+                 "adds overflowing content to both destinations"))
+      return false;
+  }
+
+  auto* first_scroll = fixture.host->destinations[0].page_scroll;
+  auto* second_scroll = fixture.host->destinations[1].page_scroll;
+  if (!require(first_scroll != nullptr && second_scroll != nullptr,
+               "each destination owns a separate scroll viewport") ||
+      !require(fixture.layout(390.0F, 844.0F),
+               "lays out overflowing destination pages"))
+    return false;
+
+  float first_y = 0.0F;
+  float second_y = 0.0F;
+  float ignored_x = 0.0F;
+  if (!require(plainroot_ui_scroll_area_set_offset_v1(first_scroll, 0.0F,
+                                                      220.0F) ==
+                   PLAINROOT_UI_RESULT_OK &&
+                   plainroot_ui_scroll_area_get_offset_v1(
+                       first_scroll, &ignored_x, &first_y) ==
+                       PLAINROOT_UI_RESULT_OK &&
+                   first_y > 100.0F,
+               "scrolls the first destination independently"))
+    return false;
+
+  if (!require(plainroot_toolkit_navigation_host_set_active_v1(
+                   fixture.host, 20) == PLAINROOT_TOOLKIT_RESULT_OK &&
+                   fixture.layout(390.0F, 844.0F),
+               "switches to the second destination"))
+    return false;
+  if (!require(plainroot_ui_scroll_area_get_offset_v1(
+                   second_scroll, &ignored_x, &second_y) ==
+                   PLAINROOT_UI_RESULT_OK && second_y == 0.0F,
+               "a newly visited destination starts at its own top position"))
+    return false;
+
+  if (!require(plainroot_ui_scroll_area_set_offset_v1(second_scroll, 0.0F,
+                                                      140.0F) ==
+                   PLAINROOT_UI_RESULT_OK &&
+                   plainroot_toolkit_navigation_host_set_active_v1(
+                       fixture.host, 10) == PLAINROOT_TOOLKIT_RESULT_OK &&
+                   fixture.layout(390.0F, 844.0F),
+               "returns to the first destination after scrolling the second"))
+    return false;
+  if (!require(plainroot_ui_scroll_area_get_offset_v1(
+                   first_scroll, &ignored_x, &first_y) ==
+                   PLAINROOT_UI_RESULT_OK && first_y > 100.0F,
+               "return navigation preserves the first destination position"))
+    return false;
+
+  if (!require(plainroot_toolkit_navigation_host_set_active_v1(
+                   fixture.host, 20) == PLAINROOT_TOOLKIT_RESULT_OK &&
+                   fixture.layout(390.0F, 844.0F) &&
+                   plainroot_ui_scroll_area_get_offset_v1(
+                       second_scroll, &ignored_x, &second_y) ==
+                       PLAINROOT_UI_RESULT_OK &&
+                   second_y > 50.0F,
+               "each destination restores its own previous scroll position"))
+    return false;
+  return true;
+}
+
 bool explicit_navigation_intent() {
   Fixture fixture(PLAINROOT_UI_TEXT_LTR, 1.0F);
   if (!require(fixture.valid(), "creates a navigation host for motion tests"))
@@ -974,7 +1057,8 @@ int main() {
     std::cerr << "No test font found. Set PLAINROOT_UI_TEST_FONT to a TTF/OTF file.\n";
     return 77;
   }
-  if (!adaptive_breakpoints() || !explicit_navigation_intent() ||
+  if (!adaptive_breakpoints() || !destination_scroll_positions_are_independent() ||
+      !explicit_navigation_intent() ||
       !navigation_respects_reduced_motion() ||
       !navigation_direction_mirrors_in_rtl() ||
       !resize_during_page_transition() ||

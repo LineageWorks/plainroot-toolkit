@@ -172,8 +172,8 @@ plainroot_toolkit_navigation_host_create_v1(
       context, 256.0F, 0.0F, 0.0F));
   auto drawer = own_widget(plainroot_ui_navigation_drawer_create_v1(
       context, 0.0F, selection_changed, host.get()));
-  auto content = own_widget(plainroot_ui_scroll_area_create_v1(
-      context, 0.0F, 0.0F, 1.0F));
+  auto content = own_widget(plainroot_ui_box_create_v1(
+      context, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 1.0F));
   auto content_padding = own_widget(plainroot_ui_padding_create_v1(
       context, 24.0F, 16.0F, 24.0F, 16.0F, 1.0F));
   auto views = own_widget(plainroot_ui_view_switcher_create_v1(context, 1.0F));
@@ -288,23 +288,36 @@ plainroot_toolkit_result_v1 add_destination(
   try {
     const int32_t value = static_cast<int32_t>(host->destinations.size());
     std::string label(label_utf8, label_length);
+    auto page_scroll = own_widget(plainroot_ui_scroll_area_create_v1(
+        host->context, 0.0F, 0.0F, 1.0F));
+    if (!page_scroll || !add_child(page_scroll.get(), page))
+      return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
     auto *item = plainroot_ui_navigation_drawer_item_create_v2(
         host->context, label.data(), label_length, value, icon, 0.0F);
-    if (!add_child(host->drawer, item)) {
+    if (item == nullptr || !add_child(host->drawer, item)) {
       if (item != nullptr) (void)plainroot_ui_widget_destroy_subtree_v1(item);
+      (void)plainroot_ui_widget_remove_child_v1(page_scroll.get(), page);
       return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
     }
-    if (!add_child(host->views, page)) {
+    auto* const page_scroll_widget = page_scroll.get();
+    if (!add_child(host->views, page_scroll_widget)) {
+      (void)plainroot_ui_widget_remove_child_v1(host->drawer, item);
       (void)plainroot_ui_widget_destroy_subtree_v1(item);
+      (void)plainroot_ui_widget_remove_child_v1(page_scroll_widget, page);
       return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
     }
+    page_scroll.release();
     host->destinations.push_back(
-        {destination_id, value, std::move(label), item, {}});
+        {destination_id, value, std::move(label), item, page_scroll_widget, {}});
     if (host->destinations.size() == 1) {
       const auto result = apply_destination(host, 0);
       if (result != PLAINROOT_TOOLKIT_RESULT_OK) {
         host->destinations.pop_back();
-        (void)plainroot_ui_widget_remove_child_v1(host->views, page);
+        (void)plainroot_ui_widget_remove_child_v1(host->views,
+                                                  page_scroll_widget);
+        (void)plainroot_ui_widget_remove_child_v1(page_scroll_widget, page);
+        (void)plainroot_ui_widget_destroy_subtree_v1(page_scroll_widget);
+        (void)plainroot_ui_widget_remove_child_v1(host->drawer, item);
         (void)plainroot_ui_widget_destroy_subtree_v1(item);
       }
       return result;
