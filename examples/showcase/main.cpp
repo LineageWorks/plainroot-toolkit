@@ -56,10 +56,11 @@ void print_usage() {
   std::fprintf(stderr,
                "Usage: plainroot-toolkit-showcase [FONT_PATH] "
                "[--shortcut-config PATH] [--watch-lua | --no-watch-lua] "
-               "[--profile-quiet]\n");
+               "[--profile-quiet] [--page markdown]\n");
 #else
   std::fprintf(stderr, "Usage: plainroot-toolkit-showcase [FONT_PATH] "
-                       "[--shortcut-config PATH] [--profile-quiet]\n");
+                       "[--shortcut-config PATH] [--profile-quiet] "
+                       "[--page markdown]\n");
 #endif
 }
 
@@ -86,6 +87,7 @@ int main(int argc, char **argv) {
   bool watch_lua = true;
 #endif
   bool profile_quiet = false;
+  bool markdown_page = false;
   bool font_path_provided = false;
   std::string font_path;
   std::string shortcut_config_path =
@@ -116,6 +118,13 @@ int main(int argc, char **argv) {
 #endif
     } else if (argument == "--profile-quiet") {
       profile_quiet = true;
+    } else if (argument == "--page") {
+      if (index + 1 >= argc || std::string_view(argv[index + 1]) != "markdown") {
+        print_usage();
+        return 2;
+      }
+      markdown_page = true;
+      ++index;
     } else if (!argument.empty() && argument.front() == '-') {
       print_usage();
       return 2;
@@ -134,6 +143,13 @@ int main(int argc, char **argv) {
   showcase::DemoUi ui;
   if (!ui.initialize(font_path, plainroot_i18n_language_tag_v1(), &error)) {
     std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n", error.c_str());
+    return 1;
+  }
+  if (markdown_page &&
+      plainroot_toolkit_navigation_host_set_active_v1(ui.navigation_host(), 5) !=
+          PLAINROOT_TOOLKIT_RESULT_OK) {
+    std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n",
+                 _("unable to select the requested showcase page"));
     return 1;
   }
   std::array<char, 512> message{};

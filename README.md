@@ -54,11 +54,13 @@ Pass `--profile-quiet` to the showcase to disable its Lua file watcher, system
 information poller, and progress simulator while profiling. For example:
 
 ```sh
-PLAINROOT_PROFILE_RENDER=1 just run-showcase --profile-quiet
+PLAINROOT_PROFILE_RENDER=1 just run-showcase --profile-quiet --page markdown
 ```
 
-The option is for profiling reproducible idle and page-render costs; it does
-not change the default showcase behavior.
+`--page markdown` opens the large Markdown document directly so its layout and
+render costs can be profiled without navigating the showcase. The options are
+for profiling reproducible idle and page-render costs; they do not change the
+default showcase behavior.
 
 ## Application About dialog
 
