@@ -192,7 +192,15 @@ void handle_response(const ChooserStateRef &state, GVariant *parameters) {
   guint32 response = 2U;
   GVariant *results = nullptr;
   g_variant_get(parameters, "(u@a{sv})", &response, &results);
-  if (response == 1U) {
+  if (response == 1U || response == 2U) {
+    const gchar *portal_error = nullptr;
+    if (response == 2U &&
+        g_variant_lookup(results, "error", "&s", &portal_error)) {
+      complete_chooser(state, PLAINROOT_TOOLKIT_FILE_CHOOSER_FAILED, {},
+                       portal_error);
+      g_variant_unref(results);
+      return;
+    }
     complete_chooser(state, PLAINROOT_TOOLKIT_FILE_CHOOSER_CANCELLED, {},
                      nullptr);
     g_variant_unref(results);

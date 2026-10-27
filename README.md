@@ -60,7 +60,9 @@ the portal. When the compositor does not provide that protocol or the handle
 has not arrived yet, the portal request still works without a parent window.
 The toolkit currently relies on the session's XDG Desktop Portal service; it
 does not draw a separate in-toolkit file browser as a fallback. Consumers can
-cancel an active request explicitly, and window teardown closes it without a
+cancel an active request explicitly. Portal cancellation or dismissal without
+a selection completes with `FILE_CHOOSER_CANCELLED`; portal errors complete
+with `FILE_CHOOSER_FAILED`. Window teardown closes the request without a
 completion callback.
 
 ## UI and render profiling

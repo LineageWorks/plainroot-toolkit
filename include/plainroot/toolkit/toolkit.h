@@ -196,6 +196,7 @@ typedef enum plainroot_toolkit_file_chooser_mode_v1 {
 
 typedef enum plainroot_toolkit_file_chooser_result_v1 {
   PLAINROOT_TOOLKIT_FILE_CHOOSER_ACCEPTED = 1,
+  /* Includes portal interactions dismissed without selecting a file. */
   PLAINROOT_TOOLKIT_FILE_CHOOSER_CANCELLED = 2,
   PLAINROOT_TOOLKIT_FILE_CHOOSER_FAILED = 3,
 } plainroot_toolkit_file_chooser_result_v1;
@@ -887,7 +888,9 @@ plainroot_toolkit_window_show_file_chooser_v1(
     const plainroot_toolkit_file_chooser_options_v1 *options,
     plainroot_toolkit_file_chooser_completed_fn completed, void *user_data);
 /* Explicit cancellation reports FILE_CHOOSER_CANCELLED to the completion
- * callback. Returns STATE_ERROR if no chooser is active. */
+ * callback. Portal cancellation or dismissal without a selection also reports
+ * FILE_CHOOSER_CANCELLED; portal errors report FILE_CHOOSER_FAILED. Returns
+ * STATE_ERROR if no chooser is active. */
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_window_cancel_file_chooser_v1(
     plainroot_toolkit_window *window);
