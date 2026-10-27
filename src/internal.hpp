@@ -18,6 +18,7 @@
 
 struct plainroot_settings_client;
 struct _GMainContext;
+struct _GDBusConnection;
 
 struct plainroot_toolkit_shortcut_entry {
   std::string action_id;
@@ -48,6 +49,32 @@ struct plainroot_toolkit_sheet_state {
   bool notify_dismissed = true;
 };
 
+struct plainroot_toolkit_file_chooser_state {
+  struct Filter {
+    std::string name;
+    std::vector<std::string> patterns;
+  };
+
+  plainroot_toolkit_window *window = nullptr;
+  plainroot_toolkit_file_chooser_completed_fn completed = nullptr;
+  void *user_data = nullptr;
+  _GDBusConnection *connection = nullptr;
+  uint32_t response_subscription = 0;
+  std::string request_path;
+  std::string handle_token;
+  std::string title;
+  std::string accept_label;
+  std::string initial_folder;
+  std::string suggested_name;
+  std::vector<Filter> filters;
+  uint32_t mode = PLAINROOT_TOOLKIT_FILE_CHOOSER_OPEN_FILES;
+  uint32_t allow_multiple = 0;
+  bool finished = false;
+  bool notify = true;
+
+  ~plainroot_toolkit_file_chooser_state();
+};
+
 struct plainroot_toolkit_about_credit_data {
   std::string role;
   std::string name;
@@ -76,6 +103,7 @@ struct plainroot_toolkit_window {
   plainroot_toolkit_navigation_host *navigation_host = nullptr;
   std::unique_ptr<plainroot_toolkit_dialog_state> active_dialog;
   std::unique_ptr<plainroot_toolkit_sheet_state> active_sheet;
+  std::shared_ptr<plainroot_toolkit_file_chooser_state> active_file_chooser;
   plainroot_render_image_id about_logo_image_id = 0;
   uint64_t about_logo_image_revision = 0;
   void *user_data = nullptr;
@@ -208,6 +236,7 @@ plainroot_toolkit_result_v1 draw_window(plainroot_toolkit_window *window,
 void close_window_backend(plainroot_toolkit_window *window);
 void dismiss_active_dialog(plainroot_toolkit_window *window, bool notify);
 void dismiss_active_sheet(plainroot_toolkit_window *window, bool notify);
+void dismiss_active_file_chooser(plainroot_toolkit_window *window, bool notify);
 plainroot_ui_rect_v1 window_content_bounds(
     const plainroot_toolkit_window *window);
 void notify_window_resize(plainroot_toolkit_window *window);

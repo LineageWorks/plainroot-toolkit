@@ -1,7 +1,7 @@
 project(
   'plainroot-toolkit',
   ['c', 'cpp'],
-  version: '0.20.1',
+  version: '0.21.0',
   license: 'LGPL-3.0-or-later',
   license_files: ['LICENSE', 'COPYING'],
   meson_version: '>= 1.3.0',
@@ -15,7 +15,7 @@ project(
 ui_dep = dependency('plainroot-ui', version: '>= 0.24.0')
 render_dep = dependency('plainroot-render', version: '>= 0.6.0')
 core_dep = dependency('plainroot-core', version: '>= 0.5.0')
-wayland_dep = dependency('plainroot-wayland', version: '>= 0.5.2')
+wayland_dep = dependency('plainroot-wayland', version: '>= 0.5.3')
 gfx_vulkan_dep = dependency('plainroot-gfx-vulkan', version: '>= 0.4.0')
 vulkan_dep = dependency('vulkan', version: '>= 1.2')
 xkbcommon_dep = dependency('xkbcommon')
@@ -46,6 +46,7 @@ toolkit_library = library(
     'src/window_image.cpp',
     'src/window_snackbar.cpp',
     'src/window_dialog.cpp',
+    'src/window_file_chooser.cpp',
     'src/window_about.cpp',
     'src/window_sheets.cpp',
     'src/window_renderer.cpp',
@@ -79,7 +80,7 @@ pkg.generate(
   # Propagate Wayland at link time as toolkit's versioned Wayland references
   # must resolve for consumers using --no-undefined, including uninstalled
   # workspace builds.
-  requires: ['plainroot-ui >= 0.24.0', 'plainroot-wayland >= 0.5.2'],
+  requires: ['plainroot-ui >= 0.24.0', 'plainroot-wayland >= 0.5.3'],
   requires_private: [
     'plainroot-gfx-vulkan >= 0.4.0',
     'plainroot-core >= 0.5.0',

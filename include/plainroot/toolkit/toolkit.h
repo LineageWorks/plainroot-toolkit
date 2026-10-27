@@ -188,6 +188,58 @@ typedef void (*plainroot_toolkit_dialog_dismissed_fn)(
     void *user_data, plainroot_toolkit_window *window,
     plainroot_toolkit_dialog_dismiss_reason_v1 reason);
 
+typedef enum plainroot_toolkit_file_chooser_mode_v1 {
+  PLAINROOT_TOOLKIT_FILE_CHOOSER_OPEN_FILES = 1,
+  PLAINROOT_TOOLKIT_FILE_CHOOSER_SELECT_FOLDER = 2,
+  PLAINROOT_TOOLKIT_FILE_CHOOSER_SAVE_FILE = 3,
+} plainroot_toolkit_file_chooser_mode_v1;
+
+typedef enum plainroot_toolkit_file_chooser_result_v1 {
+  PLAINROOT_TOOLKIT_FILE_CHOOSER_ACCEPTED = 1,
+  PLAINROOT_TOOLKIT_FILE_CHOOSER_CANCELLED = 2,
+  PLAINROOT_TOOLKIT_FILE_CHOOSER_FAILED = 3,
+} plainroot_toolkit_file_chooser_result_v1;
+
+typedef struct plainroot_toolkit_file_chooser_filter_v1 {
+  uint32_t struct_size;
+  const char *name_utf8; /* Required, copied for the request. */
+  uint32_t name_length;
+  const char *const *patterns_utf8; /* Glob patterns such as "*.txt". */
+  uint32_t pattern_count;
+} plainroot_toolkit_file_chooser_filter_v1;
+
+typedef struct plainroot_toolkit_file_selection_v1 {
+  const char *uri_utf8; /* Borrowed for the completion callback. */
+  /* Native local path bytes, NUL terminated; may be null for non-local URIs.
+   * Length excludes the NUL and paths need not be valid UTF-8. */
+  const char *local_path_bytes;
+  uint32_t local_path_length;
+} plainroot_toolkit_file_selection_v1;
+
+typedef struct plainroot_toolkit_file_chooser_options_v1 {
+  uint32_t struct_size;
+  uint32_t mode; /* plainroot_toolkit_file_chooser_mode_v1. */
+  const char *title_utf8; /* Required and localized by the consumer. */
+  uint32_t title_length;
+  const char *accept_label_utf8; /* Optional localized portal action label. */
+  uint32_t accept_label_length;
+  /* Optional absolute native path bytes used as the initial folder. */
+  const char *initial_folder_bytes;
+  uint32_t initial_folder_length;
+  /* Optional suggested basename for SAVE_FILE. */
+  const char *suggested_name_utf8;
+  uint32_t suggested_name_length;
+  uint32_t allow_multiple; /* Only valid for OPEN_FILES. */
+  const plainroot_toolkit_file_chooser_filter_v1 *filters;
+  uint32_t filter_count;
+} plainroot_toolkit_file_chooser_options_v1;
+
+typedef void (*plainroot_toolkit_file_chooser_completed_fn)(
+    void *user_data, plainroot_toolkit_window *window,
+    plainroot_toolkit_file_chooser_result_v1 result,
+    const plainroot_toolkit_file_selection_v1 *selections,
+    uint32_t selection_count, const char *error_message_utf8);
+
 /* Localized labels for the toolkit-composed About modal. Application metadata
  * remains application-owned; these strings localize the standard dialog UI. */
 typedef struct plainroot_toolkit_about_dialog_options_v1 {
@@ -819,6 +871,25 @@ plainroot_toolkit_window_show_about_dialog_v1(
     const plainroot_toolkit_about_dialog_options_v1 *options);
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_window_dismiss_dialog_v1(
+    plainroot_toolkit_window *window);
+/* Shows a compositor-provided file chooser through the XDG desktop portal.
+ * OPEN_FILES chooses one or more files, SELECT_FOLDER chooses one directory,
+ * and SAVE_FILE chooses a destination. Portal callbacks run on the owning
+ * toolkit application's event-loop thread. Only one file chooser may be
+ * active per window. The callback's selections and strings, including the
+ * optional error message, are borrowed until it returns. Every URI is
+ * returned; local_path_bytes is supplied when the selected URI maps to a
+ * local native path. On window destruction the portal request is closed
+ * without invoking the callback. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_window_show_file_chooser_v1(
+    plainroot_toolkit_window *window,
+    const plainroot_toolkit_file_chooser_options_v1 *options,
+    plainroot_toolkit_file_chooser_completed_fn completed, void *user_data);
+/* Explicit cancellation reports FILE_CHOOSER_CANCELLED to the completion
+ * callback. Returns STATE_ERROR if no chooser is active. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_window_cancel_file_chooser_v1(
     plainroot_toolkit_window *window);
 /* Presents one modal sheet in the window. Only one dialog or sheet can be
  * active at a time. The consumer owns the content composition; the toolkit

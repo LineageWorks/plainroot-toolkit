@@ -129,6 +129,7 @@ show_about_dialog(plainroot_toolkit_window *window,
       options->struct_size < sizeof(*options) ||
       !plainroot::toolkit::on_owner_thread(window->application) ||
       window->active_dialog != nullptr || window->active_sheet != nullptr ||
+      window->active_file_chooser != nullptr ||
       window->application->about_info == std::nullopt ||
       (options->text_direction != PLAINROOT_UI_TEXT_LTR &&
        options->text_direction != PLAINROOT_UI_TEXT_RTL) ||

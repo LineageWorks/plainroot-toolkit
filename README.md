@@ -26,6 +26,8 @@ The initial API provides:
   keyboard dismissal, and focus restoration;
 - reusable in-window modal alert and confirmation dialogs plus bottom and
   logical-end side sheets through the attached context;
+- asynchronous file, folder, and save choosers routed through the XDG Desktop
+  Portal, with optional exported Wayland parent handles;
 - application, window, and modal-scope keyboard actions with runtime
   replacement/removal, conflict detection, and readable chord parsing.
 
@@ -40,6 +42,26 @@ consumers can switch between them with
 `plainroot_toolkit_application_toggle_theme_variant_v1` or select a specific
 variant with `plainroot_toolkit_application_set_theme_variant_v1`. UI contexts
 remain application-owned and must outlive the toolkit application.
+
+## File and folder chooser
+
+Call `plainroot_toolkit_window_show_file_chooser_v1` with one of
+`PLAINROOT_TOOLKIT_FILE_CHOOSER_OPEN_FILES`,
+`PLAINROOT_TOOLKIT_FILE_CHOOSER_SELECT_FOLDER`, or
+`PLAINROOT_TOOLKIT_FILE_CHOOSER_SAVE_FILE`. The toolkit opens the XDG Desktop
+Portal chooser asynchronously. The completion callback runs on the owning
+application thread and receives portal URIs plus native local path bytes when
+the URI refers to a local file. File filters are named glob-pattern groups;
+multiple selection is available for open-file requests. The consumer supplies
+localized dialog titles and action labels.
+
+Ordinary toolkit toplevels export an optional `xdg-foreign` parent handle for
+the portal. When the compositor does not provide that protocol or the handle
+has not arrived yet, the portal request still works without a parent window.
+The toolkit currently relies on the session's XDG Desktop Portal service; it
+does not draw a separate in-toolkit file browser as a fallback. Consumers can
+cancel an active request explicitly, and window teardown closes it without a
+completion callback.
 
 ## UI and render profiling
 

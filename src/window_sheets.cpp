@@ -28,6 +28,7 @@ plainroot_toolkit_result_v1 show_sheet(
       options->struct_size < sizeof(*options) ||
       !plainroot::toolkit::on_owner_thread(window->application) ||
       window->active_dialog != nullptr || window->active_sheet != nullptr ||
+      window->active_file_chooser != nullptr ||
       (options->dismiss_on_escape != 0U && options->dismiss_on_escape != 1U) ||
       (options->dismiss_on_backdrop != 0U &&
        options->dismiss_on_backdrop != 1U) ||
