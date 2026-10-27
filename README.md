@@ -45,25 +45,37 @@ remain application-owned and must outlive the toolkit application.
 
 ## File and folder chooser
 
+The chooser requires a session D-Bus and an installed or activatable XDG Desktop
+Portal service with a FileChooser implementation. If the service or backend is
+unavailable, the completion callback reports `FILE_CHOOSER_FAILED`. The toolkit
+does not provide an in-toolkit file browser fallback.
+
 Call `plainroot_toolkit_window_show_file_chooser_v1` with one of
 `PLAINROOT_TOOLKIT_FILE_CHOOSER_OPEN_FILES`,
 `PLAINROOT_TOOLKIT_FILE_CHOOSER_SELECT_FOLDER`, or
-`PLAINROOT_TOOLKIT_FILE_CHOOSER_SAVE_FILE`. The toolkit opens the XDG Desktop
-Portal chooser asynchronously. The completion callback runs on the owning
-application thread and receives portal URIs plus native local path bytes when
-the URI refers to a local file. File filters are named glob-pattern groups;
-multiple selection is available for open-file requests. The consumer supplies
-localized dialog titles and action labels.
+`PLAINROOT_TOOLKIT_FILE_CHOOSER_SAVE_FILE`. The request is asynchronous; its
+completion callback runs on the owning application thread. The consumer
+provides localized dialog titles, optional action labels, and named glob
+filters. Multiple selection is supported for open-file requests; folder and
+save requests each return one selection.
 
-Ordinary toolkit toplevels export an optional `xdg-foreign` parent handle for
-the portal. When the compositor does not provide that protocol or the handle
-has not arrived yet, the portal request still works without a parent window.
-The toolkit currently relies on the session's XDG Desktop Portal service; it
-does not draw a separate in-toolkit file browser as a fallback. Consumers can
-cancel an active request explicitly. Portal cancellation or dismissal without
-a selection completes with `FILE_CHOOSER_CANCELLED`; portal errors complete
-with `FILE_CHOOSER_FAILED`. Window teardown closes the request without a
-completion callback.
+The toolkit asks the portal to parent the chooser to the window using an
+optional `xdg-foreign` handle. If the compositor lacks that protocol, or the
+handle has not arrived yet, the request still proceeds without a parent.
+Consumers can cancel an active request explicitly. Portal response 1 (user
+cancelled) and response 2 (interaction ended another way, such as Escape or
+closing the chooser) complete with `FILE_CHOOSER_CANCELLED` when there is no
+portal error. Portal errors and other unsupported response codes complete
+with `FILE_CHOOSER_FAILED`. Destroying the toolkit window closes its request
+without invoking the callback.
+
+Every accepted selection includes its portal URI. `local_path_bytes` is also
+provided when that URI maps to a local native path; it is absent for remote or
+otherwise non-local URIs. Selection strings, paths, and the optional error
+message are borrowed only until the completion callback returns. Consumers
+that support non-local locations must handle the URI themselves. The editor
+currently accepts local paths only and leaves the active document unchanged
+when a selected URI has no local path.
 
 ## UI and render profiling
 
