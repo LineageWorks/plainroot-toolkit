@@ -269,11 +269,15 @@ plainroot_toolkit_result_v1 refresh_window_ui(plainroot_toolkit_window *window,
     return PLAINROOT_TOOLKIT_RESULT_OUT_OF_MEMORY;
   }
   stage_started = std::chrono::steady_clock::now();
-  if (plainroot_ui_context_emit_v1(window->ui_context, next_commands) !=
-      PLAINROOT_UI_RESULT_OK) {
+  const auto emit_result =
+      plainroot_ui_context_emit_v1(window->ui_context, next_commands);
+  if (emit_result != PLAINROOT_UI_RESULT_OK) {
     plainroot_render_command_list_v2_destroy(next_commands);
-    set_error(error_buffer, error_buffer_size,
-              "unable to emit the window's UI commands");
+    char message[128]{};
+    std::snprintf(message, sizeof(message),
+                  "unable to emit the window's UI commands (UI result %u)",
+                  static_cast<unsigned>(emit_result));
+    set_error(error_buffer, error_buffer_size, message);
     return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
   }
   record_profile(ProfileStage::emit, elapsed_ms(stage_started));
