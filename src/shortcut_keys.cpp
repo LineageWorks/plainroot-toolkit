@@ -224,6 +224,7 @@ uint32_t ui_key_from_wayland(const plainroot_wayland_event_v1 &event) {
     case KEY_PAGEDOWN: return PLAINROOT_UI_KEY_PAGE_DOWN;
     case KEY_UP: return PLAINROOT_UI_KEY_UP;
     case KEY_DOWN: return PLAINROOT_UI_KEY_DOWN;
+    case KEY_F2: return PLAINROOT_UI_KEY_F2;
     default: break;
   }
   const uint32_t printable = lowercase_codepoint(sym);

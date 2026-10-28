@@ -9,6 +9,7 @@
 #include "demo_status.hpp"
 #include "demo_system_info.hpp"
 #include "demo_sheets.hpp"
+#include "demo_tree.hpp"
 #include "i18n.hpp"
 
 #include <plainroot/i18n/i18n.h>
@@ -40,6 +41,8 @@ bool add_child(plainroot_ui_widget *parent, plainroot_ui_widget *child,
 }
 
 } // namespace
+
+DemoUi::DemoUi() = default;
 
 DemoUi::~DemoUi() {
   stop_progress_simulator();
@@ -1070,6 +1073,8 @@ bool DemoUi::build_screen(std::string *error) {
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
   auto *motion_page = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
+  auto *tree_page = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
 #ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
   auto *lua_page = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
@@ -1095,7 +1100,7 @@ bool DemoUi::build_screen(std::string *error) {
       menus_page == nullptr ||
       status_page == nullptr || dialogs_page == nullptr ||
       sheets_page == nullptr || date_time_page == nullptr ||
-      motion_page == nullptr ||
+      motion_page == nullptr || tree_page == nullptr ||
 #ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
       lua_page == nullptr ||
 #endif
@@ -1114,6 +1119,13 @@ bool DemoUi::build_screen(std::string *error) {
                                          error) ||
       !range_media_showcase_.append(context_, range_page, media_page, error))
     return false;
+  try {
+    tree_demo_ = std::make_unique<TreeShowcaseDemo>();
+  } catch (const std::bad_alloc&) {
+    set_error(error, _("unable to create the Tree showcase"));
+    return false;
+  }
+  if (!tree_demo_->append(context_, tree_page, error)) return false;
   const auto add_destination = [&](uint32_t id, const char *label,
                                    uint32_t icon,
                                    plainroot_ui_widget *page) {
@@ -1151,12 +1163,14 @@ bool DemoUi::build_screen(std::string *error) {
       !add_destination(14, _("Date & time"), PLAINROOT_UI_ICON_SETTINGS,
                        date_time_page) ||
       !add_destination(15, _("Motion"), PLAINROOT_UI_ICON_MORE,
-                       motion_page)) {
+                       motion_page) ||
+      !add_destination(16, _("Tree"), PLAINROOT_UI_ICON_FOLDER,
+                       tree_page)) {
     set_error(error, _("unable to add a showcase destination"));
     return false;
   }
 #ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
-  if (!add_destination(16, _("Lua UI"), PLAINROOT_UI_ICON_EDIT, lua_page)) {
+  if (!add_destination(17, _("Lua UI"), PLAINROOT_UI_ICON_EDIT, lua_page)) {
     set_error(error, _("unable to add a showcase destination"));
     return false;
   }

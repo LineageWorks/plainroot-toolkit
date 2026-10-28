@@ -13,5 +13,6 @@ examples/showcase/demo_markdown.cpp
 examples/showcase/demo_range_media.cpp
 examples/showcase/demo_styling.cpp
 examples/showcase/demo_system_info.cpp
+examples/showcase/demo_tree.cpp
 examples/showcase/system_info_poller.cpp
 examples/showcase/shortcut_bindings.cpp

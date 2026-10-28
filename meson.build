@@ -12,7 +12,7 @@ project(
   ],
 )
 
-ui_dep = dependency('plainroot-ui', version: '>= 0.24.0')
+ui_dep = dependency('plainroot-ui', version: '>= 0.26.0')
 render_dep = dependency('plainroot-render', version: '>= 0.6.0')
 core_dep = dependency('plainroot-core', version: '>= 0.5.0')
 wayland_dep = dependency('plainroot-wayland', version: '>= 0.5.3')
@@ -218,6 +218,7 @@ if get_option('build_showcase')
       'examples/showcase/demo_range_media.cpp',
       'examples/showcase/demo_markdown.cpp',
       'examples/showcase/demo_system_info.cpp',
+      'examples/showcase/demo_tree.cpp',
       'examples/showcase/demo_styling.cpp',
       'examples/showcase/demo_icons_buttons.cpp',
       'examples/showcase/system_info_poller.cpp',
