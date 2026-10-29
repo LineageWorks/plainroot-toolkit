@@ -1310,6 +1310,10 @@ bool DemoUi::build_screen(std::string *error) {
       static_cast<uint32_t>(std::string_view(notes_text).size()), notes_hint,
       static_cast<uint32_t>(std::string_view(notes_hint).size()), 2048, 4, 0.0F,
       nullptr, nullptr);
+  if (notes_area != nullptr &&
+      plainroot_ui_text_area_set_line_numbers_v1(notes_area, 1) !=
+          PLAINROOT_UI_RESULT_OK)
+    return false;
   if (!add_child(forms_left, notes_field, error) ||
       !add_child(notes_field, notes_area, error))
     return false;
