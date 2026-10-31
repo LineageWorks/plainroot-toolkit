@@ -309,7 +309,8 @@ test('Toolkit window close events', window_event_tests)
 
 file_chooser_portal_tests = executable(
   'plainroot-toolkit-file-chooser-portal-tests',
-  ['tests/file_chooser_portal_test.cpp', 'src/window_file_chooser.cpp'],
+  ['tests/file_chooser_portal_test.cpp', 'src/window_file_chooser.cpp',
+   'src/events.cpp', 'src/shortcut_keys.cpp'],
   dependencies: [ui_dep, render_dep, core_dep, wayland_dep, gfx_vulkan_dep,
                  vulkan_dep, settings_client_dep, state_dep, glib_dep,
                  systemd_dep, xkbcommon_dep, fontconfig_dep],

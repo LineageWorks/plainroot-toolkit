@@ -4,13 +4,16 @@
 #include <systemd/sd-bus.h>
 
 #include <atomic>
+#include <array>
 #include <chrono>
 #include <condition_variable>
 #include <cerrno>
+#include <cstdio>
 #include <cstring>
 #include <iostream>
 #include <memory>
 #include <mutex>
+#include <poll.h>
 #include <string>
 #include <thread>
 #include <vector>
@@ -24,6 +27,8 @@ constexpr const char *kPortalPath = "/org/freedesktop/portal/desktop";
 constexpr const char *kChooserInterface = "org.freedesktop.portal.FileChooser";
 constexpr const char *kRequestInterface = "org.freedesktop.portal.Request";
 constexpr const char *kSelectedUri = "file:///tmp/plainroot-portal-test.txt";
+std::atomic<int> expected_portal_fd{-1};
+std::atomic<unsigned int> portal_fd_readable_wakeups{0U};
 
 struct MockPortal {
   sd_bus *bus = nullptr;
@@ -59,6 +64,13 @@ struct MockPortal {
   unsigned int closes() {
     std::lock_guard lock(mutex);
     return close_count;
+  }
+
+  bool wait_for_closes(unsigned int expected_count) {
+    std::unique_lock lock(mutex);
+    return changed.wait_for(lock, std::chrono::seconds(2), [this, expected_count] {
+      return close_count >= expected_count;
+    });
   }
 
   void run();
@@ -233,6 +245,7 @@ struct Fixture {
   Fixture() {
     application.owner_thread = std::this_thread::get_id();
     application.main_context = g_main_context_ref(g_main_context_default());
+    application.display = reinterpret_cast<plainroot_wayland_display *>(1);
     window = std::make_unique<plainroot_toolkit_window>();
     window->application = &application;
   }
@@ -245,6 +258,7 @@ struct Fixture {
 struct Completion {
   unsigned int calls = 0;
   uint32_t result = 0;
+  unsigned int portal_fd_wakeups_at_callback = 0U;
   std::string uri;
   std::string local_path;
   std::string error;
@@ -258,6 +272,8 @@ void completed(void *user_data, plainroot_toolkit_window *,
   auto &completion = *static_cast<Completion *>(user_data);
   ++completion.calls;
   completion.result = result;
+  completion.portal_fd_wakeups_at_callback =
+      portal_fd_readable_wakeups.load();
   completion.callback_thread = std::this_thread::get_id();
   if (selection_count != 0U && selections != nullptr) {
     if (selections[0].uri_utf8 != nullptr)
@@ -273,11 +289,14 @@ template <typename Predicate>
 bool pump_until(Fixture &fixture, Predicate predicate) {
   const auto deadline = Clock::now() + std::chrono::seconds(4);
   while (Clock::now() < deadline) {
-    while (g_main_context_iteration(
-        reinterpret_cast<GMainContext *>(fixture.application.main_context),
-        FALSE)) {}
+    std::array<char, 512> error{};
+    const auto result = plainroot::toolkit::dispatch_events(
+        &fixture.application, 1000, error.data(), error.size());
+    if (result != PLAINROOT_TOOLKIT_RESULT_OK) {
+      std::cerr << "FAIL: toolkit event dispatch: " << error.data() << '\n';
+      return false;
+    }
     if (predicate()) return true;
-    std::this_thread::sleep_for(std::chrono::milliseconds(1));
   }
   return predicate();
 }
@@ -304,12 +323,20 @@ bool wait_for_open_call(Fixture &fixture, MockPortal &portal,
 
 bool test_accept(MockPortal &portal) {
   (void)portal;
+  expected_portal_fd.store(-1);
+  portal_fd_readable_wakeups.store(0U);
   Fixture fixture;
   Completion completion;
   if (!require(show(fixture, completion, "accept") ==
                    PLAINROOT_TOOLKIT_RESULT_OK,
                "accepted chooser request starts"))
     return false;
+  const auto state = fixture.window->active_file_chooser;
+  const int portal_fd = state != nullptr && state->connection != nullptr
+      ? sd_bus_get_fd(state->connection) : -1;
+  if (!require(portal_fd >= 0, "portal D-Bus connection has a poll fd"))
+    return false;
+  expected_portal_fd.store(portal_fd);
   const bool delivered = pump_until(fixture, [&] { return completion.calls != 0U; });
   return require(delivered, "portal acceptance reaches the callback") &&
          require(completion.calls == 1U, "acceptance callback runs once") &&
@@ -320,6 +347,8 @@ bool test_accept(MockPortal &portal) {
                  "local URI is converted to a native path") &&
          require(completion.callback_thread == std::this_thread::get_id(),
                  "callback runs on the toolkit owner thread") &&
+         require(completion.portal_fd_wakeups_at_callback != 0U,
+                 "portal D-Bus readiness wakes the toolkit's combined poll") &&
          require(fixture.window->active_file_chooser == nullptr,
                  "accepted chooser releases its active window slot");
 }
@@ -356,9 +385,7 @@ bool test_explicit_cancel(MockPortal &portal) {
                    completion.result == PLAINROOT_TOOLKIT_FILE_CHOOSER_CANCELLED,
                "explicit cancellation reports cancelled once"))
     return false;
-  return require(pump_until(fixture, [&] {
-                   return portal.closes() > previous_closes;
-                 }),
+  return require(portal.wait_for_closes(previous_closes + 1U),
                  "explicit cancellation closes the portal request");
 }
 
@@ -377,9 +404,7 @@ bool test_window_teardown(MockPortal &portal) {
                "window teardown suppresses the completion callback"))
     return false;
   plainroot::toolkit::finish_file_chooser_closes(&fixture.application);
-  return require(pump_until(fixture, [&] {
-                   return portal.closes() > previous_closes;
-                 }),
+  return require(portal.wait_for_closes(previous_closes + 1U),
                  "window teardown closes the portal request");
 }
 
@@ -399,12 +424,88 @@ plainroot_toolkit_window::~plainroot_toolkit_window() {
 
 namespace plainroot::toolkit {
 
+void set_error(char *buffer, size_t size, const char *message) {
+  if (buffer == nullptr || size == 0U) return;
+  std::snprintf(buffer, size, "%s", message == nullptr ? "" : message);
+}
+
 bool on_owner_thread(const plainroot_toolkit_application *application) {
   return application != nullptr &&
          application->owner_thread == std::this_thread::get_id();
 }
 
+void dispatch_settings(plainroot_toolkit_application *) {}
+void finalize_deferred_closes(plainroot_toolkit_application *) {}
+plainroot_toolkit_result_v1 run_posted_tasks(
+    plainroot_toolkit_application *, char *, size_t) noexcept {
+  return PLAINROOT_TOOLKIT_RESULT_OK;
+}
+plainroot_toolkit_result_v1 request_window_ui_refresh(
+    plainroot_toolkit_window *, char *, size_t) {
+  return PLAINROOT_TOOLKIT_RESULT_OK;
+}
+plainroot_toolkit_result_v1 initialize_window_renderer(
+    plainroot_toolkit_window *, char *, size_t) {
+  return PLAINROOT_TOOLKIT_RESULT_OK;
+}
+plainroot_toolkit_result_v1 refresh_window_ui(
+    plainroot_toolkit_window *, char *, size_t) {
+  return PLAINROOT_TOOLKIT_RESULT_OK;
+}
+void notify_window_resize(plainroot_toolkit_window *) {}
+void navigation_host_on_resize(plainroot_toolkit_navigation_host *, uint32_t) {}
+bool invoke_shortcut(plainroot_toolkit_application *, plainroot_toolkit_window *,
+                     uint32_t, uint32_t, bool, uint32_t) {
+  return false;
+}
+
 } // namespace plainroot::toolkit
+
+extern "C" int plainroot_wayland_display_dispatch_with_fds_v1(
+    plainroot_wayland_display *, plainroot_wayland_poll_fd_v1 *additional_fds,
+    size_t additional_fd_count, int timeout_milliseconds, char *, size_t) {
+  std::vector<pollfd> descriptors;
+  descriptors.reserve(additional_fd_count);
+  for (size_t index = 0; index < additional_fd_count; ++index) {
+    auto &source = additional_fds[index];
+    source.revents = 0U;
+    pollfd descriptor{};
+    descriptor.fd = source.fd;
+    if ((source.events & PLAINROOT_WAYLAND_POLL_READABLE) != 0U)
+      descriptor.events |= POLLIN;
+    if ((source.events & PLAINROOT_WAYLAND_POLL_WRITABLE) != 0U)
+      descriptor.events |= POLLOUT;
+    if ((source.events & PLAINROOT_WAYLAND_POLL_PRIORITY) != 0U)
+      descriptor.events |= POLLPRI;
+    descriptors.push_back(descriptor);
+  }
+
+  int result;
+  do {
+    result = poll(descriptors.data(), descriptors.size(), timeout_milliseconds);
+  } while (result < 0 && errno == EINTR);
+  if (result < 0) return 0;
+
+  for (size_t index = 0; index < descriptors.size(); ++index) {
+    const auto events = descriptors[index].revents;
+    auto &destination = additional_fds[index].revents;
+    if ((events & POLLIN) != 0) destination |= PLAINROOT_WAYLAND_POLL_READABLE;
+    if ((events & POLLOUT) != 0) destination |= PLAINROOT_WAYLAND_POLL_WRITABLE;
+    if ((events & POLLPRI) != 0) destination |= PLAINROOT_WAYLAND_POLL_PRIORITY;
+    if ((events & POLLERR) != 0) destination |= PLAINROOT_WAYLAND_POLL_ERROR;
+    if ((events & POLLHUP) != 0) destination |= PLAINROOT_WAYLAND_POLL_HANGUP;
+    if ((events & POLLNVAL) != 0) destination |= PLAINROOT_WAYLAND_POLL_INVALID;
+    if (additional_fds[index].fd == expected_portal_fd.load() &&
+        (destination & PLAINROOT_WAYLAND_POLL_READABLE) != 0U)
+      portal_fd_readable_wakeups.fetch_add(1U);
+  }
+  return 1;
+}
+
+extern "C" int plainroot_wayland_display_next_event(
+    plainroot_wayland_display *, plainroot_wayland_event_v1 *) {
+  return 0;
+}
 
 int main() {
   MockPortal portal;
