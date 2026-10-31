@@ -9,7 +9,7 @@
 #include <unistd.h>
 #include <vector>
 
-#include <gio/gio.h>
+#include <glib.h>
 #include <linux/input-event-codes.h>
 #include <xkbcommon/xkbcommon.h>
 

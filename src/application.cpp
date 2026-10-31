@@ -1,6 +1,6 @@
 #include "internal.hpp"
 
-#include <gio/gio.h>
+#include <glib.h>
 #include <plainroot/settings/client.h>
 
 #include <algorithm>
@@ -61,6 +61,7 @@ plainroot_toolkit_application::~plainroot_toolkit_application() {
     wake_fd = -1;
   }
   windows.clear();
+  plainroot::toolkit::finish_file_chooser_closes(this);
   if (main_context != nullptr) {
     g_main_context_unref(main_context);
     main_context = nullptr;

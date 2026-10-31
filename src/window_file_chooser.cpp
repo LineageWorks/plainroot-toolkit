@@ -1,12 +1,16 @@
 #include "internal.hpp"
 
-#include <gio/gio.h>
+#include <glib.h>
+#include <plainroot/settings/client.h>
+#include <systemd/sd-bus.h>
 
 #include <algorithm>
 #include <array>
+#include <cerrno>
 #include <cstring>
 #include <memory>
 #include <new>
+#include <poll.h>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -20,10 +24,34 @@ constexpr const char *kPortalName = "org.freedesktop.portal.Desktop";
 constexpr const char *kPortalPath = "/org/freedesktop/portal/desktop";
 constexpr const char *kChooserInterface = "org.freedesktop.portal.FileChooser";
 constexpr const char *kRequestInterface = "org.freedesktop.portal.Request";
+// Match GDBus' default timeout used by the previous implementation.
+constexpr uint64_t kCallTimeoutUsec = 25'000'000U;
 
 struct OwnedSelection {
   std::string uri;
   std::string local_path;
+};
+
+struct PortalResponse {
+  uint32_t response = 2U;
+  bool has_error = false;
+  bool has_uris = false;
+  std::string error;
+  std::string uri;
+  std::vector<OwnedSelection> uris;
+};
+
+struct QueuedFailure {
+  ChooserStateRef state;
+  std::string message;
+};
+
+struct ChooserBusSource {
+  GSource source;
+  sd_bus *bus = nullptr;
+  ChooserState *state = nullptr;
+  gpointer fd_tag = nullptr;
+  gint64 deadline_usec = -1;
 };
 
 bool valid_utf8(const char *value, uint32_t length, bool required,
@@ -58,82 +86,277 @@ std::string make_handle_token() {
   return token;
 }
 
-std::string request_path_for(GDBusConnection *connection,
-                             const std::string &token) {
-  const char *unique_name = g_dbus_connection_get_unique_name(connection);
-  if (unique_name == nullptr || token.empty()) return {};
+std::string request_path_for(sd_bus *connection, const std::string &token) {
+  const char *unique_name = nullptr;
+  if (connection == nullptr || token.empty() ||
+      sd_bus_get_unique_name(connection, &unique_name) < 0 ||
+      unique_name == nullptr)
+    return {};
   std::string sender(unique_name);
   std::replace(sender.begin(), sender.end(), ':', '_');
   std::replace(sender.begin(), sender.end(), '.', '_');
   return std::string(kPortalPath) + "/request/" + sender + "/" + token;
 }
 
-GVariant *make_options_variant(const ChooserState &state) {
-  GVariantBuilder dictionary;
-  g_variant_builder_init(&dictionary, G_VARIANT_TYPE_VARDICT);
-  g_variant_builder_add(&dictionary, "{sv}", "handle_token",
-                        g_variant_new_string(state.handle_token.c_str()));
-  g_variant_builder_add(&dictionary, "{sv}", "modal",
-                        g_variant_new_boolean(TRUE));
-  if (state.mode == PLAINROOT_TOOLKIT_FILE_CHOOSER_OPEN_FILES) {
-    g_variant_builder_add(&dictionary, "{sv}", "multiple",
-                          g_variant_new_boolean(state.allow_multiple != 0U));
-  } else if (state.mode == PLAINROOT_TOOLKIT_FILE_CHOOSER_SELECT_FOLDER) {
-    g_variant_builder_add(&dictionary, "{sv}", "directory",
-                          g_variant_new_boolean(TRUE));
-  }
-  if (!state.accept_label.empty()) {
-    g_variant_builder_add(&dictionary, "{sv}", "accept_label",
-                          g_variant_new_string(state.accept_label.c_str()));
-  }
-  if (!state.initial_folder.empty()) {
-    std::vector<char> folder(state.initial_folder.begin(),
-                             state.initial_folder.end());
-    folder.push_back('\0');
-    GVariant *bytes = g_variant_new_fixed_array(
-        G_VARIANT_TYPE_BYTE, folder.data(), folder.size(), sizeof(guint8));
-    g_variant_builder_add(&dictionary, "{sv}", "current_folder", bytes);
-  }
-  if (state.mode == PLAINROOT_TOOLKIT_FILE_CHOOSER_SAVE_FILE &&
-      !state.suggested_name.empty()) {
-    g_variant_builder_add(&dictionary, "{sv}", "current_name",
-                          g_variant_new_string(state.suggested_name.c_str()));
-  }
-  if (!state.filters.empty()) {
-    GVariantBuilder filters;
-    g_variant_builder_init(&filters, G_VARIANT_TYPE("a(sa(us))"));
-    for (const auto &filter : state.filters) {
-      GVariantBuilder patterns;
-      g_variant_builder_init(&patterns, G_VARIANT_TYPE("a(us)"));
-      for (const auto &pattern : filter.patterns)
-        g_variant_builder_add(&patterns, "(us)", 0U, pattern.c_str());
-      g_variant_builder_add(&filters, "(s@a(us))", filter.name.c_str(),
-                            g_variant_builder_end(&patterns));
-    }
-    g_variant_builder_add(&dictionary, "{sv}", "filters",
-                          g_variant_builder_end(&filters));
-  }
-  return g_variant_builder_end(&dictionary);
+bool matches_request_path(const char *path, const ChooserState &state) {
+  if (path == nullptr || state.handle_token.empty()) return false;
+  if (!state.request_path.empty() && state.request_path == path) return true;
+  const std::string suffix = "/" + state.handle_token;
+  const std::string_view candidate(path);
+  return candidate.size() >= suffix.size() &&
+         candidate.substr(candidate.size() - suffix.size()) == suffix;
 }
 
-void complete_chooser(const ChooserStateRef &state,
+int append_string_option(sd_bus_message *message, const char *key,
+                         const char *value) {
+  int result = sd_bus_message_open_container(message, SD_BUS_TYPE_DICT_ENTRY,
+                                             "sv");
+  if (result >= 0) result = sd_bus_message_append(message, "s", key);
+  if (result >= 0)
+    result = sd_bus_message_open_container(message, SD_BUS_TYPE_VARIANT, "s");
+  if (result >= 0) result = sd_bus_message_append(message, "s", value);
+  if (result >= 0) result = sd_bus_message_close_container(message);
+  if (result >= 0) result = sd_bus_message_close_container(message);
+  return result;
+}
+
+int append_boolean_option(sd_bus_message *message, const char *key,
+                          int value) {
+  int result = sd_bus_message_open_container(message, SD_BUS_TYPE_DICT_ENTRY,
+                                             "sv");
+  if (result >= 0) result = sd_bus_message_append(message, "s", key);
+  if (result >= 0)
+    result = sd_bus_message_open_container(message, SD_BUS_TYPE_VARIANT, "b");
+  if (result >= 0) result = sd_bus_message_append(message, "b", value);
+  if (result >= 0) result = sd_bus_message_close_container(message);
+  if (result >= 0) result = sd_bus_message_close_container(message);
+  return result;
+}
+
+int append_folder_option(sd_bus_message *message, const std::string &folder) {
+  int result = sd_bus_message_open_container(message, SD_BUS_TYPE_DICT_ENTRY,
+                                             "sv");
+  if (result >= 0) result = sd_bus_message_append(message, "s", "current_folder");
+  if (result >= 0)
+    result = sd_bus_message_open_container(message, SD_BUS_TYPE_VARIANT, "ay");
+  if (result >= 0)
+    result = sd_bus_message_open_container(message, SD_BUS_TYPE_ARRAY, "y");
+  if (result >= 0) {
+    std::vector<char> bytes(folder.begin(), folder.end());
+    bytes.push_back('\0');
+    result = sd_bus_message_append_array(message, 'y', bytes.data(), bytes.size());
+  }
+  if (result >= 0) result = sd_bus_message_close_container(message);
+  if (result >= 0) result = sd_bus_message_close_container(message);
+  if (result >= 0) result = sd_bus_message_close_container(message);
+  return result;
+}
+
+int append_filters_option(sd_bus_message *message, const ChooserState &state) {
+  int result = sd_bus_message_open_container(message, SD_BUS_TYPE_DICT_ENTRY,
+                                             "sv");
+  if (result >= 0) result = sd_bus_message_append(message, "s", "filters");
+  if (result >= 0)
+    result = sd_bus_message_open_container(message, SD_BUS_TYPE_VARIANT,
+                                          "a(sa(us))");
+  if (result >= 0)
+    result = sd_bus_message_open_container(message, SD_BUS_TYPE_ARRAY,
+                                          "(sa(us))");
+  for (const auto &filter : state.filters) {
+    if (result < 0) break;
+    result = sd_bus_message_open_container(message, SD_BUS_TYPE_STRUCT,
+                                           "sa(us)");
+    if (result >= 0)
+      result = sd_bus_message_append(message, "s", filter.name.c_str());
+    if (result >= 0)
+      result = sd_bus_message_open_container(message, SD_BUS_TYPE_ARRAY,
+                                             "(us)");
+    for (const auto &pattern : filter.patterns) {
+      if (result < 0) break;
+      result = sd_bus_message_open_container(message, SD_BUS_TYPE_STRUCT, "us");
+      if (result >= 0) result = sd_bus_message_append(message, "u", 0U);
+      if (result >= 0)
+        result = sd_bus_message_append(message, "s", pattern.c_str());
+      if (result >= 0) result = sd_bus_message_close_container(message);
+    }
+    if (result >= 0) result = sd_bus_message_close_container(message);
+    if (result >= 0) result = sd_bus_message_close_container(message);
+  }
+  if (result >= 0) result = sd_bus_message_close_container(message);
+  if (result >= 0) result = sd_bus_message_close_container(message);
+  if (result >= 0) result = sd_bus_message_close_container(message);
+  return result;
+}
+
+int append_options(sd_bus_message *message, const ChooserState &state) {
+  int result = sd_bus_message_open_container(message, SD_BUS_TYPE_ARRAY,
+                                             "{sv}");
+  if (result >= 0)
+    result = append_string_option(message, "handle_token",
+                                 state.handle_token.c_str());
+  if (result >= 0) result = append_boolean_option(message, "modal", 1);
+  if (result >= 0 &&
+      state.mode == PLAINROOT_TOOLKIT_FILE_CHOOSER_OPEN_FILES)
+    result = append_boolean_option(message, "multiple",
+                                   state.allow_multiple != 0U);
+  if (result >= 0 &&
+      state.mode == PLAINROOT_TOOLKIT_FILE_CHOOSER_SELECT_FOLDER)
+    result = append_boolean_option(message, "directory", 1);
+  if (result >= 0 && !state.accept_label.empty())
+    result = append_string_option(message, "accept_label",
+                                  state.accept_label.c_str());
+  if (result >= 0 && !state.initial_folder.empty())
+    result = append_folder_option(message, state.initial_folder);
+  if (result >= 0 &&
+      state.mode == PLAINROOT_TOOLKIT_FILE_CHOOSER_SAVE_FILE &&
+      !state.suggested_name.empty())
+    result = append_string_option(message, "current_name",
+                                  state.suggested_name.c_str());
+  if (result >= 0 && !state.filters.empty())
+    result = append_filters_option(message, state);
+  if (result >= 0) result = sd_bus_message_close_container(message);
+  return result;
+}
+
+int new_method_call(sd_bus *bus, const char *destination, const char *path,
+                    const char *interface, const char *method,
+                    sd_bus_message **request) {
+  if (bus == nullptr || request == nullptr) return -EINVAL;
+  *request = nullptr;
+  return sd_bus_message_new_method_call(bus, request, destination, path,
+                                        interface, method);
+}
+
+void destroy_state_ref(void *user_data) {
+  delete static_cast<ChooserStateRef *>(user_data);
+}
+
+void release_call_slot(ChooserState &state, sd_bus_slot **slot) {
+  if (slot == nullptr || *slot == nullptr) return;
+  sd_bus_slot *owned = *slot;
+  *slot = nullptr;
+  if (state.pending_calls > 0U) --state.pending_calls;
+  sd_bus_slot_unref(owned);
+}
+
+void clear_portal_slots(ChooserState &state) {
+  sd_bus_slot *response = state.response_subscription;
+  state.response_subscription = nullptr;
+  sd_bus_slot_unref(response);
+  release_call_slot(state, &state.open_call_slot);
+  state.pending_calls = 0U;
+}
+
+void register_pending_close(ChooserState &state) noexcept {
+  auto *application = state.application;
+  if (application == nullptr || state.pending_close_registered) return;
+  state.pending_close_next = application->pending_file_chooser_close_head;
+  application->pending_file_chooser_close_head = &state;
+  state.pending_close_registered = true;
+}
+
+void unregister_pending_close(ChooserState &state) noexcept {
+  auto *application = state.application;
+  if (application == nullptr || !state.pending_close_registered) return;
+  auto **cursor = &application->pending_file_chooser_close_head;
+  while (*cursor != nullptr && *cursor != &state)
+    cursor = &(*cursor)->pending_close_next;
+  if (*cursor == &state) *cursor = state.pending_close_next;
+  state.pending_close_next = nullptr;
+  state.pending_close_registered = false;
+}
+
+void stop_bus_source(ChooserState &state) noexcept {
+  auto *source = reinterpret_cast<GSource *>(state.bus_source);
+  state.bus_source = nullptr;
+  if (source != nullptr) g_source_destroy(source);
+}
+
+void discard_pending_close_message(ChooserState &state) noexcept {
+  sd_bus_message *message = state.close_message_pending;
+  state.close_message_pending = nullptr;
+  sd_bus_message_unref(message);
+}
+
+bool send_pending_close_message(ChooserState &state) noexcept {
+  if (state.close_message_pending == nullptr) return true;
+  const int result = sd_bus_send(state.connection,
+                                 state.close_message_pending, nullptr);
+  if (result >= 0) {
+    discard_pending_close_message(state);
+    return true;
+  }
+  if (result == -EAGAIN || result == -ENOBUFS) return false;
+  state.bus_failed = true;
+  discard_pending_close_message(state);
+  return false;
+}
+
+void complete_chooser(const ChooserStateRef &state_ref,
                       plainroot_toolkit_file_chooser_result_v1 result,
                       const std::vector<OwnedSelection> &owned,
-                      const char *error_message, bool close_request = false) {
+                      const char *error_message, bool close_request = false);
+
+void close_portal_request(const ChooserStateRef &state) {
+  if (state == nullptr || state->connection == nullptr ||
+      state->request_path.empty() || state->bus_failed)
+    return;
+  sd_bus_message *request = nullptr;
+  int result = new_method_call(state->connection, kPortalName,
+                               state->request_path.c_str(), kRequestInterface,
+                               "Close", &request);
+  if (result < 0) return;
+  // Do not wait for a Close reply. sd_bus_send() writes to the transport when
+  // possible and otherwise leaves output queued for the GLib source to drain.
+  result = sd_bus_message_set_expect_reply(request, 0);
+  if (result < 0) {
+    sd_bus_message_unref(request);
+    return;
+  }
+  result = sd_bus_send(state->connection, request, nullptr);
+  if (result == -EAGAIN || result == -ENOBUFS) {
+    state->close_message_pending = request;
+  } else {
+    sd_bus_message_unref(request);
+    if (result < 0) {
+      state->bus_failed = true;
+      return;
+    }
+  }
+  state->close_pending_send = state->close_message_pending != nullptr;
+  const int events = sd_bus_get_events(state->connection);
+  if (events < 0) {
+    state->bus_failed = true;
+    return;
+  }
+  state->close_pending_send = state->close_pending_send ||
+                              (events & POLLOUT) != 0;
+}
+
+void complete_chooser(const ChooserStateRef &state_ref,
+                      plainroot_toolkit_file_chooser_result_v1 result,
+                      const std::vector<OwnedSelection> &owned,
+                      const char *error_message, bool close_request) {
+  const ChooserStateRef state = state_ref;
   if (state == nullptr || state->finished) return;
   state->finished = true;
 
-  if (close_request && state->connection != nullptr &&
-      !state->request_path.empty()) {
-    g_dbus_connection_call(state->connection, kPortalName,
-                           state->request_path.c_str(), kRequestInterface,
-                           "Close", nullptr, nullptr, G_DBUS_CALL_FLAGS_NONE,
-                           -1, nullptr, nullptr, nullptr);
+  // Queue Request.Close while this still owns its session-bus connection. A
+  // no-reply send avoids retaining chooser state for a method callback that
+  // the application loop may never dispatch during shutdown.
+  if (close_request) {
+    close_portal_request(state);
+    if (state->close_pending_send) register_pending_close(*state);
   }
-  if (state->response_subscription != 0U && state->connection != nullptr) {
-    g_dbus_connection_signal_unsubscribe(state->connection,
-                                         state->response_subscription);
-    state->response_subscription = 0U;
+  sd_bus_slot *response = state->response_subscription;
+  state->response_subscription = nullptr;
+  sd_bus_slot_unref(response);
+  // Cancelling an OpenFile/SaveFile reply does not cancel the already-created
+  // portal request; Request.Close above uses the token-derived request path.
+  release_call_slot(*state, &state->open_call_slot);
+  if (state->pending_calls == 0U && !state->close_pending_send) {
+    unregister_pending_close(*state);
+    stop_bus_source(*state);
   }
 
   auto *const window = state->window;
@@ -170,76 +393,363 @@ void complete_chooser(const ChooserStateRef &state,
            static_cast<uint32_t>(selections.size()), error_message);
 }
 
+void queue_async_failure(const ChooserStateRef &state, const char *message) {
+  auto *failure = new (std::nothrow) QueuedFailure;
+  if (failure == nullptr) {
+    complete_chooser(state, PLAINROOT_TOOLKIT_FILE_CHOOSER_FAILED, {},
+                     "Unable to start the file chooser request.");
+    return;
+  }
+  try {
+    failure->state = state;
+    failure->message = message == nullptr
+        ? "Unable to start the file chooser request." : message;
+  } catch (...) {
+    delete failure;
+    complete_chooser(state, PLAINROOT_TOOLKIT_FILE_CHOOSER_FAILED, {},
+                     "Unable to start the file chooser request.");
+    return;
+  }
+  GSource *idle = g_idle_source_new();
+  if (idle == nullptr) {
+    delete failure;
+    complete_chooser(state, PLAINROOT_TOOLKIT_FILE_CHOOSER_FAILED, {},
+                     "Unable to start the file chooser request.");
+    return;
+  }
+  g_source_set_callback(
+      idle,
+      [](gpointer data) -> gboolean {
+        const auto *failure = static_cast<const QueuedFailure *>(data);
+        complete_chooser(failure->state,
+                         PLAINROOT_TOOLKIT_FILE_CHOOSER_FAILED, {},
+                         failure->message.c_str());
+        return G_SOURCE_REMOVE;
+      },
+      failure, [](gpointer data) { delete static_cast<QueuedFailure *>(data); });
+  GMainContext *context = state != nullptr && state->window != nullptr &&
+                                  state->window->application != nullptr
+      ? reinterpret_cast<GMainContext *>(state->window->application->main_context)
+      : nullptr;
+  if (context == nullptr || g_source_attach(idle, context) == 0U) {
+    g_source_destroy(idle);
+    g_source_unref(idle);
+    return;
+  }
+  g_source_unref(idle);
+}
+
+GIOCondition poll_events_to_glib(int events) {
+  GIOCondition condition =
+      static_cast<GIOCondition>(G_IO_ERR | G_IO_HUP | G_IO_NVAL);
+  if ((events & POLLIN) != 0)
+    condition = static_cast<GIOCondition>(condition | G_IO_IN);
+  if ((events & POLLOUT) != 0)
+    condition = static_cast<GIOCondition>(condition | G_IO_OUT);
+  if ((events & POLLPRI) != 0)
+    condition = static_cast<GIOCondition>(condition | G_IO_PRI);
+  return condition;
+}
+
+gboolean bus_source_prepare(GSource *source, gint *timeout_milliseconds) {
+  auto *watch = reinterpret_cast<ChooserBusSource *>(source);
+  *timeout_milliseconds = -1;
+  watch->deadline_usec = -1;
+  if (watch->bus == nullptr || watch->state == nullptr) return TRUE;
+  if (watch->state->finished && watch->state->pending_calls == 0U &&
+      !watch->state->close_pending_send)
+    return TRUE;
+  const int events = sd_bus_get_events(watch->bus);
+  uint64_t deadline = UINT64_MAX;
+  const int timeout_result = events < 0
+      ? events : sd_bus_get_timeout(watch->bus, &deadline);
+  if (events < 0 || timeout_result < 0) return TRUE;
+  const int watched_events = watch->state->close_message_pending != nullptr
+      ? events | POLLOUT : events;
+  g_source_modify_unix_fd(source, watch->fd_tag,
+                          poll_events_to_glib(watched_events));
+  if (deadline != UINT64_MAX) {
+    const gint64 now = g_get_monotonic_time();
+    watch->deadline_usec = deadline > static_cast<uint64_t>(G_MAXINT64)
+        ? G_MAXINT64 : static_cast<gint64>(deadline);
+    if (watch->deadline_usec <= now) return TRUE;
+    const uint64_t remaining =
+        static_cast<uint64_t>(watch->deadline_usec - now);
+    const uint64_t milliseconds = (remaining + 999U) / 1000U;
+    *timeout_milliseconds = milliseconds > static_cast<uint64_t>(G_MAXINT)
+        ? G_MAXINT : static_cast<gint>(milliseconds);
+  }
+  return FALSE;
+}
+
+gboolean bus_source_check(GSource *source) {
+  auto *watch = reinterpret_cast<ChooserBusSource *>(source);
+  const GIOCondition condition = g_source_query_unix_fd(source, watch->fd_tag);
+  if ((condition & (G_IO_IN | G_IO_OUT | G_IO_PRI | G_IO_ERR | G_IO_HUP |
+                    G_IO_NVAL)) != 0)
+    return TRUE;
+  return watch->deadline_usec >= 0 &&
+         g_get_monotonic_time() >= watch->deadline_usec;
+}
+
+gboolean bus_source_dispatch(GSource *, GSourceFunc callback,
+                             gpointer user_data) {
+  return callback == nullptr ? G_SOURCE_CONTINUE : callback(user_data);
+}
+
+GSourceFuncs bus_source_functions = {
+  .prepare = bus_source_prepare,
+  .check = bus_source_check,
+  .dispatch = bus_source_dispatch,
+  .finalize = nullptr,
+  .closure_callback = nullptr,
+  .closure_marshal = nullptr,
+};
+
+int process_bus(ChooserState &state) {
+  int result;
+  do {
+    result = sd_bus_process(state.connection, nullptr);
+  } while (result > 0 || result == -EINTR);
+  return result;
+}
+
+int bus_source_ready(gpointer user_data) {
+  const auto state = *static_cast<ChooserStateRef *>(user_data);
+  if (state == nullptr) return G_SOURCE_REMOVE;
+  if (state->finished && state->pending_calls == 0U &&
+      !state->close_pending_send) {
+    unregister_pending_close(*state);
+    stop_bus_source(*state);
+    return G_SOURCE_REMOVE;
+  }
+  if (state->connection == nullptr || state->bus_failed) {
+    state->close_pending_send = false;
+    discard_pending_close_message(*state);
+    unregister_pending_close(*state);
+    stop_bus_source(*state);
+    return G_SOURCE_REMOVE;
+  }
+  const int result = process_bus(*state);
+  if (result < 0) {
+    state->bus_failed = true;
+    if (!state->finished) {
+      const char *message = std::strerror(-result);
+      complete_chooser(state, PLAINROOT_TOOLKIT_FILE_CHOOSER_FAILED, {},
+                       message);
+    }
+    clear_portal_slots(*state);
+    state->close_pending_send = false;
+    discard_pending_close_message(*state);
+    unregister_pending_close(*state);
+    stop_bus_source(*state);
+    return G_SOURCE_REMOVE;
+  }
+  if (state->close_message_pending != nullptr)
+    (void)send_pending_close_message(*state);
+  if (state->bus_failed) {
+    clear_portal_slots(*state);
+    state->close_pending_send = false;
+    discard_pending_close_message(*state);
+    unregister_pending_close(*state);
+    stop_bus_source(*state);
+    return G_SOURCE_REMOVE;
+  }
+  if (state->close_pending_send) {
+    const int events = sd_bus_get_events(state->connection);
+    if (events < 0) {
+      state->bus_failed = true;
+      clear_portal_slots(*state);
+      state->close_pending_send = false;
+      discard_pending_close_message(*state);
+      unregister_pending_close(*state);
+      stop_bus_source(*state);
+      return G_SOURCE_REMOVE;
+    }
+    state->close_pending_send = (events & POLLOUT) != 0;
+    if (state->close_message_pending != nullptr)
+      state->close_pending_send = true;
+    if (!state->close_pending_send) unregister_pending_close(*state);
+  }
+  if (!state->finished || state->pending_calls != 0U ||
+      state->close_pending_send)
+    return G_SOURCE_CONTINUE;
+  unregister_pending_close(*state);
+  stop_bus_source(*state);
+  return G_SOURCE_REMOVE;
+}
+
+bool attach_bus_source(const ChooserStateRef &state) {
+  if (state == nullptr || state->connection == nullptr ||
+      state->window == nullptr || state->window->application == nullptr)
+    return false;
+  const int fd = sd_bus_get_fd(state->connection);
+  if (fd < 0) return false;
+  auto *watch = reinterpret_cast<ChooserBusSource *>(
+      g_source_new(&bus_source_functions, sizeof(ChooserBusSource)));
+  if (watch == nullptr) return false;
+  watch->bus = state->connection;
+  watch->state = state.get();
+  watch->deadline_usec = -1;
+  watch->fd_tag = g_source_add_unix_fd(
+      reinterpret_cast<GSource *>(watch), fd,
+      static_cast<GIOCondition>(G_IO_IN | G_IO_ERR | G_IO_HUP | G_IO_NVAL));
+  auto *state_ref = new (std::nothrow) ChooserStateRef(state);
+  if (state_ref == nullptr) {
+    g_source_unref(reinterpret_cast<GSource *>(watch));
+    return false;
+  }
+  g_source_set_callback(reinterpret_cast<GSource *>(watch), bus_source_ready,
+                        state_ref, destroy_state_ref);
+  g_source_set_name(reinterpret_cast<GSource *>(watch),
+                    "plainroot-toolkit-file-chooser-sd-bus");
+  auto *context = reinterpret_cast<GMainContext *>(
+      state->window->application->main_context);
+  if (context == nullptr ||
+      g_source_attach(reinterpret_cast<GSource *>(watch), context) == 0U) {
+    g_source_destroy(reinterpret_cast<GSource *>(watch));
+    g_source_unref(reinterpret_cast<GSource *>(watch));
+    return false;
+  }
+  state->bus_source = reinterpret_cast<_GSource *>(watch);
+  // The context owns the source from here. Its callback data owns the state;
+  // the state does not own the source, so no source/state reference cycle forms.
+  g_source_unref(reinterpret_cast<GSource *>(watch));
+  return true;
+}
+
+void collect_uri(const char *uri, std::vector<OwnedSelection> &selections);
+
 void collect_uri(const char *uri, std::vector<OwnedSelection> &selections) {
   if (uri == nullptr || *uri == '\0') return;
   OwnedSelection selection;
   selection.uri = uri;
-  if (g_str_has_prefix(uri, "file:")) {
-    gchar *hostname = nullptr;
+  const char *scheme = g_uri_peek_scheme(uri);
+  if (scheme != nullptr && g_ascii_strcasecmp(scheme, "file") == 0) {
     GError *error = nullptr;
-    gchar *path = g_filename_from_uri(uri, &hostname, &error);
-    const bool local_host = hostname == nullptr || *hostname == '\0' ||
-                            g_ascii_strcasecmp(hostname, "localhost") == 0;
-    if (path != nullptr && local_host) selection.local_path = path;
-    g_free(path);
-    g_free(hostname);
+    GUri *parsed = g_uri_parse(uri, G_URI_FLAGS_ENCODED_PATH, &error);
+    if (parsed != nullptr) {
+      const char *host = g_uri_get_host(parsed);
+      const char *encoded_path = g_uri_get_path(parsed);
+      const bool local_host = host == nullptr || *host == '\0' ||
+                              g_ascii_strcasecmp(host, "localhost") == 0;
+      bool has_encoded_nul = false;
+      if (encoded_path != nullptr) {
+        const size_t path_length = std::strlen(encoded_path);
+        for (size_t index = 0; index + 2U < path_length; ++index) {
+          if (encoded_path[index] == '%' && encoded_path[index + 1U] == '0' &&
+              encoded_path[index + 2U] == '0') {
+            has_encoded_nul = true;
+            break;
+          }
+        }
+      }
+      const bool plain_file_uri = g_uri_get_userinfo(parsed) == nullptr &&
+          g_uri_get_port(parsed) == -1 && g_uri_get_query(parsed) == nullptr &&
+          g_uri_get_fragment(parsed) == nullptr;
+      if (local_host && plain_file_uri && encoded_path != nullptr &&
+          encoded_path[0] == '/' && !has_encoded_nul) {
+        gchar *path = g_uri_unescape_string(encoded_path, nullptr);
+        if (path != nullptr && path[0] == '/') selection.local_path = path;
+        g_free(path);
+      }
+      g_uri_unref(parsed);
+    }
     g_clear_error(&error);
   }
   selections.push_back(std::move(selection));
 }
 
-void handle_response(const ChooserStateRef &state, GVariant *parameters) {
-  guint32 response = 2U;
-  GVariant *results = nullptr;
-  g_variant_get(parameters, "(u@a{sv})", &response, &results);
-  if (response == 1U || response == 2U) {
-    const gchar *portal_error = nullptr;
-    if (response == 2U &&
-        g_variant_lookup(results, "error", "&s", &portal_error)) {
+bool read_response_dictionary(sd_bus_message *message,
+                              PortalResponse &response) {
+  int result = sd_bus_message_enter_container(message, SD_BUS_TYPE_ARRAY,
+                                              "{sv}");
+  if (result <= 0) return result == 0;
+  while ((result = sd_bus_message_enter_container(
+              message, SD_BUS_TYPE_DICT_ENTRY, "sv")) > 0) {
+    const char *key = nullptr;
+    if (sd_bus_message_read(message, "s", &key) <= 0 || key == nullptr) {
+      (void)sd_bus_message_skip(message, "v");
+      (void)sd_bus_message_exit_container(message);
+      continue;
+    }
+    char type = 0;
+    const char *contents = nullptr;
+    if (sd_bus_message_peek_type(message, &type, &contents) <= 0 ||
+        type != SD_BUS_TYPE_VARIANT || contents == nullptr) {
+      (void)sd_bus_message_skip(message, "v");
+      (void)sd_bus_message_exit_container(message);
+      continue;
+    }
+    if (std::strcmp(key, "error") == 0 && std::strcmp(contents, "s") == 0) {
+      const char *value = nullptr;
+      if (sd_bus_message_enter_container(message, SD_BUS_TYPE_VARIANT, "s") <= 0)
+        return false;
+      result = sd_bus_message_read(message, "s", &value);
+      if (result <= 0 || value == nullptr) return false;
+      response.error = value;
+      response.has_error = true;
+      (void)sd_bus_message_exit_container(message);
+    } else if (std::strcmp(key, "uri") == 0 &&
+               std::strcmp(contents, "s") == 0) {
+      const char *value = nullptr;
+      if (sd_bus_message_enter_container(message, SD_BUS_TYPE_VARIANT, "s") <= 0)
+        return false;
+      result = sd_bus_message_read(message, "s", &value);
+      if (result <= 0 || value == nullptr) return false;
+      response.uri = value;
+      (void)sd_bus_message_exit_container(message);
+    } else if (std::strcmp(key, "uris") == 0 &&
+               std::strcmp(contents, "as") == 0) {
+      response.has_uris = true;
+      if (sd_bus_message_enter_container(message, SD_BUS_TYPE_VARIANT, "as") <= 0)
+        return false;
+      result = sd_bus_message_enter_container(message, SD_BUS_TYPE_ARRAY, "s");
+      if (result < 0) return false;
+      const char *uri = nullptr;
+      while ((result = sd_bus_message_read(message, "s", &uri)) > 0)
+        collect_uri(uri, response.uris);
+      if (result < 0) return false;
+      (void)sd_bus_message_exit_container(message);
+      (void)sd_bus_message_exit_container(message);
+    } else {
+      (void)sd_bus_message_skip(message, "v");
+    }
+    (void)sd_bus_message_exit_container(message);
+  }
+  if (result < 0) return false;
+  return sd_bus_message_exit_container(message) >= 0;
+}
+
+void handle_response(const ChooserStateRef &state, sd_bus_message *message) {
+  PortalResponse response;
+  const int result = sd_bus_message_read(message, "u", &response.response);
+  if (result <= 0 || !read_response_dictionary(message, response)) {
+    complete_chooser(state, PLAINROOT_TOOLKIT_FILE_CHOOSER_FAILED, {},
+                     "The desktop portal returned a malformed response.");
+    return;
+  }
+  if (response.response == 1U || response.response == 2U) {
+    if (response.response == 2U && response.has_error) {
       complete_chooser(state, PLAINROOT_TOOLKIT_FILE_CHOOSER_FAILED, {},
-                       portal_error);
-      g_variant_unref(results);
+                       response.error.c_str());
       return;
     }
     complete_chooser(state, PLAINROOT_TOOLKIT_FILE_CHOOSER_CANCELLED, {},
                      nullptr);
-    g_variant_unref(results);
     return;
   }
-  if (response != 0U) {
-    const gchar *portal_error = nullptr;
-    const bool has_error =
-        g_variant_lookup(results, "error", "&s", &portal_error);
+  if (response.response != 0U) {
     complete_chooser(
         state, PLAINROOT_TOOLKIT_FILE_CHOOSER_FAILED, {},
-        has_error ? portal_error
-                  : "The desktop portal could not complete the request.");
-    g_variant_unref(results);
+        response.has_error
+            ? response.error.c_str()
+            : "The desktop portal could not complete the request.");
     return;
   }
-
-  std::vector<OwnedSelection> selections;
-  try {
-    if (GVariant *uris = g_variant_lookup_value(
-            results, "uris", G_VARIANT_TYPE_STRING_ARRAY)) {
-      GVariantIter iterator;
-      const gchar *uri = nullptr;
-      g_variant_iter_init(&iterator, uris);
-      while (g_variant_iter_next(&iterator, "&s", &uri))
-        collect_uri(uri, selections);
-      g_variant_unref(uris);
-    } else {
-      const gchar *uri = nullptr;
-      if (g_variant_lookup(results, "uri", "&s", &uri))
-        collect_uri(uri, selections);
-    }
-  } catch (...) {
-    g_variant_unref(results);
-    complete_chooser(state, PLAINROOT_TOOLKIT_FILE_CHOOSER_FAILED, {},
-                     "Unable to allocate the file selection result.");
-    return;
-  }
-  g_variant_unref(results);
+  std::vector<OwnedSelection> selections = std::move(response.uris);
+  if (!response.has_uris && !response.uri.empty())
+    collect_uri(response.uri.c_str(), selections);
   if (selections.empty()) {
     complete_chooser(state, PLAINROOT_TOOLKIT_FILE_CHOOSER_FAILED, {},
                      "The desktop portal returned no selected URI.");
@@ -249,56 +759,50 @@ void handle_response(const ChooserStateRef &state, GVariant *parameters) {
                    nullptr);
 }
 
-void response_received(GDBusConnection *, const gchar *, const gchar *path,
-                       const gchar *, const gchar *, GVariant *parameters,
-                       gpointer user_data) {
-  const auto state = *static_cast<ChooserStateRef *>(user_data);
-  if (state == nullptr || state->finished || path == nullptr) return;
+int response_received(sd_bus_message *message, void *user_data,
+                      sd_bus_error *) {
+  const ChooserStateRef state = *static_cast<ChooserStateRef *>(user_data);
+  if (state == nullptr || state->finished ||
+      !matches_request_path(sd_bus_message_get_path(message), *state))
+    return 0;
   try {
-    const std::string_view signal_path(path);
-    const std::string token_suffix = "/" + state->handle_token;
-    if (signal_path != state->request_path &&
-        !signal_path.ends_with(token_suffix))
-      return;
-    handle_response(state, parameters);
+    handle_response(state, message);
   } catch (...) {
     complete_chooser(state, PLAINROOT_TOOLKIT_FILE_CHOOSER_FAILED, {},
                      "Unable to process the portal response.");
   }
+  return 0;
 }
 
-void portal_call_finished(GObject *source, GAsyncResult *result,
-                          gpointer user_data) {
-  std::unique_ptr<ChooserStateRef> holder(
-      static_cast<ChooserStateRef *>(user_data));
-  const auto state = *holder;
-  GError *error = nullptr;
-  GVariant *reply = g_dbus_connection_call_finish(
-      G_DBUS_CONNECTION(source), result, &error);
-  if (state == nullptr || state->finished) {
-    if (reply != nullptr) g_variant_unref(reply);
-    g_clear_error(&error);
-    return;
+int open_call_finished(sd_bus_message *message, void *user_data,
+                       sd_bus_error *) {
+  const ChooserStateRef state = *static_cast<ChooserStateRef *>(user_data);
+  if (state == nullptr) return 0;
+  release_call_slot(*state, &state->open_call_slot);
+  if (state->finished) return 0;
+  if (const sd_bus_error *error = sd_bus_message_get_error(message)) {
+    complete_chooser(
+        state, PLAINROOT_TOOLKIT_FILE_CHOOSER_FAILED, {},
+        error->message == nullptr
+            ? "The desktop portal did not accept the file chooser request."
+            : error->message);
+    return 0;
   }
-  if (reply == nullptr) {
-    const char *message = error == nullptr
-        ? "The desktop portal did not accept the file chooser request."
-        : error->message;
-    complete_chooser(state, PLAINROOT_TOOLKIT_FILE_CHOOSER_FAILED, {}, message);
-    g_clear_error(&error);
-    return;
-  }
-  const gchar *actual_path = nullptr;
-  g_variant_get(reply, "(&o)", &actual_path);
-  try {
-    if (actual_path != nullptr) state->request_path = actual_path;
-  } catch (...) {
-    g_variant_unref(reply);
+  const char *actual_path = nullptr;
+  if (sd_bus_message_read(message, "o", &actual_path) <= 0 ||
+      actual_path == nullptr || !matches_request_path(actual_path, *state)) {
     complete_chooser(state, PLAINROOT_TOOLKIT_FILE_CHOOSER_FAILED, {},
-                     "Unable to store the portal request identifier.");
-    return;
+                     "The desktop portal returned an invalid request path.",
+                     true);
+    return 0;
   }
-  g_variant_unref(reply);
+  try {
+    state->request_path = actual_path;
+  } catch (...) {
+    complete_chooser(state, PLAINROOT_TOOLKIT_FILE_CHOOSER_FAILED, {},
+                     "Unable to store the portal request identifier.", true);
+  }
+  return 0;
 }
 
 void begin_portal_call(const ChooserStateRef &state) {
@@ -308,29 +812,11 @@ void begin_portal_call(const ChooserStateRef &state) {
                      "Unable to create the portal request token.");
     return;
   }
-  state->request_path = request_path_for(
-      G_DBUS_CONNECTION(state->connection), state->handle_token);
+  state->request_path = request_path_for(state->connection,
+                                         state->handle_token);
   if (state->request_path.empty()) {
     complete_chooser(state, PLAINROOT_TOOLKIT_FILE_CHOOSER_FAILED, {},
                      "Unable to identify the portal request.");
-    return;
-  }
-
-  auto *signal_ref = new (std::nothrow) ChooserStateRef(state);
-  if (signal_ref == nullptr) {
-    complete_chooser(state, PLAINROOT_TOOLKIT_FILE_CHOOSER_FAILED, {},
-                     "Unable to allocate the portal request.");
-    return;
-  }
-  state->response_subscription = g_dbus_connection_signal_subscribe(
-      G_DBUS_CONNECTION(state->connection), kPortalName, kRequestInterface,
-      "Response", nullptr, nullptr, G_DBUS_SIGNAL_FLAGS_NONE,
-      response_received, signal_ref,
-      [](gpointer data) { delete static_cast<ChooserStateRef *>(data); });
-  if (state->response_subscription == 0U) {
-    delete signal_ref;
-    complete_chooser(state, PLAINROOT_TOOLKIT_FILE_CHOOSER_FAILED, {},
-                     "Unable to listen for the portal response.");
     return;
   }
 
@@ -345,60 +831,122 @@ void begin_portal_call(const ChooserStateRef &state) {
     parent.append(parent_handle.data(), parent_length);
   }
   const char *method = state->mode == PLAINROOT_TOOLKIT_FILE_CHOOSER_SAVE_FILE
-                           ? "SaveFile"
-                           : "OpenFile";
-  GVariant *parameters = g_variant_new(
-      "(ss@a{sv})", parent.c_str(), state->title.c_str(),
-      make_options_variant(*state));
-  auto *call_ref = new (std::nothrow) ChooserStateRef(state);
-  if (call_ref == nullptr) {
+                           ? "SaveFile" : "OpenFile";
+  sd_bus_message *request = nullptr;
+  int result = new_method_call(state->connection, kPortalName, kPortalPath,
+                               kChooserInterface, method, &request);
+  if (result >= 0)
+    result = sd_bus_message_append(request, "ss", parent.c_str(),
+                                   state->title.c_str());
+  if (result >= 0) result = append_options(request, *state);
+  if (result < 0) {
+    sd_bus_message_unref(request);
+    complete_chooser(state, PLAINROOT_TOOLKIT_FILE_CHOOSER_FAILED, {},
+                     "Unable to encode the portal request.");
+    return;
+  }
+  auto *holder = new (std::nothrow) ChooserStateRef(state);
+  if (holder == nullptr) {
+    sd_bus_message_unref(request);
     complete_chooser(state, PLAINROOT_TOOLKIT_FILE_CHOOSER_FAILED, {},
                      "Unable to allocate the portal request.", true);
     return;
   }
-  g_dbus_connection_call(
-      G_DBUS_CONNECTION(state->connection), kPortalName, kPortalPath,
-      kChooserInterface, method, parameters, G_VARIANT_TYPE("(o)"),
-      G_DBUS_CALL_FLAGS_NONE, -1, nullptr, portal_call_finished, call_ref);
+  ++state->pending_calls;
+  result = sd_bus_call_async(state->connection, &state->open_call_slot,
+                             request, open_call_finished, holder,
+                             kCallTimeoutUsec);
+  sd_bus_message_unref(request);
+  if (result < 0) {
+    if (state->pending_calls > 0U) --state->pending_calls;
+    sd_bus_slot_unref(state->open_call_slot);
+    state->open_call_slot = nullptr;
+    delete holder;
+    complete_chooser(state, PLAINROOT_TOOLKIT_FILE_CHOOSER_FAILED, {},
+                     "Unable to send the portal request.", true);
+    return;
+  }
+  result = sd_bus_slot_set_destroy_callback(state->open_call_slot,
+                                            destroy_state_ref);
+  if (result < 0) {
+    release_call_slot(*state, &state->open_call_slot);
+    delete holder;
+    complete_chooser(state, PLAINROOT_TOOLKIT_FILE_CHOOSER_FAILED, {},
+                     "Unable to track the portal request.", true);
+  }
 }
 
-void session_bus_ready(GObject *, GAsyncResult *result, gpointer user_data) {
-  std::unique_ptr<ChooserStateRef> holder(
-      static_cast<ChooserStateRef *>(user_data));
-  const auto state = *holder;
-  GError *error = nullptr;
-  GDBusConnection *connection = g_bus_get_finish(result, &error);
-  if (state == nullptr || state->finished || state->window == nullptr) {
-    if (connection != nullptr) g_object_unref(connection);
-    g_clear_error(&error);
-    return;
+
+int portal_match_installed(sd_bus_message *message, void *user_data,
+                           sd_bus_error *) {
+  const ChooserStateRef state = *static_cast<ChooserStateRef *>(user_data);
+  if (state == nullptr || state->finished) return 0;
+  if (const sd_bus_error *error = sd_bus_message_get_error(message)) {
+    complete_chooser(
+        state, PLAINROOT_TOOLKIT_FILE_CHOOSER_FAILED, {},
+        error->message == nullptr
+            ? "Unable to listen for the portal response."
+            : error->message);
+    return 0;
   }
-  if (connection == nullptr) {
-    const char *message = error == nullptr
-        ? "Unable to connect to the session bus for the file chooser."
-        : error->message;
-    complete_chooser(state, PLAINROOT_TOOLKIT_FILE_CHOOSER_FAILED, {}, message);
-    g_clear_error(&error);
-    return;
-  }
-  state->connection = connection;
   try {
     begin_portal_call(state);
   } catch (...) {
     complete_chooser(state, PLAINROOT_TOOLKIT_FILE_CHOOSER_FAILED, {},
                      "Unable to prepare the portal request.", true);
   }
-  g_clear_error(&error);
+  return 0;
 }
 
 void start_portal_request(const ChooserStateRef &state) {
-  auto *bus_ref = new (std::nothrow) ChooserStateRef(state);
-  if (bus_ref == nullptr) {
-    complete_chooser(state, PLAINROOT_TOOLKIT_FILE_CHOOSER_FAILED, {},
-                     "Unable to allocate the portal request.");
+  int result = sd_bus_open_user(&state->connection);
+  if (result < 0) {
+    queue_async_failure(state, std::strerror(-result));
     return;
   }
-  g_bus_get(G_BUS_TYPE_SESSION, nullptr, session_bus_ready, bus_ref);
+  result = sd_bus_set_method_call_timeout(state->connection,
+                                          kCallTimeoutUsec);
+  if (result >= 0) result = sd_bus_set_exit_on_disconnect(state->connection, 0);
+  if (result < 0) {
+    queue_async_failure(state, std::strerror(-result));
+    return;
+  }
+  if (!attach_bus_source(state)) {
+    queue_async_failure(state,
+                        "Unable to monitor the session bus for portal replies.");
+    return;
+  }
+
+  static const char match[] =
+      "type='signal',sender='org.freedesktop.portal.Desktop',"
+      "interface='org.freedesktop.portal.Request',member='Response',"
+      "path_namespace='/org/freedesktop/portal/desktop/request'";
+  auto *holder = new (std::nothrow) ChooserStateRef(state);
+  if (holder == nullptr) {
+    queue_async_failure(state, "Unable to allocate the portal request.");
+    return;
+  }
+  result = sd_bus_add_match_async(state->connection,
+                                  &state->response_subscription, match,
+                                  response_received, portal_match_installed,
+                                  holder);
+  if (result < 0) {
+    sd_bus_slot_unref(state->response_subscription);
+    state->response_subscription = nullptr;
+    delete holder;
+    queue_async_failure(state,
+                        "Unable to subscribe to the portal response.");
+    return;
+  }
+  result = sd_bus_slot_set_destroy_callback(state->response_subscription,
+                                            destroy_state_ref);
+  if (result < 0) {
+    sd_bus_slot_unref(state->response_subscription);
+    state->response_subscription = nullptr;
+    delete holder;
+    queue_async_failure(state,
+                        "Unable to track the portal response subscription.");
+  }
 }
 
 void copy_options_to_state(
@@ -430,12 +978,63 @@ void copy_options_to_state(
 
 } // namespace
 
+namespace plainroot::toolkit {
+
+void finish_file_chooser_closes(
+    plainroot_toolkit_application *application) {
+  if (application == nullptr) return;
+
+  // Window destruction queues Request.Close without waiting. Give sd-bus a
+  // bounded number of nonblocking opportunities to drain it before the shared
+  // GLib context is released.
+  while (application->pending_file_chooser_close_head != nullptr) {
+    auto *state = application->pending_file_chooser_close_head;
+    unregister_pending_close(*state);
+    for (unsigned int attempt = 0U;
+         attempt < 16U && state->connection != nullptr && !state->bus_failed;
+         ++attempt) {
+      const int processed = sd_bus_process(state->connection, nullptr);
+      if (processed == -EINTR) continue;
+      if (processed < 0) {
+        state->bus_failed = true;
+        break;
+      }
+      if (state->close_message_pending != nullptr)
+        (void)send_pending_close_message(*state);
+      if (state->bus_failed) break;
+      const int events = sd_bus_get_events(state->connection);
+      if (events < 0) {
+        state->bus_failed = true;
+        break;
+      }
+      state->close_pending_send = state->close_message_pending != nullptr ||
+                                  (events & POLLOUT) != 0;
+      if (!state->close_pending_send || processed == 0) break;
+    }
+    state->close_pending_send = false;
+    discard_pending_close_message(*state);
+    stop_bus_source(*state);
+  }
+}
+
+} // namespace plainroot::toolkit
+
 plainroot_toolkit_file_chooser_state::~plainroot_toolkit_file_chooser_state() {
-  if (response_subscription != 0U && connection != nullptr)
-    g_dbus_connection_signal_unsubscribe(G_DBUS_CONNECTION(connection),
-                                         response_subscription);
-  if (connection != nullptr)
-    g_object_unref(G_DBUS_CONNECTION(connection));
+  sd_bus_message *close_message = close_message_pending;
+  close_message_pending = nullptr;
+  sd_bus_message_unref(close_message);
+  sd_bus_slot *response = response_subscription;
+  response_subscription = nullptr;
+  sd_bus_slot_unref(response);
+  sd_bus_slot *open_call = open_call_slot;
+  open_call_slot = nullptr;
+  sd_bus_slot_unref(open_call);
+  pending_calls = 0U;
+  if (connection != nullptr) {
+    sd_bus_close(connection);
+    sd_bus_unref(connection);
+    connection = nullptr;
+  }
 }
 
 extern "C" plainroot_toolkit_result_v1
@@ -487,6 +1086,7 @@ plainroot_toolkit_window_show_file_chooser_v1(
   try {
     auto state = std::make_shared<plainroot_toolkit_file_chooser_state>();
     state->window = window;
+    state->application = window->application;
     state->completed = completed;
     state->user_data = user_data;
     copy_options_to_state(*state, *options);

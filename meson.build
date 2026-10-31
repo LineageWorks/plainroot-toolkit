@@ -22,7 +22,8 @@ xkbcommon_dep = dependency('xkbcommon')
 fontconfig_dep = dependency('fontconfig', version: '>= 2.13.0')
 settings_client_dep = dependency('plainroot-settings-client', version: '>= 0.1.0')
 state_dep = dependency('plainroot-state', version: '>= 0.1.0')
-gio_dep = dependency('gio-2.0', version: '>= 2.66')
+glib_dep = dependency('glib-2.0', version: '>= 2.66')
+systemd_dep = dependency('libsystemd')
 
 toolkit_library = library(
   'plainroot-toolkit',
@@ -52,7 +53,7 @@ toolkit_library = library(
     'src/window_renderer.cpp',
   ],
   dependencies: [ui_dep, core_dep, wayland_dep, gfx_vulkan_dep, vulkan_dep,
-                 settings_client_dep, state_dep, gio_dep,
+                 settings_client_dep, state_dep, glib_dep, systemd_dep,
                  xkbcommon_dep, fontconfig_dep],
   include_directories: include_directories('include'),
   cpp_args: ['-DPLAINROOT_TOOLKIT_BUILD', '-fvisibility-inlines-hidden'],
@@ -89,7 +90,8 @@ pkg.generate(
     'fontconfig >= 2.13.0',
     'plainroot-settings-client >= 0.1.0',
     'plainroot-state >= 0.1.0',
-    'gio-2.0 >= 2.66',
+    'glib-2.0 >= 2.66',
+    'libsystemd',
   ],
 )
 
@@ -299,7 +301,7 @@ window_event_tests = executable(
   ['tests/window_event_test.cpp', 'src/events.cpp', 'src/shortcut_keys.cpp'],
   dependencies: [ui_dep, core_dep, wayland_dep, gfx_vulkan_dep, vulkan_dep,
                  xkbcommon_dep, fontconfig_dep, settings_client_dep, state_dep,
-                 gio_dep],
+                 glib_dep],
   include_directories: [include_directories('include'),
                         include_directories('src')],
 )

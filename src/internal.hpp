@@ -18,7 +18,10 @@
 
 struct plainroot_settings_client;
 struct _GMainContext;
-struct _GDBusConnection;
+struct _GSource;
+struct sd_bus;
+struct sd_bus_message;
+struct sd_bus_slot;
 
 struct plainroot_toolkit_shortcut_entry {
   std::string action_id;
@@ -56,10 +59,19 @@ struct plainroot_toolkit_file_chooser_state {
   };
 
   plainroot_toolkit_window *window = nullptr;
+  plainroot_toolkit_application *application = nullptr;
   plainroot_toolkit_file_chooser_completed_fn completed = nullptr;
   void *user_data = nullptr;
-  _GDBusConnection *connection = nullptr;
-  uint32_t response_subscription = 0;
+  sd_bus *connection = nullptr;
+  sd_bus_message *close_message_pending = nullptr;
+  sd_bus_slot *response_subscription = nullptr;
+  sd_bus_slot *open_call_slot = nullptr;
+  _GSource *bus_source = nullptr; // borrowed from the application's main context
+  uint32_t pending_calls = 0;
+  bool bus_failed = false;
+  bool close_pending_send = false;
+  bool pending_close_registered = false;
+  plainroot_toolkit_file_chooser_state *pending_close_next = nullptr;
   std::string request_path;
   std::string handle_token;
   std::string title;
@@ -192,6 +204,7 @@ struct plainroot_toolkit_application {
   std::deque<plainroot_toolkit_posted_task> posted_tasks;
   std::vector<std::shared_ptr<plainroot::toolkit::StateStoreDispatcher>>
       state_stores;
+  plainroot_toolkit_file_chooser_state *pending_file_chooser_close_head = nullptr;
 
   ~plainroot_toolkit_application();
 };
@@ -211,6 +224,7 @@ bool on_owner_thread(const plainroot_toolkit_application *application);
 void detach_application_state_stores(
     plainroot_toolkit_application *application) noexcept;
 void dispatch_settings(plainroot_toolkit_application *application);
+void finish_file_chooser_closes(plainroot_toolkit_application *application);
 bool profile_enabled();
 void record_profile_loop(double milliseconds);
 plainroot_toolkit_result_v1
