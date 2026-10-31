@@ -1,0 +1,419 @@
+#include "internal.hpp"
+
+#include <glib.h>
+#include <systemd/sd-bus.h>
+
+#include <atomic>
+#include <chrono>
+#include <condition_variable>
+#include <cerrno>
+#include <cstring>
+#include <iostream>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <thread>
+#include <vector>
+
+namespace {
+
+using Clock = std::chrono::steady_clock;
+
+constexpr const char *kPortalName = "org.freedesktop.portal.Desktop";
+constexpr const char *kPortalPath = "/org/freedesktop/portal/desktop";
+constexpr const char *kChooserInterface = "org.freedesktop.portal.FileChooser";
+constexpr const char *kRequestInterface = "org.freedesktop.portal.Request";
+constexpr const char *kSelectedUri = "file:///tmp/plainroot-portal-test.txt";
+
+struct MockPortal {
+  sd_bus *bus = nullptr;
+  sd_bus_slot *chooser_slot = nullptr;
+  std::vector<sd_bus_slot *> request_slots;
+  std::thread thread;
+  std::atomic<bool> stopping{false};
+  std::mutex mutex;
+  std::condition_variable changed;
+  bool ready = false;
+  std::string startup_error;
+  unsigned int request_count = 0;
+  unsigned int close_count = 0;
+
+  ~MockPortal() {
+    stopping.store(true);
+    if (thread.joinable()) thread.join();
+  }
+
+  bool start() {
+    thread = std::thread([this] { run(); });
+    std::unique_lock lock(mutex);
+    changed.wait_for(lock, std::chrono::seconds(3),
+                     [this] { return ready; });
+    return ready && startup_error.empty();
+  }
+
+  unsigned int requests() {
+    std::lock_guard lock(mutex);
+    return request_count;
+  }
+
+  unsigned int closes() {
+    std::lock_guard lock(mutex);
+    return close_count;
+  }
+
+  void run();
+};
+
+bool require(bool condition, const char *message) {
+  if (condition) return true;
+  std::cerr << "FAIL: " << message << '\n';
+  return false;
+}
+
+std::string read_handle_token(sd_bus_message *message) {
+  int result = sd_bus_message_enter_container(message, SD_BUS_TYPE_ARRAY,
+                                               "{sv}");
+  if (result <= 0) return {};
+
+  std::string token;
+  while ((result = sd_bus_message_enter_container(
+              message, SD_BUS_TYPE_DICT_ENTRY, "sv")) > 0) {
+    const char *key = nullptr;
+    if (sd_bus_message_read(message, "s", &key) <= 0 || key == nullptr)
+      return {};
+    char type = 0;
+    const char *contents = nullptr;
+    if (sd_bus_message_peek_type(message, &type, &contents) <= 0 ||
+        type != SD_BUS_TYPE_VARIANT || contents == nullptr ||
+        sd_bus_message_enter_container(message, SD_BUS_TYPE_VARIANT,
+                                       contents) <= 0)
+      return {};
+    if (std::strcmp(key, "handle_token") == 0) {
+      const char *value = nullptr;
+      if (std::strcmp(contents, "s") != 0 ||
+          sd_bus_message_read(message, "s", &value) <= 0 || value == nullptr)
+        return {};
+      token = value;
+    } else if (sd_bus_message_skip(message, contents) < 0) {
+      return {};
+    }
+    if (sd_bus_message_exit_container(message) < 0 ||
+        sd_bus_message_exit_container(message) < 0)
+      return {};
+  }
+  if (result < 0 || sd_bus_message_exit_container(message) < 0) return {};
+  return token;
+}
+
+int send_response(MockPortal &portal, const std::string &path,
+                  uint32_t response_code) {
+  sd_bus_message *signal = nullptr;
+  int result = sd_bus_message_new_signal(portal.bus, &signal, path.c_str(),
+                                         kRequestInterface, "Response");
+  if (result >= 0) result = sd_bus_message_append(signal, "u", response_code);
+  if (result >= 0)
+    result = sd_bus_message_open_container(signal, SD_BUS_TYPE_ARRAY, "{sv}");
+  if (result >= 0 && response_code == 0U) {
+    result = sd_bus_message_open_container(signal, SD_BUS_TYPE_DICT_ENTRY,
+                                           "sv");
+    if (result >= 0) result = sd_bus_message_append(signal, "s", "uris");
+    if (result >= 0)
+      result = sd_bus_message_open_container(signal, SD_BUS_TYPE_VARIANT,
+                                             "as");
+    if (result >= 0)
+      result = sd_bus_message_open_container(signal, SD_BUS_TYPE_ARRAY, "s");
+    if (result >= 0)
+      result = sd_bus_message_append(signal, "s", kSelectedUri);
+    if (result >= 0) result = sd_bus_message_close_container(signal);
+    if (result >= 0) result = sd_bus_message_close_container(signal);
+    if (result >= 0) result = sd_bus_message_close_container(signal);
+  }
+  if (result >= 0) result = sd_bus_message_close_container(signal);
+  if (result >= 0) result = sd_bus_send(portal.bus, signal, nullptr);
+  sd_bus_message_unref(signal);
+  return result;
+}
+
+int request_closed(sd_bus_message *message, void *user_data, sd_bus_error *) {
+  auto &portal = *static_cast<MockPortal *>(user_data);
+  {
+    std::lock_guard lock(portal.mutex);
+    ++portal.close_count;
+  }
+  portal.changed.notify_all();
+  return sd_bus_reply_method_return(message, "");
+}
+
+const sd_bus_vtable request_vtable[] = {
+    SD_BUS_VTABLE_START(0),
+    SD_BUS_METHOD("Close", "", "", request_closed,
+                  SD_BUS_VTABLE_UNPRIVILEGED),
+    SD_BUS_VTABLE_END,
+};
+
+int chooser_open(sd_bus_message *message, void *user_data, sd_bus_error *) {
+  auto &portal = *static_cast<MockPortal *>(user_data);
+  const char *parent = nullptr;
+  const char *title = nullptr;
+  if (sd_bus_message_read(message, "ss", &parent, &title) <= 0 ||
+      title == nullptr)
+    return -EINVAL;
+  const std::string token = read_handle_token(message);
+  const char *sender = sd_bus_message_get_sender(message);
+  if (token.empty() || sender == nullptr) return -EINVAL;
+
+  std::string sanitized_sender(sender);
+  for (char &character : sanitized_sender)
+    if (character == ':' || character == '.') character = '_';
+  const std::string request_path = std::string(kPortalPath) + "/request/" +
+                                   sanitized_sender + "/" + token;
+
+  sd_bus_slot *request_slot = nullptr;
+  int result = sd_bus_add_object_vtable(
+      portal.bus, &request_slot, request_path.c_str(), kRequestInterface,
+      request_vtable, &portal);
+  if (result < 0) return result;
+  portal.request_slots.push_back(request_slot);
+  {
+    std::lock_guard lock(portal.mutex);
+    ++portal.request_count;
+  }
+  portal.changed.notify_all();
+
+  result = sd_bus_reply_method_return(message, "o", request_path.c_str());
+  if (result < 0) return result;
+  if (std::strcmp(title, "accept") == 0)
+    return send_response(portal, request_path, 0U);
+  if (std::strcmp(title, "dismiss") == 0)
+    return send_response(portal, request_path, 1U);
+  return 1;
+}
+
+const sd_bus_vtable chooser_vtable[] = {
+    SD_BUS_VTABLE_START(0),
+    SD_BUS_METHOD("OpenFile", "ssa{sv}", "o", chooser_open,
+                  SD_BUS_VTABLE_UNPRIVILEGED),
+    SD_BUS_METHOD("SaveFile", "ssa{sv}", "o", chooser_open,
+                  SD_BUS_VTABLE_UNPRIVILEGED),
+    SD_BUS_VTABLE_END,
+};
+
+void MockPortal::run() {
+  int result = sd_bus_open_user(&bus);
+  if (result >= 0)
+    result = sd_bus_add_object_vtable(bus, &chooser_slot, kPortalPath,
+                                      kChooserInterface, chooser_vtable, this);
+  if (result >= 0) result = sd_bus_request_name(bus, kPortalName, 0);
+  {
+    std::lock_guard lock(mutex);
+    if (result < 0) startup_error = std::strerror(-result);
+    ready = true;
+  }
+  changed.notify_all();
+  if (result < 0) return;
+
+  while (!stopping.load()) {
+    result = sd_bus_process(bus, nullptr);
+    if (result < 0) break;
+    if (result == 0) (void)sd_bus_wait(bus, 100'000U);
+  }
+  for (auto *slot : request_slots) sd_bus_slot_unref(slot);
+  request_slots.clear();
+  sd_bus_slot_unref(chooser_slot);
+  chooser_slot = nullptr;
+  sd_bus_close(bus);
+  sd_bus_unref(bus);
+  bus = nullptr;
+}
+
+struct Fixture {
+  plainroot_toolkit_application application{};
+  std::unique_ptr<plainroot_toolkit_window> window;
+
+  Fixture() {
+    application.owner_thread = std::this_thread::get_id();
+    application.main_context = g_main_context_ref(g_main_context_default());
+    window = std::make_unique<plainroot_toolkit_window>();
+    window->application = &application;
+  }
+
+  ~Fixture() {
+    window.reset();
+  }
+};
+
+struct Completion {
+  unsigned int calls = 0;
+  uint32_t result = 0;
+  std::string uri;
+  std::string local_path;
+  std::string error;
+  std::thread::id callback_thread;
+};
+
+void completed(void *user_data, plainroot_toolkit_window *,
+               plainroot_toolkit_file_chooser_result_v1 result,
+               const plainroot_toolkit_file_selection_v1 *selections,
+               uint32_t selection_count, const char *error) {
+  auto &completion = *static_cast<Completion *>(user_data);
+  ++completion.calls;
+  completion.result = result;
+  completion.callback_thread = std::this_thread::get_id();
+  if (selection_count != 0U && selections != nullptr) {
+    if (selections[0].uri_utf8 != nullptr)
+      completion.uri = selections[0].uri_utf8;
+    if (selections[0].local_path_bytes != nullptr)
+      completion.local_path.assign(selections[0].local_path_bytes,
+                                   selections[0].local_path_length);
+  }
+  if (error != nullptr) completion.error = error;
+}
+
+template <typename Predicate>
+bool pump_until(Fixture &fixture, Predicate predicate) {
+  const auto deadline = Clock::now() + std::chrono::seconds(4);
+  while (Clock::now() < deadline) {
+    while (g_main_context_iteration(
+        reinterpret_cast<GMainContext *>(fixture.application.main_context),
+        FALSE)) {}
+    if (predicate()) return true;
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+  }
+  return predicate();
+}
+
+plainroot_toolkit_result_v1 show(Fixture &fixture, Completion &completion,
+                                 const char *title) {
+  plainroot_toolkit_file_chooser_options_v1 options{};
+  options.struct_size = sizeof(options);
+  options.mode = PLAINROOT_TOOLKIT_FILE_CHOOSER_OPEN_FILES;
+  options.title_utf8 = title;
+  options.title_length = static_cast<uint32_t>(std::strlen(title));
+  return plainroot_toolkit_window_show_file_chooser_v1(
+      fixture.window.get(), &options, completed, &completion);
+}
+
+bool wait_for_open_call(Fixture &fixture, MockPortal &portal,
+                        unsigned int expected_requests) {
+  return pump_until(fixture, [&] {
+    return portal.requests() >= expected_requests &&
+           fixture.window->active_file_chooser != nullptr &&
+           fixture.window->active_file_chooser->open_call_slot == nullptr;
+  });
+}
+
+bool test_accept(MockPortal &portal) {
+  (void)portal;
+  Fixture fixture;
+  Completion completion;
+  if (!require(show(fixture, completion, "accept") ==
+                   PLAINROOT_TOOLKIT_RESULT_OK,
+               "accepted chooser request starts"))
+    return false;
+  const bool delivered = pump_until(fixture, [&] { return completion.calls != 0U; });
+  return require(delivered, "portal acceptance reaches the callback") &&
+         require(completion.calls == 1U, "acceptance callback runs once") &&
+         require(completion.result == PLAINROOT_TOOLKIT_FILE_CHOOSER_ACCEPTED,
+                 "portal acceptance maps to the accepted result") &&
+         require(completion.uri == kSelectedUri, "selected URI is preserved") &&
+         require(completion.local_path == "/tmp/plainroot-portal-test.txt",
+                 "local URI is converted to a native path") &&
+         require(completion.callback_thread == std::this_thread::get_id(),
+                 "callback runs on the toolkit owner thread") &&
+         require(fixture.window->active_file_chooser == nullptr,
+                 "accepted chooser releases its active window slot");
+}
+
+bool test_portal_dismissal(MockPortal &portal) {
+  (void)portal;
+  Fixture fixture;
+  Completion completion;
+  if (!require(show(fixture, completion, "dismiss") ==
+                   PLAINROOT_TOOLKIT_RESULT_OK,
+               "dismissible chooser request starts"))
+    return false;
+  const bool delivered = pump_until(fixture, [&] { return completion.calls != 0U; });
+  return require(delivered, "portal dismissal reaches the callback") &&
+         require(completion.result == PLAINROOT_TOOLKIT_FILE_CHOOSER_CANCELLED,
+                 "portal dismissal maps to cancelled") &&
+         require(completion.calls == 1U, "dismissal callback runs once");
+}
+
+bool test_explicit_cancel(MockPortal &portal) {
+  Fixture fixture;
+  Completion completion;
+  const unsigned int previous_closes = portal.closes();
+  if (!require(show(fixture, completion, "cancel") ==
+                   PLAINROOT_TOOLKIT_RESULT_OK,
+               "cancellable chooser request starts") ||
+      !require(wait_for_open_call(fixture, portal, 3U),
+               "portal request becomes active before cancellation"))
+    return false;
+  if (!require(plainroot_toolkit_window_cancel_file_chooser_v1(
+                   fixture.window.get()) == PLAINROOT_TOOLKIT_RESULT_OK,
+               "explicit cancellation succeeds") ||
+      !require(completion.calls == 1U &&
+                   completion.result == PLAINROOT_TOOLKIT_FILE_CHOOSER_CANCELLED,
+               "explicit cancellation reports cancelled once"))
+    return false;
+  return require(pump_until(fixture, [&] {
+                   return portal.closes() > previous_closes;
+                 }),
+                 "explicit cancellation closes the portal request");
+}
+
+bool test_window_teardown(MockPortal &portal) {
+  Fixture fixture;
+  Completion completion;
+  const unsigned int previous_closes = portal.closes();
+  if (!require(show(fixture, completion, "teardown") ==
+                   PLAINROOT_TOOLKIT_RESULT_OK,
+               "teardown chooser request starts") ||
+      !require(wait_for_open_call(fixture, portal, 4U),
+               "portal request is active before window teardown"))
+    return false;
+  fixture.window.reset();
+  if (!require(completion.calls == 0U,
+               "window teardown suppresses the completion callback"))
+    return false;
+  plainroot::toolkit::finish_file_chooser_closes(&fixture.application);
+  return require(pump_until(fixture, [&] {
+                   return portal.closes() > previous_closes;
+                 }),
+                 "window teardown closes the portal request");
+}
+
+} // namespace
+
+plainroot_toolkit_application::~plainroot_toolkit_application() {
+  plainroot::toolkit::finish_file_chooser_closes(this);
+  if (main_context != nullptr) {
+    g_main_context_unref(reinterpret_cast<GMainContext *>(main_context));
+    main_context = nullptr;
+  }
+}
+
+plainroot_toolkit_window::~plainroot_toolkit_window() {
+  plainroot::toolkit::dismiss_active_file_chooser(this, false);
+}
+
+namespace plainroot::toolkit {
+
+bool on_owner_thread(const plainroot_toolkit_application *application) {
+  return application != nullptr &&
+         application->owner_thread == std::this_thread::get_id();
+}
+
+} // namespace plainroot::toolkit
+
+int main() {
+  MockPortal portal;
+  if (!portal.start()) {
+    std::cerr << "FAIL: start mock portal: " << portal.startup_error << '\n';
+    return 1;
+  }
+  return test_accept(portal) && test_portal_dismissal(portal) &&
+                 test_explicit_cancel(portal) && test_window_teardown(portal)
+             ? 0
+             : 1;
+}

@@ -306,3 +306,16 @@ window_event_tests = executable(
                         include_directories('src')],
 )
 test('Toolkit window close events', window_event_tests)
+
+file_chooser_portal_tests = executable(
+  'plainroot-toolkit-file-chooser-portal-tests',
+  ['tests/file_chooser_portal_test.cpp', 'src/window_file_chooser.cpp'],
+  dependencies: [ui_dep, render_dep, core_dep, wayland_dep, gfx_vulkan_dep,
+                 vulkan_dep, settings_client_dep, state_dep, glib_dep,
+                 systemd_dep, xkbcommon_dep, fontconfig_dep],
+  include_directories: [include_directories('include'),
+                        include_directories('src')],
+)
+dbus_run_session = find_program('dbus-run-session')
+test('Toolkit file chooser portal lifecycle', dbus_run_session,
+     args: ['--', file_chooser_portal_tests.full_path()], timeout: 20)
