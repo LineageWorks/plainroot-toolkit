@@ -139,14 +139,11 @@ int append_folder_option(sd_bus_message *message, const std::string &folder) {
   if (result >= 0) result = sd_bus_message_append(message, "s", "current_folder");
   if (result >= 0)
     result = sd_bus_message_open_container(message, SD_BUS_TYPE_VARIANT, "ay");
-  if (result >= 0)
-    result = sd_bus_message_open_container(message, SD_BUS_TYPE_ARRAY, "y");
   if (result >= 0) {
     std::vector<char> bytes(folder.begin(), folder.end());
     bytes.push_back('\0');
     result = sd_bus_message_append_array(message, 'y', bytes.data(), bytes.size());
   }
-  if (result >= 0) result = sd_bus_message_close_container(message);
   if (result >= 0) result = sd_bus_message_close_container(message);
   if (result >= 0) result = sd_bus_message_close_container(message);
   return result;
@@ -188,33 +185,56 @@ int append_filters_option(sd_bus_message *message, const ChooserState &state) {
   return result;
 }
 
-int append_options(sd_bus_message *message, const ChooserState &state) {
+int append_options(sd_bus_message *message, const ChooserState &state,
+                   const char **failed_option) {
+  if (failed_option != nullptr) *failed_option = "options";
   int result = sd_bus_message_open_container(message, SD_BUS_TYPE_ARRAY,
                                              "{sv}");
-  if (result >= 0)
+  if (result >= 0) {
+    if (failed_option != nullptr) *failed_option = "handle_token";
     result = append_string_option(message, "handle_token",
                                  state.handle_token.c_str());
-  if (result >= 0) result = append_boolean_option(message, "modal", 1);
+  }
+  if (result >= 0) {
+    if (failed_option != nullptr) *failed_option = "modal";
+    result = append_boolean_option(message, "modal", 1);
+  }
   if (result >= 0 &&
-      state.mode == PLAINROOT_TOOLKIT_FILE_CHOOSER_OPEN_FILES)
+      state.mode == PLAINROOT_TOOLKIT_FILE_CHOOSER_OPEN_FILES) {
+    if (failed_option != nullptr) *failed_option = "multiple";
     result = append_boolean_option(message, "multiple",
                                    state.allow_multiple != 0U);
+  }
   if (result >= 0 &&
-      state.mode == PLAINROOT_TOOLKIT_FILE_CHOOSER_SELECT_FOLDER)
+      state.mode == PLAINROOT_TOOLKIT_FILE_CHOOSER_SELECT_FOLDER) {
+    if (failed_option != nullptr) *failed_option = "directory";
     result = append_boolean_option(message, "directory", 1);
-  if (result >= 0 && !state.accept_label.empty())
+  }
+  if (result >= 0 && !state.accept_label.empty()) {
+    if (failed_option != nullptr) *failed_option = "accept_label";
     result = append_string_option(message, "accept_label",
                                   state.accept_label.c_str());
-  if (result >= 0 && !state.initial_folder.empty())
+  }
+  if (result >= 0 && !state.initial_folder.empty()) {
+    if (failed_option != nullptr) *failed_option = "current_folder";
     result = append_folder_option(message, state.initial_folder);
+  }
   if (result >= 0 &&
       state.mode == PLAINROOT_TOOLKIT_FILE_CHOOSER_SAVE_FILE &&
-      !state.suggested_name.empty())
+      !state.suggested_name.empty()) {
+    if (failed_option != nullptr) *failed_option = "current_name";
     result = append_string_option(message, "current_name",
                                   state.suggested_name.c_str());
-  if (result >= 0 && !state.filters.empty())
+  }
+  if (result >= 0 && !state.filters.empty()) {
+    if (failed_option != nullptr) *failed_option = "filters";
     result = append_filters_option(message, state);
-  if (result >= 0) result = sd_bus_message_close_container(message);
+  }
+  if (result >= 0) {
+    if (failed_option != nullptr) *failed_option = "options";
+    result = sd_bus_message_close_container(message);
+  }
+  if (result >= 0 && failed_option != nullptr) *failed_option = nullptr;
   return result;
 }
 
@@ -838,11 +858,24 @@ void begin_portal_call(const ChooserStateRef &state) {
   if (result >= 0)
     result = sd_bus_message_append(request, "ss", parent.c_str(),
                                    state->title.c_str());
-  if (result >= 0) result = append_options(request, *state);
+  const char *failed_option = "parent/title";
+  if (result >= 0) result = append_options(request, *state, &failed_option);
   if (result < 0) {
     sd_bus_message_unref(request);
+    const char *detail = std::strerror(-result);
+    std::string error = "Unable to encode the portal request";
+    if (failed_option != nullptr) {
+      error.append(" option '");
+      error.append(failed_option);
+      error.push_back('\'');
+    }
+    if (detail != nullptr) {
+      error.append(": ");
+      error.append(detail);
+    }
+    error.push_back('.');
     complete_chooser(state, PLAINROOT_TOOLKIT_FILE_CHOOSER_FAILED, {},
-                     "Unable to encode the portal request.");
+                     error.c_str());
     return;
   }
   auto *holder = new (std::nothrow) ChooserStateRef(state);

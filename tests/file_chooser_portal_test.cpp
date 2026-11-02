@@ -27,6 +27,7 @@ constexpr const char *kPortalPath = "/org/freedesktop/portal/desktop";
 constexpr const char *kChooserInterface = "org.freedesktop.portal.FileChooser";
 constexpr const char *kRequestInterface = "org.freedesktop.portal.Request";
 constexpr const char *kSelectedUri = "file:///tmp/plainroot-portal-test.txt";
+constexpr const char *kInitialFolder = "/tmp/plainroot-portal-test-folder";
 std::atomic<int> expected_portal_fd{-1};
 std::atomic<unsigned int> portal_fd_readable_wakeups{0U};
 
@@ -42,6 +43,7 @@ struct MockPortal {
   std::string startup_error;
   unsigned int request_count = 0;
   unsigned int close_count = 0;
+  std::string received_initial_folder;
 
   ~MockPortal() {
     stopping.store(true);
@@ -66,6 +68,11 @@ struct MockPortal {
     return close_count;
   }
 
+  std::string initial_folder() {
+    std::lock_guard lock(mutex);
+    return received_initial_folder;
+  }
+
   bool wait_for_closes(unsigned int expected_count) {
     std::unique_lock lock(mutex);
     return changed.wait_for(lock, std::chrono::seconds(2), [this, expected_count] {
@@ -82,12 +89,17 @@ bool require(bool condition, const char *message) {
   return false;
 }
 
-std::string read_handle_token(sd_bus_message *message) {
+struct PortalOptions {
+  std::string handle_token;
+  std::string current_folder;
+};
+
+PortalOptions read_options(sd_bus_message *message) {
   int result = sd_bus_message_enter_container(message, SD_BUS_TYPE_ARRAY,
                                                "{sv}");
   if (result <= 0) return {};
 
-  std::string token;
+  PortalOptions options;
   while ((result = sd_bus_message_enter_container(
               message, SD_BUS_TYPE_DICT_ENTRY, "sv")) > 0) {
     const char *key = nullptr;
@@ -105,7 +117,17 @@ std::string read_handle_token(sd_bus_message *message) {
       if (std::strcmp(contents, "s") != 0 ||
           sd_bus_message_read(message, "s", &value) <= 0 || value == nullptr)
         return {};
-      token = value;
+      options.handle_token = value;
+    } else if (std::strcmp(key, "current_folder") == 0) {
+      if (std::strcmp(contents, "ay") != 0) return {};
+      const void *bytes = nullptr;
+      size_t byte_count = 0U;
+      if (sd_bus_message_read_array(message, 'y', &bytes, &byte_count) <= 0 ||
+          bytes == nullptr || byte_count == 0U)
+        return {};
+      const auto *path_bytes = static_cast<const char *>(bytes);
+      if (path_bytes[byte_count - 1U] != '\0') return {};
+      options.current_folder.assign(path_bytes, byte_count - 1U);
     } else if (sd_bus_message_skip(message, contents) < 0) {
       return {};
     }
@@ -114,7 +136,7 @@ std::string read_handle_token(sd_bus_message *message) {
       return {};
   }
   if (result < 0 || sd_bus_message_exit_container(message) < 0) return {};
-  return token;
+  return options;
 }
 
 int send_response(MockPortal &portal, const std::string &path,
@@ -170,7 +192,8 @@ int chooser_open(sd_bus_message *message, void *user_data, sd_bus_error *) {
   if (sd_bus_message_read(message, "ss", &parent, &title) <= 0 ||
       title == nullptr)
     return -EINVAL;
-  const std::string token = read_handle_token(message);
+  const PortalOptions options = read_options(message);
+  const std::string &token = options.handle_token;
   const char *sender = sd_bus_message_get_sender(message);
   if (token.empty() || sender == nullptr) return -EINVAL;
 
@@ -189,6 +212,7 @@ int chooser_open(sd_bus_message *message, void *user_data, sd_bus_error *) {
   {
     std::lock_guard lock(portal.mutex);
     ++portal.request_count;
+    portal.received_initial_folder = options.current_folder;
   }
   portal.changed.notify_all();
 
@@ -302,12 +326,18 @@ bool pump_until(Fixture &fixture, Predicate predicate) {
 }
 
 plainroot_toolkit_result_v1 show(Fixture &fixture, Completion &completion,
-                                 const char *title) {
+                                 const char *title,
+                                 const char *initial_folder = nullptr) {
   plainroot_toolkit_file_chooser_options_v1 options{};
   options.struct_size = sizeof(options);
   options.mode = PLAINROOT_TOOLKIT_FILE_CHOOSER_OPEN_FILES;
   options.title_utf8 = title;
   options.title_length = static_cast<uint32_t>(std::strlen(title));
+  if (initial_folder != nullptr) {
+    options.initial_folder_bytes = initial_folder;
+    options.initial_folder_length =
+        static_cast<uint32_t>(std::strlen(initial_folder));
+  }
   return plainroot_toolkit_window_show_file_chooser_v1(
       fixture.window.get(), &options, completed, &completion);
 }
@@ -327,7 +357,7 @@ bool test_accept(MockPortal &portal) {
   portal_fd_readable_wakeups.store(0U);
   Fixture fixture;
   Completion completion;
-  if (!require(show(fixture, completion, "accept") ==
+  if (!require(show(fixture, completion, "accept", kInitialFolder) ==
                    PLAINROOT_TOOLKIT_RESULT_OK,
                "accepted chooser request starts"))
     return false;
@@ -349,6 +379,8 @@ bool test_accept(MockPortal &portal) {
                  "callback runs on the toolkit owner thread") &&
          require(completion.portal_fd_wakeups_at_callback != 0U,
                  "portal D-Bus readiness wakes the toolkit's combined poll") &&
+         require(portal.initial_folder() == kInitialFolder,
+                 "initial folder is encoded as a NUL-terminated byte array") &&
          require(fixture.window->active_file_chooser == nullptr,
                  "accepted chooser releases its active window slot");
 }
