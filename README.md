@@ -71,7 +71,9 @@ toolkit window. The Wayland layer imports it for transient parenting and, when
 `xdg-dialog-v1` is supported, can send a modal presentation hint. That protocol
 does not guarantee parent-event filtering, so this API does not claim hard
 input modality across processes. Unsupported parent identifier schemes are
-ignored and the child opens unparented.
+ignored and the child opens unparented. If Wayland reports that an imported
+parent handle was destroyed or invalidated, the child receives the ordinary
+window-close callback.
 Consumers can cancel an active request explicitly. Portal response 1 (user
 cancelled) and response 2 (interaction ended another way, such as Escape or
 closing the chooser) complete with `FILE_CHOOSER_CANCELLED` when there is no
