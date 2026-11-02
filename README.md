@@ -66,6 +66,12 @@ save requests each return one selection.
 The toolkit asks the portal to parent the chooser to the window using an
 optional `xdg-foreign` handle. If the compositor lacks that protocol, or the
 handle has not arrived yet, the request still proceeds without a parent.
+Portal backends can pass a `wayland:<xdg-foreign-v2-handle>` when creating a
+toolkit window. The Wayland layer imports it for transient parenting and, when
+`xdg-dialog-v1` is supported, can send a modal presentation hint. That protocol
+does not guarantee parent-event filtering, so this API does not claim hard
+input modality across processes. Unsupported parent identifier schemes are
+ignored and the child opens unparented.
 Consumers can cancel an active request explicitly. Portal response 1 (user
 cancelled) and response 2 (interaction ended another way, such as Escape or
 closing the chooser) complete with `FILE_CHOOSER_CANCELLED` when there is no
@@ -459,8 +465,9 @@ updates on the toolkit thread. The Range destination demonstrates continuous
 and stepped sliders and a number stepper. The Media destination presents an
 interactive playback mock with track-position, volume, and artwork controls;
 it does not play audio. The showcase has no PipeWire, audio, or visualizer
-dependency. Transient modal toplevels remain a later presentation option; the
-initial modal path is drawn and input-filtered inside the existing window.
+dependency. Toolkit-owned modal dialogs still use the in-window overlay. The
+foreign-parent window option is currently used for portal windows and does
+not provide hard cross-process input modality.
 Press F1 for the default Help binding. The Help dialog lists the active
 chords, and the About action opens the toolkit-composed About view. The
 showcase's app bar Info action opens the same About view.

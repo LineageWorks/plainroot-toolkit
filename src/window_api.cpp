@@ -6,6 +6,8 @@
 #include <cstddef>
 #include <cstdio>
 #include <new>
+#include <string>
+#include <string_view>
 
 namespace {
 
@@ -39,13 +41,31 @@ extern "C" plainroot_toolkit_result_v1 plainroot_toolkit_window_create_v1(
       options->initial_height == 0)
     return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
   *out_window = nullptr;
-  const bool has_extended_options = options->struct_size >= sizeof(*options);
+  constexpr size_t size_limits_size =
+      offsetof(plainroot_toolkit_window_options_v1, maximum_height) +
+      sizeof(uint32_t);
+  constexpr size_t content_max_width_size =
+      offsetof(plainroot_toolkit_window_options_v1, content_max_width) +
+      sizeof(float);
+  constexpr size_t parent_window_size =
+      offsetof(plainroot_toolkit_window_options_v1,
+               parent_window_identifier) +
+      sizeof(const char *);
+  constexpr size_t modal_size =
+      offsetof(plainroot_toolkit_window_options_v1, modal) + sizeof(uint32_t);
+  const bool has_size_limits = options->struct_size >= size_limits_size;
+  const bool has_content_max_width =
+      options->struct_size >= content_max_width_size;
+  const bool has_parent_window = options->struct_size >= parent_window_size;
+  const bool has_modal = options->struct_size >= modal_size;
   const uint32_t maximum_width =
-      has_extended_options ? options->maximum_width : 0;
+      has_size_limits ? options->maximum_width : 0;
   const uint32_t maximum_height =
-      has_extended_options ? options->maximum_height : 0;
+      has_size_limits ? options->maximum_height : 0;
   const float content_max_width =
-      has_extended_options ? options->content_max_width : 0.0F;
+      has_content_max_width ? options->content_max_width : 0.0F;
+  if (has_modal && options->modal > 1U)
+    return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
   if ((maximum_width != 0 && maximum_width < options->minimum_width) ||
       (maximum_height != 0 && maximum_height < options->minimum_height) ||
       !std::isfinite(content_max_width) || content_max_width < 0.0F ||
@@ -100,6 +120,18 @@ extern "C" plainroot_toolkit_result_v1 plainroot_toolkit_window_create_v1(
     wayland_options.minimum_height = options->minimum_height;
     wayland_options.maximum_width = maximum_width;
     wayland_options.maximum_height = maximum_height;
+    std::string parent_handle;
+    if (has_parent_window && options->parent_window_identifier != nullptr) {
+      const std::string_view identifier(options->parent_window_identifier);
+      constexpr std::string_view wayland_prefix = "wayland:";
+      if (identifier.starts_with(wayland_prefix) &&
+          identifier.size() > wayland_prefix.size() &&
+          identifier.size() <= wayland_prefix.size() + 4096U)
+        parent_handle = identifier.substr(wayland_prefix.size());
+    }
+    wayland_options.parent_window_handle =
+        parent_handle.empty() ? nullptr : parent_handle.c_str();
+    wayland_options.modal = has_modal && options->modal != 0U ? 1U : 0U;
     std::array<char, 512> message{};
     if (!plainroot_wayland_window_create(application->display, &wayland_options,
                                        &window->wayland_window, message.data(),

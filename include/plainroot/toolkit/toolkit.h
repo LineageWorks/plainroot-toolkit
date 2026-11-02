@@ -572,6 +572,13 @@ typedef struct plainroot_toolkit_window_options_v1 {
   /* Optional centered content-width cap in logical units; zero fills the
    * configured window width. */
   float content_max_width;
+  /* Optional XDG window identifier for transient parenting. The current
+   * Wayland backend accepts `wayland:<xdg-foreign-v2-handle>`. */
+  const char *parent_window_identifier;
+  /* Request a modal hint for a transient child where xdg-dialog-v1 is
+   * available. This is a compositor hint, not a guarantee that events to the
+   * parent window are filtered. */
+  uint32_t modal;
 } plainroot_toolkit_window_options_v1;
 
 enum plainroot_toolkit_layer_v1 {
