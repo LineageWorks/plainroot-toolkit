@@ -51,6 +51,7 @@ struct ChooserBusSource {
   sd_bus *bus = nullptr;
   ChooserState *state = nullptr;
   gpointer fd_tag = nullptr;
+  GIOCondition poll_events = static_cast<GIOCondition>(0);
   gint64 deadline_usec = -1;
 };
 
@@ -486,8 +487,11 @@ gboolean bus_source_prepare(GSource *source, gint *timeout_milliseconds) {
   if (events < 0 || timeout_result < 0) return TRUE;
   const int watched_events = watch->state->close_message_pending != nullptr
       ? events | POLLOUT : events;
-  g_source_modify_unix_fd(source, watch->fd_tag,
-                          poll_events_to_glib(watched_events));
+  const GIOCondition poll_events = poll_events_to_glib(watched_events);
+  if (poll_events != watch->poll_events) {
+    g_source_modify_unix_fd(source, watch->fd_tag, poll_events);
+    watch->poll_events = poll_events;
+  }
   if (deadline != UINT64_MAX) {
     const gint64 now = g_get_monotonic_time();
     watch->deadline_usec = deadline > static_cast<uint64_t>(G_MAXINT64)
@@ -610,10 +614,12 @@ bool attach_bus_source(const ChooserStateRef &state) {
   if (watch == nullptr) return false;
   watch->bus = state->connection;
   watch->state = state.get();
+  watch->poll_events =
+      static_cast<GIOCondition>(G_IO_IN | G_IO_ERR | G_IO_HUP | G_IO_NVAL);
   watch->deadline_usec = -1;
   watch->fd_tag = g_source_add_unix_fd(
       reinterpret_cast<GSource *>(watch), fd,
-      static_cast<GIOCondition>(G_IO_IN | G_IO_ERR | G_IO_HUP | G_IO_NVAL));
+      watch->poll_events);
   auto *state_ref = new (std::nothrow) ChooserStateRef(state);
   if (state_ref == nullptr) {
     g_source_unref(reinterpret_cast<GSource *>(watch));
