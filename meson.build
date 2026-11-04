@@ -298,14 +298,15 @@ test('Toolkit navigation host public consumer',
 
 window_event_tests = executable(
   'plainroot-toolkit-window-event-tests',
-  ['tests/window_event_test.cpp', 'src/events.cpp', 'src/shortcut_keys.cpp'],
+  ['tests/window_event_test.cpp', 'src/events.cpp', 'src/shortcut_keys.cpp',
+   'src/shortcuts.cpp'],
   dependencies: [ui_dep, core_dep, wayland_dep, gfx_vulkan_dep, vulkan_dep,
                  xkbcommon_dep, fontconfig_dep, settings_client_dep, state_dep,
                  glib_dep],
   include_directories: [include_directories('include'),
                         include_directories('src')],
 )
-test('Toolkit window close events', window_event_tests)
+test('Toolkit window events and shortcut dispatch', window_event_tests)
 
 file_chooser_portal_tests = executable(
   'plainroot-toolkit-file-chooser-portal-tests',

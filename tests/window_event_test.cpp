@@ -3,7 +3,9 @@
 #include <array>
 #include <cstdio>
 #include <iostream>
+#include <linux/input-event-codes.h>
 #include <memory>
+#include <string>
 
 plainroot_toolkit_application::~plainroot_toolkit_application() = default;
 plainroot_toolkit_window::~plainroot_toolkit_window() = default;
@@ -60,11 +62,6 @@ void finalize_deferred_closes(plainroot_toolkit_application*) {}
 plainroot_toolkit_result_v1 run_posted_tasks(
     plainroot_toolkit_application*, char*, size_t) noexcept {
   return PLAINROOT_TOOLKIT_RESULT_OK;
-}
-
-bool invoke_shortcut(plainroot_toolkit_application*, plainroot_toolkit_window*,
-                     uint32_t, uint32_t, bool, uint32_t) {
-  return false;
 }
 
 }  // namespace plainroot::toolkit
@@ -143,10 +140,78 @@ bool test_close_request_veto_and_accept() {
                  "subsequent events are ignored after the window closes");
 }
 
+struct ShortcutState {
+  uint32_t calls = 0U;
+  std::string action_id;
+};
+
+void shortcut_activated(void *user_data, plainroot_toolkit_application *,
+                        plainroot_toolkit_window *, const char *action_id) {
+  auto &state = *static_cast<ShortcutState *>(user_data);
+  ++state.calls;
+  state.action_id = action_id == nullptr ? "" : action_id;
+}
+
+bool test_alt_shortcut_wayland_event() {
+  plainroot_toolkit_application application;
+  auto window = std::make_unique<plainroot_toolkit_window>();
+  window->application = &application;
+  window->id = 23U;
+  ShortcutState state{};
+  plainroot_toolkit_shortcut_v1 shortcut{};
+  shortcut.struct_size = sizeof(shortcut);
+  shortcut.action_id = "filechooser.accept-mnemonic";
+  shortcut.description = "Select";
+  shortcut.key = 's';
+  shortcut.modifiers = PLAINROOT_TOOLKIT_SHORTCUT_ALT;
+  shortcut.callback = shortcut_activated;
+  shortcut.user_data = &state;
+  if (!require(plainroot_toolkit_window_set_shortcuts_v1(
+                   window.get(), &shortcut, 1U) ==
+                   PLAINROOT_TOOLKIT_RESULT_OK,
+               "registers an Alt+S accept mnemonic"))
+    return false;
+  auto *const live_window = window.get();
+  application.windows.push_back(std::move(window));
+
+  plainroot_wayland_event_v1 event{};
+  event.struct_size = sizeof(event);
+  event.type = PLAINROOT_WAYLAND_EVENT_KEY;
+  event.flags = PLAINROOT_WAYLAND_EVENT_FLAG_PRESSED;
+  event.window_id = live_window->id;
+  event.code = KEY_S;
+  event.keysym = 's';
+  std::array<char, 128> error{};
+  if (!require(plainroot::toolkit::process_event(
+                   &application, event, error.data(), error.size()) ==
+                   PLAINROOT_TOOLKIT_RESULT_OK &&
+                   state.calls == 0U,
+               "does not activate the mnemonic without Alt"))
+    return false;
+
+  event.flags = PLAINROOT_WAYLAND_EVENT_FLAG_RELEASED;
+  if (!require(plainroot::toolkit::process_event(
+                   &application, event, error.data(), error.size()) ==
+                   PLAINROOT_TOOLKIT_RESULT_OK,
+               "releases the unmodified test key"))
+    return false;
+
+  event.flags = PLAINROOT_WAYLAND_EVENT_FLAG_PRESSED;
+  event.modifiers = PLAINROOT_WAYLAND_MODIFIER_ALT;
+  return require(plainroot::toolkit::process_event(
+                     &application, event, error.data(), error.size()) ==
+                     PLAINROOT_TOOLKIT_RESULT_OK &&
+                     state.calls == 1U &&
+                     state.action_id == "filechooser.accept-mnemonic",
+                 "dispatches a Wayland Alt+S event to the registered action");
+}
+
 }  // namespace
 
 int main() {
-  if (!test_close_request_veto_and_accept()) return 1;
-  std::cout << "Toolkit window event tests passed\n";
+  if (!test_close_request_veto_and_accept() ||
+      !test_alt_shortcut_wayland_event())
+    return 1;
+  std::cout << "Toolkit window event and shortcut tests passed\n";
   return 0;
 }
