@@ -255,10 +255,16 @@ plainroot_toolkit_result_v1 refresh_window_ui(plainroot_toolkit_window *window,
     return PLAINROOT_TOOLKIT_RESULT_OK;
   const plainroot_ui_rect_v1 bounds = window_content_bounds(window);
   auto stage_started = std::chrono::steady_clock::now();
-  if (plainroot_ui_context_layout_v1(window->ui_context, &bounds) !=
-      PLAINROOT_UI_RESULT_OK) {
-    set_error(error_buffer, error_buffer_size,
-              "unable to lay out the window's UI tree");
+  const plainroot_ui_result_v1 layout_result =
+      plainroot_ui_context_layout_v1(window->ui_context, &bounds);
+  if (layout_result != PLAINROOT_UI_RESULT_OK) {
+    char message[160]{};
+    std::snprintf(message, sizeof(message),
+                  "unable to lay out the window's UI tree "
+                  "(UI result %u, bounds %.1f x %.1f)",
+                  static_cast<unsigned>(layout_result), bounds.width,
+                  bounds.height);
+    set_error(error_buffer, error_buffer_size, message);
     return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
   }
   record_profile(ProfileStage::layout, elapsed_ms(stage_started));
