@@ -61,7 +61,10 @@ Call `plainroot_toolkit_window_show_file_chooser_v1` with one of
 completion callback runs on the owning application thread. The consumer
 provides localized dialog titles, optional action labels, and named glob
 filters. Multiple selection is supported for open-file requests; folder and
-save requests each return one selection.
+single-file save requests each return one selection. Use
+`plainroot_toolkit_window_show_save_files_v1` to request a folder for several
+named destinations. It preserves native basename bytes and the URI order
+returned by the portal.
 
 The toolkit asks the portal to parent the chooser to the window using an
 optional `xdg-foreign` handle. If the compositor lacks that protocol, or the

@@ -192,6 +192,8 @@ typedef enum plainroot_toolkit_file_chooser_mode_v1 {
   PLAINROOT_TOOLKIT_FILE_CHOOSER_OPEN_FILES = 1,
   PLAINROOT_TOOLKIT_FILE_CHOOSER_SELECT_FOLDER = 2,
   PLAINROOT_TOOLKIT_FILE_CHOOSER_SAVE_FILE = 3,
+  /* Requested through show_save_files_v1, not the v1 options structure. */
+  PLAINROOT_TOOLKIT_FILE_CHOOSER_SAVE_FILES = 4,
 } plainroot_toolkit_file_chooser_mode_v1;
 
 typedef enum plainroot_toolkit_file_chooser_result_v1 {
@@ -234,6 +236,31 @@ typedef struct plainroot_toolkit_file_chooser_options_v1 {
   const plainroot_toolkit_file_chooser_filter_v1 *filters;
   uint32_t filter_count;
 } plainroot_toolkit_file_chooser_options_v1;
+
+#define PLAINROOT_TOOLKIT_FILE_CHOOSER_MAX_SAVE_FILES 256u
+#define PLAINROOT_TOOLKIT_FILE_CHOOSER_MAX_BASENAME_BYTES 255u
+
+/* Native filename bytes for one destination requested by SAVE_FILES. The
+ * basename is copied before this API returns, need not be UTF-8, and must not
+ * contain NUL or '/'. Dot and dot-dot are rejected. */
+typedef struct plainroot_toolkit_file_chooser_basename_v1 {
+  uint32_t struct_size;
+  const char *bytes;
+  uint32_t length;
+} plainroot_toolkit_file_chooser_basename_v1;
+
+typedef struct plainroot_toolkit_file_chooser_save_files_options_v1 {
+  uint32_t struct_size;
+  const char *title_utf8; /* Required and localized by the consumer. */
+  uint32_t title_length;
+  const char *accept_label_utf8; /* Optional localized portal action label. */
+  uint32_t accept_label_length;
+  /* Optional absolute native path bytes used as the initial folder. */
+  const char *initial_folder_bytes;
+  uint32_t initial_folder_length;
+  const plainroot_toolkit_file_chooser_basename_v1 *files;
+  uint32_t file_count; /* 1..MAX_SAVE_FILES; order is preserved. */
+} plainroot_toolkit_file_chooser_save_files_options_v1;
 
 typedef void (*plainroot_toolkit_file_chooser_completed_fn)(
     void *user_data, plainroot_toolkit_window *window,
@@ -882,7 +909,8 @@ plainroot_toolkit_window_dismiss_dialog_v1(
     plainroot_toolkit_window *window);
 /* Shows a compositor-provided file chooser through the XDG desktop portal.
  * OPEN_FILES chooses one or more files, SELECT_FOLDER chooses one directory,
- * and SAVE_FILE chooses a destination. Portal callbacks run on the owning
+ * and SAVE_FILE chooses one destination. Use show_save_files_v1 for multiple
+ * named destinations. Portal callbacks run on the owning
  * toolkit application's event-loop thread. Only one file chooser may be
  * active per window. The callback's selections and strings, including the
  * optional error message, are borrowed until it returns. Every URI is
@@ -893,6 +921,16 @@ PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_window_show_file_chooser_v1(
     plainroot_toolkit_window *window,
     const plainroot_toolkit_file_chooser_options_v1 *options,
+    plainroot_toolkit_file_chooser_completed_fn completed, void *user_data);
+/* Requests a destination directory for multiple named files using XDG
+ * FileChooser.SaveFiles. Returned selections follow the portal's URI order.
+ * Filename values are native basename bytes, exclude a terminating NUL, and
+ * may contain non-UTF-8 bytes. The request follows the same lifecycle and
+ * callback threading contract as show_file_chooser_v1. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_window_show_save_files_v1(
+    plainroot_toolkit_window *window,
+    const plainroot_toolkit_file_chooser_save_files_options_v1 *options,
     plainroot_toolkit_file_chooser_completed_fn completed, void *user_data);
 /* Explicit cancellation reports FILE_CHOOSER_CANCELLED to the completion
  * callback. Portal cancellation or dismissal without a selection also reports

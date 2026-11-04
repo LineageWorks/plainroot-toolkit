@@ -76,6 +76,16 @@ bool valid_basename(const char *name, uint32_t length) {
          value.find('/') == std::string_view::npos;
 }
 
+bool valid_save_files_basename(const char *name, uint32_t length) {
+  if (name == nullptr || length == 0U ||
+      length > PLAINROOT_TOOLKIT_FILE_CHOOSER_MAX_BASENAME_BYTES ||
+      std::memchr(name, '\0', length) != nullptr)
+    return false;
+  const std::string_view value(name, length);
+  return value != "." && value != ".." &&
+         value.find('/') == std::string_view::npos;
+}
+
 std::string make_handle_token() {
   gchar *uuid = g_uuid_string_random();
   if (uuid == nullptr) return {};
@@ -145,6 +155,29 @@ int append_folder_option(sd_bus_message *message, const std::string &folder) {
     bytes.push_back('\0');
     result = sd_bus_message_append_array(message, 'y', bytes.data(), bytes.size());
   }
+  if (result >= 0) result = sd_bus_message_close_container(message);
+  if (result >= 0) result = sd_bus_message_close_container(message);
+  return result;
+}
+
+int append_save_files_option(sd_bus_message *message,
+                             const ChooserState &state) {
+  int result = sd_bus_message_open_container(message, SD_BUS_TYPE_DICT_ENTRY,
+                                             "sv");
+  if (result >= 0) result = sd_bus_message_append(message, "s", "files");
+  if (result >= 0)
+    result = sd_bus_message_open_container(message, SD_BUS_TYPE_VARIANT,
+                                           "aay");
+  if (result >= 0)
+    result = sd_bus_message_open_container(message, SD_BUS_TYPE_ARRAY, "ay");
+  for (const auto &name : state.save_files) {
+    if (result < 0) break;
+    std::vector<char> bytes(name.begin(), name.end());
+    bytes.push_back('\0');
+    result = sd_bus_message_append_array(message, 'y', bytes.data(),
+                                         bytes.size());
+  }
+  if (result >= 0) result = sd_bus_message_close_container(message);
   if (result >= 0) result = sd_bus_message_close_container(message);
   if (result >= 0) result = sd_bus_message_close_container(message);
   return result;
@@ -226,6 +259,11 @@ int append_options(sd_bus_message *message, const ChooserState &state,
     if (failed_option != nullptr) *failed_option = "current_name";
     result = append_string_option(message, "current_name",
                                   state.suggested_name.c_str());
+  }
+  if (result >= 0 &&
+      state.mode == PLAINROOT_TOOLKIT_FILE_CHOOSER_SAVE_FILES) {
+    if (failed_option != nullptr) *failed_option = "files";
+    result = append_save_files_option(message, state);
   }
   if (result >= 0 && !state.filters.empty()) {
     if (failed_option != nullptr) *failed_option = "filters";
@@ -856,8 +894,12 @@ void begin_portal_call(const ChooserStateRef &state) {
     parent = "wayland:";
     parent.append(parent_handle.data(), parent_length);
   }
-  const char *method = state->mode == PLAINROOT_TOOLKIT_FILE_CHOOSER_SAVE_FILE
-                           ? "SaveFile" : "OpenFile";
+  const char *method =
+      state->mode == PLAINROOT_TOOLKIT_FILE_CHOOSER_SAVE_FILE
+          ? "SaveFile"
+          : (state->mode == PLAINROOT_TOOLKIT_FILE_CHOOSER_SAVE_FILES
+                 ? "SaveFiles"
+                 : "OpenFile");
   sd_bus_message *request = nullptr;
   int result = new_method_call(state->connection, kPortalName, kPortalPath,
                                kChooserInterface, method, &request);
@@ -1015,6 +1057,24 @@ void copy_options_to_state(
   }
 }
 
+void copy_save_files_options_to_state(
+    ChooserState &state,
+    const plainroot_toolkit_file_chooser_save_files_options_v1 &options) {
+  state.mode = PLAINROOT_TOOLKIT_FILE_CHOOSER_SAVE_FILES;
+  state.title.assign(options.title_utf8, options.title_length);
+  if (options.accept_label_length != 0U)
+    state.accept_label.assign(options.accept_label_utf8,
+                              options.accept_label_length);
+  if (options.initial_folder_length != 0U)
+    state.initial_folder.assign(options.initial_folder_bytes,
+                                options.initial_folder_length);
+  state.save_files.reserve(options.file_count);
+  for (uint32_t index = 0; index < options.file_count; ++index) {
+    const auto &file = options.files[index];
+    state.save_files.emplace_back(file.bytes, file.length);
+  }
+}
+
 } // namespace
 
 namespace plainroot::toolkit {
@@ -1129,6 +1189,51 @@ plainroot_toolkit_window_show_file_chooser_v1(
     state->completed = completed;
     state->user_data = user_data;
     copy_options_to_state(*state, *options);
+    window->active_file_chooser = state;
+    start_portal_request(state);
+    return PLAINROOT_TOOLKIT_RESULT_OK;
+  } catch (const std::bad_alloc &) {
+    return PLAINROOT_TOOLKIT_RESULT_OUT_OF_MEMORY;
+  } catch (...) {
+    return PLAINROOT_TOOLKIT_RESULT_INTERNAL_ERROR;
+  }
+}
+
+extern "C" plainroot_toolkit_result_v1
+plainroot_toolkit_window_show_save_files_v1(
+    plainroot_toolkit_window *window,
+    const plainroot_toolkit_file_chooser_save_files_options_v1 *options,
+    plainroot_toolkit_file_chooser_completed_fn completed, void *user_data) {
+  using namespace plainroot::toolkit;
+  if (window == nullptr || window->application == nullptr || window->closed ||
+      options == nullptr || options->struct_size < sizeof(*options) ||
+      completed == nullptr || !on_owner_thread(window->application) ||
+      window->active_dialog != nullptr || window->active_sheet != nullptr ||
+      window->active_file_chooser != nullptr ||
+      !valid_utf8(options->title_utf8, options->title_length, true) ||
+      !valid_utf8(options->accept_label_utf8, options->accept_label_length,
+                  false) ||
+      !valid_native_path(options->initial_folder_bytes,
+                         options->initial_folder_length) ||
+      options->file_count == 0U ||
+      options->file_count > PLAINROOT_TOOLKIT_FILE_CHOOSER_MAX_SAVE_FILES ||
+      options->files == nullptr)
+    return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+
+  for (uint32_t index = 0; index < options->file_count; ++index) {
+    const auto &file = options->files[index];
+    if (file.struct_size < sizeof(file) ||
+        !valid_save_files_basename(file.bytes, file.length))
+      return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  }
+
+  try {
+    auto state = std::make_shared<plainroot_toolkit_file_chooser_state>();
+    state->window = window;
+    state->application = window->application;
+    state->completed = completed;
+    state->user_data = user_data;
+    copy_save_files_options_to_state(*state, *options);
     window->active_file_chooser = state;
     start_portal_request(state);
     return PLAINROOT_TOOLKIT_RESULT_OK;

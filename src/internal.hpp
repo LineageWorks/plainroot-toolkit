@@ -78,6 +78,7 @@ struct plainroot_toolkit_file_chooser_state {
   std::string accept_label;
   std::string initial_folder;
   std::string suggested_name;
+  std::vector<std::string> save_files;
   std::vector<Filter> filters;
   uint32_t mode = PLAINROOT_TOOLKIT_FILE_CHOOSER_OPEN_FILES;
   uint32_t allow_multiple = 0;

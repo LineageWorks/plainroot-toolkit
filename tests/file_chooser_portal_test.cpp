@@ -44,6 +44,8 @@ struct MockPortal {
   unsigned int request_count = 0;
   unsigned int close_count = 0;
   std::string received_initial_folder;
+  std::string received_method;
+  std::vector<std::string> received_save_files;
 
   ~MockPortal() {
     stopping.store(true);
@@ -73,6 +75,16 @@ struct MockPortal {
     return received_initial_folder;
   }
 
+  std::string last_method() {
+    std::lock_guard lock(mutex);
+    return received_method;
+  }
+
+  std::vector<std::string> save_files() {
+    std::lock_guard lock(mutex);
+    return received_save_files;
+  }
+
   bool wait_for_closes(unsigned int expected_count) {
     std::unique_lock lock(mutex);
     return changed.wait_for(lock, std::chrono::seconds(2), [this, expected_count] {
@@ -92,6 +104,7 @@ bool require(bool condition, const char *message) {
 struct PortalOptions {
   std::string handle_token;
   std::string current_folder;
+  std::vector<std::string> save_files;
 };
 
 PortalOptions read_options(sd_bus_message *message) {
@@ -128,6 +141,29 @@ PortalOptions read_options(sd_bus_message *message) {
       const auto *path_bytes = static_cast<const char *>(bytes);
       if (path_bytes[byte_count - 1U] != '\0') return {};
       options.current_folder.assign(path_bytes, byte_count - 1U);
+    } else if (std::strcmp(key, "files") == 0) {
+      if (std::strcmp(contents, "aay") != 0) return {};
+      const int files_array = sd_bus_message_enter_container(
+          message, SD_BUS_TYPE_ARRAY, "ay");
+      if (files_array <= 0) return {};
+      int entry_result = 0;
+      while ((entry_result = sd_bus_message_enter_container(
+                  message, SD_BUS_TYPE_ARRAY, "y")) > 0) {
+        std::string name;
+        uint8_t byte = 0U;
+        int byte_result = 0;
+        while ((byte_result = sd_bus_message_read_basic(message, 'y', &byte)) >
+               0)
+          name.push_back(static_cast<char>(byte));
+        if (byte_result < 0 || name.size() < 2U || name.back() != '\0' ||
+            name.find('\0') != name.size() - 1U)
+          return {};
+        name.pop_back();
+        options.save_files.push_back(std::move(name));
+        if (sd_bus_message_exit_container(message) < 0) return {};
+      }
+      if (entry_result < 0 || sd_bus_message_exit_container(message) < 0)
+        return {};
     } else if (sd_bus_message_skip(message, contents) < 0) {
       return {};
     }
@@ -140,7 +176,8 @@ PortalOptions read_options(sd_bus_message *message) {
 }
 
 int send_response(MockPortal &portal, const std::string &path,
-                  uint32_t response_code) {
+                  uint32_t response_code,
+                  const std::vector<std::string> &uris) {
   sd_bus_message *signal = nullptr;
   int result = sd_bus_message_new_signal(portal.bus, &signal, path.c_str(),
                                          kRequestInterface, "Response");
@@ -156,8 +193,10 @@ int send_response(MockPortal &portal, const std::string &path,
                                              "as");
     if (result >= 0)
       result = sd_bus_message_open_container(signal, SD_BUS_TYPE_ARRAY, "s");
-    if (result >= 0)
-      result = sd_bus_message_append(signal, "s", kSelectedUri);
+    for (const auto &uri : uris) {
+      if (result < 0) break;
+      result = sd_bus_message_append(signal, "s", uri.c_str());
+    }
     if (result >= 0) result = sd_bus_message_close_container(signal);
     if (result >= 0) result = sd_bus_message_close_container(signal);
     if (result >= 0) result = sd_bus_message_close_container(signal);
@@ -194,8 +233,9 @@ int chooser_open(sd_bus_message *message, void *user_data, sd_bus_error *) {
     return -EINVAL;
   const PortalOptions options = read_options(message);
   const std::string &token = options.handle_token;
+  const char *member = sd_bus_message_get_member(message);
   const char *sender = sd_bus_message_get_sender(message);
-  if (token.empty() || sender == nullptr) return -EINVAL;
+  if (token.empty() || member == nullptr || sender == nullptr) return -EINVAL;
 
   std::string sanitized_sender(sender);
   for (char &character : sanitized_sender)
@@ -213,15 +253,20 @@ int chooser_open(sd_bus_message *message, void *user_data, sd_bus_error *) {
     std::lock_guard lock(portal.mutex);
     ++portal.request_count;
     portal.received_initial_folder = options.current_folder;
+    portal.received_method = member;
+    portal.received_save_files = options.save_files;
   }
   portal.changed.notify_all();
 
   result = sd_bus_reply_method_return(message, "o", request_path.c_str());
   if (result < 0) return result;
   if (std::strcmp(title, "accept") == 0)
-    return send_response(portal, request_path, 0U);
+    return send_response(portal, request_path, 0U, {kSelectedUri});
+  if (std::strcmp(title, "save-files-accept") == 0)
+    return send_response(portal, request_path, 0U,
+                         {"file:///tmp/first.bin", "file:///tmp/second.bin"});
   if (std::strcmp(title, "dismiss") == 0)
-    return send_response(portal, request_path, 1U);
+    return send_response(portal, request_path, 1U, {});
   return 1;
 }
 
@@ -230,6 +275,8 @@ const sd_bus_vtable chooser_vtable[] = {
     SD_BUS_METHOD("OpenFile", "ssa{sv}", "o", chooser_open,
                   SD_BUS_VTABLE_UNPRIVILEGED),
     SD_BUS_METHOD("SaveFile", "ssa{sv}", "o", chooser_open,
+                  SD_BUS_VTABLE_UNPRIVILEGED),
+    SD_BUS_METHOD("SaveFiles", "ssa{sv}", "o", chooser_open,
                   SD_BUS_VTABLE_UNPRIVILEGED),
     SD_BUS_VTABLE_END,
 };
@@ -284,6 +331,7 @@ struct Completion {
   uint32_t result = 0;
   unsigned int portal_fd_wakeups_at_callback = 0U;
   std::string uri;
+  std::vector<std::string> uris;
   std::string local_path;
   std::string error;
   std::thread::id callback_thread;
@@ -300,8 +348,11 @@ void completed(void *user_data, plainroot_toolkit_window *,
       portal_fd_readable_wakeups.load();
   completion.callback_thread = std::this_thread::get_id();
   if (selection_count != 0U && selections != nullptr) {
-    if (selections[0].uri_utf8 != nullptr)
-      completion.uri = selections[0].uri_utf8;
+    for (uint32_t index = 0; index < selection_count; ++index) {
+      if (selections[index].uri_utf8 != nullptr)
+        completion.uris.emplace_back(selections[index].uri_utf8);
+    }
+    if (!completion.uris.empty()) completion.uri = completion.uris.front();
     if (selections[0].local_path_bytes != nullptr)
       completion.local_path.assign(selections[0].local_path_bytes,
                                    selections[0].local_path_length);
@@ -400,14 +451,84 @@ bool test_portal_dismissal(MockPortal &portal) {
          require(completion.calls == 1U, "dismissal callback runs once");
 }
 
+bool test_save_files(MockPortal &portal) {
+  Fixture fixture;
+  Completion completion;
+  const char unusual_name[] = {'r', 'a', 'w', '-', static_cast<char>(0xff),
+                               '.', 'd', 'a', 't'};
+  const plainroot_toolkit_file_chooser_basename_v1 files[] = {
+      {static_cast<uint32_t>(
+           sizeof(plainroot_toolkit_file_chooser_basename_v1)),
+       "report.txt", 10U},
+      {static_cast<uint32_t>(
+           sizeof(plainroot_toolkit_file_chooser_basename_v1)),
+       unusual_name, static_cast<uint32_t>(sizeof(unusual_name))},
+  };
+  plainroot_toolkit_file_chooser_save_files_options_v1 options{};
+  options.struct_size = sizeof(options);
+  options.title_utf8 = "save-files-accept";
+  options.title_length =
+      static_cast<uint32_t>(std::strlen(options.title_utf8));
+  options.initial_folder_bytes = kInitialFolder;
+  options.initial_folder_length =
+      static_cast<uint32_t>(std::strlen(kInitialFolder));
+  options.files = files;
+  options.file_count = 2U;
+  if (!require(plainroot_toolkit_window_show_save_files_v1(
+                   fixture.window.get(), &options, completed, &completion) ==
+                   PLAINROOT_TOOLKIT_RESULT_OK,
+               "SaveFiles chooser request starts") ||
+      !require(pump_until(fixture, [&] { return completion.calls != 0U; }),
+               "SaveFiles response reaches the callback"))
+    return false;
+
+  const auto received_files = portal.save_files();
+  const std::vector<std::string> expected_files = {
+      "report.txt", std::string(unusual_name, sizeof(unusual_name))};
+  const std::vector<std::string> expected_uris = {
+      "file:///tmp/first.bin", "file:///tmp/second.bin"};
+  return require(portal.last_method() == "SaveFiles",
+                 "toolkit invokes the SaveFiles portal method") &&
+         require(received_files == expected_files,
+                 "native basename bytes and order are preserved") &&
+         require(portal.initial_folder() == kInitialFolder,
+                 "SaveFiles initial folder is encoded") &&
+         require(completion.result == PLAINROOT_TOOLKIT_FILE_CHOOSER_ACCEPTED &&
+                     completion.uris == expected_uris,
+                 "all destination URIs retain portal ordering");
+}
+
+bool test_save_files_rejects_paths(MockPortal &portal) {
+  Fixture fixture;
+  Completion completion;
+  const auto previous_requests = portal.requests();
+  const plainroot_toolkit_file_chooser_basename_v1 file = {
+      static_cast<uint32_t>(
+          sizeof(plainroot_toolkit_file_chooser_basename_v1)),
+      "../escape", 9U};
+  plainroot_toolkit_file_chooser_save_files_options_v1 options{};
+  options.struct_size = sizeof(options);
+  options.title_utf8 = "invalid";
+  options.title_length = 7U;
+  options.files = &file;
+  options.file_count = 1U;
+  return require(plainroot_toolkit_window_show_save_files_v1(
+                     fixture.window.get(), &options, completed, &completion) ==
+                     PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT,
+                 "SaveFiles rejects path traversal in supplied names") &&
+         require(portal.requests() == previous_requests,
+                 "invalid SaveFiles input never reaches the portal");
+}
+
 bool test_explicit_cancel(MockPortal &portal) {
   Fixture fixture;
   Completion completion;
+  const unsigned int previous_requests = portal.requests();
   const unsigned int previous_closes = portal.closes();
   if (!require(show(fixture, completion, "cancel") ==
                    PLAINROOT_TOOLKIT_RESULT_OK,
                "cancellable chooser request starts") ||
-      !require(wait_for_open_call(fixture, portal, 3U),
+      !require(wait_for_open_call(fixture, portal, previous_requests + 1U),
                "portal request becomes active before cancellation"))
     return false;
   if (!require(plainroot_toolkit_window_cancel_file_chooser_v1(
@@ -424,11 +545,12 @@ bool test_explicit_cancel(MockPortal &portal) {
 bool test_window_teardown(MockPortal &portal) {
   Fixture fixture;
   Completion completion;
+  const unsigned int previous_requests = portal.requests();
   const unsigned int previous_closes = portal.closes();
   if (!require(show(fixture, completion, "teardown") ==
                    PLAINROOT_TOOLKIT_RESULT_OK,
                "teardown chooser request starts") ||
-      !require(wait_for_open_call(fixture, portal, 4U),
+      !require(wait_for_open_call(fixture, portal, previous_requests + 1U),
                "portal request is active before window teardown"))
     return false;
   fixture.window.reset();
@@ -546,6 +668,8 @@ int main() {
     return 1;
   }
   return test_accept(portal) && test_portal_dismissal(portal) &&
+                 test_save_files(portal) &&
+                 test_save_files_rejects_paths(portal) &&
                  test_explicit_cancel(portal) && test_window_teardown(portal)
              ? 0
              : 1;
