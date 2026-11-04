@@ -53,14 +53,32 @@ struct plainroot_toolkit_sheet_state {
 };
 
 struct plainroot_toolkit_file_chooser_state {
+  struct FilterPattern {
+    uint32_t type = PLAINROOT_TOOLKIT_FILE_CHOOSER_PATTERN_GLOB;
+    std::string value;
+  };
+
   struct Filter {
     std::string name;
-    std::vector<std::string> patterns;
+    std::vector<FilterPattern> patterns;
+  };
+
+  struct ChoiceOption {
+    std::string value;
+    std::string label;
+  };
+
+  struct Choice {
+    std::string id;
+    std::string label;
+    std::vector<ChoiceOption> options;
+    std::string initial_value;
   };
 
   plainroot_toolkit_window *window = nullptr;
   plainroot_toolkit_application *application = nullptr;
   plainroot_toolkit_file_chooser_completed_fn completed = nullptr;
+  plainroot_toolkit_file_chooser_completed_v2_fn completed_v2 = nullptr;
   void *user_data = nullptr;
   sd_bus *connection = nullptr;
   sd_bus_message *close_message_pending = nullptr;
@@ -80,8 +98,11 @@ struct plainroot_toolkit_file_chooser_state {
   std::string suggested_name;
   std::vector<std::string> save_files;
   std::vector<Filter> filters;
+  std::vector<Choice> choices;
   uint32_t mode = PLAINROOT_TOOLKIT_FILE_CHOOSER_OPEN_FILES;
   uint32_t allow_multiple = 0;
+  uint32_t initial_filter_index =
+      PLAINROOT_TOOLKIT_FILE_CHOOSER_NO_FILTER;
   bool finished = false;
   bool notify = true;
 

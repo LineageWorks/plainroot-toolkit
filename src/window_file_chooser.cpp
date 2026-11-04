@@ -32,13 +32,33 @@ struct OwnedSelection {
   std::string local_path;
 };
 
+struct OwnedFilterPattern {
+  uint32_t type = PLAINROOT_TOOLKIT_FILE_CHOOSER_PATTERN_GLOB;
+  std::string value;
+};
+
+struct OwnedFilter {
+  std::string name;
+  std::vector<OwnedFilterPattern> patterns;
+};
+
+struct OwnedChoiceValue {
+  std::string id;
+  std::string value;
+};
+
 struct PortalResponse {
   uint32_t response = 2U;
   bool has_error = false;
   bool has_uris = false;
+  bool has_current_filter = false;
+  bool has_writable = false;
+  bool writable = false;
   std::string error;
   std::string uri;
   std::vector<OwnedSelection> uris;
+  OwnedFilter current_filter;
+  std::vector<OwnedChoiceValue> choices;
 };
 
 struct QueuedFailure {
@@ -58,9 +78,24 @@ struct ChooserBusSource {
 bool valid_utf8(const char *value, uint32_t length, bool required,
                 uint32_t maximum = 4096U) {
   if (length > maximum || (required && length == 0U) ||
-      (length != 0U && value == nullptr))
+      (length != 0U &&
+       (value == nullptr || std::memchr(value, '\0', length) != nullptr)))
     return false;
   return length == 0U || g_utf8_validate(value, length, nullptr);
+}
+
+bool valid_portal_text(const char *value, bool required) {
+  if (value == nullptr) return false;
+  const size_t length = std::strlen(value);
+  return length <= 4096U &&
+         valid_utf8(value, static_cast<uint32_t>(length), required);
+}
+
+bool same_text(const char *left, uint32_t left_length,
+               const char *right, uint32_t right_length) {
+  return left_length == right_length &&
+         (left_length == 0U ||
+          std::memcmp(left, right, left_length) == 0);
 }
 
 bool valid_native_path(const char *path, uint32_t length) {
@@ -205,12 +240,83 @@ int append_filters_option(sd_bus_message *message, const ChooserState &state) {
     for (const auto &pattern : filter.patterns) {
       if (result < 0) break;
       result = sd_bus_message_open_container(message, SD_BUS_TYPE_STRUCT, "us");
-      if (result >= 0) result = sd_bus_message_append(message, "u", 0U);
       if (result >= 0)
-        result = sd_bus_message_append(message, "s", pattern.c_str());
+        result = sd_bus_message_append(message, "u", pattern.type);
+      if (result >= 0)
+        result = sd_bus_message_append(message, "s", pattern.value.c_str());
       if (result >= 0) result = sd_bus_message_close_container(message);
     }
     if (result >= 0) result = sd_bus_message_close_container(message);
+    if (result >= 0) result = sd_bus_message_close_container(message);
+  }
+  if (result >= 0) result = sd_bus_message_close_container(message);
+  if (result >= 0) result = sd_bus_message_close_container(message);
+  if (result >= 0) result = sd_bus_message_close_container(message);
+  return result;
+}
+
+int append_current_filter_option(sd_bus_message *message,
+                                 const ChooserState &state) {
+  if (state.initial_filter_index >= state.filters.size()) return -EINVAL;
+  const auto &filter = state.filters[state.initial_filter_index];
+  int result = sd_bus_message_open_container(message, SD_BUS_TYPE_DICT_ENTRY,
+                                             "sv");
+  if (result >= 0) result = sd_bus_message_append(message, "s", "current_filter");
+  if (result >= 0)
+    result = sd_bus_message_open_container(message, SD_BUS_TYPE_VARIANT,
+                                           "(sa(us))");
+  if (result >= 0)
+    result = sd_bus_message_open_container(message, SD_BUS_TYPE_STRUCT,
+                                           "sa(us)");
+  if (result >= 0)
+    result = sd_bus_message_append(message, "s", filter.name.c_str());
+  if (result >= 0)
+    result = sd_bus_message_open_container(message, SD_BUS_TYPE_ARRAY, "(us)");
+  for (const auto &pattern : filter.patterns) {
+    if (result < 0) break;
+    result = sd_bus_message_open_container(message, SD_BUS_TYPE_STRUCT, "us");
+    if (result >= 0) result = sd_bus_message_append(message, "u", pattern.type);
+    if (result >= 0)
+      result = sd_bus_message_append(message, "s", pattern.value.c_str());
+    if (result >= 0) result = sd_bus_message_close_container(message);
+  }
+  if (result >= 0) result = sd_bus_message_close_container(message);
+  if (result >= 0) result = sd_bus_message_close_container(message);
+  if (result >= 0) result = sd_bus_message_close_container(message);
+  if (result >= 0) result = sd_bus_message_close_container(message);
+  return result;
+}
+
+int append_choices_option(sd_bus_message *message, const ChooserState &state) {
+  int result = sd_bus_message_open_container(message, SD_BUS_TYPE_DICT_ENTRY,
+                                             "sv");
+  if (result >= 0) result = sd_bus_message_append(message, "s", "choices");
+  if (result >= 0)
+    result = sd_bus_message_open_container(message, SD_BUS_TYPE_VARIANT,
+                                           "a(ssa(ss)s)");
+  if (result >= 0)
+    result = sd_bus_message_open_container(message, SD_BUS_TYPE_ARRAY,
+                                           "(ssa(ss)s)");
+  for (const auto &choice : state.choices) {
+    if (result < 0) break;
+    result = sd_bus_message_open_container(message, SD_BUS_TYPE_STRUCT,
+                                           "ssa(ss)s");
+    if (result >= 0)
+      result = sd_bus_message_append(message, "ss", choice.id.c_str(),
+                                     choice.label.c_str());
+    if (result >= 0)
+      result = sd_bus_message_open_container(message, SD_BUS_TYPE_ARRAY, "(ss)");
+    for (const auto &option : choice.options) {
+      if (result < 0) break;
+      result = sd_bus_message_open_container(message, SD_BUS_TYPE_STRUCT, "ss");
+      if (result >= 0)
+        result = sd_bus_message_append(message, "ss", option.value.c_str(),
+                                       option.label.c_str());
+      if (result >= 0) result = sd_bus_message_close_container(message);
+    }
+    if (result >= 0) result = sd_bus_message_close_container(message);
+    if (result >= 0)
+      result = sd_bus_message_append(message, "s", choice.initial_value.c_str());
     if (result >= 0) result = sd_bus_message_close_container(message);
   }
   if (result >= 0) result = sd_bus_message_close_container(message);
@@ -268,6 +374,16 @@ int append_options(sd_bus_message *message, const ChooserState &state,
   if (result >= 0 && !state.filters.empty()) {
     if (failed_option != nullptr) *failed_option = "filters";
     result = append_filters_option(message, state);
+  }
+  if (result >= 0 &&
+      state.initial_filter_index !=
+          PLAINROOT_TOOLKIT_FILE_CHOOSER_NO_FILTER) {
+    if (failed_option != nullptr) *failed_option = "current_filter";
+    result = append_current_filter_option(message, state);
+  }
+  if (result >= 0 && !state.choices.empty()) {
+    if (failed_option != nullptr) *failed_option = "choices";
+    result = append_choices_option(message, state);
   }
   if (result >= 0) {
     if (failed_option != nullptr) *failed_option = "options";
@@ -354,7 +470,8 @@ bool send_pending_close_message(ChooserState &state) noexcept {
 void complete_chooser(const ChooserStateRef &state_ref,
                       plainroot_toolkit_file_chooser_result_v1 result,
                       const std::vector<OwnedSelection> &owned,
-                      const char *error_message, bool close_request = false);
+                      const char *error_message, bool close_request = false,
+                      const PortalResponse *portal_response = nullptr);
 
 void close_portal_request(const ChooserStateRef &state) {
   if (state == nullptr || state->connection == nullptr ||
@@ -395,7 +512,8 @@ void close_portal_request(const ChooserStateRef &state) {
 void complete_chooser(const ChooserStateRef &state_ref,
                       plainroot_toolkit_file_chooser_result_v1 result,
                       const std::vector<OwnedSelection> &owned,
-                      const char *error_message, bool close_request) {
+                      const char *error_message, bool close_request,
+                      const PortalResponse *portal_response) {
   const ChooserStateRef state = state_ref;
   if (state == nullptr || state->finished) return;
   state->finished = true;
@@ -420,15 +538,19 @@ void complete_chooser(const ChooserStateRef &state_ref,
 
   auto *const window = state->window;
   auto callback = state->completed;
+  auto callback_v2 = state->completed_v2;
   void *const callback_data = state->user_data;
   const bool notify = state->notify;
   state->window = nullptr;
   state->completed = nullptr;
+  state->completed_v2 = nullptr;
   state->user_data = nullptr;
   state->notify = false;
   if (window != nullptr && window->active_file_chooser.get() == state.get())
     window->active_file_chooser.reset();
-  if (!notify || callback == nullptr || window == nullptr) return;
+  if (!notify || (callback == nullptr && callback_v2 == nullptr) ||
+      window == nullptr)
+    return;
 
   std::vector<plainroot_toolkit_file_selection_v1> selections;
   try {
@@ -443,13 +565,78 @@ void complete_chooser(const ChooserStateRef &state_ref,
       selections.push_back(selection);
     }
   } catch (...) {
-    callback(callback_data, window, PLAINROOT_TOOLKIT_FILE_CHOOSER_FAILED,
-             nullptr, 0U, "Unable to allocate the file selection result.");
+    if (callback_v2 != nullptr)
+      callback_v2(callback_data, window,
+                  PLAINROOT_TOOLKIT_FILE_CHOOSER_FAILED, nullptr,
+                  "Unable to allocate the file selection result.");
+    else
+      callback(callback_data, window, PLAINROOT_TOOLKIT_FILE_CHOOSER_FAILED,
+               nullptr, 0U, "Unable to allocate the file selection result.");
     return;
   }
-  callback(callback_data, window, result,
-           selections.empty() ? nullptr : selections.data(),
-           static_cast<uint32_t>(selections.size()), error_message);
+  if (callback_v2 == nullptr) {
+    callback(callback_data, window, result,
+             selections.empty() ? nullptr : selections.data(),
+             static_cast<uint32_t>(selections.size()), error_message);
+    return;
+  }
+  if (result != PLAINROOT_TOOLKIT_FILE_CHOOSER_ACCEPTED ||
+      portal_response == nullptr) {
+    callback_v2(callback_data, window, result, nullptr, error_message);
+    return;
+  }
+
+  try {
+    std::vector<plainroot_toolkit_file_chooser_filter_pattern_v2>
+        current_filter_patterns;
+    plainroot_toolkit_file_chooser_selected_filter_v2 current_filter{};
+    if (portal_response->has_current_filter) {
+      current_filter_patterns.reserve(
+          portal_response->current_filter.patterns.size());
+      for (const auto &pattern : portal_response->current_filter.patterns) {
+        plainroot_toolkit_file_chooser_filter_pattern_v2 value{};
+        value.struct_size = sizeof(value);
+        value.type = pattern.type;
+        value.value_utf8 = pattern.value.c_str();
+        value.value_length = static_cast<uint32_t>(pattern.value.size());
+        current_filter_patterns.push_back(value);
+      }
+      current_filter.struct_size = sizeof(current_filter);
+      current_filter.name_utf8 = portal_response->current_filter.name.c_str();
+      current_filter.name_length = static_cast<uint32_t>(
+          portal_response->current_filter.name.size());
+      current_filter.patterns = current_filter_patterns.empty()
+          ? nullptr : current_filter_patterns.data();
+      current_filter.pattern_count = static_cast<uint32_t>(
+          current_filter_patterns.size());
+    }
+
+    std::vector<plainroot_toolkit_file_chooser_choice_value_v2> choices;
+    choices.reserve(portal_response->choices.size());
+    for (const auto &choice : portal_response->choices) {
+      plainroot_toolkit_file_chooser_choice_value_v2 value{};
+      value.id_utf8 = choice.id.c_str();
+      value.id_length = static_cast<uint32_t>(choice.id.size());
+      value.value_utf8 = choice.value.c_str();
+      value.value_length = static_cast<uint32_t>(choice.value.size());
+      choices.push_back(value);
+    }
+
+    plainroot_toolkit_file_chooser_response_v2 response{};
+    response.struct_size = sizeof(response);
+    response.selections = selections.empty() ? nullptr : selections.data();
+    response.selection_count = static_cast<uint32_t>(selections.size());
+    response.current_filter = portal_response->has_current_filter
+        ? &current_filter : nullptr;
+    response.choices = choices.empty() ? nullptr : choices.data();
+    response.choice_count = static_cast<uint32_t>(choices.size());
+    response.has_writable = portal_response->has_writable ? 1U : 0U;
+    response.writable = portal_response->writable ? 1U : 0U;
+    callback_v2(callback_data, window, result, &response, error_message);
+  } catch (...) {
+    callback_v2(callback_data, window, PLAINROOT_TOOLKIT_FILE_CHOOSER_FAILED,
+                nullptr, "Unable to allocate file chooser response metadata.");
+  }
 }
 
 void queue_async_failure(const ChooserStateRef &state, const char *message) {
@@ -724,6 +911,69 @@ void collect_uri(const char *uri, std::vector<OwnedSelection> &selections) {
   selections.push_back(std::move(selection));
 }
 
+bool read_filter_struct(sd_bus_message *message, OwnedFilter &filter) {
+  if (sd_bus_message_enter_container(message, SD_BUS_TYPE_STRUCT,
+                                     "sa(us)") <= 0)
+    return false;
+  const char *name = nullptr;
+  if (sd_bus_message_read(message, "s", &name) <= 0 || name == nullptr ||
+      !valid_portal_text(name, true))
+    return false;
+  filter.name = name;
+  if (sd_bus_message_enter_container(message, SD_BUS_TYPE_ARRAY, "(us)") <= 0)
+    return false;
+  int result = 0;
+  while ((result = sd_bus_message_enter_container(
+              message, SD_BUS_TYPE_STRUCT, "us")) > 0) {
+    uint32_t type = 0U;
+    const char *value = nullptr;
+    if (filter.patterns.size() >= 256U ||
+        sd_bus_message_read(message, "us", &type, &value) <= 0 ||
+        type > PLAINROOT_TOOLKIT_FILE_CHOOSER_PATTERN_MIME_TYPE ||
+        !valid_portal_text(value, true) ||
+        sd_bus_message_exit_container(message) < 0)
+      return false;
+    filter.patterns.push_back({type, value});
+  }
+  return result >= 0 && sd_bus_message_exit_container(message) >= 0 &&
+         sd_bus_message_exit_container(message) >= 0;
+}
+
+bool read_current_filter(sd_bus_message *message, PortalResponse &response) {
+  if (sd_bus_message_enter_container(message, SD_BUS_TYPE_VARIANT,
+                                     "(sa(us))") <= 0)
+    return false;
+  if (!read_filter_struct(message, response.current_filter) ||
+      sd_bus_message_exit_container(message) < 0)
+    return false;
+  response.has_current_filter = true;
+  return true;
+}
+
+bool read_choice_values(sd_bus_message *message, PortalResponse &response) {
+  if (sd_bus_message_enter_container(message, SD_BUS_TYPE_VARIANT, "a(ss)") <= 0 ||
+      sd_bus_message_enter_container(message, SD_BUS_TYPE_ARRAY, "(ss)") <= 0)
+    return false;
+  int result = 0;
+  while ((result = sd_bus_message_enter_container(
+              message, SD_BUS_TYPE_STRUCT, "ss")) > 0) {
+    const char *id = nullptr;
+    const char *value = nullptr;
+    if (response.choices.size() >= PLAINROOT_TOOLKIT_FILE_CHOOSER_MAX_CHOICES ||
+        sd_bus_message_read(message, "ss", &id, &value) <= 0 || id == nullptr ||
+        !valid_portal_text(id, true) || !valid_portal_text(value, false) ||
+        sd_bus_message_exit_container(message) < 0)
+      return false;
+    for (const auto &existing : response.choices)
+      if (existing.id == id) return false;
+    response.choices.push_back({id, value});
+  }
+  if (result < 0 || sd_bus_message_exit_container(message) < 0 ||
+      sd_bus_message_exit_container(message) < 0)
+    return false;
+  return true;
+}
+
 bool read_response_dictionary(sd_bus_message *message,
                               PortalResponse &response) {
   int result = sd_bus_message_enter_container(message, SD_BUS_TYPE_ARRAY,
@@ -776,6 +1026,21 @@ bool read_response_dictionary(sd_bus_message *message,
       if (result < 0) return false;
       (void)sd_bus_message_exit_container(message);
       (void)sd_bus_message_exit_container(message);
+    } else if (std::strcmp(key, "current_filter") == 0 &&
+               std::strcmp(contents, "(sa(us))") == 0) {
+      if (!read_current_filter(message, response)) return false;
+    } else if (std::strcmp(key, "choices") == 0 &&
+               std::strcmp(contents, "a(ss)") == 0) {
+      if (!read_choice_values(message, response)) return false;
+    } else if (std::strcmp(key, "writable") == 0 &&
+               std::strcmp(contents, "b") == 0) {
+      int writable = 0;
+      if (sd_bus_message_enter_container(message, SD_BUS_TYPE_VARIANT, "b") <= 0 ||
+          sd_bus_message_read(message, "b", &writable) <= 0 ||
+          sd_bus_message_exit_container(message) < 0)
+        return false;
+      response.has_writable = true;
+      response.writable = writable != 0;
     } else {
       (void)sd_bus_message_skip(message, "v");
     }
@@ -820,7 +1085,7 @@ void handle_response(const ChooserStateRef &state, sd_bus_message *message) {
     return;
   }
   complete_chooser(state, PLAINROOT_TOOLKIT_FILE_CHOOSER_ACCEPTED, selections,
-                   nullptr);
+                   nullptr, false, &response);
 }
 
 int response_received(sd_bus_message *message, void *user_data,
@@ -1052,8 +1317,192 @@ void copy_options_to_state(
     filter.name.assign(source.name_utf8, source.name_length);
     filter.patterns.reserve(source.pattern_count);
     for (uint32_t pattern = 0; pattern < source.pattern_count; ++pattern)
-      filter.patterns.emplace_back(source.patterns_utf8[pattern]);
+      filter.patterns.push_back(
+          {PLAINROOT_TOOLKIT_FILE_CHOOSER_PATTERN_GLOB,
+           source.patterns_utf8[pattern]});
     state.filters.push_back(std::move(filter));
+  }
+}
+
+bool valid_file_chooser_base_options(
+    const plainroot_toolkit_file_chooser_options_v1 &options) {
+  if (options.struct_size < sizeof(options) ||
+      !valid_utf8(options.title_utf8, options.title_length, true) ||
+      !valid_utf8(options.accept_label_utf8, options.accept_label_length,
+                  false) ||
+      !valid_native_path(options.initial_folder_bytes,
+                         options.initial_folder_length) ||
+      options.allow_multiple > 1U ||
+      options.filter_count > PLAINROOT_TOOLKIT_FILE_CHOOSER_MAX_FILTERS ||
+      (options.filter_count != 0U && options.filters == nullptr) ||
+      options.mode < PLAINROOT_TOOLKIT_FILE_CHOOSER_OPEN_FILES ||
+      options.mode > PLAINROOT_TOOLKIT_FILE_CHOOSER_SAVE_FILE ||
+      (options.allow_multiple != 0U &&
+       options.mode != PLAINROOT_TOOLKIT_FILE_CHOOSER_OPEN_FILES) ||
+      (options.mode == PLAINROOT_TOOLKIT_FILE_CHOOSER_SAVE_FILE &&
+       (!valid_utf8(options.suggested_name_utf8,
+                    options.suggested_name_length, false) ||
+        !valid_basename(options.suggested_name_utf8,
+                        options.suggested_name_length))) ||
+      (options.mode != PLAINROOT_TOOLKIT_FILE_CHOOSER_SAVE_FILE &&
+       options.suggested_name_length != 0U))
+    return false;
+
+  for (uint32_t index = 0; index < options.filter_count; ++index) {
+    const auto &filter = options.filters[index];
+    if (filter.struct_size < sizeof(filter) ||
+        !valid_utf8(filter.name_utf8, filter.name_length, true, 512U) ||
+        filter.pattern_count == 0U ||
+        filter.pattern_count > PLAINROOT_TOOLKIT_FILE_CHOOSER_MAX_FILTER_PATTERNS ||
+        filter.patterns_utf8 == nullptr)
+      return false;
+    for (uint32_t pattern = 0; pattern < filter.pattern_count; ++pattern) {
+      const char *value = filter.patterns_utf8[pattern];
+      if (value == nullptr || *value == '\0' || std::strlen(value) > 4096U ||
+          !g_utf8_validate(value, -1, nullptr))
+        return false;
+    }
+  }
+  return true;
+}
+
+bool valid_file_chooser_v2_options(
+    const plainroot_toolkit_file_chooser_options_v2 &options) {
+  if (options.struct_size < sizeof(options) || options.base_options == nullptr ||
+      !valid_file_chooser_base_options(*options.base_options) ||
+      options.base_options->filter_count != 0U ||
+      options.base_options->filters != nullptr ||
+      options.filter_count > PLAINROOT_TOOLKIT_FILE_CHOOSER_MAX_FILTERS ||
+      (options.filter_count != 0U && options.filters == nullptr) ||
+      options.choice_count > PLAINROOT_TOOLKIT_FILE_CHOOSER_MAX_CHOICES ||
+      (options.choice_count != 0U && options.choices == nullptr))
+    return false;
+  if (options.initial_filter_index !=
+          PLAINROOT_TOOLKIT_FILE_CHOOSER_NO_FILTER &&
+      options.initial_filter_index >= options.filter_count)
+    return false;
+  if (options.filter_count == 0U &&
+      options.initial_filter_index !=
+          PLAINROOT_TOOLKIT_FILE_CHOOSER_NO_FILTER)
+    return false;
+
+  uint32_t total_patterns = 0U;
+  for (uint32_t index = 0; index < options.filter_count; ++index) {
+    const auto &filter = options.filters[index];
+    if (filter.struct_size < sizeof(filter) ||
+        !valid_utf8(filter.name_utf8, filter.name_length, true, 512U) ||
+        filter.pattern_count == 0U ||
+        filter.pattern_count > PLAINROOT_TOOLKIT_FILE_CHOOSER_MAX_FILTER_PATTERNS ||
+        filter.patterns == nullptr ||
+        filter.pattern_count >
+            PLAINROOT_TOOLKIT_FILE_CHOOSER_MAX_TOTAL_FILTER_PATTERNS -
+                total_patterns)
+      return false;
+    total_patterns += filter.pattern_count;
+    for (uint32_t pattern_index = 0;
+         pattern_index < filter.pattern_count; ++pattern_index) {
+      const auto &pattern = filter.patterns[pattern_index];
+      if (pattern.struct_size < sizeof(pattern) ||
+          pattern.type > PLAINROOT_TOOLKIT_FILE_CHOOSER_PATTERN_MIME_TYPE ||
+          !valid_utf8(pattern.value_utf8, pattern.value_length, true))
+        return false;
+    }
+  }
+
+  uint32_t total_options = 0U;
+  for (uint32_t index = 0; index < options.choice_count; ++index) {
+    const auto &choice = options.choices[index];
+    if (choice.struct_size < sizeof(choice) ||
+        !valid_utf8(choice.id_utf8, choice.id_length, true) ||
+        !valid_utf8(choice.label_utf8, choice.label_length, true) ||
+        !valid_utf8(choice.initial_value_utf8, choice.initial_value_length,
+                    false) ||
+        choice.option_count >
+            PLAINROOT_TOOLKIT_FILE_CHOOSER_MAX_CHOICE_OPTIONS ||
+        choice.option_count >
+            PLAINROOT_TOOLKIT_FILE_CHOOSER_MAX_TOTAL_CHOICE_OPTIONS -
+                total_options ||
+        (choice.option_count != 0U && choice.options == nullptr))
+      return false;
+    for (uint32_t previous = 0; previous < index; ++previous) {
+      const auto &other = options.choices[previous];
+      if (same_text(choice.id_utf8, choice.id_length,
+                    other.id_utf8, other.id_length))
+        return false;
+    }
+    total_options += choice.option_count;
+
+    bool initial_value_found = choice.initial_value_length == 0U;
+    for (uint32_t option_index = 0; option_index < choice.option_count;
+         ++option_index) {
+      const auto &option = choice.options[option_index];
+      if (option.struct_size < sizeof(option) ||
+          !valid_utf8(option.value_utf8, option.value_length, true) ||
+          !valid_utf8(option.label_utf8, option.label_length, true))
+        return false;
+      if (same_text(choice.initial_value_utf8, choice.initial_value_length,
+                    option.value_utf8, option.value_length))
+        initial_value_found = true;
+      for (uint32_t previous = 0; previous < option_index; ++previous) {
+        const auto &other = choice.options[previous];
+        if (same_text(option.value_utf8, option.value_length,
+                      other.value_utf8, other.value_length))
+          return false;
+      }
+    }
+    if (choice.option_count == 0U) {
+      const std::string_view initial(choice.initial_value_utf8 == nullptr
+                                         ? ""
+                                         : choice.initial_value_utf8,
+                                     choice.initial_value_length);
+      if (!initial.empty() && initial != "true" && initial != "false")
+        return false;
+    } else if (!initial_value_found) {
+      return false;
+    }
+  }
+  return true;
+}
+
+void copy_options_v2_to_state(
+    ChooserState &state,
+    const plainroot_toolkit_file_chooser_options_v2 &options) {
+  copy_options_to_state(state, *options.base_options);
+  state.filters.clear();
+  state.filters.reserve(options.filter_count);
+  state.initial_filter_index = options.initial_filter_index;
+  for (uint32_t index = 0; index < options.filter_count; ++index) {
+    const auto &source = options.filters[index];
+    ChooserState::Filter filter;
+    filter.name.assign(source.name_utf8, source.name_length);
+    filter.patterns.reserve(source.pattern_count);
+    for (uint32_t pattern_index = 0;
+         pattern_index < source.pattern_count; ++pattern_index) {
+      const auto &pattern = source.patterns[pattern_index];
+      filter.patterns.push_back(
+          {pattern.type,
+           std::string(pattern.value_utf8, pattern.value_length)});
+    }
+    state.filters.push_back(std::move(filter));
+  }
+  state.choices.reserve(options.choice_count);
+  for (uint32_t index = 0; index < options.choice_count; ++index) {
+    const auto &source = options.choices[index];
+    ChooserState::Choice choice;
+    choice.id.assign(source.id_utf8, source.id_length);
+    choice.label.assign(source.label_utf8, source.label_length);
+    if (source.initial_value_length != 0U)
+      choice.initial_value.assign(source.initial_value_utf8,
+                                  source.initial_value_length);
+    choice.options.reserve(source.option_count);
+    for (uint32_t option_index = 0; option_index < source.option_count;
+         ++option_index) {
+      const auto &option = source.options[option_index];
+      choice.options.push_back(
+          {std::string(option.value_utf8, option.value_length),
+           std::string(option.label_utf8, option.label_length)});
+    }
+    state.choices.push_back(std::move(choice));
   }
 }
 
@@ -1143,44 +1592,12 @@ plainroot_toolkit_window_show_file_chooser_v1(
     plainroot_toolkit_file_chooser_completed_fn completed, void *user_data) {
   using namespace plainroot::toolkit;
   if (window == nullptr || window->application == nullptr || window->closed ||
-      options == nullptr || options->struct_size < sizeof(*options) ||
+      options == nullptr ||
       completed == nullptr || !on_owner_thread(window->application) ||
       window->active_dialog != nullptr || window->active_sheet != nullptr ||
       window->active_file_chooser != nullptr ||
-      !valid_utf8(options->title_utf8, options->title_length, true) ||
-      !valid_utf8(options->accept_label_utf8, options->accept_label_length,
-                  false) ||
-      !valid_native_path(options->initial_folder_bytes,
-                         options->initial_folder_length) ||
-      options->allow_multiple > 1U || options->filter_count > 64U ||
-      (options->filter_count != 0U && options->filters == nullptr) ||
-      options->mode < PLAINROOT_TOOLKIT_FILE_CHOOSER_OPEN_FILES ||
-      options->mode > PLAINROOT_TOOLKIT_FILE_CHOOSER_SAVE_FILE ||
-      (options->allow_multiple != 0U &&
-       options->mode != PLAINROOT_TOOLKIT_FILE_CHOOSER_OPEN_FILES) ||
-      (options->mode == PLAINROOT_TOOLKIT_FILE_CHOOSER_SAVE_FILE &&
-       (!valid_utf8(options->suggested_name_utf8,
-                    options->suggested_name_length, false) ||
-        !valid_basename(options->suggested_name_utf8,
-                        options->suggested_name_length))) ||
-      (options->mode != PLAINROOT_TOOLKIT_FILE_CHOOSER_SAVE_FILE &&
-       options->suggested_name_length != 0U))
+      !valid_file_chooser_base_options(*options))
     return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
-
-  for (uint32_t index = 0; index < options->filter_count; ++index) {
-    const auto &filter = options->filters[index];
-    if (filter.struct_size < sizeof(filter) ||
-        !valid_utf8(filter.name_utf8, filter.name_length, true, 512U) ||
-        filter.pattern_count == 0U || filter.pattern_count > 64U ||
-        filter.patterns_utf8 == nullptr)
-      return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
-    for (uint32_t pattern = 0; pattern < filter.pattern_count; ++pattern) {
-      const char *value = filter.patterns_utf8[pattern];
-      if (value == nullptr || *value == '\0' || std::strlen(value) > 256U ||
-          !g_utf8_validate(value, -1, nullptr))
-        return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
-    }
-  }
 
   try {
     auto state = std::make_shared<plainroot_toolkit_file_chooser_state>();
@@ -1189,6 +1606,37 @@ plainroot_toolkit_window_show_file_chooser_v1(
     state->completed = completed;
     state->user_data = user_data;
     copy_options_to_state(*state, *options);
+    window->active_file_chooser = state;
+    start_portal_request(state);
+    return PLAINROOT_TOOLKIT_RESULT_OK;
+  } catch (const std::bad_alloc &) {
+    return PLAINROOT_TOOLKIT_RESULT_OUT_OF_MEMORY;
+  } catch (...) {
+    return PLAINROOT_TOOLKIT_RESULT_INTERNAL_ERROR;
+  }
+}
+
+extern "C" plainroot_toolkit_result_v1
+plainroot_toolkit_window_show_file_chooser_v2(
+    plainroot_toolkit_window *window,
+    const plainroot_toolkit_file_chooser_options_v2 *options,
+    plainroot_toolkit_file_chooser_completed_v2_fn completed, void *user_data) {
+  using namespace plainroot::toolkit;
+  if (window == nullptr || window->application == nullptr || window->closed ||
+      options == nullptr || completed == nullptr ||
+      !on_owner_thread(window->application) ||
+      window->active_dialog != nullptr || window->active_sheet != nullptr ||
+      window->active_file_chooser != nullptr ||
+      !valid_file_chooser_v2_options(*options))
+    return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+
+  try {
+    auto state = std::make_shared<plainroot_toolkit_file_chooser_state>();
+    state->window = window;
+    state->application = window->application;
+    state->completed_v2 = completed;
+    state->user_data = user_data;
+    copy_options_v2_to_state(*state, *options);
     window->active_file_chooser = state;
     start_portal_request(state);
     return PLAINROOT_TOOLKIT_RESULT_OK;

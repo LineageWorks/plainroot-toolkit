@@ -66,6 +66,13 @@ single-file save requests each return one selection. Use
 named destinations. It preserves native basename bytes and the URI order
 returned by the portal.
 
+Use `plainroot_toolkit_window_show_file_chooser_v2` when the request needs typed
+glob or MIME filters, an initial filter, or portal choices such as “show hidden
+files.” Its callback returns the selected filter, choice values, and the
+portal's writable status when supplied. The v1 options structure and callback
+remain unchanged. Callback response data is borrowed until the callback
+returns.
+
 The toolkit asks the portal to parent the chooser to the window using an
 optional `xdg-foreign` handle. If the compositor lacks that protocol, or the
 handle has not arrived yet, the request still proceeds without a parent.

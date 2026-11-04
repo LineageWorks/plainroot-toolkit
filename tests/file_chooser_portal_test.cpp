@@ -16,6 +16,7 @@
 #include <poll.h>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -46,6 +47,14 @@ struct MockPortal {
   std::string received_initial_folder;
   std::string received_method;
   std::vector<std::string> received_save_files;
+  uint32_t received_filter_pattern_type = UINT32_MAX;
+  std::string received_filter_pattern;
+  std::string received_current_filter_name;
+  std::string received_initial_filter_name;
+  unsigned int received_filter_count = 0U;
+  std::string received_choice_id;
+  std::string received_choice_initial_value;
+  unsigned int received_choice_count = 0U;
 
   ~MockPortal() {
     stopping.store(true);
@@ -85,6 +94,29 @@ struct MockPortal {
     return received_save_files;
   }
 
+  bool received_extended_request() {
+    std::lock_guard lock(mutex);
+    const bool valid = received_filter_pattern_type ==
+                           PLAINROOT_TOOLKIT_FILE_CHOOSER_PATTERN_MIME_TYPE &&
+                       received_filter_pattern == "image/png" &&
+                       received_current_filter_name == "Images" &&
+                       received_initial_filter_name == "Images" &&
+                       received_filter_count == 1U &&
+                       received_choice_count == 2U &&
+                       received_choice_id == "format" &&
+                       received_choice_initial_value == "png";
+    if (!valid)
+      std::cerr << "v2 captured: type=" << received_filter_pattern_type
+                << " pattern=" << received_filter_pattern
+                << " filter=" << received_current_filter_name
+                << " initial=" << received_initial_filter_name
+                << " filter_count=" << received_filter_count
+                << " choices=" << received_choice_count
+                << " last=" << received_choice_id << ':'
+                << received_choice_initial_value << '\n';
+    return valid;
+  }
+
   bool wait_for_closes(unsigned int expected_count) {
     std::unique_lock lock(mutex);
     return changed.wait_for(lock, std::chrono::seconds(2), [this, expected_count] {
@@ -105,7 +137,42 @@ struct PortalOptions {
   std::string handle_token;
   std::string current_folder;
   std::vector<std::string> save_files;
+  uint32_t filter_pattern_type = UINT32_MAX;
+  std::string filter_pattern;
+  std::string current_filter_name;
+  std::string initial_filter_name;
+  unsigned int filter_count = 0U;
+  std::string choice_id;
+  std::string choice_initial_value;
+  unsigned int choice_count = 0U;
 };
+
+bool read_filter_data(sd_bus_message *message, PortalOptions &options,
+                      bool initial_filter = false) {
+  const char *name = nullptr;
+  if (sd_bus_message_read(message, "s", &name) <= 0 || name == nullptr ||
+      sd_bus_message_enter_container(message, SD_BUS_TYPE_ARRAY, "(us)") <= 0)
+    return false;
+  int result = 0;
+  while ((result = sd_bus_message_enter_container(
+              message, SD_BUS_TYPE_STRUCT, "us")) > 0) {
+    uint32_t type = 0U;
+    const char *pattern = nullptr;
+    if (sd_bus_message_read(message, "us", &type, &pattern) <= 0 ||
+        pattern == nullptr || sd_bus_message_exit_container(message) < 0)
+      return false;
+    options.filter_pattern_type = type;
+    options.filter_pattern = pattern;
+  }
+  if (result < 0 || sd_bus_message_exit_container(message) < 0) return false;
+  if (initial_filter) {
+    options.initial_filter_name = name;
+  } else {
+    options.current_filter_name = name;
+    ++options.filter_count;
+  }
+  return true;
+}
 
 PortalOptions read_options(sd_bus_message *message) {
   int result = sd_bus_message_enter_container(message, SD_BUS_TYPE_ARRAY,
@@ -164,6 +231,62 @@ PortalOptions read_options(sd_bus_message *message) {
       }
       if (entry_result < 0 || sd_bus_message_exit_container(message) < 0)
         return {};
+    } else if (std::strcmp(key, "filters") == 0 &&
+               std::strcmp(contents, "a(sa(us))") == 0) {
+      if (sd_bus_message_enter_container(message, SD_BUS_TYPE_ARRAY,
+                                         "(sa(us))") <= 0)
+        return {};
+      int filter_result = 0;
+      while ((filter_result = sd_bus_message_enter_container(
+                  message, SD_BUS_TYPE_STRUCT, "sa(us)")) > 0) {
+        if (!read_filter_data(message, options) ||
+            sd_bus_message_exit_container(message) < 0)
+          return {};
+      }
+      if (filter_result < 0 || sd_bus_message_exit_container(message) < 0)
+        return {};
+    } else if (std::strcmp(key, "current_filter") == 0 &&
+               std::strcmp(contents, "(sa(us))") == 0) {
+      if (sd_bus_message_enter_container(message, SD_BUS_TYPE_STRUCT,
+                                         "sa(us)") <= 0 ||
+          !read_filter_data(message, options, true) ||
+          sd_bus_message_exit_container(message) < 0)
+        return {};
+    } else if (std::strcmp(key, "choices") == 0 &&
+               std::strcmp(contents, "a(ssa(ss)s)") == 0) {
+      if (sd_bus_message_enter_container(message, SD_BUS_TYPE_ARRAY,
+                                         "(ssa(ss)s)") <= 0)
+        return {};
+      int choice_result = 0;
+      while ((choice_result = sd_bus_message_enter_container(
+                  message, SD_BUS_TYPE_STRUCT, "ssa(ss)s")) > 0) {
+        const char *id = nullptr;
+        const char *label = nullptr;
+        if (sd_bus_message_read(message, "ss", &id, &label) <= 0 ||
+            sd_bus_message_enter_container(message, SD_BUS_TYPE_ARRAY,
+                                           "(ss)") <= 0)
+          return {};
+        options.choice_id = id == nullptr ? "" : id;
+        int option_result = 0;
+        while ((option_result = sd_bus_message_enter_container(
+                    message, SD_BUS_TYPE_STRUCT, "ss")) > 0) {
+          const char *value = nullptr;
+          const char *option_label = nullptr;
+          if (sd_bus_message_read(message, "ss", &value, &option_label) <= 0 ||
+              sd_bus_message_exit_container(message) < 0)
+            return {};
+        }
+        const char *initial = nullptr;
+        if (option_result < 0 ||
+            sd_bus_message_exit_container(message) < 0 ||
+            sd_bus_message_read(message, "s", &initial) <= 0 ||
+            sd_bus_message_exit_container(message) < 0)
+          return {};
+        options.choice_initial_value = initial == nullptr ? "" : initial;
+        ++options.choice_count;
+      }
+      if (choice_result < 0 || sd_bus_message_exit_container(message) < 0)
+        return {};
     } else if (sd_bus_message_skip(message, contents) < 0) {
       return {};
     }
@@ -177,7 +300,8 @@ PortalOptions read_options(sd_bus_message *message) {
 
 int send_response(MockPortal &portal, const std::string &path,
                   uint32_t response_code,
-                  const std::vector<std::string> &uris) {
+                  const std::vector<std::string> &uris,
+                  bool extended = false) {
   sd_bus_message *signal = nullptr;
   int result = sd_bus_message_new_signal(portal.bus, &signal, path.c_str(),
                                          kRequestInterface, "Response");
@@ -198,6 +322,64 @@ int send_response(MockPortal &portal, const std::string &path,
       result = sd_bus_message_append(signal, "s", uri.c_str());
     }
     if (result >= 0) result = sd_bus_message_close_container(signal);
+    if (result >= 0) result = sd_bus_message_close_container(signal);
+    if (result >= 0) result = sd_bus_message_close_container(signal);
+  }
+  if (result >= 0 && response_code == 0U && extended) {
+    result = sd_bus_message_open_container(signal, SD_BUS_TYPE_DICT_ENTRY,
+                                           "sv");
+    if (result >= 0) result = sd_bus_message_append(signal, "s", "current_filter");
+    if (result >= 0)
+      result = sd_bus_message_open_container(signal, SD_BUS_TYPE_VARIANT,
+                                             "(sa(us))");
+    if (result >= 0)
+      result = sd_bus_message_open_container(signal, SD_BUS_TYPE_STRUCT,
+                                             "sa(us)");
+    if (result >= 0) result = sd_bus_message_append(signal, "s", "Images");
+    if (result >= 0)
+      result = sd_bus_message_open_container(signal, SD_BUS_TYPE_ARRAY, "(us)");
+    if (result >= 0)
+      result = sd_bus_message_open_container(signal, SD_BUS_TYPE_STRUCT, "us");
+    if (result >= 0)
+      result = sd_bus_message_append(
+          signal, "us", PLAINROOT_TOOLKIT_FILE_CHOOSER_PATTERN_MIME_TYPE,
+          "image/png");
+    if (result >= 0) result = sd_bus_message_close_container(signal);
+    if (result >= 0) result = sd_bus_message_close_container(signal);
+    if (result >= 0) result = sd_bus_message_close_container(signal);
+    if (result >= 0) result = sd_bus_message_close_container(signal);
+    if (result >= 0) result = sd_bus_message_close_container(signal);
+
+    if (result >= 0)
+      result = sd_bus_message_open_container(signal, SD_BUS_TYPE_DICT_ENTRY,
+                                             "sv");
+    if (result >= 0) result = sd_bus_message_append(signal, "s", "choices");
+    if (result >= 0)
+      result = sd_bus_message_open_container(signal, SD_BUS_TYPE_VARIANT,
+                                             "a(ss)");
+    if (result >= 0)
+      result = sd_bus_message_open_container(signal, SD_BUS_TYPE_ARRAY, "(ss)");
+    if (result >= 0)
+      result = sd_bus_message_open_container(signal, SD_BUS_TYPE_STRUCT, "ss");
+    if (result >= 0)
+      result = sd_bus_message_append(signal, "ss", "hidden", "true");
+    if (result >= 0) result = sd_bus_message_close_container(signal);
+    if (result >= 0)
+      result = sd_bus_message_open_container(signal, SD_BUS_TYPE_STRUCT, "ss");
+    if (result >= 0)
+      result = sd_bus_message_append(signal, "ss", "format", "jpg");
+    if (result >= 0) result = sd_bus_message_close_container(signal);
+    if (result >= 0) result = sd_bus_message_close_container(signal);
+    if (result >= 0) result = sd_bus_message_close_container(signal);
+    if (result >= 0) result = sd_bus_message_close_container(signal);
+
+    if (result >= 0)
+      result = sd_bus_message_open_container(signal, SD_BUS_TYPE_DICT_ENTRY,
+                                             "sv");
+    if (result >= 0) result = sd_bus_message_append(signal, "s", "writable");
+    if (result >= 0)
+      result = sd_bus_message_open_container(signal, SD_BUS_TYPE_VARIANT, "b");
+    if (result >= 0) result = sd_bus_message_append(signal, "b", 0);
     if (result >= 0) result = sd_bus_message_close_container(signal);
     if (result >= 0) result = sd_bus_message_close_container(signal);
   }
@@ -255,6 +437,14 @@ int chooser_open(sd_bus_message *message, void *user_data, sd_bus_error *) {
     portal.received_initial_folder = options.current_folder;
     portal.received_method = member;
     portal.received_save_files = options.save_files;
+    portal.received_filter_pattern_type = options.filter_pattern_type;
+    portal.received_filter_pattern = options.filter_pattern;
+    portal.received_current_filter_name = options.current_filter_name;
+    portal.received_initial_filter_name = options.initial_filter_name;
+    portal.received_filter_count = options.filter_count;
+    portal.received_choice_id = options.choice_id;
+    portal.received_choice_initial_value = options.choice_initial_value;
+    portal.received_choice_count = options.choice_count;
   }
   portal.changed.notify_all();
 
@@ -262,6 +452,8 @@ int chooser_open(sd_bus_message *message, void *user_data, sd_bus_error *) {
   if (result < 0) return result;
   if (std::strcmp(title, "accept") == 0)
     return send_response(portal, request_path, 0U, {kSelectedUri});
+  if (std::strcmp(title, "v2-accept") == 0)
+    return send_response(portal, request_path, 0U, {kSelectedUri}, true);
   if (std::strcmp(title, "save-files-accept") == 0)
     return send_response(portal, request_path, 0U,
                          {"file:///tmp/first.bin", "file:///tmp/second.bin"});
@@ -360,6 +552,54 @@ void completed(void *user_data, plainroot_toolkit_window *,
   if (error != nullptr) completion.error = error;
 }
 
+struct CompletionV2 {
+  unsigned int calls = 0U;
+  uint32_t result = 0U;
+  std::vector<std::string> uris;
+  std::string filter_name;
+  uint32_t filter_pattern_type = UINT32_MAX;
+  std::string filter_pattern;
+  std::vector<std::pair<std::string, std::string>> choices;
+  uint32_t has_writable = 0U;
+  uint32_t writable = 1U;
+  bool response_was_null = false;
+};
+
+void completed_v2(
+    void *user_data, plainroot_toolkit_window *,
+    plainroot_toolkit_file_chooser_result_v1 result,
+    const plainroot_toolkit_file_chooser_response_v2 *response,
+    const char *) {
+  auto &completion = *static_cast<CompletionV2 *>(user_data);
+  ++completion.calls;
+  completion.result = result;
+  if (response == nullptr) {
+    completion.response_was_null = true;
+    return;
+  }
+  for (uint32_t index = 0; index < response->selection_count; ++index) {
+    if (response->selections[index].uri_utf8 != nullptr)
+      completion.uris.emplace_back(response->selections[index].uri_utf8);
+  }
+  if (response->current_filter != nullptr) {
+    completion.filter_name = response->current_filter->name_utf8;
+    if (response->current_filter->pattern_count != 0U) {
+      const auto &pattern = response->current_filter->patterns[0];
+      completion.filter_pattern_type = pattern.type;
+      completion.filter_pattern.assign(pattern.value_utf8,
+                                       pattern.value_length);
+    }
+  }
+  for (uint32_t index = 0; index < response->choice_count; ++index) {
+    const auto &choice = response->choices[index];
+    completion.choices.emplace_back(
+        std::string(choice.id_utf8, choice.id_length),
+        std::string(choice.value_utf8, choice.value_length));
+  }
+  completion.has_writable = response->has_writable;
+  completion.writable = response->writable;
+}
+
 template <typename Predicate>
 bool pump_until(Fixture &fixture, Predicate predicate) {
   const auto deadline = Clock::now() + std::chrono::seconds(4);
@@ -434,6 +674,124 @@ bool test_accept(MockPortal &portal) {
                  "initial folder is encoded as a NUL-terminated byte array") &&
          require(fixture.window->active_file_chooser == nullptr,
                  "accepted chooser releases its active window slot");
+}
+
+bool test_extended_file_chooser(MockPortal &portal) {
+  Fixture fixture;
+  CompletionV2 completion;
+  const char *const title = "v2-accept";
+  plainroot_toolkit_file_chooser_options_v1 base{};
+  base.struct_size = sizeof(base);
+  base.mode = PLAINROOT_TOOLKIT_FILE_CHOOSER_OPEN_FILES;
+  base.title_utf8 = title;
+  base.title_length = static_cast<uint32_t>(std::strlen(title));
+
+  const plainroot_toolkit_file_chooser_filter_pattern_v2 pattern = {
+      sizeof(plainroot_toolkit_file_chooser_filter_pattern_v2),
+      PLAINROOT_TOOLKIT_FILE_CHOOSER_PATTERN_MIME_TYPE, "image/png", 9U};
+  const plainroot_toolkit_file_chooser_filter_v2 filter = {
+      sizeof(plainroot_toolkit_file_chooser_filter_v2), "Images", 6U,
+      &pattern, 1U};
+
+  const plainroot_toolkit_file_chooser_choice_option_v2 format_options[] = {
+      {sizeof(plainroot_toolkit_file_chooser_choice_option_v2), "png", 3U,
+       "PNG", 3U},
+      {sizeof(plainroot_toolkit_file_chooser_choice_option_v2), "jpg", 3U,
+       "JPEG", 4U},
+  };
+  const plainroot_toolkit_file_chooser_choice_v2 choices[] = {
+      {sizeof(plainroot_toolkit_file_chooser_choice_v2), "hidden", 6U,
+       "Show hidden files", sizeof("Show hidden files") - 1U,
+       nullptr, 0U, "true", 4U},
+      {sizeof(plainroot_toolkit_file_chooser_choice_v2), "format", 6U,
+       "Format", 6U, format_options, 2U, "png", 3U},
+  };
+  plainroot_toolkit_file_chooser_options_v2 options{};
+  options.struct_size = sizeof(options);
+  options.base_options = &base;
+  options.filters = &filter;
+  options.filter_count = 1U;
+  options.initial_filter_index = 0U;
+  options.choices = choices;
+  options.choice_count = 2U;
+
+  if (!require(plainroot_toolkit_window_show_file_chooser_v2(
+                   fixture.window.get(), &options, completed_v2, &completion) ==
+                   PLAINROOT_TOOLKIT_RESULT_OK,
+               "extended chooser request starts") ||
+      !require(pump_until(fixture, [&] { return completion.calls != 0U; }),
+               "extended portal response reaches its callback"))
+    return false;
+
+  const std::vector<std::pair<std::string, std::string>> expected_choices = {
+      {"hidden", "true"}, {"format", "jpg"}};
+  return require(portal.received_extended_request(),
+                 "MIME filter, initial filter, and choices are encoded") &&
+         require(completion.calls == 1U &&
+                     completion.result ==
+                         PLAINROOT_TOOLKIT_FILE_CHOOSER_ACCEPTED,
+                 "extended acceptance callback runs once") &&
+         require(completion.uris == std::vector<std::string>{kSelectedUri},
+                 "extended response preserves selected URIs") &&
+         require(completion.filter_name == "Images" &&
+                     completion.filter_pattern_type ==
+                         PLAINROOT_TOOLKIT_FILE_CHOOSER_PATTERN_MIME_TYPE &&
+                     completion.filter_pattern == "image/png",
+                 "selected MIME filter metadata is returned") &&
+         require(completion.choices == expected_choices,
+                 "portal choice values are returned in order") &&
+         require(completion.has_writable == 1U && completion.writable == 0U,
+                 "portal writable status is returned");
+}
+
+bool test_extended_chooser_cancellation(MockPortal &portal) {
+  (void)portal;
+  Fixture fixture;
+  CompletionV2 completion;
+  const char *const title = "dismiss";
+  plainroot_toolkit_file_chooser_options_v1 base{};
+  base.struct_size = sizeof(base);
+  base.mode = PLAINROOT_TOOLKIT_FILE_CHOOSER_OPEN_FILES;
+  base.title_utf8 = title;
+  base.title_length = static_cast<uint32_t>(std::strlen(title));
+  plainroot_toolkit_file_chooser_options_v2 options{};
+  options.struct_size = sizeof(options);
+  options.base_options = &base;
+  options.initial_filter_index = PLAINROOT_TOOLKIT_FILE_CHOOSER_NO_FILTER;
+  if (!require(plainroot_toolkit_window_show_file_chooser_v2(
+                   fixture.window.get(), &options, completed_v2, &completion) ==
+                   PLAINROOT_TOOLKIT_RESULT_OK,
+               "extended chooser without metadata starts") ||
+      !require(pump_until(fixture, [&] { return completion.calls != 0U; }),
+               "extended cancellation reaches its callback"))
+    return false;
+  return require(completion.result == PLAINROOT_TOOLKIT_FILE_CHOOSER_CANCELLED,
+                 "extended cancellation maps to cancelled") &&
+         require(completion.response_was_null,
+                 "cancelled extended requests provide no response data");
+}
+
+bool test_extended_chooser_rejects_invalid_filter_index(MockPortal &portal) {
+  Fixture fixture;
+  CompletionV2 completion;
+  const unsigned int previous_requests = portal.requests();
+  plainroot_toolkit_file_chooser_options_v1 base{};
+  base.struct_size = sizeof(base);
+  base.mode = PLAINROOT_TOOLKIT_FILE_CHOOSER_OPEN_FILES;
+  base.title_utf8 = "invalid-v2";
+  base.title_length = 10U;
+  plainroot_toolkit_file_chooser_options_v2 options{};
+  options.struct_size = sizeof(options);
+  options.base_options = &base;
+  options.initial_filter_index = 0U;
+  return require(plainroot_toolkit_window_show_file_chooser_v2(
+                     fixture.window.get(), &options, completed_v2,
+                     &completion) == PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT,
+                 "v2 rejects an initial filter index without filters") &&
+         require(portal.requests() == previous_requests,
+                 "invalid v2 input never reaches the portal") &&
+         require(completion.calls == 0U,
+                 "invalid v2 input does not call completion");
 }
 
 bool test_portal_dismissal(MockPortal &portal) {
@@ -667,7 +1025,10 @@ int main() {
     std::cerr << "FAIL: start mock portal: " << portal.startup_error << '\n';
     return 1;
   }
-  return test_accept(portal) && test_portal_dismissal(portal) &&
+  return test_accept(portal) && test_extended_file_chooser(portal) &&
+                 test_extended_chooser_cancellation(portal) &&
+                 test_extended_chooser_rejects_invalid_filter_index(portal) &&
+                 test_portal_dismissal(portal) &&
                  test_save_files(portal) &&
                  test_save_files_rejects_paths(portal) &&
                  test_explicit_cancel(portal) && test_window_teardown(portal)

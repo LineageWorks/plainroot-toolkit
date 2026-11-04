@@ -262,11 +262,102 @@ typedef struct plainroot_toolkit_file_chooser_save_files_options_v1 {
   uint32_t file_count; /* 1..MAX_SAVE_FILES; order is preserved. */
 } plainroot_toolkit_file_chooser_save_files_options_v1;
 
+#define PLAINROOT_TOOLKIT_FILE_CHOOSER_NO_FILTER UINT32_MAX
+#define PLAINROOT_TOOLKIT_FILE_CHOOSER_MAX_FILTERS 64u
+#define PLAINROOT_TOOLKIT_FILE_CHOOSER_MAX_FILTER_PATTERNS 256u
+#define PLAINROOT_TOOLKIT_FILE_CHOOSER_MAX_TOTAL_FILTER_PATTERNS 1024u
+#define PLAINROOT_TOOLKIT_FILE_CHOOSER_MAX_CHOICES 32u
+#define PLAINROOT_TOOLKIT_FILE_CHOOSER_MAX_CHOICE_OPTIONS 128u
+#define PLAINROOT_TOOLKIT_FILE_CHOOSER_MAX_TOTAL_CHOICE_OPTIONS 256u
+
+typedef enum plainroot_toolkit_file_chooser_pattern_type_v2 {
+  PLAINROOT_TOOLKIT_FILE_CHOOSER_PATTERN_GLOB = 0,
+  PLAINROOT_TOOLKIT_FILE_CHOOSER_PATTERN_MIME_TYPE = 1,
+} plainroot_toolkit_file_chooser_pattern_type_v2;
+
+typedef struct plainroot_toolkit_file_chooser_filter_pattern_v2 {
+  uint32_t struct_size;
+  uint32_t type; /* plainroot_toolkit_file_chooser_pattern_type_v2. */
+  const char *value_utf8;
+  uint32_t value_length;
+} plainroot_toolkit_file_chooser_filter_pattern_v2;
+
+typedef struct plainroot_toolkit_file_chooser_filter_v2 {
+  uint32_t struct_size;
+  const char *name_utf8;
+  uint32_t name_length;
+  const plainroot_toolkit_file_chooser_filter_pattern_v2 *patterns;
+  uint32_t pattern_count;
+} plainroot_toolkit_file_chooser_filter_v2;
+
+typedef struct plainroot_toolkit_file_chooser_choice_option_v2 {
+  uint32_t struct_size;
+  const char *value_utf8;
+  uint32_t value_length;
+  const char *label_utf8;
+  uint32_t label_length;
+} plainroot_toolkit_file_chooser_choice_option_v2;
+
+typedef struct plainroot_toolkit_file_chooser_choice_v2 {
+  uint32_t struct_size;
+  const char *id_utf8;
+  uint32_t id_length;
+  const char *label_utf8;
+  uint32_t label_length;
+  const plainroot_toolkit_file_chooser_choice_option_v2 *options;
+  uint32_t option_count; /* Zero options represents a boolean choice. */
+  const char *initial_value_utf8; /* Optional; empty lets the portal choose. */
+  uint32_t initial_value_length;
+} plainroot_toolkit_file_chooser_choice_v2;
+
+typedef struct plainroot_toolkit_file_chooser_choice_value_v2 {
+  const char *id_utf8;
+  uint32_t id_length;
+  const char *value_utf8;
+  uint32_t value_length;
+} plainroot_toolkit_file_chooser_choice_value_v2;
+
+typedef struct plainroot_toolkit_file_chooser_selected_filter_v2 {
+  uint32_t struct_size;
+  const char *name_utf8;
+  uint32_t name_length;
+  const plainroot_toolkit_file_chooser_filter_pattern_v2 *patterns;
+  uint32_t pattern_count;
+} plainroot_toolkit_file_chooser_selected_filter_v2;
+
+typedef struct plainroot_toolkit_file_chooser_response_v2 {
+  uint32_t struct_size;
+  const plainroot_toolkit_file_selection_v1 *selections;
+  uint32_t selection_count;
+  const plainroot_toolkit_file_chooser_selected_filter_v2 *current_filter;
+  const plainroot_toolkit_file_chooser_choice_value_v2 *choices;
+  uint32_t choice_count;
+  uint32_t has_writable;
+  uint32_t writable;
+} plainroot_toolkit_file_chooser_response_v2;
+
+typedef struct plainroot_toolkit_file_chooser_options_v2 {
+  uint32_t struct_size;
+  /* Required; v2 replaces the v1 filters with typed glob/MIME filters. */
+  const plainroot_toolkit_file_chooser_options_v1 *base_options;
+  const plainroot_toolkit_file_chooser_filter_v2 *filters;
+  uint32_t filter_count;
+  /* Index into filters, or PLAINROOT_TOOLKIT_FILE_CHOOSER_NO_FILTER. */
+  uint32_t initial_filter_index;
+  const plainroot_toolkit_file_chooser_choice_v2 *choices;
+  uint32_t choice_count;
+} plainroot_toolkit_file_chooser_options_v2;
+
 typedef void (*plainroot_toolkit_file_chooser_completed_fn)(
     void *user_data, plainroot_toolkit_window *window,
     plainroot_toolkit_file_chooser_result_v1 result,
     const plainroot_toolkit_file_selection_v1 *selections,
     uint32_t selection_count, const char *error_message_utf8);
+typedef void (*plainroot_toolkit_file_chooser_completed_v2_fn)(
+    void *user_data, plainroot_toolkit_window *window,
+    plainroot_toolkit_file_chooser_result_v1 result,
+    const plainroot_toolkit_file_chooser_response_v2 *response,
+    const char *error_message_utf8);
 
 /* Localized labels for the toolkit-composed About modal. Application metadata
  * remains application-owned; these strings localize the standard dialog UI. */
@@ -922,6 +1013,17 @@ plainroot_toolkit_window_show_file_chooser_v1(
     plainroot_toolkit_window *window,
     const plainroot_toolkit_file_chooser_options_v1 *options,
     plainroot_toolkit_file_chooser_completed_fn completed, void *user_data);
+/* Extended chooser API. The base v1 options must have no filters. V2 adds
+ * typed glob/MIME filters, an initial filter, portal choices, and response
+ * metadata (selected filter, choice values, and writable status). The response
+ * and everything it references are borrowed until the callback returns; it is
+ * null for cancellation and failure. All strings are copied before this
+ * asynchronous request starts. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_window_show_file_chooser_v2(
+    plainroot_toolkit_window *window,
+    const plainroot_toolkit_file_chooser_options_v2 *options,
+    plainroot_toolkit_file_chooser_completed_v2_fn completed, void *user_data);
 /* Requests a destination directory for multiple named files using XDG
  * FileChooser.SaveFiles. Returned selections follow the portal's URI order.
  * Filename values are native basename bytes, exclude a terminating NUL, and
