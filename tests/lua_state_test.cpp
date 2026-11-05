@@ -357,7 +357,8 @@ struct Fixture {
           nullptr,
       uint32_t model_collection_count = 0, uint32_t maximum_nodes = 0,
       bool quiet_failure = false, float layout_width = 640.0F,
-      float layout_height = 480.0F) {
+      float layout_height = 480.0F,
+      plainroot_state_form *form_controller = nullptr) {
     plainroot_ui_context_options_v1 ui_options{};
     ui_options.struct_size = sizeof(ui_options);
     ui_options.font_data = font.data();
@@ -418,6 +419,7 @@ struct Fixture {
     options.model_collections = model_collections;
     options.model_collection_count = model_collection_count;
     options.maximum_nodes = maximum_nodes;
+    options.form_controller = form_controller;
     if (action_event != nullptr)
       options.user_data = action_user_data;
     std::array<char, 1024> error{};
@@ -1029,6 +1031,251 @@ bool test_form_validation_and_reload() {
                "accept advances the baseline and reset restores it in the view"))
     return false;
 
+  return true;
+}
+
+bool test_app_owned_form_controller_binding() {
+  constexpr char field_name[] = "email";
+  constexpr char baseline[] = "original@example.org";
+  plainroot_state_form_field_definition_v1 definition{};
+  definition.struct_size = sizeof(definition);
+  definition.name = field_name;
+  definition.name_size = sizeof(field_name) - 1;
+  definition.initial_value = baseline;
+  definition.initial_value_size = sizeof(baseline) - 1;
+  definition.has_initial_accepted_value = 1;
+  definition.initial_accepted_value.struct_size =
+      sizeof(definition.initial_accepted_value);
+  definition.initial_accepted_value.type = PLAINROOT_STATE_VALUE_TEXT;
+  definition.initial_accepted_value.as.text.data = baseline;
+  definition.initial_accepted_value.as.text.size = sizeof(baseline) - 1;
+
+  plainroot_state_form *raw_controller = nullptr;
+  if (!require(plainroot_state_form_create_v1(
+                   &definition, 1, nullptr, &raw_controller) ==
+                   PLAINROOT_STATE_OK,
+               "creates an application-owned form controller"))
+    return false;
+  std::unique_ptr<plainroot_state_form,
+                  decltype(&plainroot_state_form_release_v1)>
+      controller(raw_controller, &plainroot_state_form_release_v1);
+
+  constexpr char mismatched_field_name[] = "other";
+  plainroot_state_form_field_definition_v1 mismatched_definition = definition;
+  mismatched_definition.name = mismatched_field_name;
+  mismatched_definition.name_size = sizeof(mismatched_field_name) - 1;
+  plainroot_state_form *mismatched_controller = nullptr;
+  if (!require(plainroot_state_form_create_v1(
+                   &mismatched_definition, 1, nullptr,
+                   &mismatched_controller) == PLAINROOT_STATE_OK,
+               "creates a deliberately mismatched external form"))
+    return false;
+  {
+    std::unique_ptr<plainroot_state_form,
+                    decltype(&plainroot_state_form_release_v1)>
+        mismatch_guard(mismatched_controller,
+                       &plainroot_state_form_release_v1);
+    Fixture mismatch_fixture;
+    const bool created = mismatch_fixture.initialize(
+        make_form_document("document@example.org", "Enter a valid email"),
+        nullptr, nullptr, 0, nullptr, nullptr, 0, 0, true, 640.0F, 480.0F,
+        mismatch_guard.get());
+    if (!require(!created &&
+                     mismatch_fixture.create_result ==
+                         PLAINROOT_TOOLKIT_LUA_RESULT_STATE_ERROR &&
+                     mismatch_fixture.create_error.find(
+                         "missing Lua field 'email'") != std::string::npos,
+                 "rejects an app-owned controller with a different field set"))
+      return false;
+  }
+
+  constexpr char initial_draft[] = "draft@example.org";
+  uint64_t generation = 0;
+  if (!require(plainroot_state_form_set_draft_v1(
+                   controller.get(), field_name, sizeof(field_name) - 1,
+                   initial_draft, sizeof(initial_draft) - 1, 1,
+                   &generation) == PLAINROOT_STATE_OK,
+               "prepares an app-owned draft before creating a view"))
+    return false;
+
+  Fixture fixture;
+  if (!require(fixture.initialize(
+                   make_form_document("document@example.org",
+                                      "Enter a valid email"),
+                   nullptr, nullptr, 0, nullptr, nullptr, 0, 0, false,
+                   640.0F, 480.0F, controller.get()),
+               "binds a Lua form to an app-owned controller")) {
+    std::cerr << "view creation result: " << fixture.create_result
+              << " error: " << fixture.create_error << '\n';
+    return false;
+  }
+
+  std::string value;
+  auto *form_field = view_child(fixture.view, 0);
+  bool invalid = true;
+  if (!require(form_field != nullptr &&
+                   get_string(fixture.view, field_name, &value) &&
+                   value == initial_draft &&
+                   widget_is_invalid(form_field, &invalid) && !invalid,
+               "app-owned drafts override Lua document defaults"))
+    return false;
+
+  const auto complete_valid = [&](std::string_view text) {
+    uint64_t token = 0;
+    if (plainroot_state_form_begin_validation_v1(
+            controller.get(), field_name, sizeof(field_name) - 1,
+            &token) != PLAINROOT_STATE_OK)
+      return false;
+    plainroot_state_value_v1 parsed{};
+    parsed.struct_size = sizeof(parsed);
+    parsed.type = PLAINROOT_STATE_VALUE_TEXT;
+    parsed.as.text.data = text.data();
+    parsed.as.text.size = text.size();
+    uint8_t applied = 0;
+    return plainroot_state_form_complete_validation_v1(
+               controller.get(), field_name, sizeof(field_name) - 1, token, 1,
+               &parsed, nullptr, 0, &applied) == PLAINROOT_STATE_OK &&
+           applied != 0;
+  };
+  const auto refresh_view = [&] {
+    std::array<char, 512> error{};
+    return plainroot_toolkit_lua_view_refresh_form_v1(
+               fixture.view, error.data(), error.size()) ==
+           PLAINROOT_TOOLKIT_LUA_RESULT_OK;
+  };
+
+  constexpr char host_draft[] = "host@example.org";
+  if (!require(plainroot_state_form_set_draft_v1(
+                   controller.get(), field_name, sizeof(field_name) - 1,
+                   host_draft, sizeof(host_draft) - 1, 1, &generation) ==
+                   PLAINROOT_STATE_OK &&
+                   complete_valid(host_draft) && refresh_view() &&
+                   get_string(fixture.view, field_name, &value) &&
+                   value == host_draft,
+               "explicit form refresh projects app-owned draft changes"))
+    return false;
+
+  std::array<char, 512> error{};
+  uint32_t valid = 1;
+  if (!require(set_string(fixture.view, field_name, "") &&
+                   plainroot_toolkit_lua_view_validate_v1(
+                       fixture.view, &valid, error.data(), error.size()) ==
+                       PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
+                   valid == 0 && widget_is_invalid(form_field, &invalid) &&
+                   invalid,
+               "Lua validation updates the app-owned form controller"))
+    return false;
+
+  plainroot_state_form_snapshot *snapshot = nullptr;
+  plainroot_state_form_field_v1 state_field{};
+  state_field.struct_size = sizeof(state_field);
+  plainroot_state_form_diagnostic_v1 diagnostic{};
+  diagnostic.struct_size = sizeof(diagnostic);
+  if (!require(plainroot_state_form_snapshot_acquire_v1(controller.get(),
+                                                       &snapshot) ==
+                   PLAINROOT_STATE_OK &&
+                   plainroot_state_form_snapshot_field_v1(
+                       snapshot, 0, &state_field) == PLAINROOT_STATE_OK &&
+                   state_field.validation_state ==
+                       PLAINROOT_STATE_FORM_INVALID &&
+                   state_field.diagnostic_count == 1 &&
+                   plainroot_state_form_snapshot_diagnostic_v1(
+                       snapshot, 0, 0, &diagnostic) == PLAINROOT_STATE_OK &&
+                   std::string_view(diagnostic.code, diagnostic.code_size) ==
+                       "required",
+               "host snapshots observe Lua validation diagnostics")) {
+    plainroot_state_form_snapshot_release_v1(snapshot);
+    return false;
+  }
+  plainroot_state_form_snapshot_release_v1(snapshot);
+  snapshot = nullptr;
+
+  constexpr char accepted[] = "accepted@example.org";
+  if (!require(set_string(fixture.view, field_name, accepted) &&
+                   plainroot_toolkit_lua_view_form_accept_v1(
+                       fixture.view, error.data(), error.size()) ==
+                       PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
+                   set_string(fixture.view, field_name,
+                              "temporary@example.org") &&
+                   plainroot_toolkit_lua_view_form_reset_v1(
+                       fixture.view, error.data(), error.size()) ==
+                       PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
+                   get_string(fixture.view, field_name, &value) &&
+                   value == accepted,
+               "accept and reset operate on the app-owned controller"))
+    return false;
+
+  constexpr char later_draft[] = "later@example.org";
+  if (!require(plainroot_state_form_set_draft_v1(
+                   controller.get(), field_name, sizeof(field_name) - 1,
+                   later_draft, sizeof(later_draft) - 1, 1, &generation) ==
+                   PLAINROOT_STATE_OK &&
+                   complete_valid(later_draft) &&
+                   write_file(fixture.path,
+                              make_form_document("new-default@example.org",
+                                                 "Enter another valid email")) &&
+                   plainroot_toolkit_lua_view_reload_v1(
+                       fixture.view, error.data(), error.size()) ==
+                       PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
+                   get_string(fixture.view, field_name, &value) &&
+                   value == later_draft,
+               "app-owned draft and diagnostics survive Lua view replacement"))
+    return false;
+
+  form_field = view_child(fixture.view, 0);
+  auto mismatched_document = make_form_document(
+      "new-default@example.org", "Enter another valid email");
+  const auto email_binding = mismatched_document.find("binding = 'email'");
+  const auto second_email_binding = mismatched_document.find(
+      "binding = 'email'", email_binding + 1);
+  if (!require(email_binding != std::string::npos &&
+                   second_email_binding != std::string::npos,
+               "locates both form binding declarations for reload mismatch"))
+    return false;
+  mismatched_document.replace(email_binding, sizeof("binding = 'email'") - 1,
+                              "binding = 'other'");
+  const auto updated_second_binding = mismatched_document.find(
+      "binding = 'email'", email_binding + sizeof("binding = 'other'") - 1);
+  if (!require(updated_second_binding != std::string::npos,
+               "locates the field widget binding for reload mismatch"))
+    return false;
+  mismatched_document.replace(
+      updated_second_binding, sizeof("binding = 'email'") - 1,
+      "binding = 'other'");
+  if (!require(write_file(fixture.path, mismatched_document) &&
+                   plainroot_toolkit_lua_view_reload_v1(
+                       fixture.view, error.data(), error.size()) ==
+                       PLAINROOT_TOOLKIT_LUA_RESULT_STATE_ERROR &&
+                   get_string(fixture.view, field_name, &value) &&
+                   value == later_draft &&
+                   widget_is_invalid(form_field, &invalid) && !invalid,
+               "field mismatch rejects reload and preserves the live form"))
+    return false;
+
+  if (!require(write_file(fixture.path,
+                          make_form_document("", "Invalid pattern", "(")) &&
+                   plainroot_toolkit_lua_view_reload_v1(
+                       fixture.view, error.data(), error.size()) ==
+                       PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT &&
+                   set_string(fixture.view, field_name, "still-live@example.org") &&
+                   widget_is_invalid(form_field, &invalid) && !invalid,
+               "failed replacement keeps the shared form view usable"))
+    return false;
+
+  plainroot_state_form_release_v1(controller.release());
+  if (!require(plainroot_toolkit_lua_view_form_snapshot_v1(
+                   fixture.view, &snapshot, error.data(), error.size()) ==
+                   PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
+                   plainroot_state_form_snapshot_field_v1(
+                       snapshot, 0, &state_field) == PLAINROOT_STATE_OK &&
+                   std::string_view(state_field.draft,
+                                    state_field.draft_size) ==
+                       "still-live@example.org",
+               "the Lua view retains its app-owned form controller")) {
+    plainroot_state_form_snapshot_release_v1(snapshot);
+    return false;
+  }
+  plainroot_state_form_snapshot_release_v1(snapshot);
   return true;
 }
 
@@ -2176,6 +2423,7 @@ bool test_lua_todos_application_manifest() {
 int main() {
   if (!test_external_state_and_reload() ||
       !test_form_validation_and_reload() || !test_multiline_form_field() ||
+      !test_app_owned_form_controller_binding() ||
       !test_dropdown_numeric_binding() ||
       !test_lua_todos_view_document() ||
       !test_old_options_prefix() ||

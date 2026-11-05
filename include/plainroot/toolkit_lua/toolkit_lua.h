@@ -29,6 +29,7 @@ typedef struct plainroot_toolkit_lua_action_request
     plainroot_toolkit_lua_action_request;
 typedef struct plainroot_toolkit_application plainroot_toolkit_application;
 typedef struct plainroot_state_store plainroot_state_store;
+typedef struct plainroot_state_form plainroot_state_form;
 typedef struct plainroot_state_form_snapshot plainroot_state_form_snapshot;
 typedef struct plainroot_toolkit_lua_application_manifest
     plainroot_toolkit_lua_application_manifest;
@@ -496,6 +497,10 @@ typedef struct plainroot_toolkit_lua_view_options_v1 {
    * required for pending work. */
   plainroot_toolkit_lua_action_event_v2_fn action_event_v2;
   plainroot_toolkit_lua_action_result_fn action_result;
+  /* Optional app-owned plainroot-state form controller. The view retains it
+   * while it is alive. If form_field nodes are present, their binding IDs
+   * must exactly match the controller's field names. */
+  plainroot_state_form *form_controller;
 } plainroot_toolkit_lua_view_options_v1;
 
 /* A host-resolved source for one manifest view. The host must resolve the
@@ -759,6 +764,13 @@ plainroot_toolkit_lua_view_form_accept_v1(
 /* Restores accepted baselines to the view's form fields and clears feedback. */
 PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
 plainroot_toolkit_lua_view_form_reset_v1(
+    plainroot_toolkit_lua_view *view, char *error_buffer,
+    size_t error_buffer_size);
+
+/* Refreshes form widgets from their retained form controller. Hosts call this
+ * on the UI thread after changing an app-owned controller directly. */
+PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_refresh_form_v1(
     plainroot_toolkit_lua_view *view, char *error_buffer,
     size_t error_buffer_size);
 

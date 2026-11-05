@@ -278,13 +278,19 @@ the host validates first, then decides whether to commit the value.
 failing message per field. After the first validation call, edits refresh their
 field's feedback. `plainroot_toolkit_lua_view_reset_validation_v1` clears the
 feedback and turns off that automatic revalidation without changing drafts.
-Each view also owns a `plainroot-state` form controller. Hosts can acquire an
-immutable `plainroot_state_form_snapshot` to inspect drafts, baseline values,
-touched and dirty flags, validation state, and diagnostics. After a successful
-host save, `plainroot_toolkit_lua_view_form_accept_v1` advances the baseline;
+Each view creates a local `plainroot-state` form controller unless the host
+supplies an app-owned one through `plainroot_toolkit_lua_view_options_v1`.
+The view retains a supplied controller, whose field names must exactly match
+the Lua form bindings. Hosts can acquire an immutable
+`plainroot_state_form_snapshot` to inspect drafts, baseline values, touched and
+dirty flags, validation state, and diagnostics. After a successful host save,
+`plainroot_toolkit_lua_view_form_accept_v1` advances the baseline;
 `plainroot_toolkit_lua_view_form_reset_v1` restores accepted values to the
-widgets. Compatible dirty drafts and touched state survive successful hot
-reloads, while failed reloads leave the current controller and view intact.
+widgets. Call `plainroot_toolkit_lua_view_refresh_form_v1` on the UI thread
+after changing an app-owned controller directly. Successful hot reloads keep
+the app-owned controller and its form state; compatible local drafts and
+touched state retain their existing reload behavior. Failed reloads leave the
+current controller and view intact.
 
 The initial example is in [`examples/lua_ui/settings.ui.lua`](examples/lua_ui/settings.ui.lua),
 with the embedding contract in [`examples/lua_ui/README.md`](examples/lua_ui/README.md).

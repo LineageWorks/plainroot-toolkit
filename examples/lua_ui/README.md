@@ -251,11 +251,45 @@ and displays the first failing rule message for each field. Once validation
 has been attempted, edits revalidate that field and update its invalid
 accessibility state. Call `plainroot_toolkit_lua_view_reset_validation_v1` to
 clear messages and stop automatic revalidation while preserving draft values.
-Form drafts must use local bindings; do not add `state_key` to the field or
-share its binding with an externally state-bound widget. A successful hot
-reload preserves compatible dirty drafts and revalidates them if the previous
-view had been validated. A failed reload leaves the old form and its feedback
-active.
+Form fields cannot use a scalar `state_key`; drafts are stored in a form
+controller. Without an app-owned controller, the view creates one locally. A
+successful hot reload preserves compatible dirty drafts and revalidates them
+if the previous view had been validated. A failed reload leaves the old form
+and its feedback active.
+
+### App-owned form state
+
+An application can keep drafts, accepted values, parsed values, touched state,
+and diagnostics outside the Lua view by passing its `plainroot-state`
+`FormController` in the view options:
+
+```cpp
+plainroot_toolkit_lua_view_options_v1 options{};
+options.struct_size = sizeof(options);
+options.form_controller = app_state.account_form.native_handle();
+```
+
+`native_handle()` returns a borrowed handle. The Lua view retains it during
+creation and releases its reference when the view is destroyed. Keep the
+application's `FormController` alive for as long as the host needs to update
+or inspect it. Its field names must exactly match the `binding` IDs of all
+`form_field` nodes in that view. Those controller drafts and baselines are the
+source of truth; the Lua document's `value` entries are ignored for those
+fields. View validation writes its localized diagnostics to the same
+controller, and the existing snapshot, accept, and reset APIs operate on it.
+
+If the host changes a controller directly, refresh the visible fields on the
+UI thread:
+
+```c
+plainroot_toolkit_lua_view_refresh_form_v1(view, error, sizeof(error));
+```
+
+Refresh copies current drafts, baselines, and the first diagnostic for each
+field into the widgets. It does not run validation. A successful Lua hot
+reload reuses the same app-owned controller, so form state survives view
+replacement. If several views use one controller, the host must refresh each
+view after changing it; form controllers do not publish change notifications.
 
 Register an optional host notification for edits and update the binding from
 native code like this:
