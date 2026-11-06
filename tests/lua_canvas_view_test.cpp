@@ -164,6 +164,7 @@ int main() {
   const auto initial_script = temporary.path / "initial.lua";
   const auto replacement_script = temporary.path / "replacement.lua";
   const auto invalid_script = temporary.path / "invalid.lua";
+  const auto path_script = temporary.path / "paths.lua";
   CHECK(write_script(initial_script, R"lua(
 return {
   api_version = 1,
@@ -185,6 +186,24 @@ return {
 )lua"));
   CHECK(write_script(invalid_script,
                      "return {api_version=2, render=function() end}"));
+  CHECK(write_script(path_script, R"lua(
+return {
+  api_version = 1,
+  render = function(ctx, canvas)
+    canvas.path({
+      {type = "move", x = 4, y = 5},
+      {type = "line", x = 32, y = 5},
+      {type = "line", x = 18, y = 27},
+      {type = "close"},
+    }, {fill = ctx.theme.colors.primary, fill_rule = "evenodd"})
+    canvas.path({
+      {type = "move", x = 8, y = 40},
+      {type = "line", x = 40, y = 40},
+    }, {stroke = ctx.theme.colors.accent, stroke_width = 3,
+        cap = "round", join = "bevel"})
+  end,
+}
+)lua"));
 
   FrameData frame;
   plainroot_toolkit_lua_canvas_view *raw_view = nullptr;
@@ -284,6 +303,35 @@ return {
   CHECK(emit(context.get(), commands.get()));
   CHECK(plainroot_render_command_list_v2_count(commands.get()) == 2);
   CHECK(get_command(commands.get(), 1).base.width == 104.0F);
+
+  // New path commands cross the optional adapter and the UI callback's
+  // temporary command list with their owned payload and widget clip intact.
+  CHECK(plainroot_toolkit_lua_canvas_view_load_v1(
+            view.get(), path_script.c_str(), error, sizeof(error)) ==
+        PLAINROOT_TOOLKIT_LUA_CANVAS_RESULT_OK);
+  CHECK(error[0] == '\0');
+  plainroot_render_command_list_v2_clear(commands.get());
+  CHECK(emit(context.get(), commands.get()));
+  CHECK(plainroot_render_command_list_v2_count(commands.get()) == 3);
+  const auto path_fill = get_command(commands.get(), 1);
+  const auto path_stroke = get_command(commands.get(), 2);
+  CHECK(path_fill.base.type == PLAINROOT_RENDER_COMMAND_PATH_FILL);
+  CHECK(path_fill.base.bar_count == 4);
+  CHECK(path_fill.base.bar_channel == PLAINROOT_RENDER_PATH_FILL_EVEN_ODD);
+  CHECK(path_fill.base.spectrum != nullptr);
+  CHECK(path_fill.base.spectrum_count == 28);
+  CHECK(path_fill.base.has_clip == 1);
+  CHECK(path_fill.base.clip_x == 0.0F);
+  CHECK(path_fill.base.clip_y == 0.0F);
+  CHECK(path_fill.base.clip_width == 120.0F);
+  CHECK(path_fill.base.clip_height == 80.0F);
+  CHECK(path_stroke.base.type == PLAINROOT_RENDER_COMMAND_PATH_STROKE);
+  CHECK(path_stroke.base.bar_channel == PLAINROOT_RENDER_PATH_JOIN_BEVEL);
+  CHECK(path_stroke.base.bar_gap ==
+        static_cast<float>(PLAINROOT_RENDER_PATH_CAP_ROUND));
+  CHECK(path_stroke.base.has_clip == 1);
+  CHECK(plainroot_render_command_v2_validate(&path_fill));
+  CHECK(plainroot_render_command_v2_validate(&path_stroke));
 
   frame.decline = true;
   plainroot_render_command_list_v2_clear(commands.get());
