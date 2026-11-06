@@ -1,4 +1,5 @@
 #include <plainroot/toolkit_lua/canvas_view.h>
+#include <plainroot/render/text.h>
 
 #include <algorithm>
 #include <array>
@@ -49,6 +50,22 @@ struct CanvasViewDeleter {
 using CanvasView =
     std::unique_ptr<plainroot_toolkit_lua_canvas_view, CanvasViewDeleter>;
 
+struct TextContextDeleter {
+  void operator()(plainroot_render_text_context *context) const {
+    plainroot_render_text_context_destroy(context);
+  }
+};
+using TextContext =
+    std::unique_ptr<plainroot_render_text_context, TextContextDeleter>;
+
+struct TextLayoutDeleter {
+  void operator()(plainroot_render_text_layout *layout) const {
+    plainroot_render_text_layout_destroy(layout);
+  }
+};
+using TextLayout =
+    std::unique_ptr<plainroot_render_text_layout, TextLayoutDeleter>;
+
 struct TempDirectory {
   std::filesystem::path path;
 
@@ -77,8 +94,12 @@ struct FrameData {
   float scale = 2.0F;
   uint32_t calls = 0;
   bool decline = false;
+  bool provide_image = false;
+  bool provide_text = false;
   float last_width = 0.0F;
   float primary[4]{};
+  plainroot_canvas_lua_image_resource_v1 image_resource{};
+  plainroot_canvas_lua_text_layout_resource_v1 text_resource{};
 };
 
 std::vector<char> load_test_font() {
@@ -127,6 +148,14 @@ int provide_frame(void *user_data, const plainroot_ui_rect_v1 *bounds,
   level.number_value = frame->level;
   context->data = &level;
   context->data_count = 1;
+  if (frame->provide_image) {
+    context->images = &frame->image_resource;
+    context->image_count = 1;
+  }
+  if (frame->provide_text) {
+    context->text_layouts = &frame->text_resource;
+    context->text_layout_count = 1;
+  }
   return 1;
 }
 
@@ -165,6 +194,9 @@ int main() {
   const auto replacement_script = temporary.path / "replacement.lua";
   const auto invalid_script = temporary.path / "invalid.lua";
   const auto path_script = temporary.path / "paths.lua";
+  const auto transform_script = temporary.path / "transforms.lua";
+  const auto resource_script = temporary.path / "host-image.lua";
+  const auto text_script = temporary.path / "host-text.lua";
   CHECK(write_script(initial_script, R"lua(
 return {
   api_version = 1,
@@ -172,6 +204,34 @@ return {
   render = function(ctx, canvas)
     canvas.rect(2, 3, ctx.data.level + ctx.area.scale,
                 ctx.area.height * 0.25, ctx.theme.colors.primary)
+  end,
+}
+)lua"));
+  CHECK(write_script(transform_script, R"lua(
+return {
+  api_version = 1,
+  render = function(ctx, canvas)
+    canvas.push_transform(1, 0, 0, 1, 6, 9)
+    canvas.rect(2, 3, 10, 12, ctx.theme.colors.primary)
+    canvas.pop_transform()
+  end,
+}
+)lua"));
+  CHECK(write_script(resource_script, R"lua(
+return {
+  api_version = 1,
+  render = function(ctx, canvas)
+    assert(ctx.images.logo)
+    canvas.image("logo", 7, 8, 20, 16)
+  end,
+}
+)lua"));
+  CHECK(write_script(text_script, R"lua(
+return {
+  api_version = 1,
+  render = function(ctx, canvas)
+    assert(ctx.text_layouts.headline)
+    canvas.text("headline", 7, 24, ctx.theme.colors.on_surface)
   end,
 }
 )lua"));
@@ -240,6 +300,32 @@ return {
   CHECK(!font.empty());
   if (font.empty())
     return EXIT_FAILURE;
+  plainroot_render_text_context_options_v1 text_context_options{};
+  text_context_options.struct_size = sizeof(text_context_options);
+  text_context_options.font_data = font.data();
+  text_context_options.font_data_size = font.size();
+  TextContext text_context(
+      plainroot_render_text_context_create_v1(&text_context_options));
+  CHECK(text_context != nullptr);
+  if (text_context == nullptr)
+    return EXIT_FAILURE;
+  static constexpr char headline[] = "Canvas adapter text";
+  plainroot_render_text_layout_options_v1 text_layout_options{};
+  text_layout_options.struct_size = sizeof(text_layout_options);
+  text_layout_options.utf8 = headline;
+  text_layout_options.utf8_length = sizeof(headline) - 1;
+  text_layout_options.font_size = 16.0F;
+  text_layout_options.direction = PLAINROOT_RENDER_TEXT_LTR;
+  text_layout_options.language = "en";
+  TextLayout text_layout(plainroot_render_text_layout_create_v1(
+      text_context.get(), &text_layout_options));
+  CHECK(text_layout != nullptr);
+  if (text_layout == nullptr)
+    return EXIT_FAILURE;
+  static constexpr char text_name[] = "headline";
+  frame.text_resource = {
+      sizeof(plainroot_canvas_lua_text_layout_resource_v1), text_name,
+      sizeof(text_name) - 1, text_layout.get()};
   context_options.font_data = font.data();
   context_options.font_data_size = font.size();
   context_options.text_direction = PLAINROOT_UI_TEXT_LTR;
@@ -332,6 +418,79 @@ return {
   CHECK(path_stroke.base.has_clip == 1);
   CHECK(plainroot_render_command_v2_validate(&path_fill));
   CHECK(plainroot_render_command_v2_validate(&path_stroke));
+
+  // Affine transform scopes are preserved alongside draw commands and keep
+  // the UI callback's widget clip attached to the geometry.
+  CHECK(plainroot_toolkit_lua_canvas_view_load_v1(
+            view.get(), transform_script.c_str(), error, sizeof(error)) ==
+        PLAINROOT_TOOLKIT_LUA_CANVAS_RESULT_OK);
+  plainroot_render_command_list_v2_clear(commands.get());
+  const bool transform_emitted = emit(context.get(), commands.get());
+  if (!transform_emitted) {
+    char canvas_error[512]{};
+    plainroot_toolkit_lua_canvas_view_get_error_v1(
+        view.get(), canvas_error, sizeof(canvas_error));
+    std::fprintf(stderr, "toolkit transform adapter failed: %s\n",
+                 canvas_error);
+  }
+  CHECK(transform_emitted);
+  CHECK(plainroot_render_command_list_v2_count(commands.get()) == 4);
+  const auto transform_push = get_command(commands.get(), 1);
+  const auto transformed_rect = get_command(commands.get(), 2);
+  const auto transform_pop = get_command(commands.get(), 3);
+  CHECK(transform_push.base.type == PLAINROOT_RENDER_COMMAND_PUSH_TRANSFORM);
+  CHECK(transform_push.base.x == 6.0F && transform_push.base.y == 9.0F);
+  CHECK(transform_pop.base.type == PLAINROOT_RENDER_COMMAND_POP_TRANSFORM);
+  CHECK(transformed_rect.base.type == PLAINROOT_RENDER_COMMAND_RECTANGLE);
+  CHECK(transformed_rect.base.has_clip == 1);
+  CHECK(transformed_rect.base.clip_x == 0.0F);
+  CHECK(transformed_rect.base.clip_y == 0.0F);
+  CHECK(transformed_rect.base.clip_width == 120.0F);
+  CHECK(transformed_rect.base.clip_height == 80.0F);
+
+  // Host-provided image descriptors from the frame callback survive both
+  // adapter rendering and UI command-list copying.
+  static constexpr char image_name[] = "logo";
+  frame.image_resource = {
+      sizeof(plainroot_canvas_lua_image_resource_v1), image_name,
+      sizeof(image_name) - 1, 777};
+  frame.provide_image = true;
+  CHECK(plainroot_toolkit_lua_canvas_view_load_v1(
+            view.get(), resource_script.c_str(), error, sizeof(error)) ==
+        PLAINROOT_TOOLKIT_LUA_CANVAS_RESULT_OK);
+  plainroot_render_command_list_v2_clear(commands.get());
+  CHECK(emit(context.get(), commands.get()));
+  CHECK(plainroot_render_command_list_v2_count(commands.get()) == 2);
+  const auto image_command = get_command(commands.get(), 1);
+  CHECK(image_command.base.type == PLAINROOT_RENDER_COMMAND_IMAGE);
+  CHECK(image_command.image_id == 777);
+  CHECK(image_command.base.x == 7.0F && image_command.base.y == 8.0F);
+  CHECK(image_command.base.width == 20.0F &&
+        image_command.base.height == 16.0F);
+  CHECK(image_command.base.has_clip == 1);
+  CHECK(plainroot_render_command_v2_validate(&image_command) != 0);
+
+  // Named text layouts pass through the frame provider and survive the UI's
+  // temporary command-list copy after the provider releases its handle.
+  frame.provide_text = true;
+  CHECK(plainroot_toolkit_lua_canvas_view_load_v1(
+            view.get(), text_script.c_str(), error, sizeof(error)) ==
+        PLAINROOT_TOOLKIT_LUA_CANVAS_RESULT_OK);
+  plainroot_render_command_list_v2_clear(commands.get());
+  CHECK(emit(context.get(), commands.get()));
+  CHECK(plainroot_render_command_list_v2_count(commands.get()) == 2);
+  const auto text_command = get_command(commands.get(), 1);
+  CHECK(text_command.base.type == PLAINROOT_RENDER_COMMAND_TEXT_LAYOUT);
+  CHECK(text_command.base.x == 7.0F && text_command.base.y == 24.0F);
+  CHECK(text_command.base.has_clip == 1);
+  CHECK(text_command.layout == text_layout.get());
+  const auto *retained_layout = text_command.layout;
+  text_layout.reset();
+  plainroot_render_text_metrics_v1 text_metrics{};
+  text_metrics.struct_size = sizeof(text_metrics);
+  CHECK(plainroot_render_text_layout_metrics_v1(retained_layout,
+                                                &text_metrics) != 0);
+  CHECK(text_metrics.advance_x > 0.0F);
 
   frame.decline = true;
   plainroot_render_command_list_v2_clear(commands.get());

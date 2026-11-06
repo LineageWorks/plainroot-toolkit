@@ -1,5 +1,6 @@
 #include <plainroot/toolkit/toolkit.h>
 #include <plainroot/toolkit_lua/canvas_view.h>
+#include <plainroot/render/text.h>
 #include <plainroot/ui/widgets.h>
 
 #include <array>
@@ -23,6 +24,12 @@ struct Resources {
   plainroot_ui_context *context = nullptr;
   plainroot_toolkit_lua_canvas_view *static_view = nullptr;
   plainroot_toolkit_lua_canvas_view *animated_view = nullptr;
+  plainroot_render_text_context *text_context = nullptr;
+  plainroot_render_text_layout *headline_layout = nullptr;
+  plainroot_canvas_lua_text_layout_resource_v1 text_resource{};
+  plainroot_canvas_lua_image_resource_v1 image_resource{};
+  plainroot_render_image_id image_id = 0;
+  std::array<char, 512> resource_error{};
   plainroot_ui_widget *static_widget = nullptr;
   plainroot_ui_widget *animated_widget = nullptr;
   plainroot_ui_widget *animation_button = nullptr;
@@ -56,6 +63,91 @@ plainroot_ui_context *create_ui_context(plainroot_toolkit_font_set *font_set) {
   options.text_direction = PLAINROOT_UI_TEXT_LTR;
   options.language = "en";
   return plainroot_ui_context_create_v1(&options);
+}
+
+bool create_headline_layout(Resources *resources,
+                            plainroot_toolkit_font_set *font_set) {
+  if (resources == nullptr || font_set == nullptr)
+    return false;
+  plainroot_toolkit_font_face_info_v1 font{};
+  font.struct_size = sizeof(font);
+  if (!plainroot_toolkit_font_set_face_v1(font_set, 0, &font))
+    return false;
+  plainroot_render_text_context_options_v1 context_options{};
+  context_options.struct_size = sizeof(context_options);
+  context_options.font_data = font.font_data;
+  context_options.font_data_size = font.font_data_size;
+  context_options.face_index = font.face_index;
+  resources->text_context =
+      plainroot_render_text_context_create_v1(&context_options);
+  if (resources->text_context == nullptr)
+    return false;
+  static constexpr char text[] = "Host-provided text";
+  plainroot_render_text_layout_options_v1 layout_options{};
+  layout_options.struct_size = sizeof(layout_options);
+  layout_options.utf8 = text;
+  layout_options.utf8_length = sizeof(text) - 1;
+  layout_options.font_size = 18.0F;
+  layout_options.direction = PLAINROOT_RENDER_TEXT_LTR;
+  layout_options.language = "en";
+  resources->headline_layout = plainroot_render_text_layout_create_v1(
+      resources->text_context, &layout_options);
+  if (resources->headline_layout == nullptr)
+    return false;
+  static constexpr char name[] = "headline";
+  resources->text_resource = {
+      sizeof(plainroot_canvas_lua_text_layout_resource_v1), name,
+      sizeof(name) - 1, resources->headline_layout};
+  return true;
+}
+
+void create_demo_image(void *user_data, plainroot_toolkit_window *window) {
+  auto *resources = static_cast<Resources *>(user_data);
+  if (resources == nullptr || window == nullptr)
+    return;
+  constexpr uint32_t side = 16;
+  std::array<uint8_t, side * side * 4> pixels{};
+  for (uint32_t y = 0; y < side; ++y) {
+    for (uint32_t x = 0; x < side; ++x) {
+      const size_t offset = (static_cast<size_t>(y) * side + x) * 4;
+      const bool upper = y < side / 2;
+      const bool left = x < side / 2;
+      pixels[offset] = upper == left ? 42 : 245;
+      pixels[offset + 1] = upper == left ? 116 : 158;
+      pixels[offset + 2] = upper == left ? 232 : 48;
+      pixels[offset + 3] = 255;
+    }
+  }
+  plainroot_toolkit_image_data_v1 image{};
+  image.struct_size = sizeof(image);
+  image.width = side;
+  image.height = side;
+  image.row_stride = side * 4;
+  image.rgba = pixels.data();
+  image.byte_count = pixels.size();
+  if (plainroot_toolkit_window_create_image_v1(
+          window, &image, &resources->image_id,
+          resources->resource_error.data(), resources->resource_error.size()) !=
+      PLAINROOT_TOOLKIT_RESULT_OK)
+    return;
+  static constexpr char name[] = "mark";
+  resources->image_resource = {
+      sizeof(plainroot_canvas_lua_image_resource_v1), name,
+      sizeof(name) - 1, resources->image_id};
+}
+
+int provide_static_frame(void *user_data, const plainroot_ui_rect_v1 *,
+                         const plainroot_ui_theme_v1 *,
+                         plainroot_canvas_lua_context_v1 *context) {
+  auto *resources = static_cast<Resources *>(user_data);
+  if (resources == nullptr || context == nullptr ||
+      resources->headline_layout == nullptr || resources->image_id == 0)
+    return 0;
+  context->text_layouts = &resources->text_resource;
+  context->text_layout_count = 1;
+  context->images = &resources->image_resource;
+  context->image_count = 1;
+  return 1;
 }
 
 int provide_animation_frame(void *user_data, const plainroot_ui_rect_v1 *,
@@ -211,6 +303,10 @@ void cleanup(Resources *resources) {
   resources->static_view = nullptr;
   plainroot_toolkit_lua_canvas_view_destroy(resources->animated_view);
   resources->animated_view = nullptr;
+  plainroot_render_text_layout_destroy(resources->headline_layout);
+  resources->headline_layout = nullptr;
+  plainroot_render_text_context_destroy(resources->text_context);
+  resources->text_context = nullptr;
   plainroot_ui_context_destroy(resources->context);
   resources->context = nullptr;
 }
@@ -225,9 +321,11 @@ int main() {
   font_options.language = "en";
   auto *fonts = plainroot_toolkit_font_set_create_v1(&font_options);
   resources.context = create_ui_context(fonts);
+  const bool text_ready = create_headline_layout(&resources, fonts);
   plainroot_toolkit_font_set_destroy(fonts);
-  if (resources.context == nullptr ||
-      !create_view(PLAINROOT_TOOLKIT_CANVAS_DEMO_STATIC_PATH, nullptr,
+  if (resources.context == nullptr || !text_ready ||
+      !create_view(PLAINROOT_TOOLKIT_CANVAS_DEMO_STATIC_PATH,
+                   provide_static_frame,
                    &resources, &resources.static_view, error.data(),
                    error.size()) ||
       !create_view(PLAINROOT_TOOLKIT_CANVAS_DEMO_ANIMATED_PATH,
@@ -273,6 +371,14 @@ int main() {
     return 1;
   }
   resources.window = window;
+  if (plainroot_toolkit_window_set_ready_callback_v1(
+          window, create_demo_image, &resources) !=
+      PLAINROOT_TOOLKIT_RESULT_OK) {
+    std::fprintf(stderr,
+                 "plainroot-toolkit-canvas-demo: unable to register image provider\n");
+    cleanup(&resources);
+    return 1;
+  }
   if (plainroot_toolkit_window_set_animation_active_v1(window, 1U) !=
       PLAINROOT_TOOLKIT_RESULT_OK) {
     std::fprintf(stderr,

@@ -38,10 +38,13 @@ typedef enum plainroot_toolkit_lua_canvas_result_v1 {
 
 /* Called synchronously from the UI render callback. The context is initialized
  * with widget-local bounds, the UI theme, and monotonic time. A provider may
- * set area.scale, delta_seconds, frame_index, data, and data_count. Any data
- * pointers it supplies must remain valid until this callback returns. Return
- * nonzero to render the frame. Do not mutate the UI tree or retain the context.
- */
+ * set area.scale, delta_seconds, frame_index, data, data_count, text_layouts,
+ * text_layout_count, images, and image_count. The context struct_size includes
+ * the resource tail. Value trees, resource arrays, and their names are borrowed
+ * until this callback returns. Emitted text commands retain immutable layouts;
+ * the image owner must keep each image ID alive until submitted frames no longer
+ * reference it. Return nonzero to render the frame. Do not mutate the UI tree
+ * or retain the context. */
 typedef int (*plainroot_toolkit_lua_canvas_frame_fn)(
     void *user_data, const plainroot_ui_rect_v1 *bounds,
     const plainroot_ui_theme_v1 *theme,

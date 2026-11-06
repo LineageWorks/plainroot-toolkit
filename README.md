@@ -359,8 +359,12 @@ Each render receives the widget bounds, active UI theme, monotonic time, frame
 index, output scale, and caller-provided data snapshot. The adapter records
 Canvas commands only into the UI's temporary command list, so existing widget,
 scroll viewport, and ancestor clipping still apply. The host owns data updates,
-source watching, and invalidation. Source replacement is transactional: a
-failed load keeps the current script active. Animated views can use
+source watching, invalidation, and renderer resources. An optional frame-provider
+tail can expose named immutable Render text layouts and renderer-owned image
+IDs; emitted commands retain text layouts, while the host keeps images alive
+through their last submitted frame. Canvas does not load files, shape text, or
+manage GPU resources. Source replacement is transactional: a failed load keeps
+the current script active. Animated views can use
 `plainroot_toolkit_window_set_animation_active_v1` to request deadline-paced
 frames while visible, then let the toolkit return to an idle event wait when
 paused or hidden.
@@ -368,9 +372,10 @@ paused or hidden.
 When Canvas Lua is available, Meson builds
 `plainroot-toolkit-canvas-demo`, a standalone static and animated view example.
 Its responsive card layout stacks on narrow windows and places the views side
-by side on wider windows. The adapter test covers context values, theme and
-geometry, clipping, successful and failed replacement, provider errors, and
-callback teardown.
+by side on wider windows. The static Lua view draws both host-provided text and
+an image. The adapter test covers context values, theme and geometry, clipping,
+transform and image forwarding, retained text-layout lifetime, successful and
+failed replacement, provider errors, and callback teardown.
 
 ## Shared app bar and navigation actions
 
