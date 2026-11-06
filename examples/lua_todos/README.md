@@ -7,6 +7,11 @@ The native host owns task records, stable IDs, typed add/edit/toggle/remove
 commands, title and description validation, and the collection projection
 supplied to the view.
 
+The native host also owns the editor's `plainroot-state::FormController` and
+passes its handle to the Lua view. The controller outlives the view, so this
+example demonstrates app-owned form state and remains the source of truth if
+the host rebuilds or reloads the editor view.
+
 The collection is bounded to 50 in-memory tasks. The title must contain 3–80
 Unicode characters and no more than 256 bytes. The Lua form provides localized
 validation feedback, and the host repeats the same validation before accepting

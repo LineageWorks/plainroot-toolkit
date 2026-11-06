@@ -1,4 +1,5 @@
 #include <plainroot/i18n/i18n.h>
+#include <plainroot/state/form.hpp>
 #include <plainroot/toolkit/toolkit.h>
 #include <plainroot/toolkit_lua/toolkit_lua.h>
 #include <plainroot/ui/widgets.h>
@@ -70,6 +71,7 @@ struct Resources {
   plainroot_toolkit_lua_application_manifest *manifest = nullptr;
   plainroot_toolkit_lua_view *view = nullptr;
   plainroot_toolkit_lua_view *editor_view = nullptr;
+  plainroot::state::FormController editor_form;
   plainroot_ui_widget *editor_host = nullptr;
   std::filesystem::path manifest_root;
   std::unordered_map<std::string, std::filesystem::path> view_paths;
@@ -798,6 +800,19 @@ private:
 
   bool accept_form() {
     std::array<char, 512> error{};
+    uint32_t valid = 0;
+    const auto validation = plainroot_toolkit_lua_view_validate_v1(
+        resources_->editor_view, &valid, error.data(), error.size());
+    if (validation != PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
+      std::fprintf(stderr, "plainroot-toolkit-lua-todos: %s: %s\n",
+                   _("Unable to accept the task form."), error.data());
+      return false;
+    }
+    if (valid == 0) {
+      std::fprintf(stderr, "plainroot-toolkit-lua-todos: %s\n",
+                   _("Unable to accept the task form."));
+      return false;
+    }
     const auto result = plainroot_toolkit_lua_view_form_accept_v1(
         resources_->editor_view, error.data(), error.size());
     if (result == PLAINROOT_TOOLKIT_LUA_RESULT_OK)
@@ -1368,6 +1383,18 @@ int main(int argc, char **argv) {
   editor_options.route_definitions = resources.routes.data();
   editor_options.route_definition_count =
       static_cast<uint32_t>(resources.routes.size());
+  const std::vector<plainroot::state::FormFieldDefinition> editor_form_fields{
+      {kTaskTitleBinding, ""},
+      {kTaskDescriptionBinding, ""},
+  };
+  if (plainroot::state::FormController::create(editor_form_fields,
+                                               resources.editor_form) !=
+      PLAINROOT_STATE_OK) {
+    std::fprintf(stderr, "plainroot-toolkit-lua-todos: %s\n",
+                 _("Unable to create the Lua task editor."));
+    return 1;
+  }
+  editor_options.form_controller = resources.editor_form.native_handle();
   if (!validate_manifest_views(&resources, &view_options, &editor_options,
                                &manifest_error)) {
     std::fprintf(stderr, "plainroot-toolkit-lua-todos: %s: %s\n",
