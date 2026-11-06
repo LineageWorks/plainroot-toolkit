@@ -65,37 +65,16 @@ bool parse_theme(std::string_view id, plainroot_ui_theme_v5 *theme) {
 
 bool parse_theme_variant(std::string_view bundle, uint32_t variant,
                          plainroot_ui_theme_v5 *theme) {
-  if (variant == PLAINROOT_TOOLKIT_THEME_VARIANT_FOLLOW_ACTIVE)
-    return plainroot_ui_theme_parse_json_v3(bundle.data(), bundle.size(),
-                                             theme) == PLAINROOT_UI_RESULT_OK;
-  const std::string_view key = variant == PLAINROOT_TOOLKIT_THEME_VARIANT_LIGHT
-                                   ? "\"ui_theme_light\""
-                                   : "\"ui_theme_dark\"";
-  const auto key_position = bundle.find(key);
-  if (key_position == std::string_view::npos) return false;
-  const auto begin = bundle.find('{', key_position + key.size());
-  if (begin == std::string_view::npos) return false;
-  size_t depth = 0;
-  bool in_string = false;
-  bool escaped = false;
-  for (size_t index = begin; index < bundle.size(); ++index) {
-    const char value = bundle[index];
-    if (in_string) {
-      if (escaped) escaped = false;
-      else if (value == '\\') escaped = true;
-      else if (value == '"') in_string = false;
-      continue;
-    }
-    if (value == '"') in_string = true;
-    else if (value == '{') ++depth;
-    else if (value == '}' && --depth == 0) {
-      theme->struct_size = sizeof(*theme);
-      return plainroot_ui_theme_parse_json_v3(
-                 bundle.data() + begin, index - begin + 1, theme) ==
-             PLAINROOT_UI_RESULT_OK;
-    }
-  }
-  return false;
+  const auto selected_variant =
+      variant == PLAINROOT_TOOLKIT_THEME_VARIANT_LIGHT
+          ? PLAINROOT_UI_THEME_VARIANT_LIGHT
+          : variant == PLAINROOT_TOOLKIT_THEME_VARIANT_DARK
+                ? PLAINROOT_UI_THEME_VARIANT_DARK
+                : PLAINROOT_UI_THEME_VARIANT_FOLLOW_ACTIVE;
+  theme->struct_size = sizeof(*theme);
+  return plainroot_ui_theme_parse_bundle_json_v1(
+             bundle.data(), bundle.size(), selected_variant, theme) ==
+         PLAINROOT_UI_RESULT_OK;
 }
 
 bool parse_selected_theme(std::string_view id, uint32_t variant,
