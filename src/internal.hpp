@@ -174,6 +174,8 @@ struct plainroot_toolkit_window {
   // next surface commit can satisfy it.
   bool frame_callback_armed = false;
   bool frame_pending = false;
+  bool external_animation_active = false;
+  std::chrono::steady_clock::time_point external_animation_deadline{};
   // Target snapshots may change while graphics waits for presentation fences.
   // Reconcile the latest snapshot before submitting its generation or scale.
   bool renderer_reconcile_pending = false;

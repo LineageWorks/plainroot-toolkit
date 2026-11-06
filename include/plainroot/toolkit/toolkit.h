@@ -963,6 +963,13 @@ plainroot_toolkit_window_destroy_image_v1(
  * Schedules a frame even if the emitted command list is unchanged. */
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_window_request_redraw(plainroot_toolkit_window *window);
+/* Enable deadline-paced UI refresh while an application-owned animation is
+ * active (for example, a Canvas Lua view using ctx.time). The toolkit wakes
+ * at approximately 60 Hz while enabled and stops ticking when disabled. Calls
+ * run on the application's owner thread. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_window_set_animation_active_v1(
+    plainroot_toolkit_window *window, uint32_t active);
 /* Shows a snackbar on this window. A positive duration must be 1000..60000 ms;
  * zero keeps it visible until its action or window_dismiss_snackbar is used.
  * Showing another snackbar replaces the current one. Calls run on the toolkit

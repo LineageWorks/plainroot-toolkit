@@ -42,6 +42,7 @@ toolkit_library = library(
     'src/shortcuts.cpp',
     'src/shortcut_keys.cpp',
     'src/window_api.cpp',
+    'src/window_animation.cpp',
     'src/window_metrics.cpp',
     'src/layer_window_api.cpp',
     'src/window_image.cpp',
@@ -188,6 +189,71 @@ if not toolkit_lua_feature.disabled()
   endif
 endif
 
+toolkit_lua_canvas_feature = get_option('toolkit_lua_canvas')
+if not toolkit_lua_canvas_feature.disabled()
+  canvas_lua_dep = dependency(
+    'plainroot-canvas-lua', version: '>= 0.2.0',
+    required: toolkit_lua_canvas_feature)
+  if canvas_lua_dep.found()
+    toolkit_lua_canvas_library = shared_library(
+      'plainroot-toolkit-lua-canvas',
+      'src/lua_canvas_view.cpp',
+      dependencies: [ui_dep, render_dep, canvas_lua_dep],
+      include_directories: include_directories('include'),
+      cpp_args: ['-DPLAINROOT_TOOLKIT_LUA_CANVAS_BUILD',
+                 '-fvisibility-inlines-hidden'],
+      version: '0.1.0',
+      soversion: '0',
+      gnu_symbol_visibility: 'hidden',
+      link_args: ['-Wl,--version-script=' +
+        (meson.current_source_dir() / 'plainroot-toolkit-lua-canvas.map')],
+      link_depends: files('plainroot-toolkit-lua-canvas.map'),
+      install: true,
+    )
+    install_headers(
+      'include/plainroot/toolkit_lua/canvas_view.h',
+      subdir: 'plainroot/toolkit_lua',
+    )
+    pkg.generate(
+      toolkit_lua_canvas_library,
+      name: 'plainroot-toolkit-lua-canvas',
+      description: 'Canvas Lua custom-widget adapter for PlainrootDE',
+      version: '0.1.0',
+      subdirs: '.',
+      requires: [
+        'plainroot-ui >= 0.26.0',
+        'plainroot-render >= 0.6.0',
+        'plainroot-canvas-lua >= 0.2.0',
+      ],
+    )
+    toolkit_lua_canvas_tests = executable(
+      'plainroot-toolkit-lua-canvas-tests',
+      'tests/lua_canvas_view_test.cpp',
+      dependencies: [ui_dep, render_dep, canvas_lua_dep],
+      link_with: toolkit_lua_canvas_library,
+      include_directories: include_directories('include'),
+    )
+    test('Toolkit Lua Canvas adapter', toolkit_lua_canvas_tests)
+
+    toolkit_canvas_demo = executable(
+      'plainroot-toolkit-canvas-demo',
+      'examples/canvas_demo/main.cpp',
+      dependencies: [ui_dep, render_dep, wayland_dep, gfx_vulkan_dep,
+                     vulkan_dep, canvas_lua_dep],
+      link_with: [toolkit_library, toolkit_lua_canvas_library],
+      include_directories: include_directories('include'),
+      cpp_args: [
+        '-DPLAINROOT_TOOLKIT_CANVAS_DEMO_STATIC_PATH="' +
+          (meson.current_source_dir() /
+           'examples/canvas_demo/static.lua') + '"',
+        '-DPLAINROOT_TOOLKIT_CANVAS_DEMO_ANIMATED_PATH="' +
+          (meson.current_source_dir() /
+           'examples/canvas_demo/animated.lua') + '"',
+      ],
+    )
+  endif
+endif
+
 if get_option('build_showcase')
   subdir('po')
   system_info_dep = dependency('plainroot-system-info', version: '>= 0.1.0')
@@ -307,6 +373,17 @@ window_event_tests = executable(
                         include_directories('src')],
 )
 test('Toolkit window events and shortcut dispatch', window_event_tests)
+
+window_animation_tests = executable(
+  'plainroot-toolkit-window-animation-tests',
+  ['tests/window_animation_test.cpp', 'src/window_animation.cpp'],
+  dependencies: [ui_dep, core_dep, wayland_dep, gfx_vulkan_dep, vulkan_dep,
+                 settings_client_dep, state_dep, glib_dep, systemd_dep,
+                 xkbcommon_dep, fontconfig_dep],
+  include_directories: [include_directories('include'),
+                        include_directories('src')],
+)
+test('Toolkit external animation scheduling', window_animation_tests)
 
 file_chooser_portal_tests = executable(
   'plainroot-toolkit-file-chooser-portal-tests',

@@ -10,3 +10,9 @@ option(
   value: 'auto',
   description: 'Build the optional plainroot-toolkit-lua declarative view adapter',
 )
+option(
+  'toolkit_lua_canvas',
+  type: 'feature',
+  value: 'auto',
+  description: 'Build the optional Canvas Lua custom-widget adapter',
+)

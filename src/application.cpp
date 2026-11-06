@@ -157,11 +157,27 @@ plainroot_toolkit_application_run_v1(plainroot_toolkit_application *application,
   while (!application->quit_requested) {
     bool any_open = false;
     bool any_active_animations = false;
+    std::optional<std::chrono::steady_clock::time_point>
+        next_animation_deadline;
     const auto now = std::chrono::steady_clock::now();
     for (const auto &window : application->windows) {
       if (window->closed)
         continue;
       any_open = true;
+      if (window->external_animation_active && window->configured) {
+        any_active_animations = true;
+        if (now >= window->external_animation_deadline) {
+          window->external_animation_deadline =
+              now + std::chrono::milliseconds(16);
+          const auto refresh_result = plainroot::toolkit::refresh_window_ui(
+              window.get(), error_buffer, error_buffer_size);
+          if (refresh_result != PLAINROOT_TOOLKIT_RESULT_OK)
+            return refresh_result;
+        }
+        if (!next_animation_deadline ||
+            window->external_animation_deadline < *next_animation_deadline)
+          next_animation_deadline = window->external_animation_deadline;
+      }
       if (window->snackbar_deadline_active &&
           now >= window->snackbar_expires_at) {
         window->snackbar_deadline_active = false;
@@ -200,6 +216,13 @@ plainroot_toolkit_application_run_v1(plainroot_toolkit_application *application,
         }
         any_active_animations =
             any_active_animations || has_active_animations != 0U;
+        if (has_active_animations != 0U) {
+          const auto ui_animation_deadline =
+              now + std::chrono::milliseconds(16);
+          if (!next_animation_deadline ||
+              ui_animation_deadline < *next_animation_deadline)
+            next_animation_deadline = ui_animation_deadline;
+        }
         if (needs_redraw != 0U && window->configured) {
           const auto refresh_result = plainroot::toolkit::refresh_window_ui(
               window.get(), error_buffer, error_buffer_size);
@@ -218,9 +241,10 @@ plainroot_toolkit_application_run_v1(plainroot_toolkit_application *application,
       break;
     application->animations_active = any_active_animations;
     application->animation_deadline_active = any_active_animations;
-    if (any_active_animations)
-      application->animation_deadline =
-          std::chrono::steady_clock::now() + std::chrono::milliseconds(16);
+    if (any_active_animations) {
+      application->animation_deadline = next_animation_deadline.value_or(
+          std::chrono::steady_clock::now() + std::chrono::milliseconds(16));
+    }
     const auto result = plainroot::toolkit::dispatch_events(
         application, -1, error_buffer, error_buffer_size);
     if (result != PLAINROOT_TOOLKIT_RESULT_OK)

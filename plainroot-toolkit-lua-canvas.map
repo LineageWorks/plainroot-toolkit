@@ -1,0 +1,5 @@
+PLAINROOT_TOOLKIT_LUA_CANVAS_0.1 {
+  global:
+    plainroot_toolkit_lua_canvas_*;
+  local: *;
+};

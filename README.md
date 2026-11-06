@@ -346,6 +346,32 @@ Applications can create additional windows while the event loop is active.
 Window destruction is
 available outside callbacks and after the event loop returns.
 
+## Optional Canvas Lua drawing views
+
+The optional `plainroot-toolkit-lua-canvas` library connects a
+`plainroot-canvas-lua` script to the existing `plainroot-ui` custom-widget
+render callback. It has its own Meson feature (`-Dtoolkit_lua_canvas=enabled`)
+and can be built without enabling the declarative `plainroot-toolkit-lua`
+adapter. Neither Lua integration adds Lua or Canvas dependencies to
+`plainroot-toolkit` core.
+
+Each render receives the widget bounds, active UI theme, monotonic time, frame
+index, output scale, and caller-provided data snapshot. The adapter records
+Canvas commands only into the UI's temporary command list, so existing widget,
+scroll viewport, and ancestor clipping still apply. The host owns data updates,
+source watching, and invalidation. Source replacement is transactional: a
+failed load keeps the current script active. Animated views can use
+`plainroot_toolkit_window_set_animation_active_v1` to request deadline-paced
+frames while visible, then let the toolkit return to an idle event wait when
+paused or hidden.
+
+When Canvas Lua is available, Meson builds
+`plainroot-toolkit-canvas-demo`, a standalone static and animated view example.
+Its responsive card layout stacks on narrow windows and places the views side
+by side on wider windows. The adapter test covers context values, theme and
+geometry, clipping, successful and failed replacement, provider errors, and
+callback teardown.
+
 ## Shared app bar and navigation actions
 
 Toolkit 0.14 adds an MD3 small app bar with a 64-unit minimum height, title-large
@@ -537,9 +563,11 @@ meson compile -C builddir
 ./builddir/examples/todos/plainroot-toolkit-todos
 # Run the Lua todo example when toolkit_lua is enabled:
 ./builddir/examples/lua_todos/plainroot-toolkit-lua-todos
+# Run the Canvas Lua adapter example when toolkit_lua_canvas is available:
+./builddir/plainroot-toolkit-canvas-demo
 ```
 
-The showcase and todo examples are not installed. The showcase accepts an
+The showcase, todo examples, and Canvas demo are not installed. The showcase accepts an
 alternate font file as its first argument. Its styling page reads
 `examples/showcase/styles/showcase.css` at startup, so edits take effect on the
 next launch without rebuilding. Set
