@@ -503,18 +503,22 @@ void MockPortal::run() {
 
 struct Fixture {
   plainroot_toolkit_application application{};
-  std::unique_ptr<plainroot_toolkit_window> window;
+  plainroot_toolkit_window *window = nullptr;
 
   Fixture() {
     application.owner_thread = std::this_thread::get_id();
     application.main_context = g_main_context_ref(g_main_context_default());
     application.display = reinterpret_cast<plainroot_wayland_display *>(1);
-    window = std::make_unique<plainroot_toolkit_window>();
-    window->application = &application;
+    auto owned_window = std::make_unique<plainroot_toolkit_window>();
+    owned_window->application = &application;
+    owned_window->id = 1U;
+    window = owned_window.get();
+    application.windows.push_back(std::move(owned_window));
   }
 
   ~Fixture() {
-    window.reset();
+    application.windows.clear();
+    window = nullptr;
   }
 };
 
@@ -630,7 +634,7 @@ plainroot_toolkit_result_v1 show(Fixture &fixture, Completion &completion,
         static_cast<uint32_t>(std::strlen(initial_folder));
   }
   return plainroot_toolkit_window_show_file_chooser_v1(
-      fixture.window.get(), &options, completed, &completion);
+      fixture.window, &options, completed, &completion);
 }
 
 bool wait_for_open_call(Fixture &fixture, MockPortal &portal,
@@ -716,7 +720,7 @@ bool test_extended_file_chooser(MockPortal &portal) {
   options.choice_count = 2U;
 
   if (!require(plainroot_toolkit_window_show_file_chooser_v2(
-                   fixture.window.get(), &options, completed_v2, &completion) ==
+                   fixture.window, &options, completed_v2, &completion) ==
                    PLAINROOT_TOOLKIT_RESULT_OK,
                "extended chooser request starts") ||
       !require(pump_until(fixture, [&] { return completion.calls != 0U; }),
@@ -759,7 +763,7 @@ bool test_extended_chooser_cancellation(MockPortal &portal) {
   options.base_options = &base;
   options.initial_filter_index = PLAINROOT_TOOLKIT_FILE_CHOOSER_NO_FILTER;
   if (!require(plainroot_toolkit_window_show_file_chooser_v2(
-                   fixture.window.get(), &options, completed_v2, &completion) ==
+                   fixture.window, &options, completed_v2, &completion) ==
                    PLAINROOT_TOOLKIT_RESULT_OK,
                "extended chooser without metadata starts") ||
       !require(pump_until(fixture, [&] { return completion.calls != 0U; }),
@@ -785,7 +789,7 @@ bool test_extended_chooser_rejects_invalid_filter_index(MockPortal &portal) {
   options.base_options = &base;
   options.initial_filter_index = 0U;
   return require(plainroot_toolkit_window_show_file_chooser_v2(
-                     fixture.window.get(), &options, completed_v2,
+                     fixture.window, &options, completed_v2,
                      &completion) == PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT,
                  "v2 rejects an initial filter index without filters") &&
          require(portal.requests() == previous_requests,
@@ -833,7 +837,7 @@ bool test_save_files(MockPortal &portal) {
   options.files = files;
   options.file_count = 2U;
   if (!require(plainroot_toolkit_window_show_save_files_v1(
-                   fixture.window.get(), &options, completed, &completion) ==
+                   fixture.window, &options, completed, &completion) ==
                    PLAINROOT_TOOLKIT_RESULT_OK,
                "SaveFiles chooser request starts") ||
       !require(pump_until(fixture, [&] { return completion.calls != 0U; }),
@@ -871,7 +875,7 @@ bool test_save_files_rejects_paths(MockPortal &portal) {
   options.files = &file;
   options.file_count = 1U;
   return require(plainroot_toolkit_window_show_save_files_v1(
-                     fixture.window.get(), &options, completed, &completion) ==
+                     fixture.window, &options, completed, &completion) ==
                      PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT,
                  "SaveFiles rejects path traversal in supplied names") &&
          require(portal.requests() == previous_requests,
@@ -890,7 +894,7 @@ bool test_explicit_cancel(MockPortal &portal) {
                "portal request becomes active before cancellation"))
     return false;
   if (!require(plainroot_toolkit_window_cancel_file_chooser_v1(
-                   fixture.window.get()) == PLAINROOT_TOOLKIT_RESULT_OK,
+                   fixture.window) == PLAINROOT_TOOLKIT_RESULT_OK,
                "explicit cancellation succeeds") ||
       !require(completion.calls == 1U &&
                    completion.result == PLAINROOT_TOOLKIT_FILE_CHOOSER_CANCELLED,
@@ -911,13 +915,48 @@ bool test_window_teardown(MockPortal &portal) {
       !require(wait_for_open_call(fixture, portal, previous_requests + 1U),
                "portal request is active before window teardown"))
     return false;
-  fixture.window.reset();
+  fixture.application.windows.clear();
+  fixture.window = nullptr;
   if (!require(completion.calls == 0U,
                "window teardown suppresses the completion callback"))
     return false;
   plainroot::toolkit::finish_file_chooser_closes(&fixture.application);
   return require(portal.wait_for_closes(previous_closes + 1U),
                  "window teardown closes the portal request");
+}
+
+bool test_window_close_cancels_chooser(MockPortal &portal) {
+  Fixture fixture;
+  Completion completion;
+  const unsigned int previous_requests = portal.requests();
+  const unsigned int previous_closes = portal.closes();
+  if (!require(show(fixture, completion, "parent-close") ==
+                   PLAINROOT_TOOLKIT_RESULT_OK,
+               "chooser request starts before the parent close event") ||
+      !require(wait_for_open_call(fixture, portal, previous_requests + 1U),
+               "portal request is active before parent close"))
+    return false;
+
+  plainroot_wayland_event_v1 event{};
+  event.struct_size = sizeof(event);
+  event.type = PLAINROOT_WAYLAND_EVENT_WINDOW_CLOSE_REQUESTED;
+  event.window_id = fixture.window->id;
+  std::array<char, 256> error{};
+  if (!require(plainroot::toolkit::process_event(
+                   &fixture.application, event, error.data(), error.size()) ==
+                   PLAINROOT_TOOLKIT_RESULT_OK,
+               "Wayland close event reaches the toolkit close-event path") ||
+      !require(fixture.window->closed && fixture.window->close_deferred,
+               "accepted parent close defers child window teardown"))
+    return false;
+
+  plainroot::toolkit::finalize_deferred_closes(&fixture.application);
+  return require(completion.calls == 1U &&
+                     completion.result ==
+                         PLAINROOT_TOOLKIT_FILE_CHOOSER_CANCELLED,
+                 "closing the parent cancels the active chooser once") &&
+         require(portal.wait_for_closes(previous_closes + 1U),
+                 "closing the parent closes the portal request");
 }
 
 } // namespace
@@ -947,7 +986,14 @@ bool on_owner_thread(const plainroot_toolkit_application *application) {
 }
 
 void dispatch_settings(plainroot_toolkit_application *) {}
-void finalize_deferred_closes(plainroot_toolkit_application *) {}
+void finalize_deferred_closes(plainroot_toolkit_application *application) {
+  if (application == nullptr) return;
+  for (const auto &window : application->windows) {
+    if (window == nullptr || !window->close_deferred) continue;
+    window->close_deferred = false;
+    plainroot::toolkit::dismiss_active_file_chooser(window.get(), true);
+  }
+}
 plainroot_toolkit_result_v1 run_posted_tasks(
     plainroot_toolkit_application *, char *, size_t) noexcept {
   return PLAINROOT_TOOLKIT_RESULT_OK;
@@ -1031,7 +1077,9 @@ int main() {
                  test_portal_dismissal(portal) &&
                  test_save_files(portal) &&
                  test_save_files_rejects_paths(portal) &&
-                 test_explicit_cancel(portal) && test_window_teardown(portal)
+                 test_explicit_cancel(portal) &&
+                 test_window_close_cancels_chooser(portal) &&
+                 test_window_teardown(portal)
              ? 0
              : 1;
 }
