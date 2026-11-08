@@ -2235,3 +2235,35 @@ msgstr "Typografie- und Bewegungstokens"
 #: examples/showcase/demo_styling.cpp:428
 msgid "Semantic type roles adapt to width. Opacity feedback uses the active motion and reduced-motion settings."
 msgstr "Semantische Textrollen passen sich an die Fensterbreite an. Deckkraftänderungen beachten die Bewegungs- und Einstellungen für reduzierte Bewegung."
+
+#: examples/showcase/demo_cards.cpp
+msgid "List rows"
+msgstr "Listeneinträge"
+
+#: examples/showcase/demo_cards.cpp
+msgid "List row variants use 56, 72, and 88 logical-unit minimum heights. One- and two-line content is centered; three-line content is top aligned."
+msgstr "Die Varianten der Listeneinträge haben Mindesthöhen von 56, 72 und 88 logischen Einheiten. Ein- und zweizeilige Inhalte sind vertikal zentriert; dreizeilige Inhalte sind oben ausgerichtet."
+
+#: examples/showcase/demo_cards.cpp
+msgid "Recent files"
+msgstr "Zuletzt verwendete Dateien"
+
+#: examples/showcase/demo_cards.cpp
+msgid "Workspace"
+msgstr "Arbeitsbereich"
+
+#: examples/showcase/demo_cards.cpp
+msgid "Updated just now"
+msgstr "Gerade aktualisiert"
+
+#: examples/showcase/demo_cards.cpp
+msgid "Release notes"
+msgstr "Versionshinweise"
+
+#: examples/showcase/demo_cards.cpp
+msgid "Plainroot Toolkit"
+msgstr "Plainroot Toolkit"
+
+#: examples/showcase/demo_cards.cpp
+msgid "Updated yesterday"
+msgstr "Gestern aktualisiert"

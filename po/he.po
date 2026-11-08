@@ -2184,3 +2184,35 @@ msgstr "אסימוני טיפוגרפיה ותנועה"
 #: examples/showcase/demo_styling.cpp:428
 msgid "Semantic type roles adapt to width. Opacity feedback uses the active motion and reduced-motion settings."
 msgstr "תפקידי טקסט סמנטיים מותאמים לרוחב. משוב האטימות מכבד את הגדרות התנועה והפחתת התנועה."
+
+#: examples/showcase/demo_cards.cpp
+msgid "List rows"
+msgstr "שורות רשימה"
+
+#: examples/showcase/demo_cards.cpp
+msgid "List row variants use 56, 72, and 88 logical-unit minimum heights. One- and two-line content is centered; three-line content is top aligned."
+msgstr "וריאציות שורות הרשימה משתמשות בגבהי מינימום של 56, 72 ו־88 יחידות לוגיות. תוכן של שורה אחת או שתיים ממורכז אנכית; תוכן של שלוש שורות מיושר למעלה."
+
+#: examples/showcase/demo_cards.cpp
+msgid "Recent files"
+msgstr "קבצים אחרונים"
+
+#: examples/showcase/demo_cards.cpp
+msgid "Workspace"
+msgstr "סביבת עבודה"
+
+#: examples/showcase/demo_cards.cpp
+msgid "Updated just now"
+msgstr "עודכן זה עתה"
+
+#: examples/showcase/demo_cards.cpp
+msgid "Release notes"
+msgstr "הערות שחרור"
+
+#: examples/showcase/demo_cards.cpp
+msgid "Plainroot Toolkit"
+msgstr "Plainroot Toolkit"
+
+#: examples/showcase/demo_cards.cpp
+msgid "Updated yesterday"
+msgstr "עודכן אתמול"

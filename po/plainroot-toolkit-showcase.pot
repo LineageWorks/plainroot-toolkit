@@ -2030,3 +2030,35 @@ msgstr ""
 #: examples/showcase/demo_styling.cpp:428
 msgid "Semantic type roles adapt to width. Opacity feedback uses the active motion and reduced-motion settings."
 msgstr ""
+
+#: examples/showcase/demo_cards.cpp
+msgid "List rows"
+msgstr ""
+
+#: examples/showcase/demo_cards.cpp
+msgid "List row variants use 56, 72, and 88 logical-unit minimum heights. One- and two-line content is centered; three-line content is top aligned."
+msgstr ""
+
+#: examples/showcase/demo_cards.cpp
+msgid "Recent files"
+msgstr ""
+
+#: examples/showcase/demo_cards.cpp
+msgid "Workspace"
+msgstr ""
+
+#: examples/showcase/demo_cards.cpp
+msgid "Updated just now"
+msgstr ""
+
+#: examples/showcase/demo_cards.cpp
+msgid "Release notes"
+msgstr ""
+
+#: examples/showcase/demo_cards.cpp
+msgid "Plainroot Toolkit"
+msgstr ""
+
+#: examples/showcase/demo_cards.cpp
+msgid "Updated yesterday"
+msgstr ""

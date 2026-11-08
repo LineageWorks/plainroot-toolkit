@@ -2191,3 +2191,35 @@ msgstr "أدوار الطباعة والحركة"
 #: examples/showcase/demo_styling.cpp:428
 msgid "Semantic type roles adapt to width. Opacity feedback uses the active motion and reduced-motion settings."
 msgstr "تتكيف أدوار النص الدلالية مع العرض. وتحترم استجابة العتامة إعدادات الحركة وتقليلها."
+
+#: examples/showcase/demo_cards.cpp
+msgid "List rows"
+msgstr "صفوف القائمة"
+
+#: examples/showcase/demo_cards.cpp
+msgid "List row variants use 56, 72, and 88 logical-unit minimum heights. One- and two-line content is centered; three-line content is top aligned."
+msgstr "تستخدم أنواع صفوف القائمة ارتفاعات دنيا قدرها 56 و72 و88 وحدة منطقية. يُوسّط المحتوى المكوّن من سطر أو سطرين عموديًا، ويُحاذى المحتوى المكوّن من ثلاثة أسطر إلى الأعلى."
+
+#: examples/showcase/demo_cards.cpp
+msgid "Recent files"
+msgstr "الملفات الأخيرة"
+
+#: examples/showcase/demo_cards.cpp
+msgid "Workspace"
+msgstr "مساحة العمل"
+
+#: examples/showcase/demo_cards.cpp
+msgid "Updated just now"
+msgstr "تم التحديث الآن"
+
+#: examples/showcase/demo_cards.cpp
+msgid "Release notes"
+msgstr "ملاحظات الإصدار"
+
+#: examples/showcase/demo_cards.cpp
+msgid "Plainroot Toolkit"
+msgstr "Plainroot Toolkit"
+
+#: examples/showcase/demo_cards.cpp
+msgid "Updated yesterday"
+msgstr "تم التحديث أمس"

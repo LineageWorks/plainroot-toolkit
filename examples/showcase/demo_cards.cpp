@@ -2,6 +2,7 @@
 #include "demo_text.hpp"
 #include "i18n.hpp"
 
+#include <initializer_list>
 #include <string_view>
 
 namespace showcase {
@@ -88,6 +89,29 @@ bool append_card(plainroot_ui_context *context, plainroot_ui_widget *parent,
          add_child(card, description, error);
 }
 
+bool append_list_row(plainroot_ui_context *context, plainroot_ui_widget *list,
+                     uint32_t variant,
+                     std::initializer_list<const char *> lines,
+                     std::string *error) {
+  auto *item = plainroot_ui_list_item_create_v1(context, 0.0F);
+  auto *text_stack = plainroot_ui_box_create_v1(
+      context, PLAINROOT_UI_AXIS_VERTICAL, 4.0F, 1.0F);
+  if (item == nullptr || text_stack == nullptr ||
+      plainroot_ui_list_item_set_variant_v1(item, variant) !=
+          PLAINROOT_UI_RESULT_OK ||
+      !add_child(list, item, error) || !add_child(item, text_stack, error))
+    return false;
+  size_t index = 0;
+  for (const auto *text : lines) {
+    auto *line = label(context, text,
+        index == 0 ? PLAINROOT_UI_COLOR_ON_SURFACE_V3
+                   : PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
+    if (!add_child(text_stack, line, error)) return false;
+    ++index;
+  }
+  return true;
+}
+
 } // namespace
 
 bool append_cards_view(plainroot_ui_context *context,
@@ -100,6 +124,15 @@ bool append_cards_view(plainroot_ui_context *context,
       context, introduction_text, PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
   auto *examples = plainroot_ui_adaptive_grid_create_v1(
       context, 240.0F, 3, 16.0F, 16.0F, 0.0F);
+  auto *list_heading =
+      label(context, _("List rows"), PLAINROOT_UI_COLOR_ON_SURFACE_V3);
+  const char *list_introduction_text = _(
+      "List row variants use 56, 72, and 88 logical-unit minimum heights. "
+      "One- and two-line content is centered; three-line content is top aligned.");
+  auto *list_introduction = ::showcase::detail::make_paragraph(
+      context, list_introduction_text,
+      PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
+  auto *list_rows = plainroot_ui_list_create_v1(context, 0.0F);
   auto *chips_heading =
       label(context, _("Chips"), PLAINROOT_UI_COLOR_ON_SURFACE_V3);
   const char *chips_introduction_text =
@@ -134,6 +167,8 @@ bool append_cards_view(plainroot_ui_context *context,
       static_cast<uint32_t>(std::string_view(initial_feedback).size()),
       PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
   if (heading == nullptr || introduction == nullptr || examples == nullptr ||
+      list_heading == nullptr || list_introduction == nullptr ||
+      list_rows == nullptr ||
       chips_heading == nullptr || chips_introduction == nullptr ||
       assist_heading == nullptr || assist_chips == nullptr ||
       filters_heading == nullptr || filter_chips == nullptr ||
@@ -151,6 +186,16 @@ bool append_cards_view(plainroot_ui_context *context,
       !append_card(context, examples, PLAINROOT_UI_CARD_OUTLINED, _("Outlined"),
                    _("Uses the surface with an outline variant boundary."),
                    error) ||
+      !add_child(parent, list_heading, error) ||
+      !add_child(parent, list_introduction, error) ||
+      !add_child(parent, list_rows, error) ||
+      !append_list_row(context, list_rows, PLAINROOT_UI_LIST_ITEM_ONE_LINE,
+                       {_("Recent files")}, error) ||
+      !append_list_row(context, list_rows, PLAINROOT_UI_LIST_ITEM_TWO_LINE,
+                       {_("Workspace"), _("Updated just now")}, error) ||
+      !append_list_row(context, list_rows, PLAINROOT_UI_LIST_ITEM_THREE_LINE,
+                       {_("Release notes"), _("Plainroot Toolkit"),
+                        _("Updated yesterday")}, error) ||
       !add_child(parent, chips_heading, error) ||
       !add_child(parent, chips_introduction, error) ||
       !add_child(parent, assist_heading, error) ||
