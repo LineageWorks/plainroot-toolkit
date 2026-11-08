@@ -975,6 +975,8 @@ plainroot_toolkit_window::~plainroot_toolkit_window() {
 
 namespace plainroot::toolkit {
 
+bool profile_enabled() { return false; }
+
 void set_error(char *buffer, size_t size, const char *message) {
   if (buffer == nullptr || size == 0U) return;
   std::snprintf(buffer, size, "%s", message == nullptr ? "" : message);

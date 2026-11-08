@@ -13,6 +13,7 @@ plainroot_toolkit_window::~plainroot_toolkit_window() = default;
 namespace plainroot::toolkit {
 
 bool on_owner_thread(const plainroot_toolkit_application*) { return true; }
+bool profile_enabled() { return false; }
 
 void set_error(char* buffer, size_t size, const char* message) {
   if (buffer == nullptr || size == 0) return;
