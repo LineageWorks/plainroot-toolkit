@@ -107,6 +107,25 @@ toolkit_cpp_canvas_demo = executable(
   install: false,
 )
 
+# Small C++ graph consumer. Graph owns scale/layout/hit-test math; Canvas2D
+# records the theme-aware drawing commands and UI supplies the focusable host.
+toolkit_graph_demo_feature = get_option('toolkit_graph_demo')
+if not toolkit_graph_demo_feature.disabled()
+  graph_dep = dependency('plainroot-graph', version: '>= 0.1.0',
+                         required: toolkit_graph_demo_feature)
+  if graph_dep.found()
+    toolkit_graph_demo = executable(
+      'plainroot-toolkit-graph-demo',
+      'examples/graph_demo.cpp',
+      dependencies: [ui_dep, render_dep, graph_dep, wayland_dep,
+                     gfx_vulkan_dep, vulkan_dep],
+      include_directories: include_directories('include'),
+      link_with: toolkit_library,
+      install: false,
+    )
+  endif
+endif
+
 toolkit_lua_feature = get_option('toolkit_lua')
 toolkit_lua_showcase_link_with = []
 toolkit_lua_showcase_cpp_args = []

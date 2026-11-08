@@ -16,3 +16,9 @@ option(
   value: 'auto',
   description: 'Build the optional Canvas Lua custom-widget adapter',
 )
+option(
+  'toolkit_graph_demo',
+  type: 'feature',
+  value: 'auto',
+  description: 'Build the C++ example that integrates plainroot-graph',
+)
