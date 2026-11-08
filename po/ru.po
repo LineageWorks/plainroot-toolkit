@@ -2196,3 +2196,35 @@ msgstr "Не удалось открыть справку."
 
 #~ msgid "unable to open the Tasks page"
 #~ msgstr "Не удалось открыть страницу «Задачи»."
+
+#: examples/showcase/demo_styling.cpp:331
+msgid "Resize the window to see the card padding change."
+msgstr "Измените размер окна, чтобы увидеть, как меняются внутренние отступы карточки."
+
+#: examples/showcase/demo_styling.cpp:423
+msgid "Window-size media rules"
+msgstr "Медиаправила для размеров окна"
+
+#: examples/showcase/demo_styling.cpp:424
+msgid "Spacing changes at compact, medium, and expanded logical widths."
+msgstr "Отступы меняются при компактной, средней и расширенной ширине окна."
+
+#: examples/showcase/demo_styling.cpp:336
+msgid "Title large"
+msgstr "Крупный заголовок"
+
+#: examples/showcase/demo_styling.cpp:338
+msgid "Body small"
+msgstr "Мелкий основной текст"
+
+#: examples/showcase/demo_styling.cpp:341 examples/showcase/demo_styling.cpp:343
+msgid "Hover to see opacity transition"
+msgstr "Наведите курсор, чтобы увидеть переход прозрачности"
+
+#: examples/showcase/demo_styling.cpp:427
+msgid "Typography and motion tokens"
+msgstr "Токены типографики и движения"
+
+#: examples/showcase/demo_styling.cpp:428
+msgid "Semantic type roles adapt to width. Opacity feedback uses the active motion and reduced-motion settings."
+msgstr "Семантические роли текста подстраиваются под ширину. Изменение прозрачности учитывает настройки движения и его уменьшения."

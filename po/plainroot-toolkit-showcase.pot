@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-toolkit-showcase\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-28 14:56+0200\n"
+"POT-Creation-Date: 2026-11-08 13:09+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1997,4 +1997,36 @@ msgstr ""
 
 #: examples/showcase/shortcut_bindings.cpp:297
 msgid "unable to show the Help dialog"
+msgstr ""
+
+#: examples/showcase/demo_styling.cpp:331
+msgid "Resize the window to see the card padding change."
+msgstr ""
+
+#: examples/showcase/demo_styling.cpp:423
+msgid "Window-size media rules"
+msgstr ""
+
+#: examples/showcase/demo_styling.cpp:424
+msgid "Spacing changes at compact, medium, and expanded logical widths."
+msgstr ""
+
+#: examples/showcase/demo_styling.cpp:336
+msgid "Title large"
+msgstr ""
+
+#: examples/showcase/demo_styling.cpp:338
+msgid "Body small"
+msgstr ""
+
+#: examples/showcase/demo_styling.cpp:341 examples/showcase/demo_styling.cpp:343
+msgid "Hover to see opacity transition"
+msgstr ""
+
+#: examples/showcase/demo_styling.cpp:427
+msgid "Typography and motion tokens"
+msgstr ""
+
+#: examples/showcase/demo_styling.cpp:428
+msgid "Semantic type roles adapt to width. Opacity feedback uses the active motion and reduced-motion settings."
 msgstr ""

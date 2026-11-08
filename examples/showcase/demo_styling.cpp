@@ -113,6 +113,31 @@ constexpr std::string_view kSpacingCss = ".style-stack {\n"
                                          "  gap: var(--plainroot-space-4);\n"
                                          "}\n";
 
+constexpr std::string_view kResponsiveCss =
+    "@media (width < 600px) {\n"
+    "  .responsive-card { padding: var(--plainroot-space-2); }\n"
+    "}\n"
+    "@media (width >= 600px) and (width < 840px) {\n"
+    "  .responsive-card { padding: var(--plainroot-space-4); }\n"
+    "}\n"
+    "@media (min-width: 840px) {\n"
+    "  .responsive-card { padding: var(--plainroot-space-6); }\n"
+    "}\n";
+
+constexpr std::string_view kTypographyMotionCss =
+    "label.style-title-large {\n"
+    "  font-role: var(--plainroot-type-title-large);\n"
+    "}\n"
+    "label.style-body-small {\n"
+    "  font-role: var(--plainroot-type-body-small);\n"
+    "}\n"
+    "button.style-motion {\n"
+    "  opacity: 1;\n"
+    "  transition: opacity var(--plainroot-motion-duration-short) "
+    "var(--plainroot-motion-easing-standard);\n"
+    "}\n"
+    "button.style-motion:hover { opacity: 0.72; }\n";
+
 bool read_stylesheet(std::string *stylesheet, std::string *error) {
   const char *override_path =
       std::getenv("PLAINROOT_TOOLKIT_SHOWCASE_STYLESHEET");
@@ -300,6 +325,24 @@ bool append_styling_view(plainroot_ui_context *context,
       static_cast<uint32_t>(std::string_view(_("Third")).size()), 0.0F, nullptr,
       nullptr);
 
+  auto *responsive_preview = plainroot_ui_card_create_v1(
+      context, PLAINROOT_UI_CARD_FILLED, 0.0F);
+  auto *responsive_label = label(
+      context, _("Resize the window to see the card padding change."),
+      PLAINROOT_UI_COLOR_ON_SURFACE_V3);
+
+  auto *typography_motion_preview = plainroot_ui_box_create_v1(
+      context, PLAINROOT_UI_AXIS_VERTICAL, 8.0F, 0.0F);
+  auto *title_role = label(context, _("Title large"),
+                           PLAINROOT_UI_COLOR_ON_SURFACE_V3);
+  auto *body_role = label(context, _("Body small"),
+                          PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
+  auto *motion_button = plainroot_ui_button_create_v1(
+      context, _("Hover to see opacity transition"),
+      static_cast<uint32_t>(
+          std::string_view(_("Hover to see opacity transition")).size()),
+      0.0F, nullptr, nullptr);
+
   auto *color_roles_preview = plainroot_ui_box_create_v1(
       context, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
   auto *button_roles_heading =
@@ -336,13 +379,20 @@ bool append_styling_view(plainroot_ui_context *context,
       button_preview == nullptr || action == nullptr ||
       button_hint == nullptr || spacing_preview == nullptr ||
       spacing_one == nullptr || spacing_two == nullptr ||
-      spacing_three == nullptr || color_roles_preview == nullptr ||
+      spacing_three == nullptr || responsive_preview == nullptr ||
+      responsive_label == nullptr || typography_motion_preview == nullptr ||
+      title_role == nullptr || body_role == nullptr || motion_button == nullptr ||
+      color_roles_preview == nullptr ||
       button_roles_heading == nullptr || button_roles_row == nullptr ||
       text_roles_heading == nullptr || text_roles_row == nullptr ||
       !set_classes(card_preview, "style-card") ||
       !set_classes(card_preview_content, "style-stack") ||
       !set_classes(action, "style-action") ||
       !set_classes(spacing_preview, "style-stack") ||
+      !set_classes(responsive_preview, "responsive-card") ||
+      !set_classes(title_role, "style-title-large") ||
+      !set_classes(body_role, "style-body-small") ||
+      !set_classes(motion_button, "style-motion") ||
       !add_child(parent, heading, error) ||
       !add_child(parent, introduction, error) ||
       !add_child(parent, examples, error) ||
@@ -354,6 +404,10 @@ bool append_styling_view(plainroot_ui_context *context,
       !add_child(spacing_preview, spacing_one, error) ||
       !add_child(spacing_preview, spacing_two, error) ||
       !add_child(spacing_preview, spacing_three, error) ||
+      !add_child(responsive_preview, responsive_label, error) ||
+      !add_child(typography_motion_preview, title_role, error) ||
+      !add_child(typography_motion_preview, body_role, error) ||
+      !add_child(typography_motion_preview, motion_button, error) ||
       !append_example(context, examples, _("Cards and theme tokens"),
                       _("Use semantic color and spacing variables to adapt "
                         "with the active theme."),
@@ -365,7 +419,15 @@ bool append_styling_view(plainroot_ui_context *context,
       !append_example(context, examples, _("Consistent spacing"),
                       _("A single gap rule keeps controls evenly spaced as "
                         "content changes."),
-                      spacing_preview, kSpacingCss, error))
+                      spacing_preview, kSpacingCss, error) ||
+      !append_example(context, examples, _("Window-size media rules"),
+                      _("Spacing changes at compact, medium, and expanded "
+                        "logical widths."),
+                      responsive_preview, kResponsiveCss, error) ||
+      !append_example(context, examples, _("Typography and motion tokens"),
+                      _("Semantic type roles adapt to width. Opacity feedback "
+                        "uses the active motion and reduced-motion settings."),
+                      typography_motion_preview, kTypographyMotionCss, error))
     return false;
 
   if (!add_child(color_roles_preview, button_roles_heading, error) ||

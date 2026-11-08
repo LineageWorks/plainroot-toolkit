@@ -2149,3 +2149,35 @@ msgstr "לא ניתן להציג את חלון העזרה."
 
 #~ msgid "unable to open the Tasks page"
 #~ msgstr "לא ניתן לפתוח את דף המשימות."
+
+#: examples/showcase/demo_styling.cpp:331
+msgid "Resize the window to see the card padding change."
+msgstr "שנו את גודל החלון כדי לראות את שינוי הריווח הפנימי של הכרטיס."
+
+#: examples/showcase/demo_styling.cpp:423
+msgid "Window-size media rules"
+msgstr "כללי מדיה לפי גודל החלון"
+
+#: examples/showcase/demo_styling.cpp:424
+msgid "Spacing changes at compact, medium, and expanded logical widths."
+msgstr "המרווחים משתנים ברוחב חלון לוגי קומפקטי, בינוני ומורחב."
+
+#: examples/showcase/demo_styling.cpp:336
+msgid "Title large"
+msgstr "כותרת גדולה"
+
+#: examples/showcase/demo_styling.cpp:338
+msgid "Body small"
+msgstr "טקסט קטן"
+
+#: examples/showcase/demo_styling.cpp:341 examples/showcase/demo_styling.cpp:343
+msgid "Hover to see opacity transition"
+msgstr "רחפו כדי לראות את מעבר האטימות"
+
+#: examples/showcase/demo_styling.cpp:427
+msgid "Typography and motion tokens"
+msgstr "אסימוני טיפוגרפיה ותנועה"
+
+#: examples/showcase/demo_styling.cpp:428
+msgid "Semantic type roles adapt to width. Opacity feedback uses the active motion and reduced-motion settings."
+msgstr "תפקידי טקסט סמנטיים מותאמים לרוחב. משוב האטימות מכבד את הגדרות התנועה והפחתת התנועה."

@@ -14,6 +14,22 @@
   gap: var(--plainroot-space-4);
 }
 
+.responsive-card {
+  background-color: var(--plainroot-color-surface-container-low);
+  border-color: var(--plainroot-color-outline);
+  border-width: 1px;
+  border-radius: 12px;
+  padding: var(--plainroot-space-2);
+}
+
+@media (width >= 600px) and (width < 840px) {
+  .responsive-card { padding: var(--plainroot-space-4); }
+}
+
+@media (min-width: 840px) {
+  .responsive-card { padding: var(--plainroot-space-6); }
+}
+
 button.style-action {
   color: var(--plainroot-color-on-primary);
   background-color: var(--plainroot-color-primary);
@@ -34,6 +50,23 @@ button.style-action:focus {
 button.style-action:active {
   color: var(--plainroot-color-on-surface);
   background-color: var(--plainroot-color-surface-container);
+}
+
+label.style-title-large {
+  font-role: var(--plainroot-type-title-large);
+}
+
+label.style-body-small {
+  font-role: var(--plainroot-type-body-small);
+}
+
+button.style-motion {
+  opacity: 1;
+  transition: opacity var(--plainroot-motion-duration-short) var(--plainroot-motion-easing-standard);
+}
+
+button.style-motion:hover {
+  opacity: 0.72;
 }
 
 button.role-primary {

@@ -198,6 +198,17 @@ matches. Inactive branch trees remain allocated, preserving their control
 state. Reuse binding IDs and matching initial values across alternative copies
 of the same field so changes stay synchronized.
 
+The toolkit showcase stylesheet may also use the bounded width and height
+`@media` subset documented by `plainroot-ui`. These rules use the same logical
+window-size matcher as `responsive_view`; choose a responsive view for alternate
+structure and media rules for visual changes. They respond to available window
+content size, including resize, tiling, and orientation changes.
+The stylesheet subset also accepts semantic Material 3 label `font-role`
+tokens and opacity transitions. Opacity uses the shared UI transition system,
+so theme motion scale and reduced-motion settings apply consistently. The
+Showcase Styling page demonstrates responsive spacing, semantic type roles,
+and hover opacity feedback.
+
 ```lua
 {
   type = "responsive_view",

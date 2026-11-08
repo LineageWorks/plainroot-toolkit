@@ -2156,3 +2156,35 @@ msgstr "تعذّر عرض مربع المساعدة."
 
 #~ msgid "unable to open the Tasks page"
 #~ msgstr "تعذّر فتح صفحة المهام."
+
+#: examples/showcase/demo_styling.cpp:331
+msgid "Resize the window to see the card padding change."
+msgstr "غيّر حجم النافذة لمشاهدة تغيّر الحشو داخل البطاقة."
+
+#: examples/showcase/demo_styling.cpp:423
+msgid "Window-size media rules"
+msgstr "قواعد الوسائط حسب حجم النافذة"
+
+#: examples/showcase/demo_styling.cpp:424
+msgid "Spacing changes at compact, medium, and expanded logical widths."
+msgstr "يتغير التباعد عند العروض المنطقية المدمجة والمتوسطة والموسعة للنافذة."
+
+#: examples/showcase/demo_styling.cpp:336
+msgid "Title large"
+msgstr "عنوان كبير"
+
+#: examples/showcase/demo_styling.cpp:338
+msgid "Body small"
+msgstr "نص صغير"
+
+#: examples/showcase/demo_styling.cpp:341 examples/showcase/demo_styling.cpp:343
+msgid "Hover to see opacity transition"
+msgstr "مرّر المؤشر لرؤية انتقال العتامة"
+
+#: examples/showcase/demo_styling.cpp:427
+msgid "Typography and motion tokens"
+msgstr "أدوار الطباعة والحركة"
+
+#: examples/showcase/demo_styling.cpp:428
+msgid "Semantic type roles adapt to width. Opacity feedback uses the active motion and reduced-motion settings."
+msgstr "تتكيف أدوار النص الدلالية مع العرض. وتحترم استجابة العتامة إعدادات الحركة وتقليلها."
