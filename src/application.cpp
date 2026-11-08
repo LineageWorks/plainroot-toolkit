@@ -230,6 +230,20 @@ plainroot_toolkit_application_run_v1(plainroot_toolkit_application *application,
             return refresh_result;
         }
       }
+      if (plainroot::toolkit::profile_enabled()) {
+        const auto profile_now = std::chrono::steady_clock::now();
+        const auto steady_ns = std::chrono::duration_cast<
+            std::chrono::nanoseconds>(profile_now.time_since_epoch()).count();
+        std::fprintf(stderr,
+                     "plainroot-toolkit-frame event=draw-check "
+                     "steady_ns=%llu target=%llu dirty=%u pending=%u "
+                     "callback_armed=%u configured=%u\n",
+                     static_cast<unsigned long long>(steady_ns),
+                     static_cast<unsigned long long>(window->id),
+                     window->dirty ? 1U : 0U, window->frame_pending ? 1U : 0U,
+                     window->frame_callback_armed ? 1U : 0U,
+                     window->configured ? 1U : 0U);
+      }
       if (window->dirty && !window->frame_pending && window->configured) {
         const auto result = plainroot::toolkit::draw_window(
             window.get(), error_buffer, error_buffer_size);

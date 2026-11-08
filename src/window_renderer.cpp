@@ -171,6 +171,43 @@ void record_profile_loop(double milliseconds) {
   record_profile(ProfileStage::loop, milliseconds);
 }
 
+namespace {
+
+uint64_t profile_steady_nanoseconds() {
+  return static_cast<uint64_t>(std::chrono::duration_cast<
+      std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch())
+                                   .count());
+}
+
+}  // namespace
+
+void record_profile_frame_submitted(plainroot_toolkit_window *window,
+                                    uint32_t frame_flags) {
+  if (window == nullptr || !profile_enabled()) return;
+  if (++window->profile_frame_sequence == 0)
+    ++window->profile_frame_sequence;
+  if (window->profile_frame_callback_sequence == 0)
+    window->profile_frame_callback_sequence = window->profile_frame_sequence;
+  std::fprintf(stderr,
+      "plainroot-toolkit-frame event=submit steady_ns=%llu target=%llu "
+      "sequence=%llu presented=%u\n",
+      static_cast<unsigned long long>(profile_steady_nanoseconds()),
+      static_cast<unsigned long long>(window->id),
+      static_cast<unsigned long long>(window->profile_frame_sequence),
+      (frame_flags & PLAINROOT_GFX_VULKAN_FRAME_RESULT_PRESENTED) != 0 ? 1U : 0U);
+}
+
+void record_profile_refresh_completed(plainroot_toolkit_window *window,
+                                      uint64_t command_count, bool changed) {
+  if (window == nullptr || !profile_enabled()) return;
+  std::fprintf(stderr,
+      "plainroot-toolkit-frame event=refresh steady_ns=%llu target=%llu "
+      "commands=%llu changed=%u\n",
+      static_cast<unsigned long long>(profile_steady_nanoseconds()),
+      static_cast<unsigned long long>(window->id),
+      static_cast<unsigned long long>(command_count), changed ? 1U : 0U);
+}
+
 void close_window_backend(plainroot_toolkit_window *window) {
   if (window == nullptr)
     return;
@@ -293,6 +330,8 @@ plainroot_toolkit_result_v1 refresh_window_ui(plainroot_toolkit_window *window,
   if (same_commands(window->commands, next_commands)) {
     plainroot_render_command_list_v2_destroy(next_commands);
     record_profile(ProfileStage::compare, elapsed_ms(stage_started));
+    record_profile_refresh_completed(
+        window, plainroot_render_command_list_v2_count(window->commands), false);
     return PLAINROOT_TOOLKIT_RESULT_OK;
   }
   record_profile(ProfileStage::compare, elapsed_ms(stage_started));
@@ -300,6 +339,8 @@ plainroot_toolkit_result_v1 refresh_window_ui(plainroot_toolkit_window *window,
   window->commands = next_commands;
   plainroot_render_command_list_v2_destroy(previous_commands);
   window->dirty = true;
+  record_profile_refresh_completed(
+      window, plainroot_render_command_list_v2_count(window->commands), true);
   return PLAINROOT_TOOLKIT_RESULT_OK;
 }
 
@@ -322,8 +363,34 @@ plainroot_toolkit_result_v1 draw_window(plainroot_toolkit_window *window,
   if (window == nullptr || window->closed || window->renderer == nullptr ||
       window->commands == nullptr || !window->configured)
     return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  if (profile_enabled()) {
+    const auto steady_ns = profile_steady_nanoseconds();
+    std::fprintf(stderr,
+        "plainroot-toolkit-frame event=draw-start steady_ns=%llu target=%llu "
+        "dirty=%u pending=%u callback_armed=%u\n",
+        static_cast<unsigned long long>(steady_ns),
+        static_cast<unsigned long long>(window->id), window->dirty ? 1U : 0U,
+        window->frame_pending ? 1U : 0U,
+        window->frame_callback_armed ? 1U : 0U);
+  }
+  const auto draw_started = std::chrono::steady_clock::now();
+  const auto profile_draw_phase = [&](const char* phase,
+                                      std::chrono::steady_clock::time_point started) {
+    if (!profile_enabled()) return;
+    const auto ended = std::chrono::steady_clock::now();
+    const auto steady_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+        ended.time_since_epoch()).count();
+    const double elapsed_ms = std::chrono::duration<double, std::milli>(
+        ended - started).count();
+    std::fprintf(stderr,
+        "plainroot-toolkit-frame event=draw-phase steady_ns=%llu target=%llu "
+        "phase=%s elapsed_ms=%.3f\n",
+        static_cast<unsigned long long>(steady_ns),
+        static_cast<unsigned long long>(window->id), phase, elapsed_ms);
+  };
   if (window->renderer_reconcile_pending ||
       plainroot_gfx_vulkan_renderer_needs_recreate(window->renderer)) {
+    const auto reconcile_started = std::chrono::steady_clock::now();
     std::array<char, 512> message{};
     if (!plainroot_gfx_vulkan_renderer_reconcile(
             window->renderer, message.data(), message.size())) {
@@ -335,16 +402,21 @@ plainroot_toolkit_result_v1 draw_window(plainroot_toolkit_window *window,
     window->dirty = true;
     // Success can mean that old draw/present fences are still pending.
     // Retry through the event loop before submitting a new target generation.
-    if (window->renderer_reconcile_pending)
+    if (window->renderer_reconcile_pending) {
+      profile_draw_phase("reconcile-pending", reconcile_started);
       return PLAINROOT_TOOLKIT_RESULT_OK;
+    }
+    profile_draw_phase("reconcile", reconcile_started);
   }
   if (!window->frame_callback_armed) {
+    const auto request_frame_started = std::chrono::steady_clock::now();
     if (!plainroot_wayland_window_request_frame(window->wayland_window)) {
       set_error(error_buffer, error_buffer_size,
                 "unable to request a compositor paced frame");
       return PLAINROOT_TOOLKIT_RESULT_BACKEND_ERROR;
     }
     window->frame_callback_armed = true;
+    profile_draw_phase("request-frame", request_frame_started);
   }
   plainroot_gfx_vulkan_frame_v2 frame{};
   frame.struct_size = sizeof(frame);
@@ -360,11 +432,13 @@ plainroot_toolkit_result_v1 draw_window(plainroot_toolkit_window *window,
   const bool submitted = plainroot_gfx_vulkan_renderer_submit_frame_v2(
       window->renderer, &frame, message.data(), message.size());
   record_profile(ProfileStage::submit, elapsed_ms(stage_started));
+  profile_draw_phase("submit-frame", stage_started);
   stage_started = std::chrono::steady_clock::now();
   const bool rendered = submitted &&
       plainroot_gfx_vulkan_renderer_render_frame_with_result_v1(
           window->renderer, &frame_result, message.data(), message.size());
   record_profile(ProfileStage::render, elapsed_ms(stage_started));
+  profile_draw_phase("render-frame", stage_started);
   if (!submitted || !rendered) {
     set_error(error_buffer, error_buffer_size, message.data());
     return renderer_failure_result(window);
@@ -375,10 +449,12 @@ plainroot_toolkit_result_v1 draw_window(plainroot_toolkit_window *window,
       (frame_result.flags & PLAINROOT_GFX_VULKAN_FRAME_RESULT_RETRY_REQUIRED) != 0;
   const bool recreate_required =
       (frame_result.flags & PLAINROOT_GFX_VULKAN_FRAME_RESULT_RECREATE_REQUIRED) != 0;
+  record_profile_frame_submitted(window, frame_result.flags);
   window->frame_pending = presented;
   window->renderer_reconcile_pending = recreate_required ||
       plainroot_gfx_vulkan_renderer_needs_recreate(window->renderer) != 0;
   window->dirty = retry_required || window->renderer_reconcile_pending;
+  profile_draw_phase("draw-total", draw_started);
   return PLAINROOT_TOOLKIT_RESULT_OK;
 }
 

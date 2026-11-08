@@ -5,6 +5,8 @@
 #include <chrono>
 #include <cmath>
 #include <cerrno>
+#include <cstdio>
+#include <cstdlib>
 #include <limits>
 #include <unistd.h>
 #include <vector>
@@ -163,6 +165,41 @@ plainroot_toolkit_result_v1 send_ui_scroll(plainroot_toolkit_window *window,
 
 namespace plainroot::toolkit {
 
+void record_profile_frame_ready(plainroot_toolkit_window *window) {
+  if (window == nullptr) return;
+  const char *profile = std::getenv("PLAINROOT_PROFILE_RENDER");
+  if (profile == nullptr || profile[0] == '\0' || profile[0] == '0') return;
+  const auto steady_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                             std::chrono::steady_clock::now().time_since_epoch())
+                             .count();
+  std::fprintf(stderr,
+               "plainroot-toolkit-frame event=ready steady_ns=%llu target=%llu "
+               "sequence=%llu dirty=%u pending=%u callback_armed=%u\n",
+               static_cast<unsigned long long>(steady_ns),
+               static_cast<unsigned long long>(window->id),
+               static_cast<unsigned long long>(
+                   window->profile_frame_callback_sequence),
+               window->dirty ? 1U : 0U, window->frame_pending ? 1U : 0U,
+               window->frame_callback_armed ? 1U : 0U);
+  window->profile_frame_callback_sequence = 0;
+}
+
+void record_profile_window_configured(plainroot_toolkit_window *window) {
+  if (window == nullptr || window->profile_initial_configure_logged) return;
+  const char *profile = std::getenv("PLAINROOT_PROFILE_RENDER");
+  if (profile == nullptr || profile[0] == '\0' || profile[0] == '0') return;
+  const auto steady_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                             std::chrono::steady_clock::now().time_since_epoch())
+                             .count();
+  std::fprintf(stderr,
+               "plainroot-toolkit-frame event=configured steady_ns=%llu "
+               "target=%llu width=%u height=%u\n",
+               static_cast<unsigned long long>(steady_ns),
+               static_cast<unsigned long long>(window->id), window->width,
+               window->height);
+  window->profile_initial_configure_logged = true;
+}
+
 plainroot_toolkit_result_v1
 process_event(plainroot_toolkit_application *application,
               const plainroot_wayland_event_v1 &event, char *error_buffer,
@@ -203,6 +240,24 @@ process_event(plainroot_toolkit_application *application,
         std::isfinite(state.scale) && state.scale > 0.0F ? state.scale : 1.0F;
     window->keyboard_focused =
         (state.flags & PLAINROOT_WAYLAND_WINDOW_KEYBOARD_FOCUSED) != 0;
+    if (profile_enabled()) {
+      const auto steady_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+          std::chrono::steady_clock::now().time_since_epoch()).count();
+      std::fprintf(stderr,
+          "plainroot-toolkit-frame event=configure steady_ns=%llu target=%llu "
+          "previously_configured=%u previous_generation=%llu generation=%llu "
+          "previous_width=%u previous_height=%u width=%u height=%u "
+          "previous_scale=%.4f scale=%.4f\n",
+          static_cast<unsigned long long>(steady_ns),
+          static_cast<unsigned long long>(window->id),
+          previously_configured ? 1U : 0U,
+          static_cast<unsigned long long>(previous_generation),
+          static_cast<unsigned long long>(window->generation),
+          previous_width, previous_height, window->width, window->height,
+          previous_scale, window->scale);
+    }
+    if (!previously_configured && window->configured)
+      record_profile_window_configured(window);
     const bool size_changed = !previously_configured ||
                               previous_width != window->width ||
                               previous_height != window->height;
@@ -224,8 +279,38 @@ process_event(plainroot_toolkit_application *application,
       return request_window_ui_refresh(window, error_buffer, error_buffer_size);
     }
     if (window->configured) {
+      const char *profile = std::getenv("PLAINROOT_PROFILE_RENDER");
+      const bool profile_renderer_init =
+          profile != nullptr && profile[0] != '\0' && profile[0] != '0';
+      const auto renderer_init_started = std::chrono::steady_clock::now();
+      if (profile_renderer_init) {
+        const auto steady_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                                   renderer_init_started.time_since_epoch())
+                                   .count();
+        std::fprintf(stderr,
+                     "plainroot-toolkit-frame event=renderer-init "
+                     "phase=start steady_ns=%llu target=%llu\n",
+                     static_cast<unsigned long long>(steady_ns),
+                     static_cast<unsigned long long>(window->id));
+      }
       const auto result =
           initialize_window_renderer(window, error_buffer, error_buffer_size);
+      if (profile_renderer_init) {
+        const auto ended = std::chrono::steady_clock::now();
+        const auto steady_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                                   ended.time_since_epoch())
+                                   .count();
+        const auto elapsed_ms = std::chrono::duration<double, std::milli>(
+            ended - renderer_init_started);
+        std::fprintf(stderr,
+                     "plainroot-toolkit-frame event=renderer-init "
+                     "phase=end steady_ns=%llu target=%llu elapsed_ms=%.3f "
+                     "success=%u\n",
+                     static_cast<unsigned long long>(steady_ns),
+                     static_cast<unsigned long long>(window->id),
+                     elapsed_ms.count(),
+                     result == PLAINROOT_TOOLKIT_RESULT_OK ? 1U : 0U);
+      }
       if (result != PLAINROOT_TOOLKIT_RESULT_OK)
         return result;
       window->ready_callback_called = true;
@@ -252,6 +337,7 @@ process_event(plainroot_toolkit_application *application,
     return PLAINROOT_TOOLKIT_RESULT_OK;
   }
   case PLAINROOT_WAYLAND_EVENT_WINDOW_FRAME_READY:
+    record_profile_frame_ready(window);
     window->frame_callback_armed = false;
     window->frame_pending = false;
     return PLAINROOT_TOOLKIT_RESULT_OK;

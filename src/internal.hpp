@@ -174,6 +174,9 @@ struct plainroot_toolkit_window {
   // next surface commit can satisfy it.
   bool frame_callback_armed = false;
   bool frame_pending = false;
+  uint64_t profile_frame_sequence = 0;
+  uint64_t profile_frame_callback_sequence = 0;
+  bool profile_initial_configure_logged = false;
   bool external_animation_active = false;
   std::chrono::steady_clock::time_point external_animation_deadline{};
   // Target snapshots may change while graphics waits for presentation fences.
@@ -251,6 +254,10 @@ void dispatch_settings(plainroot_toolkit_application *application);
 void finish_file_chooser_closes(plainroot_toolkit_application *application);
 bool profile_enabled();
 void record_profile_loop(double milliseconds);
+void record_profile_frame_submitted(plainroot_toolkit_window *window,
+                                    uint32_t frame_flags);
+void record_profile_window_configured(plainroot_toolkit_window *window);
+void record_profile_frame_ready(plainroot_toolkit_window *window);
 plainroot_toolkit_result_v1
 dispatch_events(plainroot_toolkit_application *application,
                 int timeout_milliseconds, char *error_buffer,
