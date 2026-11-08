@@ -96,6 +96,17 @@ pkg.generate(
   ],
 )
 
+# Native C++ Canvas2D example. It uses only the Render recorder and the
+# existing UI custom-render callback; it remains available when Lua is off.
+toolkit_cpp_canvas_demo = executable(
+  'plainroot-toolkit-cpp-canvas-demo',
+  'examples/cpp_canvas_demo.cpp',
+  dependencies: [ui_dep, render_dep, wayland_dep, gfx_vulkan_dep, vulkan_dep],
+  include_directories: include_directories('include'),
+  link_with: toolkit_library,
+  install: false,
+)
+
 toolkit_lua_feature = get_option('toolkit_lua')
 toolkit_lua_showcase_link_with = []
 toolkit_lua_showcase_cpp_args = []
