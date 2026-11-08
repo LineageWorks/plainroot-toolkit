@@ -2,6 +2,7 @@
 #include <plainroot/render/canvas.hpp>
 #include <plainroot/render/text.h>
 #include <plainroot/toolkit/toolkit.h>
+#include <plainroot/ui/content.h>
 #include <plainroot/ui/widgets.h>
 
 #include <algorithm>
@@ -198,7 +199,7 @@ bool prepare_graph(Demo *demo, Rect plot, GraphFrame *frame) {
   }
 
   const auto x_max_ticks = static_cast<std::uint32_t>(
-      std::clamp(static_cast<int>(plot.width / 76.0), 3, 8));
+      std::clamp(static_cast<int>(plot.width / 76.0), 4, 8));
   const auto y_max_ticks = static_cast<std::uint32_t>(
       std::clamp(static_cast<int>(plot.height / 58.0), 3, 6));
   if (frame->transform.x.ticks(x_max_ticks, frame->x_ticks,
@@ -312,14 +313,17 @@ int draw_graph(void *user_data, const plainroot_ui_rect_v1 *widget_bounds,
     auto *cached = text_layout(demo, label);
     if (cached == nullptr)
       return false;
-    if (x - cached->metrics.advance_x * 0.5 < plot.x ||
-        x + cached->metrics.advance_x * 0.5 > plot.x + plot.width)
+    const double label_width = cached->metrics.advance_x;
+    if (label_width > plot.width)
       continue;
+    const double label_center = std::clamp(
+        x, plot.x + label_width * 0.5,
+        plot.x + plot.width - label_width * 0.5);
     const double baseline =
         plot.y + plot.height + 14.0 +
         std::max(label_font_height,
                  static_cast<double>(cached->metrics.ascent));
-    if (!draw_label(canvas, demo, label, x, baseline, secondary))
+    if (!draw_label(canvas, demo, label, label_center, baseline, secondary))
       return false;
   }
 
@@ -464,9 +468,8 @@ bool build_ui(Demo *demo) {
   auto *title = plainroot_ui_label_create_v1(
       demo->context, title_text, sizeof(title_text) - 1,
       PLAINROOT_UI_COLOR_TEXT_PRIMARY, 0.0F);
-  auto *description = plainroot_ui_label_create_v1(
-      demo->context, description_text, sizeof(description_text) - 1,
-      PLAINROOT_UI_COLOR_TEXT_SECONDARY, 0.0F);
+  auto *description = plainroot_ui_rich_text_create_v1(
+      demo->context, 0.0F, 0.0F);
   demo->selection_label = plainroot_ui_label_create_v1(
       demo->context, initial_selection, sizeof(initial_selection) - 1,
       PLAINROOT_UI_COLOR_TEXT_PRIMARY, 0.0F);
@@ -481,6 +484,10 @@ bool build_ui(Demo *demo) {
           root, PLAINROOT_UI_COLOR_CANVAS) != PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_label_set_typography_v1(
           title, PLAINROOT_UI_LABEL_HEADLINE_SMALL) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_rich_text_append_v1(
+          description, description_text, sizeof(description_text) - 1,
+          PLAINROOT_UI_COLOR_TEXT_SECONDARY, 0, nullptr, 0, nullptr, nullptr) !=
+          PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_minimum_size_v1(
           demo->graph_widget, 0.0F, 260.0F) != PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_accessible_name_v1(
