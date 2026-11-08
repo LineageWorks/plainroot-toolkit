@@ -535,9 +535,9 @@ PLAINROOT_TOOLKIT_LUA_API uint32_t plainroot_toolkit_lua_abi_version(void);
  *   { api_version = 1, root = { type = "column", children = { ... } },
  *     dialogs = { editor = { type = "column", children = { ... } } } }
  *
- * Supported nodes are column, row, scroll, padding, label, paragraph, form_field,
- * text_field, text_area, switch, slider, number_stepper, dropdown, button,
- * table, and repeat.
+ * Supported nodes are column, row, adaptive_grid, responsive_view, scroll,
+ * padding, label, paragraph, form_field, text_field, text_area, switch,
+ * slider, number_stepper, dropdown, button, table, and repeat.
  * Documents may define reusable components in `components`; each component
  * has a `parameters` object of default values and a `root` node. A
  * `{ param = "name" }` value in a component root refers to one of its
@@ -599,6 +599,21 @@ PLAINROOT_TOOLKIT_LUA_API uint32_t plainroot_toolkit_lua_abi_version(void);
  * column count follows available width; keyboard traversal stays in source
  * order. For example: { type = "adaptive_grid", min_column_width = 280,
  * max_columns = 3, spacing = 16, children = { ... } }.
+ *
+ * `responsive_view` selects one complete child tree using the current logical
+ * window content size at layout time. It accepts an optional `default` node
+ * and ordered `rules` entries shaped as { when = { width_class = "compact" },
+ * view = { type = "column", children = { ... } } }. Width classes are compact
+ * (<600), medium (600–<840), expanded (840–<1200), large (1200–<1600), and
+ * extra_large (>=1600); height classes are compact (<480), medium (480–<900),
+ * and expanded (>=900), in logical units. Any rule may combine a width class,
+ * a height class, and explicit min-inclusive/max-exclusive width or height
+ * bounds. All supplied conditions must match; the first matching rule wins.
+ * If none matches, `default` is selected, or no branch is shown when the
+ * default is absent. Branch widgets remain allocated while inactive, so local
+ * control values survive size changes. Keep bindings and their initial values
+ * consistent when the same field appears in multiple alternative branches.
+ * This is a declarative size switch, not device detection or executable Lua.
  *
  * `repeat` expands a bounded template over one supplied model collection:
  * { type = "repeat", collection = "tasks", spacing = 8,

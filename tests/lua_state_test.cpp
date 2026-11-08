@@ -2063,6 +2063,154 @@ bool test_adaptive_grid_document() {
   return true;
 }
 
+bool test_responsive_view_document() {
+  const std::string document = R"lua(return {
+    api_version = 1,
+    root = {
+      type = "responsive_view",
+      default = { type = "column", children = {
+        { type = "text_field", binding = "name", value = "Ada",
+          accessible_name = "Name" },
+        { type = "label", text = "Tablet layout" },
+      } },
+      rules = {
+        { when = { width_class = "compact" }, view = {
+          type = "column", children = {
+            { type = "text_field", binding = "name", value = "Ada",
+              accessible_name = "Name" },
+            { type = "label", text = "Phone layout" },
+          },
+        } },
+        { when = { width_class = "expanded" }, view = {
+          type = "row", spacing = 12, children = {
+            { type = "text_field", binding = "name", value = "Ada",
+              accessible_name = "Name" },
+            { type = "label", binding = "name" },
+          },
+        } },
+      },
+    },
+  })lua";
+  Fixture fixture;
+  if (!require(fixture.initialize(document, nullptr, nullptr, 0, nullptr,
+                                  nullptr, 0, 0, false, 390.0F, 800.0F),
+               "creates and lays out a responsive Lua view")) {
+    std::cerr << "responsive view error: " << fixture.create_error << '\n';
+    return false;
+  }
+  auto *responsive = const_cast<plainroot_ui_widget *>(
+      plainroot_toolkit_lua_view_get_root_v1(fixture.view));
+  if (!require(responsive != nullptr,
+               "gets the responsive Lua root"))
+    return false;
+
+  const std::array<std::pair<float, std::string_view>, 4> cases = {{
+      {390.0F, "Phone layout"},
+      {768.0F, "Tablet layout"},
+      {900.0F, "Grace"},
+      {1366.0F, "Tablet layout"},
+  }};
+  std::string binding_value;
+  for (size_t index = 0; index < cases.size(); ++index) {
+    plainroot_ui_rect_v1 rect{};
+    rect.struct_size = sizeof(rect);
+    rect.width = cases[index].first;
+    rect.height = 800.0F;
+    if (!require(plainroot_ui_context_layout_v1(fixture.context, &rect) ==
+                     PLAINROOT_UI_RESULT_OK,
+                 "resolves a Lua responsive view after a window resize"))
+      return false;
+    const plainroot_ui_widget *branch = nullptr;
+    size_t accessible_count = 0;
+    const plainroot_ui_widget *first_child = nullptr;
+    const plainroot_ui_widget *second_child = nullptr;
+    if (!require(plainroot_ui_responsive_view_get_active_v1(
+                     responsive, &branch) == PLAINROOT_UI_RESULT_OK &&
+                     branch != nullptr &&
+                     plainroot_ui_widget_accessibility_child_count_v1(
+                         responsive, &accessible_count) ==
+                         PLAINROOT_UI_RESULT_OK && accessible_count == 1,
+                 "Lua responsive root exposes exactly its active branch") ||
+        !require(plainroot_ui_widget_accessibility_child_at_v1(
+                     branch, 0, &first_child) == PLAINROOT_UI_RESULT_OK &&
+                     plainroot_ui_widget_accessibility_child_at_v1(
+                         branch, 1, &second_child) == PLAINROOT_UI_RESULT_OK,
+                 "active Lua layout exposes its native children"))
+      return false;
+
+    if (index == 0) {
+      if (!require(set_string(fixture.view, "name", "Grace"),
+                   "edits the compact alternative's shared binding"))
+        return false;
+    }
+    plainroot_ui_accessibility_info_v1 info{};
+    info.struct_size = sizeof(info);
+    if (!require(plainroot_ui_widget_accessibility_v1(second_child, &info) ==
+                     PLAINROOT_UI_RESULT_OK && info.name_utf8 != nullptr &&
+                     std::string_view(info.name_utf8, info.name_length) ==
+                         cases[index].second,
+                 "selects the expected declarative layout alternative") ||
+        !require(get_string(fixture.view, "name", &binding_value) &&
+                     binding_value == "Grace",
+                 "shared binding changes survive responsive view switches"))
+      return false;
+  }
+
+  const auto rejects = [](const std::string &bad_document,
+                          std::string_view expected_error) {
+    Fixture bad;
+    if (bad.initialize(bad_document, nullptr, nullptr, 0, nullptr, nullptr,
+                       0, 0, true))
+      return require(false, "rejects an invalid responsive Lua definition");
+    return require(bad.create_result ==
+                       PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT &&
+                       bad.create_error.find(expected_error) !=
+                           std::string::npos,
+                   "reports the responsive Lua validation error");
+  };
+  if (!rejects(
+          "return { api_version = 1, root = { type = 'responsive_view', "
+          "rules = { { when = { width_class = 'phone' }, view = "
+          "{ type = 'label', text = 'Bad' } } } } }",
+          "unsupported size class") ||
+      !rejects(
+          "return { api_version = 1, root = { type = 'responsive_view', "
+          "rules = { { when = {}, view = { type = 'label', text = 'Bad' } } } } }",
+          "must include a size class or bound") ||
+      !rejects(
+          "return { api_version = 1, root = { type = 'responsive_view', "
+          "rules = { { when = { min_width = 100, max_width = 100 }, "
+          "view = { type = 'label', text = 'Bad' } } } } }",
+          "maximum must exceed its minimum") ||
+      !rejects(
+          "return { api_version = 1, root = { type = 'responsive_view' } }",
+          "requires a default branch"))
+    return false;
+
+  Fixture no_match;
+  const std::string target_only = R"lua(return {
+    api_version = 1,
+    root = { type = "responsive_view", rules = {
+      { when = { min_width = 7000 }, view = { type = "label", text = "Hidden" } },
+    } },
+  })lua";
+  if (!require(no_match.initialize(target_only, nullptr, nullptr, 0, nullptr,
+                                   nullptr, 0, 0, false, 640.0F, 480.0F),
+               "creates a target-only Lua responsive view"))
+    return false;
+  const plainroot_ui_widget *active =
+      plainroot_toolkit_lua_view_get_root_v1(no_match.view);
+  const plainroot_ui_widget *active_branch = active;
+  size_t child_count = 1;
+  return require(plainroot_ui_responsive_view_get_active_v1(
+                     active, &active_branch) == PLAINROOT_UI_RESULT_OK &&
+                     active_branch == nullptr &&
+                     plainroot_ui_widget_accessibility_child_count_v1(
+                         active, &child_count) == PLAINROOT_UI_RESULT_OK &&
+                     child_count == 0,
+                 "hides the Lua target-only branch when no rule matches");
+}
+
 bool test_scoped_form_validation() {
   Fixture fixture;
   const std::string document =
@@ -2431,6 +2579,7 @@ int main() {
       !test_host_model_repeat_and_refresh() ||
       !test_repeat_expansion_byte_limit() ||
       !test_adaptive_grid_document() ||
+      !test_responsive_view_document() ||
       !test_scoped_form_validation() ||
       !test_manifest_view_validation() ||
       !test_application_manifest_rejections_and_translation() ||

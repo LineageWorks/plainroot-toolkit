@@ -163,10 +163,10 @@ dependency unless they use this adapter. Enable it with `-Dtoolkit_lua=enabled`
 or leave the default `auto` setting to build it when `plainroot-config` and
 `plainroot-validation` are available.
 
-The view format supports `column`, `row`, `padding`, `label`, `paragraph`,
-`form_field`, `text_field`, `switch`, `slider`, `number_stepper`, `button`,
-model-backed `table`, and `repeat` nodes. A view can define named, parameterized
-components under `components` and use them as
+The view format supports `column`, `row`, `adaptive_grid`, `responsive_view`,
+`padding`, `label`, `paragraph`, `form_field`, `text_field`, `switch`, `slider`,
+`number_stepper`, `button`, model-backed `table`, and `repeat` nodes. A view
+can define named, parameterized components under `components` and use them as
 `{ type = "component", name = "...", parameters = { ... } }` nodes. Each
 definition is local to the document and has a `root` node and a `parameters`
 object containing default values; `{ param = "name" }` in the
@@ -185,6 +185,30 @@ steppers can share a numeric binding when their initial value, range, and step
 agree; host code can read and update the value or receive change notifications.
 A bound label can omit its initial `text` when a text field owns the value.
 Buttons dispatch named actions.
+
+`responsive_view` switches between complete alternative trees using the
+available logical window size, recalculated during layout. Rules are checked
+in source order; their width class, height class, and optional explicit bounds
+are combined with AND. Width classes use compact `<600`, medium `600–<840`,
+expanded `840–<1200`, large `1200–<1600`, and extra-large `>=1600`; height
+classes use compact `<480`, medium `480–<900`, and expanded `>=900`. All values
+are logical units. The first matching branch is active; otherwise the optional
+`default` branch is used. Without a default, no branch is visible when no rule
+matches. Inactive branch trees remain allocated, preserving their control
+state. Reuse binding IDs and matching initial values across alternative copies
+of the same field so changes stay synchronized.
+
+```lua
+{
+  type = "responsive_view",
+  default = { type = "column", children = { ... } }, -- medium fallback
+  rules = {
+    { when = { width_class = "compact" }, view = { type = "column", children = { ... } } },
+    { when = { width_class = "expanded" }, view = { type = "row", children = { ... } } },
+  },
+}
+```
+
 Host action definitions can declare typed scalar arguments. A repeat template
 reads an immutable host collection and can pass its declared fields to row
 actions, for example:

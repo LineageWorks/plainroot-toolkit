@@ -1,10 +1,20 @@
 # Declarative Lua view example
 
 `settings.ui.lua` is a data-only UI document for the optional
-`plainroot-toolkit-lua` adapter. It demonstrates a padded, responsive column,
-typography, stylesheet classes, localized message descriptors, named host
-actions, reusable parameterized components, and string, boolean, and numeric
-bindings.
+`plainroot-toolkit-lua` adapter. It demonstrates a padded view with
+breakpoint-selected layouts, typography, stylesheet classes, localized
+message descriptors, named host actions, reusable parameterized components,
+and string, boolean, and numeric bindings.
+
+The display-name editor uses `responsive_view`: phone widths use a stacked
+layout, tablet widths use its default stacked layout, and expanded widths place
+the editor beside its preview. All alternatives share the `display_name`
+binding, so edits remain synchronized when the window changes size. Rules use
+the current logical window content size, not a detected device type. Rules are
+checked in source order and combine all supplied class or explicit range
+conditions with AND. Size classes follow the breakpoints documented in the
+toolkit Lua API header. A missing default leaves the view empty when no rule
+matches.
 
 The `action_button` component near the top of the file declares defaults and a
 native button root. Its `{ param = "text" }` references are replaced from each

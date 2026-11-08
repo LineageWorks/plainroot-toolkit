@@ -320,6 +320,7 @@ enum class NodeType {
   column,
   row,
   adaptive_grid,
+  responsive_view,
   vertical_scroll,
   padding,
   label,
@@ -364,6 +365,11 @@ struct TableColumn {
   float width_weight = 1.0F;
 };
 
+struct ResponsiveRule {
+  uint32_t branch_index = 0;
+  plainroot_ui_responsive_rule_v1 rule{};
+};
+
 struct ActionArgumentLiteral {
   std::string name;
   uint32_t value_type = 0;
@@ -396,6 +402,7 @@ struct Node {
   float spacing = 0.0F;
   float min_column_width = 0.0F;
   uint32_t max_columns = 1;
+  std::optional<uint32_t> responsive_default_index;
   bool has_text = false;
   bool checked = false;
   double minimum = 0.0;
@@ -404,6 +411,7 @@ struct Node {
   double number_value = 0.0;
   std::vector<DropdownOption> options;
   std::vector<TableColumn> table_columns;
+  std::vector<ResponsiveRule> responsive_rules;
   uint32_t style = PLAINROOT_UI_BUTTON_STYLE_FILLED;
   uint32_t typography = PLAINROOT_UI_LABEL_BODY;
   uint32_t visible_lines = 3;
@@ -472,6 +480,25 @@ void append_node_signature(std::string *signature, const Node &node) {
   append_node_signature_number(signature,
                                std::bit_cast<uint32_t>(node.min_column_width));
   append_node_signature_number(signature, node.max_columns);
+  append_node_signature_number(
+      signature, node.responsive_default_index.has_value() ? 1U : 0U);
+  if (node.responsive_default_index.has_value())
+    append_node_signature_number(signature, *node.responsive_default_index);
+  append_node_signature_number(signature, node.responsive_rules.size());
+  for (const auto &entry : node.responsive_rules) {
+    append_node_signature_number(signature, entry.branch_index);
+    append_node_signature_number(signature, entry.rule.width_class);
+    append_node_signature_number(signature, entry.rule.height_class);
+    append_node_signature_number(signature, entry.rule.constraint_flags);
+    append_node_signature_number(signature,
+                                 std::bit_cast<uint32_t>(entry.rule.min_width));
+    append_node_signature_number(signature,
+                                 std::bit_cast<uint32_t>(entry.rule.max_width));
+    append_node_signature_number(signature,
+                                 std::bit_cast<uint32_t>(entry.rule.min_height));
+    append_node_signature_number(signature,
+                                 std::bit_cast<uint32_t>(entry.rule.max_height));
+  }
   append_node_signature_number(signature, node.has_text ? 1U : 0U);
   append_node_signature_number(signature, node.checked ? 1U : 0U);
   append_node_signature_number(signature,
@@ -773,6 +800,7 @@ bool charge_expanded_node_copy(const Node &node, size_t *aggregate_bytes,
       node.action.size() + node.binding.size() + node.state_key.size() +
       node.classes.size() + node.model_collection.size() +
       node.model_text_field.size();
+  node_bytes += node.responsive_rules.size() * sizeof(ResponsiveRule);
   if (!charge_expanded_model(aggregate_bytes, node_bytes, error)) return false;
   for (const auto &argument : node.action_arguments) {
     size_t argument_bytes = sizeof(ActionArgumentLiteral) +
@@ -1969,6 +1997,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   if (type == "column") output->type = NodeType::column;
   else if (type == "row") output->type = NodeType::row;
   else if (type == "adaptive_grid") output->type = NodeType::adaptive_grid;
+  else if (type == "responsive_view") output->type = NodeType::responsive_view;
   else if (type == "scroll") output->type = NodeType::vertical_scroll;
   else if (type == "padding") output->type = NodeType::padding;
   else if (type == "label") output->type = NodeType::label;
@@ -2028,6 +2057,13 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       if (!object_keys_are(value,
                            {"type", "children", "min_column_width",
                             "max_columns", "spacing", "flex", "classes"},
+                           path, error))
+        return false;
+      break;
+    case NodeType::responsive_view:
+      if (!object_keys_are(value,
+                           {"type", "default", "rules", "flex", "classes",
+                            "visible_state_key", "enabled_state_key"},
                            path, error))
         return false;
       break;
@@ -2289,6 +2325,154 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
     if (!std::isfinite(total_weight) || total_weight <= 0.0) {
       *error = std::string(path) +
                ".columns must have positive total width weight";
+      return false;
+    }
+    return true;
+  }
+
+  if (output->type == NodeType::responsive_view) {
+    const auto parse_width_class = [](std::string_view name,
+                                      uint32_t *result) {
+      if (name == "compact")
+        *result = PLAINROOT_UI_WINDOW_WIDTH_CLASS_COMPACT;
+      else if (name == "medium")
+        *result = PLAINROOT_UI_WINDOW_WIDTH_CLASS_MEDIUM;
+      else if (name == "expanded")
+        *result = PLAINROOT_UI_WINDOW_WIDTH_CLASS_EXPANDED;
+      else if (name == "large")
+        *result = PLAINROOT_UI_WINDOW_WIDTH_CLASS_LARGE;
+      else if (name == "extra_large")
+        *result = PLAINROOT_UI_WINDOW_WIDTH_CLASS_EXTRA_LARGE;
+      else
+        return false;
+      return true;
+    };
+    const auto parse_height_class = [](std::string_view name,
+                                       uint32_t *result) {
+      if (name == "compact")
+        *result = PLAINROOT_UI_WINDOW_HEIGHT_CLASS_COMPACT;
+      else if (name == "medium")
+        *result = PLAINROOT_UI_WINDOW_HEIGHT_CLASS_MEDIUM;
+      else if (name == "expanded")
+        *result = PLAINROOT_UI_WINDOW_HEIGHT_CLASS_EXPANDED;
+      else
+        return false;
+      return true;
+    };
+
+    if (object_has(value, "default")) {
+      output->responsive_default_index =
+          static_cast<uint32_t>(output->children.size());
+      output->children.emplace_back();
+      const std::string default_path = std::string(path) + ".default";
+      if (!parse_node(field("default"), default_path, depth + 1,
+                      maximum_depth, maximum_nodes, node_count, options,
+                      components, model_collections, item_scope, parameters,
+                      component_stack, &output->children.back(), error))
+        return false;
+    }
+
+    if (object_has(value, "rules")) {
+      const Value rules = value.get("rules");
+      if ((rules.type() != PLAINROOT_CONFIG_VALUE_ARRAY &&
+           rules.type() != PLAINROOT_CONFIG_VALUE_EMPTY_TABLE) ||
+          rules.size() > 64) {
+        *error = std::string(path) + ".rules must be an array of at most 64 entries";
+        return false;
+      }
+      output->responsive_rules.reserve(rules.size());
+      for (size_t index = 0; index < rules.size(); ++index) {
+        const std::string rule_path = std::string(path) + ".rules[" +
+                                      std::to_string(index + 1) + "]";
+        const Value record = rules.at(index);
+        if (record.type() != PLAINROOT_CONFIG_VALUE_OBJECT ||
+            !object_keys_are(record, {"when", "view"}, rule_path, error) ||
+            !object_has(record, "when") || !object_has(record, "view")) {
+          if (error->empty())
+            *error = rule_path + " requires when and view";
+          return false;
+        }
+        const Value when = record.get("when");
+        if ((when.type() != PLAINROOT_CONFIG_VALUE_OBJECT &&
+             when.type() != PLAINROOT_CONFIG_VALUE_EMPTY_TABLE) ||
+            !object_keys_are(when,
+                             {"width_class", "height_class", "min_width",
+                              "max_width", "min_height", "max_height"},
+                             rule_path + ".when", error))
+          return false;
+
+        ResponsiveRule entry{};
+        entry.rule.struct_size = sizeof(entry.rule);
+        const auto read_class = [&](std::string_view key, auto parser,
+                                    uint32_t *destination) {
+          if (!object_has(when, key)) return true;
+          std::string class_name;
+          const std::string class_path = rule_path + ".when." +
+                                         std::string(key);
+          if (!read_string(when.get(key), &class_name, class_path, 32,
+                           error, false) || !parser(class_name, destination)) {
+            if (error->empty())
+              *error = class_path + " has an unsupported size class";
+            return false;
+          }
+          return true;
+        };
+        if (!read_class("width_class", parse_width_class,
+                        &entry.rule.width_class) ||
+            !read_class("height_class", parse_height_class,
+                        &entry.rule.height_class))
+          return false;
+        const auto read_constraint = [&](std::string_view key,
+                                         uint32_t flag, float *destination) {
+          if (!object_has(when, key)) return true;
+          if (!read_number(when.get(key), destination,
+                           rule_path + ".when." + std::string(key),
+                           0.0F, 1000000.0F, error))
+            return false;
+          entry.rule.constraint_flags |= flag;
+          return true;
+        };
+        if (!read_constraint("min_width", PLAINROOT_UI_RESPONSIVE_MIN_WIDTH,
+                             &entry.rule.min_width) ||
+            !read_constraint("max_width", PLAINROOT_UI_RESPONSIVE_MAX_WIDTH,
+                             &entry.rule.max_width) ||
+            !read_constraint("min_height", PLAINROOT_UI_RESPONSIVE_MIN_HEIGHT,
+                             &entry.rule.min_height) ||
+            !read_constraint("max_height", PLAINROOT_UI_RESPONSIVE_MAX_HEIGHT,
+                             &entry.rule.max_height))
+          return false;
+        if (entry.rule.width_class == PLAINROOT_UI_WINDOW_WIDTH_CLASS_ANY &&
+            entry.rule.height_class == PLAINROOT_UI_WINDOW_HEIGHT_CLASS_ANY &&
+            entry.rule.constraint_flags == 0U) {
+          *error = rule_path + ".when must include a size class or bound";
+          return false;
+        }
+        if (((entry.rule.constraint_flags & PLAINROOT_UI_RESPONSIVE_MIN_WIDTH) != 0U &&
+             (entry.rule.constraint_flags & PLAINROOT_UI_RESPONSIVE_MAX_WIDTH) != 0U &&
+             entry.rule.max_width <= entry.rule.min_width) ||
+            ((entry.rule.constraint_flags & PLAINROOT_UI_RESPONSIVE_MIN_HEIGHT) != 0U &&
+             (entry.rule.constraint_flags & PLAINROOT_UI_RESPONSIVE_MAX_HEIGHT) != 0U &&
+             entry.rule.max_height <= entry.rule.min_height)) {
+          *error = rule_path + ".when range maximum must exceed its minimum";
+          return false;
+        }
+
+        entry.branch_index = static_cast<uint32_t>(output->children.size());
+        output->children.emplace_back();
+        const std::string view_path = rule_path + ".view";
+        if (!parse_node(record.get("view"), view_path, depth + 1,
+                        maximum_depth, maximum_nodes, node_count, options,
+                        components, model_collections, item_scope, parameters,
+                        component_stack, &output->children.back(), error))
+          return false;
+        output->responsive_rules.push_back(entry);
+      }
+    }
+
+    if (!output->responsive_default_index.has_value() &&
+        output->responsive_rules.empty()) {
+      *error = std::string(path) +
+               " responsive_view requires a default branch or at least one rule";
       return false;
     }
     return true;
@@ -4920,6 +5104,10 @@ plainroot_ui_widget *build_node(
           view->context, node.min_column_width, node.max_columns,
           node.spacing, node.spacing, node.flex);
       break;
+    case NodeType::responsive_view:
+      guard.widget = plainroot_ui_responsive_view_create_v1(
+          view->context, node.flex);
+      break;
     case NodeType::vertical_scroll:
       guard.widget = plainroot_ui_vertical_scroll_area_create_v1(
           view->context, 0.0F, 0.0F, node.flex);
@@ -5304,8 +5492,27 @@ plainroot_ui_widget *build_node(
                                                       guard.widget});
 
   for (size_t index = 0; index < node.children.size(); ++index) {
-    const std::string child_path = std::string(path) + ".children[" +
-                                   std::to_string(index + 1) + "]";
+    std::string child_path;
+    if (node.type == NodeType::responsive_view) {
+      if (node.responsive_default_index.has_value() &&
+          *node.responsive_default_index == index) {
+        child_path = std::string(path) + ".default";
+      } else {
+        const auto rule = std::find_if(
+            node.responsive_rules.begin(), node.responsive_rules.end(),
+            [index](const ResponsiveRule &entry) {
+              return entry.branch_index == index;
+            });
+        const size_t rule_index = rule == node.responsive_rules.end()
+            ? 0U
+            : static_cast<size_t>(rule - node.responsive_rules.begin()) + 1U;
+        child_path = std::string(path) + ".rules[" +
+                     std::to_string(rule_index) + "].view";
+      }
+    } else {
+      child_path = std::string(path) + ".children[" +
+                   std::to_string(index + 1) + "]";
+    }
     WidgetGuard child{build_node(view, node.children[index], child_path, error)};
     if (child.widget == nullptr) return nullptr;
     auto *child_widget = child.widget;
@@ -5315,6 +5522,27 @@ plainroot_ui_widget *build_node(
       return nullptr;
     }
     (void)child.release();
+    if (node.type == NodeType::responsive_view) {
+      plainroot_ui_result_v1 result = PLAINROOT_UI_RESULT_OK;
+      if (node.responsive_default_index.has_value() &&
+          *node.responsive_default_index == index)
+        result = plainroot_ui_responsive_view_set_default_v1(
+            guard.widget, child_widget);
+      if (result == PLAINROOT_UI_RESULT_OK) {
+        const auto rule = std::find_if(
+            node.responsive_rules.begin(), node.responsive_rules.end(),
+            [index](const ResponsiveRule &entry) {
+              return entry.branch_index == index;
+            });
+        if (rule != node.responsive_rules.end())
+          result = plainroot_ui_responsive_view_add_rule_v1(
+              guard.widget, child_widget, &rule->rule);
+      }
+      if (result != PLAINROOT_UI_RESULT_OK) {
+        *error = child_path + " could not configure its responsive branch";
+        return nullptr;
+      }
+    }
     if (node.children[index].model_key.has_value()) {
       const auto row = std::find_if(
           view->model_rows.begin(), view->model_rows.end(),

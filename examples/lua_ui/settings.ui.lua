@@ -43,16 +43,106 @@ return {
             },
           },
           {
-            type = "text_field",
-            value = "Plainroot user",
-            placeholder = {
-              message = "Type a display name",
-              context = "Lua binding example text field",
+            type = "responsive_view",
+            default = {
+              type = "column",
+              spacing = 8,
+              children = {
+                {
+                  type = "text_field",
+                  value = "Plainroot user",
+                  placeholder = {
+                    message = "Type a display name",
+                    context = "Lua binding example text field",
+                  },
+                  binding = "display_name",
+                  accessible_name = {
+                    message = "Display name",
+                    context = "Lua binding example text field",
+                  },
+                },
+                {
+                  type = "label",
+                  text = {
+                    message = "Preview",
+                    context = "Lua binding example preview label",
+                  },
+                  typography = "title_small",
+                },
+                { type = "label", binding = "display_name" },
+              },
             },
-            binding = "display_name",
-            accessible_name = {
-              message = "Display name",
-              context = "Lua binding example text field",
+            rules = {
+              {
+                when = { width_class = "compact" },
+                view = {
+                  type = "column",
+                  spacing = 8,
+                  children = {
+                    {
+                      type = "text_field",
+                      value = "Plainroot user",
+                      placeholder = {
+                        message = "Type a display name",
+                        context = "Lua binding example text field",
+                      },
+                      binding = "display_name",
+                      accessible_name = {
+                        message = "Display name",
+                        context = "Lua binding example text field",
+                      },
+                    },
+                    {
+                      type = "label",
+                      text = {
+                        message = "Preview",
+                        context = "Lua binding example preview label",
+                      },
+                      typography = "title_small",
+                    },
+                    { type = "label", binding = "display_name" },
+                  },
+                },
+              },
+              {
+                when = { width_class = "expanded" },
+                view = {
+                  type = "row",
+                  spacing = 16,
+                  children = {
+                    {
+                      type = "text_field",
+                      value = "Plainroot user",
+                      placeholder = {
+                        message = "Type a display name",
+                        context = "Lua binding example text field",
+                      },
+                      binding = "display_name",
+                      accessible_name = {
+                        message = "Display name",
+                        context = "Lua binding example text field",
+                      },
+                      flex = 1,
+                    },
+                    {
+                      type = "column",
+                      spacing = 8,
+                      flex = 1,
+                      children = {
+                        {
+                          type = "label",
+                          text = {
+                            message = "Preview",
+                            context = "Lua binding example preview label",
+                          },
+                          typography = "title_small",
+                        },
+                        { type = "label", binding = "display_name" },
+                      },
+                    },
+                  },
+                },
+              },
             },
           },
           {
@@ -87,18 +177,6 @@ return {
             step = 1,
             value = 50,
             binding = "notification_level",
-          },
-          {
-            type = "label",
-            text = {
-              message = "Preview",
-              context = "Lua binding example preview label",
-            },
-            typography = "title_small",
-          },
-          {
-            type = "label",
-            binding = "display_name",
           },
           {
             type = "row",
