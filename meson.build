@@ -415,6 +415,17 @@ window_animation_tests = executable(
 )
 test('Toolkit external animation scheduling', window_animation_tests)
 
+window_snackbar_tests = executable(
+  'plainroot-toolkit-window-snackbar-tests',
+  ['tests/window_snackbar_test.cpp', 'src/window_snackbar.cpp'],
+  dependencies: [ui_dep, core_dep, render_dep, wayland_dep, gfx_vulkan_dep,
+                 vulkan_dep, settings_client_dep, state_dep, glib_dep,
+                 systemd_dep, xkbcommon_dep, fontconfig_dep],
+  include_directories: [include_directories('include'),
+                        include_directories('src')],
+)
+test('Toolkit snackbar lifecycle', window_snackbar_tests)
+
 file_chooser_portal_tests = executable(
   'plainroot-toolkit-file-chooser-portal-tests',
   ['tests/file_chooser_portal_test.cpp', 'src/window_file_chooser.cpp',
