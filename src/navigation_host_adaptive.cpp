@@ -1,5 +1,6 @@
 #include "navigation_host_internal.hpp"
 
+#include <algorithm>
 #include <array>
 #include <memory>
 #include <new>
@@ -110,9 +111,27 @@ namespace plainroot::toolkit {
 plainroot_toolkit_result_v1 configure_navigation_bar(
     plainroot_toolkit_navigation_host* host, const char* title, uint32_t length,
     const plainroot_toolkit_app_bar_action_v2* actions, uint32_t count,
-    uint32_t presentation) {
-  if (host->global_action.has_value() && count > 1)
+    uint32_t presentation, uint32_t destination_id) {
+  const auto destination = std::find_if(
+      host->destinations.begin(), host->destinations.end(),
+      [destination_id](const auto& item) { return item.id == destination_id; });
+  if (destination_id != 0 && destination == host->destinations.end())
     return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  const uint32_t required_trailing_count = count +
+      static_cast<uint32_t>(host->global_action.has_value()) +
+      static_cast<uint32_t>(host->global_menu.has_value()) +
+      static_cast<uint32_t>(destination != host->destinations.end() &&
+                            destination->menu.has_value());
+  if (required_trailing_count > 2)
+    return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+
+  close_navigation_menus(host);
+  if (host->global_menu.has_value())
+    (void)plainroot_ui_menu_set_anchor_v1(host->global_menu->menu, nullptr);
+  for (auto& item : host->destinations)
+    if (item.menu.has_value())
+      (void)plainroot_ui_menu_set_anchor_v1(item.menu->menu, nullptr);
+
   const bool menu = host->adaptive && presentation == PLAINROOT_TOOLKIT_NAVIGATION_MODAL;
   const auto leading = menu
       ? plainroot_toolkit_app_bar_action_v2{sizeof(plainroot_toolkit_app_bar_action_v2),
@@ -125,13 +144,59 @@ plainroot_toolkit_result_v1 configure_navigation_bar(
   uint32_t trailing_count = 0;
   if (host->global_action.has_value())
     trailing[trailing_count++] = host->global_action->descriptor();
+  if (host->global_menu.has_value())
+    trailing[trailing_count++] = host->global_menu->descriptor();
   for (uint32_t index = 0; index < count; ++index)
     trailing[trailing_count++] = actions[index];
-  return title != nullptr
+  if (destination != host->destinations.end() && destination->menu.has_value())
+    trailing[trailing_count++] = destination->menu->descriptor();
+  const auto result = title != nullptr
       ? configure_app_bar_internal(host->app_bar, title, length, action,
                                    trailing.data(), trailing_count)
       : plainroot_toolkit_app_bar_set_actions_v2(host->app_bar, action,
                                                 trailing.data(), trailing_count);
+  if (result != PLAINROOT_TOOLKIT_RESULT_OK) {
+    if (host->global_menu.has_value())
+      (void)set_app_bar_menu_anchor_internal(
+          host->app_bar, host->global_menu->action_id,
+          host->global_menu->menu);
+    for (const auto& item : host->destinations)
+      if (item.id == host->active_id && item.menu.has_value())
+        (void)set_app_bar_menu_anchor_internal(
+            host->app_bar, item.menu->action_id, item.menu->menu);
+    return result;
+  }
+  if ((host->global_menu.has_value() &&
+       !set_app_bar_menu_anchor_internal(host->app_bar,
+           host->global_menu->action_id, host->global_menu->menu)) ||
+      (destination != host->destinations.end() &&
+       destination->menu.has_value() &&
+       !set_app_bar_menu_anchor_internal(host->app_bar,
+           destination->menu->action_id, destination->menu->menu)))
+    return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
+  return PLAINROOT_TOOLKIT_RESULT_OK;
+}
+
+void toggle_navigation_menu(void* data, plainroot_ui_widget*) {
+  auto* menu = static_cast<plainroot_ui_widget*>(data);
+  uint32_t open = 0;
+  if (menu != nullptr &&
+      plainroot_ui_menu_get_open_v1(menu, &open) == PLAINROOT_UI_RESULT_OK)
+    (void)plainroot_ui_menu_set_open_v1(menu, open == 0 ? 1U : 0U);
+}
+
+void close_navigation_menus(plainroot_toolkit_navigation_host* host) {
+  if (host == nullptr) return;
+  const auto close = [](plainroot_ui_widget* menu) {
+    uint32_t open = 0;
+    if (menu != nullptr &&
+        plainroot_ui_menu_get_open_v1(menu, &open) == PLAINROOT_UI_RESULT_OK &&
+        open != 0)
+      (void)plainroot_ui_menu_set_open_v1(menu, 0);
+  };
+  if (host->global_menu.has_value()) close(host->global_menu->menu);
+  for (const auto& item : host->destinations)
+    if (item.menu.has_value()) close(item.menu->menu);
 }
 
 void close_navigation_drawer(plainroot_toolkit_navigation_host* host) {
@@ -139,6 +204,12 @@ void close_navigation_drawer(plainroot_toolkit_navigation_host* host) {
     (void)plainroot_ui_context_dismiss_modal_immediately_v1(host->context);
 }
 void destroy_navigation_presentation(plainroot_toolkit_navigation_host* host) {
+  close_navigation_menus(host);
+  if (host->global_menu.has_value())
+    (void)plainroot_ui_menu_set_anchor_v1(host->global_menu->menu, nullptr);
+  for (const auto& item : host->destinations)
+    if (item.menu.has_value())
+      (void)plainroot_ui_menu_set_anchor_v1(item.menu->menu, nullptr);
   close_navigation_drawer(host);
   // The internal menu button borrows the host, unlike application actions.
   // Retire the entire bar subtree before releasing that callback data.
@@ -191,7 +262,8 @@ plainroot_toolkit_result_v1 update_navigation_presentation(
       descriptors = action_descriptors(destination.actions);
       count = static_cast<uint32_t>(destination.actions.size());
     }
-  const auto result = configure_navigation_bar(host, nullptr, 0, descriptors.data(), count, next);
+  const auto result = configure_navigation_bar(
+      host, nullptr, 0, descriptors.data(), count, next, host->active_id);
   if (result != PLAINROOT_TOOLKIT_RESULT_OK) {
     (void)update_content_padding(host, previous_compact_padding);
     return result;
@@ -207,7 +279,7 @@ plainroot_toolkit_result_v1 update_navigation_presentation(
     auto* to = modal ? host->modal_panel : host->body;
     if (plainroot_ui_widget_remove_child_v1(from, host->drawer_viewport) != PLAINROOT_UI_RESULT_OK) {
       (void)configure_navigation_bar(host, nullptr, 0, descriptors.data(), count,
-                                     host->presentation);
+                                     host->presentation, host->active_id);
       (void)update_content_padding(host, previous_compact_padding);
       return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
     }
@@ -215,7 +287,9 @@ plainroot_toolkit_result_v1 update_navigation_presentation(
     if (plainroot_ui_widget_add_child_v1(to, host->drawer_viewport) != PLAINROOT_UI_RESULT_OK) {
       (void)plainroot_ui_widget_add_child_v1(from, host->drawer_viewport);
       if (!modal) (void)plainroot_ui_widget_add_child_v1(host->body, host->content);
-      (void)configure_navigation_bar(host, nullptr, 0, descriptors.data(), count, host->presentation);
+      (void)configure_navigation_bar(host, nullptr, 0, descriptors.data(),
+                                     count, host->presentation,
+                                     host->active_id);
       (void)update_content_padding(host, previous_compact_padding);
       return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
     }

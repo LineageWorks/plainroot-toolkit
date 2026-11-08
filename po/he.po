@@ -1525,6 +1525,9 @@ msgstr "נסו כפתור פעולה צף."
 msgid "More options"
 msgstr "אפשרויות נוספות"
 
+msgid "Page menus and direct actions share the two app-bar slots. The two-action examples replace this menu."
+msgstr "תפריטי עמוד ופעולות ישירות חולקים את שני מקומות הפעולה בסרגל היישום. הדוגמאות עם שתי פעולות מחליפות את התפריט הזה."
+
 #: examples/showcase/demo_icons_buttons.cpp:227
 #: examples/showcase/demo_icons_buttons.cpp:228
 msgid "Add item"

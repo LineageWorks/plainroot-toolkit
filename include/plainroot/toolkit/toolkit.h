@@ -79,6 +79,21 @@ typedef struct plainroot_toolkit_app_bar_action_v2 {
   void *user_data;
 } plainroot_toolkit_app_bar_action_v2;
 
+/* A caller-owned root menu that the navigation host anchors to an app-bar
+ * action. The menu and its items remain owned by the UI context. `action_id`
+ * must be unique within the navigation host. The menu must be a closed,
+ * standalone menu created in the host's UI context. While registered, the
+ * host controls its anchor; clear the binding before destroying the menu. */
+typedef struct plainroot_toolkit_navigation_menu_v1 {
+  uint32_t struct_size;
+  uint32_t action_id;
+  uint32_t icon;
+  const char *accessible_name_utf8;
+  uint32_t accessible_name_length;
+  uint32_t enabled;
+  plainroot_ui_widget *menu; /* Borrowed; must outlive the binding. */
+} plainroot_toolkit_navigation_menu_v1;
+
 typedef struct plainroot_toolkit_app_bar_options_v1 {
   uint32_t struct_size;
   const char *title_utf8; /* Required; copied by the app bar. */
@@ -594,6 +609,21 @@ PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_navigation_host_set_global_action_v2(
     plainroot_toolkit_navigation_host *host,
     const plainroot_toolkit_app_bar_action_v2 *action);
+/* Binds an app-wide menu to one trailing app-bar action. The menu remains
+ * caller-owned and is toggled by the Toolkit action. It occupies one of the
+ * two trailing slots, shared with the global action and active page actions.
+ * Passing null clears it. Call on the UI thread. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_navigation_host_set_global_menu_v1(
+    plainroot_toolkit_navigation_host *host,
+    const plainroot_toolkit_navigation_menu_v1 *menu);
+/* Binds a page-specific menu to a trailing app-bar action. Inactive pages keep
+ * their binding; the active page's menu appears beside global actions. Passing
+ * null clears the binding. Call on the UI thread. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_navigation_host_set_destination_menu_v1(
+    plainroot_toolkit_navigation_host *host, uint32_t destination_id,
+    const plainroot_toolkit_navigation_menu_v1 *menu);
 /* Replaces a destination's trailing actions, immediately if active. Inactive
  * destinations retain their copied descriptors until selected. Zero clears.
  * With a global action, at most one destination action is allowed. Call on

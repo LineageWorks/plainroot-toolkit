@@ -15,6 +15,7 @@ struct plainroot_toolkit_navigation_host {
     plainroot_ui_widget* widget = nullptr;
     plainroot_ui_widget* page_scroll = nullptr;
     std::vector<plainroot::toolkit::OwnedAppBarAction> actions;
+    std::optional<plainroot::toolkit::OwnedNavigationMenu> menu;
   };
   plainroot_ui_context *context = nullptr;
   plainroot_toolkit_app_bar *app_bar = nullptr;
@@ -41,6 +42,7 @@ struct plainroot_toolkit_navigation_host {
   plainroot_ui_transition_options_v1 navigation_transition{};
   std::optional<plainroot::toolkit::OwnedAppBarAction> navigation_action;
   std::optional<plainroot::toolkit::OwnedAppBarAction> global_action;
+  std::optional<plainroot::toolkit::OwnedNavigationMenu> global_menu;
 };
 
 
@@ -49,9 +51,13 @@ inline constexpr uint32_t kNavigationMenuActionId = UINT32_MAX;
 plainroot_toolkit_result_v1 configure_navigation_bar(
     plainroot_toolkit_navigation_host* host, const char* title, uint32_t length,
     const plainroot_toolkit_app_bar_action_v2* actions, uint32_t count,
-    uint32_t presentation);
+    uint32_t presentation, uint32_t destination_id);
 bool app_bar_action_focused_internal(plainroot_toolkit_app_bar* bar,
                                      uint32_t action_id);
+bool set_app_bar_menu_anchor_internal(plainroot_toolkit_app_bar* bar,
+                                      uint32_t action_id,
+                                      plainroot_ui_widget* menu);
+void close_navigation_menus(plainroot_toolkit_navigation_host* host);
 plainroot_toolkit_result_v1 update_navigation_presentation(
     plainroot_toolkit_navigation_host* host, uint32_t width);
 void close_navigation_drawer(plainroot_toolkit_navigation_host* host);

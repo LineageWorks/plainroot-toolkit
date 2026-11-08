@@ -197,11 +197,71 @@ bool run_consumer(uint32_t direction, const std::vector<char>& font) {
       plainroot_toolkit_navigation_host_set_active_v1(host, 999) ==
       PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
 
+  static constexpr char global_menu_label[] = "Application options";
+  static constexpr char first_menu_label[] = "Overview options";
+  static constexpr char second_menu_label[] = "Preferences options";
+  auto* global_menu = plainroot_ui_menu_create_v1(context, nullptr, 0.0F);
+  auto* first_menu = plainroot_ui_menu_create_v1(context, nullptr, 0.0F);
+  auto* second_menu = plainroot_ui_menu_create_v1(context, nullptr, 0.0F);
+  auto* global_item = plainroot_ui_menu_item_create_v1(
+      context, "Help", 4, 0.0F, unused_action, nullptr);
+  auto* first_item = plainroot_ui_menu_item_create_v1(
+      context, "Refresh", 7, 0.0F, unused_action, nullptr);
+  auto* second_item = plainroot_ui_menu_item_create_v1(
+      context, "Reset", 5, 0.0F, unused_action, nullptr);
+  const bool menu_widgets_ready = global_menu != nullptr &&
+      first_menu != nullptr && second_menu != nullptr &&
+      global_item != nullptr && first_item != nullptr &&
+      second_item != nullptr &&
+      plainroot_ui_widget_add_child_v1(global_menu, global_item) ==
+          PLAINROOT_UI_RESULT_OK &&
+      plainroot_ui_widget_add_child_v1(first_menu, first_item) ==
+          PLAINROOT_UI_RESULT_OK &&
+      plainroot_ui_widget_add_child_v1(second_menu, second_item) ==
+          PLAINROOT_UI_RESULT_OK;
+  const plainroot_toolkit_navigation_menu_v1 global_menu_binding{
+      sizeof(plainroot_toolkit_navigation_menu_v1), 400,
+      PLAINROOT_UI_ICON_MORE, global_menu_label,
+      sizeof(global_menu_label) - 1, 1, global_menu};
+  const plainroot_toolkit_navigation_menu_v1 first_menu_binding{
+      sizeof(plainroot_toolkit_navigation_menu_v1), 401,
+      PLAINROOT_UI_ICON_MORE, first_menu_label,
+      sizeof(first_menu_label) - 1, 1, first_menu};
+  const plainroot_toolkit_navigation_menu_v1 second_menu_binding{
+      sizeof(plainroot_toolkit_navigation_menu_v1), 402,
+      PLAINROOT_UI_ICON_MORE, second_menu_label,
+      sizeof(second_menu_label) - 1, 1, second_menu};
+  const bool menus_ready = menu_widgets_ready &&
+      plainroot_toolkit_navigation_host_set_global_action_v2(host, nullptr) ==
+          PLAINROOT_TOOLKIT_RESULT_OK &&
+      plainroot_toolkit_navigation_host_set_destination_actions_v2(
+          host, 100, nullptr, 0) == PLAINROOT_TOOLKIT_RESULT_OK &&
+      plainroot_toolkit_navigation_host_set_destination_actions_v2(
+          host, 200, nullptr, 0) == PLAINROOT_TOOLKIT_RESULT_OK &&
+      plainroot_toolkit_navigation_host_set_global_menu_v1(
+          host, &global_menu_binding) == PLAINROOT_TOOLKIT_RESULT_OK &&
+      plainroot_toolkit_navigation_host_set_destination_menu_v1(
+          host, 100, &first_menu_binding) == PLAINROOT_TOOLKIT_RESULT_OK &&
+      plainroot_toolkit_navigation_host_set_destination_menu_v1(
+          host, 200, &second_menu_binding) == PLAINROOT_TOOLKIT_RESULT_OK &&
+      has_accessible_name(plainroot_toolkit_navigation_host_get_widget_v1(host),
+                          global_menu_label) &&
+      has_accessible_name(plainroot_toolkit_navigation_host_get_widget_v1(host),
+                          first_menu_label) &&
+      plainroot_toolkit_navigation_host_set_active_v1(host, 200) ==
+          PLAINROOT_TOOLKIT_RESULT_OK &&
+      has_accessible_name(plainroot_toolkit_navigation_host_get_widget_v1(host),
+                          global_menu_label) &&
+      has_accessible_name(plainroot_toolkit_navigation_host_get_widget_v1(host),
+                          second_menu_label) &&
+      !has_accessible_name(plainroot_toolkit_navigation_host_get_widget_v1(host),
+                           first_menu_label);
+
   plainroot_ui_rect_v1 viewport{};
   viewport.struct_size = sizeof(viewport);
   viewport.width = direction == PLAINROOT_UI_TEXT_RTL ? 900.0F : 800.0F;
   viewport.height = 640.0F;
-  const bool laid_out = state_retained && rejects_unknown_destination &&
+  const bool laid_out = state_retained && rejects_unknown_destination && menus_ready &&
       plainroot_ui_context_layout_v1(context, &viewport) ==
           PLAINROOT_UI_RESULT_OK;
   bool ordered_for_direction = false;
@@ -227,7 +287,7 @@ bool run_consumer(uint32_t direction, const std::vector<char>& font) {
   plainroot_toolkit_navigation_host_destroy(host);
   plainroot_ui_context_destroy(context);
   return require(laid_out,
-                 "public consumer lays out the navigation host") &&
+                 "public consumer lays out the navigation host and menu bindings") &&
          require(ordered_for_direction,
                  direction == PLAINROOT_UI_TEXT_RTL
                      ? "public consumer observes RTL drawer ordering"

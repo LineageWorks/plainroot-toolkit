@@ -57,8 +57,32 @@ void DemoUi::update_app_bar_demo(uint32_t mode) {
       action(3, PLAINROOT_UI_ICON_SETTINGS, _("Change theme"), app_bar_theme_activated, this)};
   actions[1].enabled = mode == 3 ? 0 : 1;
   const uint32_t count = mode == 0 ? 0 : mode == 1 ? 1 : 2;
-  if (plainroot_toolkit_navigation_host_set_destination_actions_v2(
-          navigation_host_, 7, actions.data(), count) != PLAINROOT_TOOLKIT_RESULT_OK)
+  const char* menu_name = _("More options");
+  plainroot_toolkit_navigation_menu_v1 menu{
+      sizeof(plainroot_toolkit_navigation_menu_v1), 4,
+      PLAINROOT_UI_ICON_MORE, menu_name,
+      static_cast<uint32_t>(std::string_view(menu_name).size()), 1,
+      app_bar_demo_menu_};
+  const auto clear_menu = [&] {
+    return plainroot_toolkit_navigation_host_set_destination_menu_v1(
+        navigation_host_, 8, nullptr);
+  };
+  plainroot_toolkit_result_v1 action_result = PLAINROOT_TOOLKIT_RESULT_OK;
+  plainroot_toolkit_result_v1 menu_result = PLAINROOT_TOOLKIT_RESULT_OK;
+  if (mode == 0 || mode >= 2) {
+    menu_result = clear_menu();
+    if (menu_result == PLAINROOT_TOOLKIT_RESULT_OK)
+      action_result = plainroot_toolkit_navigation_host_set_destination_actions_v2(
+          navigation_host_, 8, actions.data(), count);
+  } else {
+    action_result = plainroot_toolkit_navigation_host_set_destination_actions_v2(
+        navigation_host_, 8, actions.data(), count);
+    if (action_result == PLAINROOT_TOOLKIT_RESULT_OK)
+      menu_result = plainroot_toolkit_navigation_host_set_destination_menu_v1(
+          navigation_host_, 8, app_bar_demo_menu_ == nullptr ? nullptr : &menu);
+  }
+  if (action_result != PLAINROOT_TOOLKIT_RESULT_OK ||
+      menu_result != PLAINROOT_TOOLKIT_RESULT_OK)
     std::fprintf(stderr, "showcase: %s\n", _("Unable to update app bar actions."));
 }
 
@@ -77,20 +101,53 @@ bool DemoUi::configure_app_bar_demo(plainroot_ui_widget* parent, std::string* er
   for (uint32_t id = 1; id <= 13; ++id)
     if (plainroot_toolkit_navigation_host_set_destination_actions_v2(
             navigation_host_, id, &info, 1) != PLAINROOT_TOOLKIT_RESULT_OK) return fail();
-  std::array actions{
-      info, action(3, PLAINROOT_UI_ICON_SETTINGS, _("Change theme"), app_bar_theme_activated, this)};
+  for (uint32_t id = 14; id <= 16; ++id)
+    if (plainroot_toolkit_navigation_host_set_destination_actions_v2(
+            navigation_host_, id, &info, 1) != PLAINROOT_TOOLKIT_RESULT_OK) return fail();
+#ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
   if (plainroot_toolkit_navigation_host_set_destination_actions_v2(
-          navigation_host_, 7, actions.data(), 2) != PLAINROOT_TOOLKIT_RESULT_OK) return fail();
+          navigation_host_, 17, &info, 1) != PLAINROOT_TOOLKIT_RESULT_OK) return fail();
+#endif
+  if (plainroot_toolkit_navigation_host_set_destination_actions_v2(
+          navigation_host_, 8, &info, 1) != PLAINROOT_TOOLKIT_RESULT_OK) return fail();
+  app_bar_demo_menu_ = plainroot_ui_menu_create_v1(context_, nullptr, 0.0F);
+  if (app_bar_demo_menu_ == nullptr) return fail();
+  const auto add_menu_item = [&](const char* label,
+                                 plainroot_toolkit_app_bar_action_fn callback) {
+    auto* item = plainroot_ui_menu_item_create_v1(
+        context_, label, static_cast<uint32_t>(std::string_view(label).size()),
+        0.0F, callback, this);
+    return item != nullptr && plainroot_ui_widget_add_child_v1(
+        app_bar_demo_menu_, item) == PLAINROOT_UI_RESULT_OK;
+  };
+  if (!add_menu_item(_("About this demo"), app_bar_info_activated) ||
+      !add_menu_item(_("Change theme"), app_bar_theme_activated))
+    return fail();
+  const char* menu_name = _("More options");
+  const plainroot_toolkit_navigation_menu_v1 menu{
+      sizeof(plainroot_toolkit_navigation_menu_v1), 4,
+      PLAINROOT_UI_ICON_MORE, menu_name,
+      static_cast<uint32_t>(std::string_view(menu_name).size()), 1,
+      app_bar_demo_menu_};
+  if (plainroot_toolkit_navigation_host_set_destination_menu_v1(
+          navigation_host_, 8, &menu) != PLAINROOT_TOOLKIT_RESULT_OK)
+    return fail();
   const auto add = [parent](plainroot_ui_widget* child) {
     return child != nullptr && plainroot_ui_widget_add_child_v1(parent, child) == PLAINROOT_UI_RESULT_OK;
   };
   const std::string_view heading = _("App bar actions");
   const std::string_view description = _(
       "Change this page's top bar actions. Other destinations keep their own actions. The leading navigation action returns to Text & forms.");
+  const std::string_view menu_description = _(
+      "Page menus and direct actions share the two app-bar slots. The two-action examples replace this menu.");
   if (!add(plainroot_ui_label_create_v1(context_, heading.data(), heading.size(),
                                          PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0)) ||
       !add(plainroot_ui_label_create_v1(context_, description.data(), description.size(),
-                                         PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0))) return fail();
+                                         PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0)) ||
+      !add(plainroot_ui_label_create_v1(context_, menu_description.data(),
+                                         menu_description.size(),
+                                         PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3,
+                                         0))) return fail();
   auto* buttons = plainroot_ui_wrap_create_v1(context_, 8, 8, 0);
   if (!add(buttons)) return fail();
   struct Example { const char* label; plainroot_toolkit_app_bar_action_fn activate; };

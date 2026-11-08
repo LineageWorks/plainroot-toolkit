@@ -121,6 +121,18 @@ bool app_bar_action_focused_internal(plainroot_toolkit_app_bar* bar,
   return false;
 }
 
+bool set_app_bar_menu_anchor_internal(plainroot_toolkit_app_bar* bar,
+                                      uint32_t id,
+                                      plainroot_ui_widget* menu) {
+  if (bar == nullptr || menu == nullptr) return false;
+  for (const auto& action : bar->actions) {
+    if (action.id != id || action.widget == nullptr) continue;
+    return plainroot_ui_menu_set_anchor_v1(menu, action.widget) ==
+           PLAINROOT_UI_RESULT_OK;
+  }
+  return false;
+}
+
 plainroot_toolkit_result_v1 configure_app_bar_internal(
     plainroot_toolkit_app_bar* bar, const char* title, uint32_t length,
     const plainroot_toolkit_app_bar_action_v2* leading,

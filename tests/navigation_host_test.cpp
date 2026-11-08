@@ -73,6 +73,22 @@ bool has_accessible_name(const plainroot_ui_widget* root,
   return false;
 }
 
+plainroot_ui_widget* find_accessible_name(plainroot_ui_widget* root,
+                                          const std::string& expected) {
+  if (root == nullptr) return nullptr;
+  plainroot_ui_accessibility_info_v1 info{};
+  info.struct_size = sizeof(info);
+  if (plainroot_ui_widget_accessibility_v1(root, &info) ==
+          PLAINROOT_UI_RESULT_OK &&
+      info.name_utf8 != nullptr &&
+      std::string(info.name_utf8, info.name_length) == expected)
+    return root;
+  for (size_t index = 0; index < child_count(root); ++index)
+    if (auto* found = find_accessible_name(child(root, index), expected))
+      return found;
+  return nullptr;
+}
+
 bool is_focused(const plainroot_ui_widget* widget) {
   plainroot_ui_accessibility_info_v1 info{};
   info.struct_size = sizeof(info);
@@ -102,10 +118,13 @@ plainroot_ui_event_v1 key_event(uint32_t type, uint32_t key) {
 bool dispatch_key(plainroot_ui_context* context, uint32_t key) {
   auto down = key_event(PLAINROOT_UI_EVENT_KEY_DOWN, key);
   auto up = key_event(PLAINROOT_UI_EVENT_KEY_UP, key);
-  return plainroot_ui_context_handle_event_v1(context, &down) ==
-             PLAINROOT_UI_RESULT_OK &&
-         plainroot_ui_context_handle_event_v1(context, &up) ==
-             PLAINROOT_UI_RESULT_OK;
+  const auto down_result = plainroot_ui_context_handle_event_v1(context, &down);
+  const auto up_result = plainroot_ui_context_handle_event_v1(context, &up);
+  if (down_result != PLAINROOT_UI_RESULT_OK || up_result != PLAINROOT_UI_RESULT_OK)
+    std::cerr << "key dispatch result down=" << down_result
+              << " up=" << up_result << '\n';
+  return down_result == PLAINROOT_UI_RESULT_OK &&
+         up_result == PLAINROOT_UI_RESULT_OK;
 }
 
 bool transition_inline_layers(plainroot_ui_context* context,
@@ -892,6 +911,172 @@ bool destination_actions_and_state() {
                  "wide layout restores the app-provided navigation action");
 }
 
+bool app_bar_menus_and_focus(uint32_t direction) {
+  Fixture fixture(direction);
+  if (!require(fixture.valid(), "creates an app-bar menu fixture"))
+    return false;
+
+  auto* global_menu = plainroot_ui_menu_create_v1(fixture.context, nullptr, 0.0F);
+  auto* home_menu = plainroot_ui_menu_create_v1(fixture.context, nullptr, 0.0F);
+  auto* settings_menu = plainroot_ui_menu_create_v1(fixture.context, nullptr, 0.0F);
+  if (!require(global_menu != nullptr && home_menu != nullptr &&
+                   settings_menu != nullptr,
+               "creates standalone app-bar menus"))
+    return false;
+  auto* global_item = plainroot_ui_menu_item_create_v1(
+      fixture.context, "Appearance", 10, 0.0F, unused_action, nullptr);
+  auto* home_item = plainroot_ui_menu_item_create_v1(
+      fixture.context, "Refresh", 7, 0.0F, unused_action, nullptr);
+  auto* settings_item = plainroot_ui_menu_item_create_v1(
+      fixture.context, "About", 5, 0.0F, unused_action, nullptr);
+  if (!require(global_item != nullptr && home_item != nullptr &&
+                   settings_item != nullptr &&
+                   plainroot_ui_widget_add_child_v1(global_menu, global_item) ==
+                       PLAINROOT_UI_RESULT_OK &&
+                   plainroot_ui_widget_add_child_v1(home_menu, home_item) ==
+                       PLAINROOT_UI_RESULT_OK &&
+                   plainroot_ui_widget_add_child_v1(settings_menu,
+                                                    settings_item) ==
+                       PLAINROOT_UI_RESULT_OK,
+               "populates app-wide and page-specific menus"))
+    return false;
+
+  static constexpr char global_label[] = "Application options";
+  static constexpr char home_label[] = "Home options";
+  static constexpr char settings_label[] = "Settings options";
+  plainroot_toolkit_navigation_menu_v1 global_binding{
+      sizeof(plainroot_toolkit_navigation_menu_v1), 501,
+      PLAINROOT_UI_ICON_MORE, global_label, sizeof(global_label) - 1, 1,
+      global_menu};
+  plainroot_toolkit_navigation_menu_v1 home_binding{
+      sizeof(plainroot_toolkit_navigation_menu_v1), 502,
+      PLAINROOT_UI_ICON_MORE, home_label, sizeof(home_label) - 1, 1,
+      home_menu};
+  plainroot_toolkit_navigation_menu_v1 settings_binding{
+      sizeof(plainroot_toolkit_navigation_menu_v1), 503,
+      PLAINROOT_UI_ICON_MORE, settings_label, sizeof(settings_label) - 1, 1,
+      settings_menu};
+  if (!require(plainroot_toolkit_navigation_host_set_global_menu_v1(
+                   fixture.host, &global_binding) ==
+                   PLAINROOT_TOOLKIT_RESULT_OK &&
+                   plainroot_toolkit_navigation_host_set_destination_menu_v1(
+                       fixture.host, 10, &home_binding) ==
+                       PLAINROOT_TOOLKIT_RESULT_OK &&
+                   plainroot_toolkit_navigation_host_set_destination_menu_v1(
+                       fixture.host, 20, &settings_binding) ==
+                       PLAINROOT_TOOLKIT_RESULT_OK,
+               "binds a global menu and menus for both pages"))
+    return false;
+
+  auto* const app_bar = child(
+      plainroot_toolkit_navigation_host_get_widget_v1(fixture.host), 0);
+  if (!require(fixture.layout(1000.0F, 800.0F),
+               "lays out the shared shell before keyboard interaction"))
+    return false;
+  auto* global_trigger = find_accessible_name(app_bar, global_label);
+  auto* home_trigger = find_accessible_name(app_bar, home_label);
+  if (!require(global_trigger != nullptr && home_trigger != nullptr &&
+                   has_accessible_name(app_bar, "Home options"),
+               "shows global and active-page menu triggers"))
+    return false;
+
+  plainroot_toolkit_app_bar_action_v2 extra_action{
+      sizeof(plainroot_toolkit_app_bar_action_v2), 504,
+      PLAINROOT_UI_ICON_INFO, "Extra", 5, 1, unused_action, nullptr};
+  auto duplicate_menu_binding = global_binding;
+  duplicate_menu_binding.action_id = 505;
+  if (!require(plainroot_toolkit_navigation_host_set_destination_actions_v2(
+                   fixture.host, 10, &extra_action, 1) ==
+                   PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT &&
+                   plainroot_toolkit_navigation_host_set_destination_menu_v1(
+                       fixture.host, 20, &duplicate_menu_binding) ==
+                       PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT,
+               "rejects overflowing app-bar slots and duplicate menu widgets"))
+    return false;
+
+  const auto open_with_keyboard = [&](plainroot_ui_widget* trigger,
+                                      plainroot_ui_widget* menu,
+                                      plainroot_ui_widget* first_item) {
+    if (!require(plainroot_ui_widget_accessibility_perform_action_v1(
+                     trigger, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS) ==
+                     PLAINROOT_UI_RESULT_OK,
+                 "focuses the requested app-bar menu trigger"))
+      return false;
+    uint32_t open = 0;
+    if (!require(dispatch_key(fixture.context, PLAINROOT_UI_KEY_ENTER),
+                 "activates the app-bar menu trigger with Enter") ||
+        !require(plainroot_ui_menu_get_open_v1(menu, &open) ==
+                     PLAINROOT_UI_RESULT_OK && open == 1U,
+                 "opens the anchored menu"))
+      return false;
+    if (!require(is_focused(first_item),
+                 "moves keyboard focus into the opened menu") ||
+        !require(fixture.layout(1000.0F, 800.0F),
+                 "lays out the opened app-bar menu"))
+      return false;
+    const auto trigger_bounds = bounds(trigger);
+    const auto menu_bounds = bounds(menu);
+    const bool preferred_alignment = direction == PLAINROOT_UI_TEXT_RTL
+        ? std::abs((menu_bounds.x + menu_bounds.width) -
+                   (trigger_bounds.x + trigger_bounds.width)) < 1.0F
+        : std::abs(menu_bounds.x - trigger_bounds.x) < 1.0F;
+    const bool flipped_alignment = direction == PLAINROOT_UI_TEXT_RTL
+        ? std::abs(menu_bounds.x -
+                   (trigger_bounds.x + trigger_bounds.width)) < 1.0F
+        : std::abs((menu_bounds.x + menu_bounds.width) -
+                   trigger_bounds.x) < 1.0F;
+    const bool attached = preferred_alignment || flipped_alignment;
+    if (!require(attached,
+                 "anchors the menu logically or flips it beside the trigger") ||
+        !require(dispatch_key(fixture.context, PLAINROOT_UI_KEY_ESCAPE),
+                 "dispatches Escape to the opened menu") ||
+        !require(plainroot_ui_menu_get_open_v1(menu, &open) ==
+                     PLAINROOT_UI_RESULT_OK && open == 0U,
+                 "closes the menu with Escape") ||
+        !require(is_focused(trigger),
+                 "restores focus to the app-bar trigger"))
+      return false;
+    return true;
+  };
+  if (!require(open_with_keyboard(global_trigger, global_menu, global_item),
+               "keyboard opens the global menu and Escape restores trigger focus"))
+    return false;
+  if (!require(open_with_keyboard(home_trigger, home_menu, home_item),
+               "keyboard opens the page menu and Escape restores trigger focus"))
+    return false;
+
+  if (!require(plainroot_ui_widget_accessibility_perform_action_v1(
+                   home_trigger, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS) ==
+                       PLAINROOT_UI_RESULT_OK &&
+                   dispatch_key(fixture.context, PLAINROOT_UI_KEY_ENTER),
+               "opens the current page menu before navigation"))
+    return false;
+  uint32_t home_open = 0;
+  if (!require(plainroot_ui_menu_get_open_v1(home_menu, &home_open) ==
+                       PLAINROOT_UI_RESULT_OK && home_open == 1U &&
+                   plainroot_toolkit_navigation_host_set_active_v1(
+                       fixture.host, 20) == PLAINROOT_TOOLKIT_RESULT_OK,
+               "switches pages while a page menu is open"))
+    return false;
+  uint32_t still_open = 1;
+  if (!require(plainroot_ui_menu_get_open_v1(home_menu, &still_open) ==
+                       PLAINROOT_UI_RESULT_OK && still_open == 0U &&
+                   has_accessible_name(app_bar, global_label) &&
+                   has_accessible_name(app_bar, settings_label) &&
+                   !has_accessible_name(app_bar, home_label),
+               "closes the old menu and installs the new page menu"))
+    return false;
+
+  auto* settings_trigger = find_accessible_name(app_bar, settings_label);
+  if (!require(settings_trigger != nullptr &&
+                   open_with_keyboard(settings_trigger, settings_menu,
+                                      settings_item),
+               "the new page menu remains keyboard-operable"))
+    return false;
+
+  return true;
+}
+
 bool rtl_geometry_and_keyboard_drawer() {
   Fixture fixture(PLAINROOT_UI_TEXT_RTL);
   if (!require(fixture.valid(), "creates an RTL adaptive navigation host"))
@@ -1064,6 +1249,8 @@ int main() {
       !resize_during_page_transition() ||
       !modal_drawer_uses_transition_timeline() ||
       !destination_actions_and_state() ||
+      !app_bar_menus_and_focus(PLAINROOT_UI_TEXT_LTR) ||
+      !app_bar_menus_and_focus(PLAINROOT_UI_TEXT_RTL) ||
       !rtl_geometry_and_keyboard_drawer() || !rtl_wide_drawer_geometry())
     return 1;
   std::cout << "Toolkit navigation host tests passed\n";

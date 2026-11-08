@@ -1532,6 +1532,9 @@ msgstr "جرّب زر إجراء عائمًا."
 msgid "More options"
 msgstr "مزيد من الخيارات"
 
+msgid "Page menus and direct actions share the two app-bar slots. The two-action examples replace this menu."
+msgstr "تتشارك قوائم الصفحات والإجراءات المباشرة موضعي الإجراءات في شريط التطبيق. تستبدل الأمثلة ذات الإجرائين هذه القائمة."
+
 #: examples/showcase/demo_icons_buttons.cpp:227
 #: examples/showcase/demo_icons_buttons.cpp:228
 msgid "Add item"

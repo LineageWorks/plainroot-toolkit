@@ -973,6 +973,7 @@ bool DemoUi::build_screen(std::string *error) {
   date_time_demo_.reset();
   plainroot_toolkit_navigation_host_destroy(navigation_host_);
   navigation_host_ = nullptr;
+  app_bar_demo_menu_ = nullptr;
   if (plainroot_ui_context_clear(context_) != PLAINROOT_UI_RESULT_OK) {
     set_error(error, _("unable to clear the previous UI screen"));
     return false;

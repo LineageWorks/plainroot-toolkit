@@ -1558,6 +1558,9 @@ msgstr "Попробуйте плавающую кнопку действия."
 msgid "More options"
 msgstr "Дополнительные параметры"
 
+msgid "Page menus and direct actions share the two app-bar slots. The two-action examples replace this menu."
+msgstr "Меню страницы и прямые действия используют два места действий на панели приложения. Примеры с двумя действиями заменяют это меню."
+
 #: examples/showcase/demo_icons_buttons.cpp:227
 #: examples/showcase/demo_icons_buttons.cpp:228
 msgid "Add item"

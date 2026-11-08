@@ -1561,6 +1561,9 @@ msgstr "Probieren Sie eine schwebende Aktionsschaltfläche aus."
 msgid "More options"
 msgstr "Weitere Optionen"
 
+msgid "Page menus and direct actions share the two app-bar slots. The two-action examples replace this menu."
+msgstr "Seitenmenüs und direkte Aktionen teilen sich die beiden Aktionsplätze der App-Leiste. Die Beispiele mit zwei Aktionen ersetzen dieses Menü."
+
 #: examples/showcase/demo_icons_buttons.cpp:227
 #: examples/showcase/demo_icons_buttons.cpp:228
 msgid "Add item"
