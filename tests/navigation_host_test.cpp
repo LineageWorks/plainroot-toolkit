@@ -1024,15 +1024,24 @@ bool app_bar_menus_and_focus(uint32_t direction) {
                                       plainroot_ui_widget* menu,
                                       plainroot_ui_widget* first_item,
                                       plainroot_ui_widget* second_item,
-                                      float width, float height) {
+                                      uint32_t activation_key, float width,
+                                      float height) {
+    const char* trigger_activation_description =
+        activation_key == PLAINROOT_UI_KEY_SPACE
+            ? "activates the app-bar menu trigger with Space"
+            : "activates the app-bar menu trigger with Enter";
+    const char* item_activation_description =
+        activation_key == PLAINROOT_UI_KEY_SPACE
+            ? "activates the focused menu action with Space"
+            : "activates the focused menu action with Enter";
     if (!require(plainroot_ui_widget_accessibility_perform_action_v1(
                      trigger, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS) ==
                      PLAINROOT_UI_RESULT_OK,
                  "focuses the requested app-bar menu trigger"))
       return false;
     uint32_t open = 0;
-    if (!require(dispatch_key(fixture.context, PLAINROOT_UI_KEY_ENTER),
-                 "activates the app-bar menu trigger with Enter") ||
+    if (!require(dispatch_key(fixture.context, activation_key),
+                 trigger_activation_description) ||
         !require(plainroot_ui_menu_get_open_v1(menu, &open) ==
                      PLAINROOT_UI_RESULT_OK && open == 1U,
                  "opens the anchored menu"))
@@ -1061,15 +1070,15 @@ bool app_bar_menus_and_focus(uint32_t direction) {
                  "Arrow Down moves focus through the app-bar menu"))
       return false;
     const uint32_t previous_action_count = menu_action_count;
-    if (!require(dispatch_key(fixture.context, PLAINROOT_UI_KEY_ENTER),
-                 "activates the focused menu action with Enter") ||
+    if (!require(dispatch_key(fixture.context, activation_key),
+                 item_activation_description) ||
         !require(plainroot_ui_menu_get_open_v1(menu, &open) ==
                      PLAINROOT_UI_RESULT_OK && open == 0U &&
                      menu_action_count == previous_action_count + 1U,
                  "runs the selected action and closes its menu") ||
         !require(is_focused(trigger),
                  "returns focus to the trigger after menu activation") ||
-        !require(dispatch_key(fixture.context, PLAINROOT_UI_KEY_ENTER) &&
+        !require(dispatch_key(fixture.context, activation_key) &&
                      plainroot_ui_menu_get_open_v1(menu, &open) ==
                          PLAINROOT_UI_RESULT_OK && open == 1U &&
                      is_focused(first_item),
@@ -1112,13 +1121,13 @@ bool app_bar_menus_and_focus(uint32_t direction) {
       return false;
     if (!require(open_with_keyboard(
                      viewport_global_trigger, global_menu, global_item,
-                     global_second_item,
+                     global_second_item, PLAINROOT_UI_KEY_ENTER,
                      viewport.width, viewport.height),
                  "global app-bar menu supports keyboard focus and dismissal"))
       return false;
     if (!require(open_with_keyboard(
                      viewport_page_trigger, home_menu, home_item,
-                     home_second_item,
+                     home_second_item, PLAINROOT_UI_KEY_SPACE,
                      viewport.width, viewport.height),
                  "page app-bar menu supports keyboard focus and dismissal"))
       return false;
@@ -1157,7 +1166,8 @@ bool app_bar_menus_and_focus(uint32_t direction) {
   if (!require(settings_trigger != nullptr &&
                    open_with_keyboard(settings_trigger, settings_menu,
                                       settings_item, settings_second_item,
-                                      1000.0F, 800.0F),
+                                      PLAINROOT_UI_KEY_SPACE, 1000.0F,
+                                      800.0F),
                "the new page menu remains keyboard-operable"))
     return false;
 
