@@ -168,7 +168,7 @@ dependency unless they use this adapter. Enable it with `-Dtoolkit_lua=enabled`
 or leave the default `auto` setting to build it when `plainroot-config` and
 `plainroot-validation` are available.
 
-The view format supports `column`, `row`, `adaptive_grid`, `responsive_view`,
+The view format supports `column`, `row`, `slot`, `adaptive_grid`, `responsive_view`,
 `padding`, `label`, `paragraph`, `form_field`, `text_field`, `switch`, `slider`,
 `number_stepper`, `button`, model-backed `table`, and `repeat` nodes. A view
 can define named, parameterized components under `components` and use them as
@@ -190,6 +190,15 @@ steppers can share a numeric binding when their initial value, range, and step
 agree; host code can read and update the value or receive change notifications.
 A bound label can omit its initial `text` when a text field owns the value.
 Buttons dispatch named actions.
+
+Lua documents may declare empty `slot` containers for native integrations:
+`{ type = "slot", id = "graph_panel" }`. The host retrieves a borrowed
+container by ID with `plainroot_toolkit_lua_view_get_slot_v1()` and attaches
+native widgets through the regular UI child API. IDs must be unique across the
+view and its dialog fragments; slots are not allowed inside repeated templates.
+The view owns the resulting widget subtree, so handles that independently own
+injected widgets must be destroyed before a successful reload or view
+destruction. Slot pointers are invalidated by a successful reload.
 
 `responsive_view` switches between complete alternative trees using the
 available logical window size, recalculated during layout. Rules are checked

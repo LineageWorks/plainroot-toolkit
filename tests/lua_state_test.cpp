@@ -2063,6 +2063,56 @@ bool test_adaptive_grid_document() {
   return true;
 }
 
+bool test_host_slot_document() {
+  const std::string document = R"lua(return {
+    api_version = 1,
+    root = { type = "column", children = {
+      { type = "slot", id = "graph_panel", flex = 1 },
+    } },
+  })lua";
+  Fixture fixture;
+  if (!require(fixture.initialize(document),
+               "creates a Lua view with a host integration slot"))
+    return false;
+  auto *slot = plainroot_toolkit_lua_view_get_slot_v1(
+      fixture.view, "graph_panel", sizeof("graph_panel") - 1);
+  if (!require(slot != nullptr &&
+                   plainroot_toolkit_lua_view_get_slot_v1(
+                       fixture.view, "missing", sizeof("missing") - 1) ==
+                       nullptr,
+               "looks up only declared host slots"))
+    return false;
+  auto *host_label = plainroot_ui_label_create_v1(
+      fixture.context, "Host content", sizeof("Host content") - 1,
+      PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F);
+  if (!require(host_label != nullptr &&
+                   plainroot_ui_widget_add_child_v1(slot, host_label) ==
+                       PLAINROOT_UI_RESULT_OK,
+               "attaches a native widget beneath a Lua-declared slot"))
+    return false;
+  size_t child_count = 0;
+  if (!require(plainroot_ui_widget_accessibility_child_count_v1(
+                   slot, &child_count) == PLAINROOT_UI_RESULT_OK &&
+                   child_count == 1,
+               "host slot participates in the ordinary UI tree"))
+    return false;
+
+  const std::string duplicate = R"lua(return {
+    api_version = 1,
+    root = { type = "column", children = {
+      { type = "slot", id = "graph_panel" },
+      { type = "slot", id = "graph_panel" },
+    } },
+  })lua";
+  Fixture duplicate_fixture;
+  return require(!duplicate_fixture.initialize(duplicate, nullptr, nullptr, 0,
+                                               nullptr, nullptr, 0, 0, true) &&
+                     duplicate_fixture.create_result ==
+                         PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT &&
+                     duplicate_fixture.view == nullptr,
+                 "rejects duplicate host slot IDs transactionally");
+}
+
 bool test_responsive_view_document() {
   const std::string document = R"lua(return {
     api_version = 1,
@@ -2579,6 +2629,7 @@ int main() {
       !test_host_model_repeat_and_refresh() ||
       !test_repeat_expansion_byte_limit() ||
       !test_adaptive_grid_document() ||
+      !test_host_slot_document() ||
       !test_responsive_view_document() ||
       !test_scoped_form_validation() ||
       !test_manifest_view_validation() ||

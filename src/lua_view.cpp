@@ -198,6 +198,7 @@ struct plainroot_toolkit_lua_view {
   std::vector<plainroot_toolkit_lua_route_definition> route_definitions;
   LuaNavigationManifest navigation;
   std::vector<LuaDialogFragment> dialogs;
+  std::unordered_map<std::string, plainroot_ui_widget *> host_slots;
   std::shared_ptr<LuaViewLifetime> lifetime;
   struct ModelField {
     std::string name;
@@ -319,6 +320,7 @@ using ModelField = plainroot_toolkit_lua_view::ModelField;
 enum class NodeType {
   column,
   row,
+  host_slot,
   adaptive_grid,
   responsive_view,
   vertical_scroll,
@@ -381,6 +383,7 @@ struct ActionArgumentLiteral {
 struct Node {
   NodeType type = NodeType::column;
   std::string text;
+  std::string slot_id;
   std::string placeholder;
   std::string accessible_name;
   std::string description;
@@ -1996,6 +1999,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   }
   if (type == "column") output->type = NodeType::column;
   else if (type == "row") output->type = NodeType::row;
+  else if (type == "slot") output->type = NodeType::host_slot;
   else if (type == "adaptive_grid") output->type = NodeType::adaptive_grid;
   else if (type == "responsive_view") output->type = NodeType::responsive_view;
   else if (type == "scroll") output->type = NodeType::vertical_scroll;
@@ -2015,6 +2019,23 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   else {
     *error = std::string(path) + ".type has unsupported value '" + type + "'";
     return false;
+  }
+  if (output->type == NodeType::host_slot) {
+    if (item_scope != nullptr) {
+      *error = std::string(path) + " cannot place host slots in repeat templates";
+      return false;
+    }
+    if (!object_keys_are(value, {"type", "id", "flex", "classes"}, path,
+                         error) ||
+        !object_has(value, "id") ||
+        !read_string(field("id"), &output->slot_id,
+                     std::string(path) + ".id", kMaximumBindingBytes, error,
+                     false) ||
+        !valid_identifier(output->slot_id)) {
+      if (error->empty())
+        *error = std::string(path) + ".id must be a valid host slot identifier";
+      return false;
+    }
   }
   if (output->type == NodeType::repeat)
     output->repeat_id.assign(path);
@@ -2052,6 +2073,8 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
                            {"type", "children", "spacing", "flex", "classes"},
                            path, error))
         return false;
+      break;
+    case NodeType::host_slot:
       break;
     case NodeType::adaptive_grid:
       if (!object_keys_are(value,
@@ -5093,10 +5116,11 @@ plainroot_ui_widget *build_node(
   switch (node.type) {
     case NodeType::column:
     case NodeType::row:
+    case NodeType::host_slot:
       guard.widget = plainroot_ui_box_create_v1(
           view->context,
-          node.type == NodeType::column ? PLAINROOT_UI_AXIS_VERTICAL
-                                        : PLAINROOT_UI_AXIS_HORIZONTAL,
+          node.type == NodeType::row ? PLAINROOT_UI_AXIS_HORIZONTAL
+                                     : PLAINROOT_UI_AXIS_VERTICAL,
           node.spacing, node.flex);
       break;
     case NodeType::adaptive_grid:
@@ -5453,6 +5477,16 @@ plainroot_ui_widget *build_node(
   if (guard.widget == nullptr) {
     *error = std::string(path) + " could not create its UI widget";
     return nullptr;
+  }
+  if (node.type == NodeType::host_slot) {
+    const auto [slot, inserted] =
+        view->host_slots.emplace(node.slot_id, guard.widget);
+    (void)slot;
+    if (!inserted) {
+      *error = std::string(path) + " duplicates host slot '" + node.slot_id +
+               "'";
+      return nullptr;
+    }
   }
   if (!node.classes.empty() &&
       plainroot_ui_widget_set_style_classes_v1(
@@ -6599,6 +6633,29 @@ plainroot_toolkit_lua_view_create_v1(
       }
     }
 
+    std::unordered_set<std::string> host_slot_ids;
+    const auto collect_host_slots = [&](const auto &self,
+                                        const Node &node) -> bool {
+      if (node.type == NodeType::host_slot &&
+          !host_slot_ids.insert(node.slot_id).second) {
+        error = "view contains duplicate host slot '" + node.slot_id + "'";
+        return false;
+      }
+      for (const auto &child : node.children)
+        if (!self(self, child)) return false;
+      return true;
+    };
+    if (!collect_host_slots(collect_host_slots, descriptor)) {
+      set_error(error_buffer, error_buffer_size, error);
+      return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT;
+    }
+    for (const auto &[id, fragment] : dialog_descriptors) {
+      if (!collect_host_slots(collect_host_slots, fragment)) {
+        set_error(error_buffer, error_buffer_size, error);
+        return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT;
+      }
+    }
+
     bool has_action = false;
     bool has_route = false;
     const auto inspect_actions = [&](const auto &self, const Node &node) -> void {
@@ -6755,6 +6812,20 @@ plainroot_toolkit_lua_view_create_v1(
 extern "C" plainroot_ui_widget *plainroot_toolkit_lua_view_get_root_v1(
     const plainroot_toolkit_lua_view *view) {
   return view == nullptr ? nullptr : view->root;
+}
+
+extern "C" plainroot_ui_widget *plainroot_toolkit_lua_view_get_slot_v1(
+    const plainroot_toolkit_lua_view *view, const char *slot_id_utf8,
+    uint32_t slot_id_length) {
+  if (view == nullptr || slot_id_utf8 == nullptr || slot_id_length == 0)
+    return nullptr;
+  try {
+    const auto found =
+        view->host_slots.find(std::string(slot_id_utf8, slot_id_length));
+    return found == view->host_slots.end() ? nullptr : found->second;
+  } catch (...) {
+    return nullptr;
+  }
 }
 
 extern "C" plainroot_toolkit_lua_result_v1

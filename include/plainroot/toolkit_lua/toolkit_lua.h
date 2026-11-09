@@ -535,7 +535,7 @@ PLAINROOT_TOOLKIT_LUA_API uint32_t plainroot_toolkit_lua_abi_version(void);
  *   { api_version = 1, root = { type = "column", children = { ... } },
  *     dialogs = { editor = { type = "column", children = { ... } } } }
  *
- * Supported nodes are column, row, adaptive_grid, responsive_view, scroll,
+ * Supported nodes are column, row, slot, adaptive_grid, responsive_view, scroll,
  * padding, label, paragraph, form_field, text_field, text_area, switch,
  * slider, number_stepper, dropdown, button, table, and repeat.
  * Documents may define reusable components in `components`; each component
@@ -671,6 +671,15 @@ PLAINROOT_TOOLKIT_LUA_API uint32_t plainroot_toolkit_lua_abi_version(void);
  * `validate_field` evaluates one named form binding when an action submits
  * only that field, leaving other fields' validation state untouched.
  *
+ * A `slot` node declares an empty host integration point using
+ * `{ type = "slot", id = "graph_panel" }`. Slot IDs must be unique in a
+ * view, and a slot cannot occur inside a `repeat` template. Retrieve its
+ * borrowed container with `plainroot_toolkit_lua_view_get_slot_v1` and attach
+ * native widgets with the ordinary UI child API. The slot and any remaining
+ * descendants belong to the view; destroy integration handles that own
+ * attached widgets before reloading or destroying the view. Slot pointers
+ * expire when a reload succeeds or the view is destroyed.
+ *
  * The loader uses plainroot-config's bounded Lua 5.4 data loader. It does not
  * expose file, process, module, debug, or native UI APIs to the document.
  * Documents should still be treated as trusted application content; this is
@@ -680,9 +689,10 @@ PLAINROOT_TOOLKIT_LUA_API uint32_t plainroot_toolkit_lua_abi_version(void);
  * caller-owned and must outlive the view. The
  * view owns its attached widget subtree, bindings, and action callback
  * records. Destroy it on the UI thread after event dispatch has stopped and
- * before clearing or destroying the context. Do not detach or destroy any
- * widget in its subtree directly. The host action user_data must remain valid
- * for the view's lifetime. */
+ * before clearing or destroying the context. Do not detach or destroy widgets
+ * in its subtree directly, except for integration widgets attached beneath a
+ * declared `slot`; destroy any owning integration handles before this view.
+ * The host action user_data must remain valid for the view's lifetime. */
 PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
 plainroot_toolkit_lua_view_create_v1(
     plainroot_ui_context *context, plainroot_ui_widget *parent,
@@ -695,6 +705,14 @@ plainroot_toolkit_lua_view_create_v1(
 PLAINROOT_TOOLKIT_LUA_API plainroot_ui_widget *
 plainroot_toolkit_lua_view_get_root_v1(
     const plainroot_toolkit_lua_view *view);
+
+/* Returns the borrowed container for a declared `slot` node, or nullptr when
+ * the ID is unknown. The widget is valid until a successful view reload or
+ * destruction. */
+PLAINROOT_TOOLKIT_LUA_API plainroot_ui_widget *
+plainroot_toolkit_lua_view_get_slot_v1(
+    const plainroot_toolkit_lua_view *view, const char *slot_id_utf8,
+    uint32_t slot_id_length);
 
 /* Navigation strings are localized during view creation. Returned text
  * pointers are borrowed until the view is reloaded or destroyed. A document
