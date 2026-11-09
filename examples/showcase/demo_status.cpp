@@ -40,6 +40,24 @@ bool set_accessible_name(plainroot_ui_widget *widget, const char *name) {
 
 } // namespace
 
+plainroot_ui_result_v1 set_feedback_status_message(
+    plainroot_ui_context *context, plainroot_ui_widget *status_label,
+    const char *message, bool announce) {
+  if (context == nullptr || status_label == nullptr || message == nullptr)
+    return PLAINROOT_UI_RESULT_INVALID_ARGUMENT;
+
+  const auto message_length =
+      static_cast<uint32_t>(std::string_view(message).size());
+  const auto text_result = plainroot_ui_widget_set_text_v1(
+      status_label, message, message_length);
+  if (text_result != PLAINROOT_UI_RESULT_OK || !announce)
+    return text_result;
+
+  return plainroot_ui_context_announce_accessibility_v1(
+      context, status_label, message, message_length,
+      PLAINROOT_UI_ACCESSIBILITY_ANNOUNCEMENT_POLITE);
+}
+
 bool append_status_view(
     plainroot_ui_context *context, plainroot_ui_widget *parent,
     plainroot_ui_button_activated_fn show_action,

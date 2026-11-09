@@ -408,12 +408,11 @@ void DemoUi::dispatch_lua_number_changed(
 }
 #endif
 
-void DemoUi::set_snackbar_status(const char* message) {
+void DemoUi::set_snackbar_status(const char* message, bool announce) {
   if (snackbar_status_label_ == nullptr || message == nullptr)
     return;
-  (void)plainroot_ui_widget_set_text_v1(
-      snackbar_status_label_, message,
-      static_cast<uint32_t>(std::string_view(message).size()));
+  (void)showcase::set_feedback_status_message(
+      context_, snackbar_status_label_, message, announce);
 }
 
 void DemoUi::set_progress_worker_running(bool running) {
@@ -509,7 +508,8 @@ void DemoUi::show_snackbar(plainroot_ui_widget* snackbar,
     set_snackbar_status(_("Unable to show the snackbar."));
     return;
   }
-  set_snackbar_status(success_message);
+  // The snackbar itself already queues a polite announcement.
+  set_snackbar_status(success_message, false);
 }
 
 void DemoUi::dismiss_snackbar() {

@@ -347,6 +347,13 @@ if get_option('build_showcase')
     link_with: toolkit_library,
   )
   test('Toolkit adaptive content Showcase', adaptive_content_tests)
+  showcase_status_tests = executable(
+    'plainroot-toolkit-showcase-status-tests',
+    ['tests/showcase_status_test.cpp',
+     'examples/showcase/demo_status.cpp'],
+    dependencies: [ui_dep, i18n_dep],
+  )
+  test('Toolkit Showcase feedback status', showcase_status_tests)
   install_data(
     'examples/showcase/shortcuts.lua',
     install_dir: get_option('datadir') / 'plainroot-toolkit/examples/showcase',

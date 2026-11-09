@@ -6,6 +6,12 @@
 
 namespace showcase {
 
+/* Updates the visible feedback status and optionally announces the message to
+ * assistive technology. */
+plainroot_ui_result_v1 set_feedback_status_message(
+    plainroot_ui_context *context, plainroot_ui_widget *status_label,
+    const char *message, bool announce);
+
 bool append_status_view(
     plainroot_ui_context *context, plainroot_ui_widget *parent,
     plainroot_ui_button_activated_fn show_action,

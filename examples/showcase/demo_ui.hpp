@@ -37,7 +37,7 @@ public:
 #endif
   bool show_about_dialog(std::string* error);
   void update_system_info(const plainroot_system_info_snapshot_v1& snapshot);
-  void set_snackbar_status(const char* message);
+  void set_snackbar_status(const char* message, bool announce = true);
   void show_snackbar(plainroot_ui_widget* snackbar, uint32_t duration_ms,
                      const char* success_message);
   void dismiss_snackbar();
