@@ -39,7 +39,10 @@ plainroot_toolkit_window::~plainroot_toolkit_window() {
 }
 
 plainroot_toolkit_application::~plainroot_toolkit_application() {
+  shutting_down.store(true, std::memory_order_release);
   plainroot::toolkit::detach_application_state_stores(this);
+  for (const auto &window : windows)
+    plainroot::toolkit::stop_window_renderer_worker(window.get());
   if (settings_client != nullptr) {
     plainroot_settings_client_destroy(settings_client);
     settings_client = nullptr;

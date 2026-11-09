@@ -39,6 +39,7 @@ plainroot_toolkit_window_create_image_v1(
     return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
   }
   std::array<char, 512> message{};
+  std::lock_guard api_lock(window->renderer_api_mutex);
   if (!plainroot_gfx_vulkan_renderer_create_image(
           window->renderer, &source, image_id, message.data(), message.size())) {
     plainroot::toolkit::set_error(error_buffer, error_buffer_size,
@@ -62,6 +63,7 @@ plainroot_toolkit_window_update_image_v1(
     return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
   }
   std::array<char, 512> message{};
+  std::lock_guard api_lock(window->renderer_api_mutex);
   if (!plainroot_gfx_vulkan_renderer_update_image(
           window->renderer, image_id, &source, message.data(), message.size())) {
     plainroot::toolkit::set_error(error_buffer, error_buffer_size,
@@ -82,6 +84,7 @@ plainroot_toolkit_window_destroy_image_v1(
     return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
   }
   std::array<char, 512> message{};
+  std::lock_guard api_lock(window->renderer_api_mutex);
   if (!plainroot_gfx_vulkan_renderer_destroy_image(
           window->renderer, image_id, message.data(), message.size())) {
     plainroot::toolkit::set_error(error_buffer, error_buffer_size,

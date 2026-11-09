@@ -338,6 +338,8 @@ process_event(plainroot_toolkit_application *application,
   }
   case PLAINROOT_WAYLAND_EVENT_WINDOW_FRAME_READY:
     record_profile_frame_ready(window);
+    if (++window->frame_ready_sequence == 0)
+      ++window->frame_ready_sequence;
     window->frame_callback_armed = false;
     window->frame_pending = false;
     return PLAINROOT_TOOLKIT_RESULT_OK;

@@ -1,0 +1,273 @@
+#include "internal.hpp"
+
+#include <array>
+#include <cerrno>
+#include <cstdio>
+#include <sys/eventfd.h>
+#include <unistd.h>
+
+namespace {
+
+uint64_t steady_nanoseconds() {
+  return static_cast<uint64_t>(std::chrono::duration_cast<
+      std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch())
+                                   .count());
+}
+
+plainroot_render_command_list_v2 *copy_commands(
+    const plainroot_render_command_list_v2 *source) {
+  if (source == nullptr || !plainroot_render_command_list_v2_validate(source))
+    return nullptr;
+  auto *copy = plainroot_render_command_list_v2_create();
+  if (copy == nullptr) return nullptr;
+  const auto count = plainroot_render_command_list_v2_count(source);
+  for (size_t index = 0; index < count; ++index) {
+    plainroot_render_command_v2 command{};
+    command.struct_size = sizeof(command);
+    command.base.struct_size = sizeof(command.base);
+    if (!plainroot_render_command_list_v2_get(source, index, &command) ||
+        !plainroot_render_command_list_v2_emit(copy, &command)) {
+      plainroot_render_command_list_v2_destroy(copy);
+      return nullptr;
+    }
+  }
+  return copy;
+}
+
+void wake_owner(plainroot_toolkit_application *application) noexcept {
+  if (application == nullptr || application->wake_fd < 0) return;
+  const uint64_t increment = 1;
+  ssize_t written;
+  do {
+    written = write(application->wake_fd, &increment, sizeof(increment));
+  } while (written < 0 && errno == EINTR);
+  if (written != static_cast<ssize_t>(sizeof(increment)) &&
+      !(written < 0 && errno == EAGAIN))
+    std::fprintf(stderr,
+                 "plainroot-toolkit: unable to wake the event loop for a render completion\n");
+}
+
+void render_worker_main(plainroot_toolkit_window *window) noexcept {
+  for (;;) {
+    plainroot_toolkit_renderer_frame_job job;
+    {
+      std::unique_lock lock(window->renderer_worker_mutex);
+      window->renderer_worker_condition.wait(lock, [&] {
+        return window->renderer_worker_stop ||
+               window->pending_renderer_job.has_value();
+      });
+      if (window->renderer_worker_stop) return;
+      job = std::move(*window->pending_renderer_job);
+      window->pending_renderer_job.reset();
+    }
+
+    plainroot_toolkit_renderer_completion completion{};
+    completion.sequence = job.sequence;
+    completion.target_generation = job.target_generation;
+    completion.command_revision = job.command_revision;
+    completion.frame_ready_sequence = job.frame_ready_sequence;
+
+    {
+      std::lock_guard api_lock(window->renderer_api_mutex);
+      const auto render_started = std::chrono::steady_clock::now();
+      plainroot_gfx_vulkan_frame_v2 frame{};
+      frame.struct_size = sizeof(frame);
+      frame.target_id = job.target_id;
+      frame.target_generation = job.target_generation;
+      frame.user_tag = job.user_tag;
+      frame.scale = job.scale;
+      frame.commands = job.commands;
+
+      std::array<char, 512> message{};
+      const bool submitted = plainroot_gfx_vulkan_renderer_submit_frame_v2(
+          window->renderer, &frame, message.data(), message.size());
+      plainroot_gfx_vulkan_frame_result_v1 frame_result{};
+      frame_result.struct_size = sizeof(frame_result);
+      const bool rendered = submitted &&
+          plainroot_gfx_vulkan_renderer_render_frame_with_result_v1(
+              window->renderer, &frame_result, message.data(), message.size());
+      completion.render_duration_ms = std::chrono::duration<double, std::milli>(
+          std::chrono::steady_clock::now() - render_started).count();
+      if (!submitted || !rendered) {
+        completion.result =
+            plainroot_gfx_vulkan_renderer_device_lost(window->renderer)
+                ? PLAINROOT_TOOLKIT_RESULT_DEVICE_LOST
+                : PLAINROOT_TOOLKIT_RESULT_GRAPHICS_ERROR;
+        std::snprintf(completion.error.data(), completion.error.size(), "%s",
+                      message[0] == '\0'
+                          ? "asynchronous Vulkan frame rendering failed"
+                          : message.data());
+      } else {
+        completion.frame_flags = frame_result.flags;
+        completion.recreate_required =
+            (frame_result.flags &
+             PLAINROOT_GFX_VULKAN_FRAME_RESULT_RECREATE_REQUIRED) != 0 ||
+            plainroot_gfx_vulkan_renderer_needs_recreate(window->renderer) != 0;
+      }
+    }
+
+    job.reset();
+    auto *application = window->application;
+    if (application == nullptr ||
+        application->shutting_down.load(std::memory_order_acquire))
+      continue;
+
+    bool publish_completion = false;
+    {
+      std::lock_guard lock(window->renderer_worker_mutex);
+      if (!window->renderer_worker_stop &&
+          !application->shutting_down.load(std::memory_order_acquire)) {
+        window->renderer_completion.emplace(std::move(completion));
+        publish_completion = true;
+      }
+    }
+    if (publish_completion) wake_owner(application);
+  }
+}
+
+}  // namespace
+
+namespace plainroot::toolkit {
+
+bool start_window_renderer_worker(plainroot_toolkit_window *window,
+                                  char *error_buffer,
+                                  size_t error_buffer_size) {
+  if (window == nullptr || window->renderer == nullptr ||
+      window->renderer_worker.joinable()) {
+    set_error(error_buffer, error_buffer_size,
+              "renderer worker requires an initialized renderer");
+    return false;
+  }
+  try {
+    {
+      std::lock_guard lock(window->renderer_worker_mutex);
+      window->renderer_worker_stop = false;
+    }
+    window->renderer_worker = std::thread(render_worker_main, window);
+    return true;
+  } catch (const std::exception &exception) {
+    set_error(error_buffer, error_buffer_size, exception.what());
+  } catch (...) {
+    set_error(error_buffer, error_buffer_size,
+              "unable to start the renderer worker");
+  }
+  return false;
+}
+
+void stop_window_renderer_worker(plainroot_toolkit_window *window) noexcept {
+  if (window == nullptr) return;
+  {
+    std::lock_guard lock(window->renderer_worker_mutex);
+    window->renderer_worker_stop = true;
+    window->pending_renderer_job.reset();
+  }
+  window->renderer_worker_condition.notify_all();
+  if (window->renderer_worker.joinable())
+    window->renderer_worker.join();
+  {
+    std::lock_guard lock(window->renderer_worker_mutex);
+    window->renderer_completion.reset();
+  }
+  window->render_in_flight = false;
+}
+
+plainroot_toolkit_result_v1 queue_window_renderer_frame(
+    plainroot_toolkit_window *window,
+    const plainroot_gfx_vulkan_frame_v2 &frame, char *error_buffer,
+    size_t error_buffer_size) {
+  if (window == nullptr || window->renderer == nullptr ||
+      window->application == nullptr || frame.commands == nullptr ||
+      !window->renderer_worker.joinable() || window->render_in_flight) {
+    set_error(error_buffer, error_buffer_size,
+              "renderer worker is not ready for another frame");
+    return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  }
+
+  plainroot_toolkit_renderer_frame_job job;
+  job.commands = copy_commands(frame.commands);
+  if (job.commands == nullptr) {
+    set_error(error_buffer, error_buffer_size,
+              "unable to snapshot commands for asynchronous rendering");
+    return PLAINROOT_TOOLKIT_RESULT_OUT_OF_MEMORY;
+  }
+  job.target_id = frame.target_id;
+  job.user_tag = frame.user_tag;
+  job.target_generation = frame.target_generation;
+  job.scale = frame.scale;
+  job.command_revision = window->command_revision;
+  job.frame_ready_sequence = window->frame_ready_sequence;
+  if (++window->render_sequence == 0) ++window->render_sequence;
+  job.sequence = window->render_sequence;
+
+  {
+    std::lock_guard lock(window->renderer_worker_mutex);
+    if (window->renderer_worker_stop ||
+        window->pending_renderer_job.has_value() ||
+        window->renderer_completion.has_value()) {
+      set_error(error_buffer, error_buffer_size,
+                "renderer worker already has a frame awaiting completion");
+      return PLAINROOT_TOOLKIT_RESULT_INTERNAL_ERROR;
+    }
+    window->render_in_flight = true;
+    window->dirty = false;
+    window->pending_renderer_job.emplace(std::move(job));
+  }
+  window->renderer_worker_condition.notify_one();
+  return PLAINROOT_TOOLKIT_RESULT_OK;
+}
+
+plainroot_toolkit_result_v1 dispatch_renderer_completions(
+    plainroot_toolkit_application *application, char *error_buffer,
+    size_t error_buffer_size) noexcept {
+  if (application == nullptr) return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  for (const auto &owned_window : application->windows) {
+    auto *window = owned_window.get();
+    std::optional<plainroot_toolkit_renderer_completion> completed;
+    {
+      std::lock_guard lock(window->renderer_worker_mutex);
+      if (!window->renderer_completion.has_value()) continue;
+      completed.emplace(std::move(*window->renderer_completion));
+      window->renderer_completion.reset();
+    }
+
+    window->render_in_flight = false;
+    if (window->closed) continue;
+    if (completed->result != PLAINROOT_TOOLKIT_RESULT_OK) {
+      set_error(error_buffer, error_buffer_size,
+                completed->error.data());
+      return completed->result;
+    }
+    record_profile_render(completed->render_duration_ms);
+
+    const bool target_changed =
+        window->generation != completed->target_generation;
+    window->renderer_reconcile_pending = completed->recreate_required ||
+                                         target_changed;
+    const bool presented =
+        (completed->frame_flags &
+         PLAINROOT_GFX_VULKAN_FRAME_RESULT_PRESENTED) != 0;
+    const bool callback_already_arrived =
+        window->frame_ready_sequence != completed->frame_ready_sequence;
+    window->frame_pending = presented && !callback_already_arrived;
+    const bool retry_required =
+        (completed->frame_flags &
+         PLAINROOT_GFX_VULKAN_FRAME_RESULT_RETRY_REQUIRED) != 0;
+    window->dirty = window->dirty ||
+                    window->command_revision != completed->command_revision ||
+                    retry_required || window->renderer_reconcile_pending;
+    record_profile_frame_submitted(window, completed->frame_flags);
+    if (profile_enabled()) {
+      std::fprintf(stderr,
+          "plainroot-toolkit-frame event=render-complete steady_ns=%llu "
+          "target=%llu sequence=%llu generation=%llu presented=%u retry=%u\n",
+          static_cast<unsigned long long>(steady_nanoseconds()),
+          static_cast<unsigned long long>(window->id),
+          static_cast<unsigned long long>(completed->sequence),
+          static_cast<unsigned long long>(completed->target_generation),
+          presented ? 1U : 0U, retry_required ? 1U : 0U);
+    }
+  }
+  return PLAINROOT_TOOLKIT_RESULT_OK;
+}
+
+}  // namespace plainroot::toolkit

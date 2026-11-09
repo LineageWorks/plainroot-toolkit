@@ -8,7 +8,12 @@
 namespace plainroot::toolkit {
 
 plainroot_toolkit_result_v1 run_posted_tasks(
-    plainroot_toolkit_application *application, char *, size_t) noexcept {
+    plainroot_toolkit_application *application, char *error_buffer,
+    size_t error_buffer_size) noexcept {
+  const auto renderer_result = dispatch_renderer_completions(
+      application, error_buffer, error_buffer_size);
+  if (renderer_result != PLAINROOT_TOOLKIT_RESULT_OK)
+    return renderer_result;
   std::deque<plainroot_toolkit_posted_task> tasks;
   {
     std::lock_guard lock(application->posted_tasks_mutex);

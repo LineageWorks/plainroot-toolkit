@@ -5,8 +5,10 @@
 #include <plainroot/ui/motion.h>
 #include <plainroot/wayland/wayland.h>
 
+#include <array>
 #include <chrono>
 #include <atomic>
+#include <condition_variable>
 #include <memory>
 #include <deque>
 #include <mutex>
@@ -14,6 +16,7 @@
 #include <string>
 #include <thread>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 struct plainroot_settings_client;
@@ -125,6 +128,62 @@ struct plainroot_toolkit_about_info_data {
   std::vector<plainroot_toolkit_about_credit_data> credits;
 };
 
+struct plainroot_toolkit_renderer_frame_job {
+  plainroot_render_command_list_v2 *commands = nullptr;
+  uint64_t sequence = 0;
+  uint64_t target_generation = 0;
+  uint64_t command_revision = 0;
+  uint64_t frame_ready_sequence = 0;
+  uint64_t target_id = 0;
+  void *user_tag = nullptr;
+  float scale = 1.0F;
+
+  plainroot_toolkit_renderer_frame_job() = default;
+  ~plainroot_toolkit_renderer_frame_job() { reset(); }
+  plainroot_toolkit_renderer_frame_job(
+      const plainroot_toolkit_renderer_frame_job &) = delete;
+  plainroot_toolkit_renderer_frame_job &operator=(
+      const plainroot_toolkit_renderer_frame_job &) = delete;
+  plainroot_toolkit_renderer_frame_job(
+      plainroot_toolkit_renderer_frame_job &&other) noexcept
+      : commands(std::exchange(other.commands, nullptr)),
+        sequence(other.sequence), target_generation(other.target_generation),
+        command_revision(other.command_revision),
+        frame_ready_sequence(other.frame_ready_sequence),
+        target_id(other.target_id), user_tag(other.user_tag), scale(other.scale) {}
+  plainroot_toolkit_renderer_frame_job &operator=(
+      plainroot_toolkit_renderer_frame_job &&other) noexcept {
+    if (this == &other) return *this;
+    reset();
+    commands = std::exchange(other.commands, nullptr);
+    sequence = other.sequence;
+    target_generation = other.target_generation;
+    command_revision = other.command_revision;
+    frame_ready_sequence = other.frame_ready_sequence;
+    target_id = other.target_id;
+    user_tag = other.user_tag;
+    scale = other.scale;
+    return *this;
+  }
+  void reset() noexcept {
+    if (commands != nullptr)
+      plainroot_render_command_list_v2_destroy(commands);
+    commands = nullptr;
+  }
+};
+
+struct plainroot_toolkit_renderer_completion {
+  uint64_t sequence = 0;
+  uint64_t target_generation = 0;
+  uint64_t command_revision = 0;
+  uint64_t frame_ready_sequence = 0;
+  uint32_t frame_flags = 0;
+  double render_duration_ms = 0.0;
+  plainroot_toolkit_result_v1 result = PLAINROOT_TOOLKIT_RESULT_OK;
+  bool recreate_required = false;
+  std::array<char, 512> error{};
+};
+
 struct plainroot_toolkit_window {
   plainroot_toolkit_application *application = nullptr;
   plainroot_wayland_window *wayland_window = nullptr;
@@ -174,6 +233,20 @@ struct plainroot_toolkit_window {
   // next surface commit can satisfy it.
   bool frame_callback_armed = false;
   bool frame_pending = false;
+  // Render/present runs on a private per-window worker. Only the owner thread
+  // changes render_in_flight and frame pacing state; the worker communicates
+  // through renderer_completion and the application's eventfd.
+  bool render_in_flight = false;
+  uint64_t frame_ready_sequence = 0;
+  uint64_t command_revision = 1;
+  uint64_t render_sequence = 0;
+  std::mutex renderer_worker_mutex;
+  std::condition_variable renderer_worker_condition;
+  std::mutex renderer_api_mutex;
+  std::thread renderer_worker;
+  std::optional<plainroot_toolkit_renderer_frame_job> pending_renderer_job;
+  std::optional<plainroot_toolkit_renderer_completion> renderer_completion;
+  bool renderer_worker_stop = false;
   uint64_t profile_frame_sequence = 0;
   uint64_t profile_frame_callback_sequence = 0;
   bool profile_initial_configure_logged = false;
@@ -219,6 +292,7 @@ struct plainroot_toolkit_application {
   std::optional<plainroot_toolkit_about_info_data> about_info;
   uint64_t about_info_revision = 0;
   bool running = false;
+  std::atomic<bool> shutting_down{false};
   bool dispatching = false;
   int32_t key_repeat_rate = 0;
   int32_t key_repeat_delay = 0;
@@ -254,6 +328,7 @@ void dispatch_settings(plainroot_toolkit_application *application);
 void finish_file_chooser_closes(plainroot_toolkit_application *application);
 bool profile_enabled();
 void record_profile_loop(double milliseconds);
+void record_profile_render(double milliseconds);
 void record_profile_frame_submitted(plainroot_toolkit_window *window,
                                     uint32_t frame_flags);
 void record_profile_window_configured(plainroot_toolkit_window *window);
@@ -283,6 +358,17 @@ plainroot_toolkit_result_v1 draw_window(plainroot_toolkit_window *window,
                                       char *error_buffer,
                                       size_t error_buffer_size);
 void close_window_backend(plainroot_toolkit_window *window);
+bool start_window_renderer_worker(plainroot_toolkit_window *window,
+                                  char *error_buffer,
+                                  size_t error_buffer_size);
+void stop_window_renderer_worker(plainroot_toolkit_window *window) noexcept;
+plainroot_toolkit_result_v1 queue_window_renderer_frame(
+    plainroot_toolkit_window *window,
+    const plainroot_gfx_vulkan_frame_v2 &frame, char *error_buffer,
+    size_t error_buffer_size);
+plainroot_toolkit_result_v1 dispatch_renderer_completions(
+    plainroot_toolkit_application *application, char *error_buffer,
+    size_t error_buffer_size) noexcept;
 void dismiss_active_dialog(plainroot_toolkit_window *window, bool notify);
 void dismiss_active_sheet(plainroot_toolkit_window *window, bool notify);
 void dismiss_active_file_chooser(plainroot_toolkit_window *window, bool notify);

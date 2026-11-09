@@ -52,6 +52,7 @@ toolkit_library = library(
     'src/window_about.cpp',
     'src/window_sheets.cpp',
     'src/window_renderer.cpp',
+    'src/window_render_worker.cpp',
   ],
   dependencies: [ui_dep, core_dep, wayland_dep, gfx_vulkan_dep, vulkan_dep,
                  settings_client_dep, state_dep, glib_dep, systemd_dep,

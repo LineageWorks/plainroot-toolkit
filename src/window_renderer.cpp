@@ -171,6 +171,10 @@ void record_profile_loop(double milliseconds) {
   record_profile(ProfileStage::loop, milliseconds);
 }
 
+void record_profile_render(double milliseconds) {
+  record_profile(ProfileStage::render, milliseconds);
+}
+
 namespace {
 
 uint64_t profile_steady_nanoseconds() {
@@ -211,11 +215,13 @@ void record_profile_refresh_completed(plainroot_toolkit_window *window,
 void close_window_backend(plainroot_toolkit_window *window) {
   if (window == nullptr)
     return;
+  stop_window_renderer_worker(window);
   close_navigation_drawer(window->navigation_host);
   dismiss_active_file_chooser(window, true);
   dismiss_active_dialog(window, true);
   dismiss_active_sheet(window, true);
   if (window->renderer != nullptr) {
+    std::lock_guard api_lock(window->renderer_api_mutex);
     plainroot_gfx_vulkan_renderer_shutdown(window->renderer);
     plainroot_gfx_vulkan_renderer_destroy(window->renderer);
     window->renderer = nullptr;
@@ -280,6 +286,9 @@ initialize_window_renderer(plainroot_toolkit_window *window, char *error_buffer,
               "unable to allocate the window's render command list");
     return PLAINROOT_TOOLKIT_RESULT_OUT_OF_MEMORY;
   }
+  if (!start_window_renderer_worker(window, error_buffer,
+                                    error_buffer_size))
+    return PLAINROOT_TOOLKIT_RESULT_INTERNAL_ERROR;
   return PLAINROOT_TOOLKIT_RESULT_OK;
 }
 
@@ -338,6 +347,7 @@ plainroot_toolkit_result_v1 refresh_window_ui(plainroot_toolkit_window *window,
   auto *previous_commands = window->commands;
   window->commands = next_commands;
   plainroot_render_command_list_v2_destroy(previous_commands);
+  if (++window->command_revision == 0) ++window->command_revision;
   window->dirty = true;
   record_profile_refresh_completed(
       window, plainroot_render_command_list_v2_count(window->commands), true);
@@ -363,6 +373,8 @@ plainroot_toolkit_result_v1 draw_window(plainroot_toolkit_window *window,
   if (window == nullptr || window->closed || window->renderer == nullptr ||
       window->commands == nullptr || !window->configured)
     return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  if (window->render_in_flight)
+    return PLAINROOT_TOOLKIT_RESULT_OK;
   if (profile_enabled()) {
     const auto steady_ns = profile_steady_nanoseconds();
     std::fprintf(stderr,
@@ -388,17 +400,25 @@ plainroot_toolkit_result_v1 draw_window(plainroot_toolkit_window *window,
         static_cast<unsigned long long>(steady_ns),
         static_cast<unsigned long long>(window->id), phase, elapsed_ms);
   };
-  if (window->renderer_reconcile_pending ||
-      plainroot_gfx_vulkan_renderer_needs_recreate(window->renderer)) {
+  bool needs_recreate = false;
+  {
+    std::lock_guard api_lock(window->renderer_api_mutex);
+    needs_recreate =
+        plainroot_gfx_vulkan_renderer_needs_recreate(window->renderer) != 0;
+  }
+  if (window->renderer_reconcile_pending || needs_recreate) {
     const auto reconcile_started = std::chrono::steady_clock::now();
     std::array<char, 512> message{};
-    if (!plainroot_gfx_vulkan_renderer_reconcile(
-            window->renderer, message.data(), message.size())) {
-      set_error(error_buffer, error_buffer_size, message.data());
-      return renderer_failure_result(window);
+    {
+      std::lock_guard api_lock(window->renderer_api_mutex);
+      if (!plainroot_gfx_vulkan_renderer_reconcile(
+              window->renderer, message.data(), message.size())) {
+        set_error(error_buffer, error_buffer_size, message.data());
+        return renderer_failure_result(window);
+      }
+      window->renderer_reconcile_pending =
+          plainroot_gfx_vulkan_renderer_needs_recreate(window->renderer) != 0;
     }
-    window->renderer_reconcile_pending =
-        plainroot_gfx_vulkan_renderer_needs_recreate(window->renderer) != 0;
     window->dirty = true;
     // Success can mean that old draw/present fences are still pending.
     // Retry through the event loop before submitting a new target generation.
@@ -426,34 +446,13 @@ plainroot_toolkit_result_v1 draw_window(plainroot_toolkit_window *window,
   frame.scale = window->scale;
   frame.commands = window->commands;
   std::array<char, 512> message{};
-  plainroot_gfx_vulkan_frame_result_v1 frame_result{};
-  frame_result.struct_size = sizeof(frame_result);
   auto stage_started = std::chrono::steady_clock::now();
-  const bool submitted = plainroot_gfx_vulkan_renderer_submit_frame_v2(
-      window->renderer, &frame, message.data(), message.size());
+  const auto queued = queue_window_renderer_frame(
+      window, frame, message.data(), message.size());
   record_profile(ProfileStage::submit, elapsed_ms(stage_started));
-  profile_draw_phase("submit-frame", stage_started);
-  stage_started = std::chrono::steady_clock::now();
-  const bool rendered = submitted &&
-      plainroot_gfx_vulkan_renderer_render_frame_with_result_v1(
-          window->renderer, &frame_result, message.data(), message.size());
-  record_profile(ProfileStage::render, elapsed_ms(stage_started));
-  profile_draw_phase("render-frame", stage_started);
-  if (!submitted || !rendered) {
-    set_error(error_buffer, error_buffer_size, message.data());
-    return renderer_failure_result(window);
-  }
-  const bool presented =
-      (frame_result.flags & PLAINROOT_GFX_VULKAN_FRAME_RESULT_PRESENTED) != 0;
-  const bool retry_required =
-      (frame_result.flags & PLAINROOT_GFX_VULKAN_FRAME_RESULT_RETRY_REQUIRED) != 0;
-  const bool recreate_required =
-      (frame_result.flags & PLAINROOT_GFX_VULKAN_FRAME_RESULT_RECREATE_REQUIRED) != 0;
-  record_profile_frame_submitted(window, frame_result.flags);
-  window->frame_pending = presented;
-  window->renderer_reconcile_pending = recreate_required ||
-      plainroot_gfx_vulkan_renderer_needs_recreate(window->renderer) != 0;
-  window->dirty = retry_required || window->renderer_reconcile_pending;
+  profile_draw_phase("queue-frame", stage_started);
+  if (queued != PLAINROOT_TOOLKIT_RESULT_OK)
+    return queued;
   profile_draw_phase("draw-total", draw_started);
   return PLAINROOT_TOOLKIT_RESULT_OK;
 }
