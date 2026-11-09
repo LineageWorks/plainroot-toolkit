@@ -1,4 +1,5 @@
 #include "internal.hpp"
+#include "window_clear_color.hpp"
 
 #define VK_USE_PLATFORM_WAYLAND_KHR
 #include <vulkan/vulkan_wayland.h>
@@ -318,6 +319,12 @@ plainroot_toolkit_result_v1 refresh_window_ui(plainroot_toolkit_window *window,
   if (next_commands == nullptr) {
     set_error(error_buffer, error_buffer_size,
               "unable to allocate updated window UI commands");
+    return PLAINROOT_TOOLKIT_RESULT_OUT_OF_MEMORY;
+  }
+  if (!append_window_clear_color(next_commands, window->clear_color)) {
+    plainroot_render_command_list_v2_destroy(next_commands);
+    set_error(error_buffer, error_buffer_size,
+              "unable to add the current window background color");
     return PLAINROOT_TOOLKIT_RESULT_OUT_OF_MEMORY;
   }
   stage_started = std::chrono::steady_clock::now();

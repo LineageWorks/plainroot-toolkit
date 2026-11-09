@@ -47,6 +47,7 @@ toolkit_library = library(
     'src/layer_window_api.cpp',
     'src/window_image.cpp',
     'src/window_snackbar.cpp',
+    'src/window_clear_color.cpp',
     'src/window_dialog.cpp',
     'src/window_file_chooser.cpp',
     'src/window_about.cpp',
@@ -54,9 +55,9 @@ toolkit_library = library(
     'src/window_renderer.cpp',
     'src/window_render_worker.cpp',
   ],
-  dependencies: [ui_dep, core_dep, wayland_dep, gfx_vulkan_dep, vulkan_dep,
-                 settings_client_dep, state_dep, glib_dep, systemd_dep,
-                 xkbcommon_dep, fontconfig_dep],
+  dependencies: [ui_dep, render_dep, core_dep, wayland_dep, gfx_vulkan_dep,
+                 vulkan_dep, settings_client_dep, state_dep, glib_dep,
+                 systemd_dep, xkbcommon_dep, fontconfig_dep],
   include_directories: include_directories('include'),
   cpp_args: ['-DPLAINROOT_TOOLKIT_BUILD', '-fvisibility-inlines-hidden'],
   version: meson.project_version(),
@@ -423,6 +424,15 @@ window_metrics_tests = executable(
   link_with: toolkit_library,
 )
 test('Toolkit adaptive content bounds', window_metrics_tests)
+
+window_clear_color_tests = executable(
+  'plainroot-toolkit-window-clear-color-tests',
+  ['tests/window_clear_color_test.cpp', 'src/window_clear_color.cpp'],
+  dependencies: [render_dep],
+  include_directories: [include_directories('include'),
+                        include_directories('src')],
+)
+test('Toolkit themed window clear color', window_clear_color_tests)
 
 window_event_tests = executable(
   'plainroot-toolkit-window-event-tests',
