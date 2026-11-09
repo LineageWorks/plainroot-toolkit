@@ -514,6 +514,7 @@ Color layer_color(const plainroot_ui_theme_v1 *theme, size_t index,
 struct PathBatches {
   std::vector<Path> complete;
   Path current;
+  uint64_t last_line_datum_id = 0;
 
   void begin_shape(size_t segment_count) {
     if (current.segments().empty() ||
@@ -530,6 +531,29 @@ struct PathBatches {
     current = Path{};
   }
 };
+
+void append_line_segment(PathBatches *batch, const Geometry &shape) {
+  const Point start{shape.points[0], shape.points[1]};
+  const Point end{shape.points[2], shape.points[3]};
+  auto segments = batch->current.segments();
+  const auto continues_current_path = [&] {
+    if (segments.empty() ||
+        segments.back().verb != plainroot::render::PathVerb::line_to ||
+        batch->last_line_datum_id != shape.datum_id)
+      return false;
+    return segments.back().coordinates[0] == start.x &&
+           segments.back().coordinates[1] == start.y;
+  };
+
+  batch->begin_shape(continues_current_path() ? 1 : 2);
+  segments = batch->current.segments();
+  if (continues_current_path()) {
+    batch->current.line_to(end);
+  } else {
+    batch->current.move_to(start).line_to(end);
+  }
+  batch->last_line_datum_id = shape.next_datum_id;
+}
 
 void append_rect(PathBatches *batch, const Geometry &shape) {
   batch->begin_shape(5);
@@ -570,9 +594,7 @@ bool draw_data(plainroot_toolkit_graph_view *view, Canvas2D &canvas,
     auto &layer = paths[entry->second];
     switch (item.type) {
       case PLAINROOT_GRAPH_GEOMETRY_LINE_SEGMENT:
-        layer.lines.begin_shape(2);
-        layer.lines.current.move_to({item.points[0], item.points[1]})
-            .line_to({item.points[2], item.points[3]});
+        append_line_segment(&layer.lines, item);
         break;
       case PLAINROOT_GRAPH_GEOMETRY_AREA_QUAD:
         layer.areas.begin_shape(5);

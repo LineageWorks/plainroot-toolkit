@@ -317,6 +317,37 @@ bool test_long_histories_render_with_bounded_paths() {
       plainroot_ui_context_emit_v1(context, commands) == PLAINROOT_UI_RESULT_OK &&
       plainroot_render_command_list_v2_count(commands) > 0 &&
       plainroot_render_command_list_v2_validate(commands) != 0;
+  size_t line_path_count = 0;
+  size_t line_path_operations = 0;
+  bool line_paths_are_continuous = rendered;
+  if (rendered) {
+    const size_t command_count =
+        plainroot_render_command_list_v2_count(commands);
+    for (size_t index = 0; index < command_count; ++index) {
+      plainroot_render_command_v2 command{};
+      command.struct_size = sizeof(command);
+      if (!plainroot_render_command_list_v2_get(commands, index, &command)) {
+        line_paths_are_continuous = false;
+        break;
+      }
+      if (command.base.type != PLAINROOT_RENDER_COMMAND_PATH_STROKE ||
+          command.base.bar_count <= 2)
+        continue;
+      ++line_path_count;
+      line_path_operations += command.base.bar_count;
+      size_t move_count = 0;
+      size_t line_count = 0;
+      for (size_t operation = 0; operation < command.base.bar_count;
+           ++operation) {
+        const auto verb = static_cast<uint32_t>(
+            command.base.spectrum[operation * 7]);
+        move_count += verb == PLAINROOT_RENDER_PATH_MOVE_TO ? 1 : 0;
+        line_count += verb == PLAINROOT_RENDER_PATH_LINE_TO ? 1 : 0;
+      }
+      if (move_count != 1 || line_count + 1 != command.base.bar_count)
+        line_paths_are_continuous = false;
+    }
+  }
   if (commands != nullptr)
     plainroot_render_command_list_v2_destroy(commands);
   view.reset();
@@ -324,7 +355,11 @@ bool test_long_histories_render_with_bounded_paths() {
   return require(attached, "attaches long-history graph") &&
          require(laid_out, "lays out 300 samples per series") &&
          require(rendered,
-                 "renders area, line, and bar batches under path limits");
+                 "renders area, line, and bar batches under path limits") &&
+         require(line_path_count == 3 && line_path_operations == 302,
+                 "batches 300 line samples into three connected paths") &&
+         require(line_paths_are_continuous,
+                 "keeps each line path as one continuous subpath");
 }
 
 bool test_y_axis_labels_fit_compact_viewport() {
