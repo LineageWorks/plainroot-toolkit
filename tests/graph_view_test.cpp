@@ -1,15 +1,18 @@
 #include <plainroot/graph_lua/graph_lua.hpp>
 #include <plainroot/render/render.h>
+#include <plainroot/render/text.h>
 #include <plainroot/toolkit_graph/graph_view.hpp>
 #include <plainroot/ui/widgets.h>
 
 #include <array>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace {
@@ -78,6 +81,17 @@ void selection_changed(void *, const char *, size_t, uint64_t datum_id,
                        double, double) {
   ++selection_count;
   last_selected_id = datum_id;
+}
+
+int format_long_y_tick(void *, uint32_t axis, double, char *output,
+                       size_t output_capacity, size_t *output_length) {
+  if (output == nullptr || output_length == nullptr) return 0;
+  const std::string_view label =
+      axis == PLAINROOT_TOOLKIT_GRAPH_VIEW_AXIS_Y ? "54.4 MiB/s" : "Now";
+  if (label.size() > output_capacity) return 0;
+  std::memcpy(output, label.data(), label.size());
+  *output_length = label.size();
+  return 1;
 }
 
 bool test_live_cartesian_view() {
@@ -313,6 +327,125 @@ bool test_long_histories_render_with_bounded_paths() {
                  "renders area, line, and bar batches under path limits");
 }
 
+bool test_y_axis_labels_fit_compact_viewport() {
+  GraphDocument document;
+  std::string error;
+  if (!require(document.create(fixture("monitor.graph.lua"), &error),
+               ("loads compact graph document: " + error).c_str()))
+    return false;
+  const std::array<plainroot_graph_lua_sample_v1, 3> samples{{
+      {0.0, 0.0, 1, 1}, {1.0, 5.0, 2, 1}, {2.0, 10.0, 3, 1},
+  }};
+  if (!require(document.set_source("monitor.cpu.percent", samples.data(),
+                                   samples.size(), &error),
+               ("sets compact graph source: " + error).c_str()))
+    return false;
+
+  auto font = load_font();
+  if (!require(!font.empty(), "finds a system font for compact labels"))
+    return false;
+  plainroot_ui_context_options_v1 context_options{};
+  context_options.struct_size = sizeof(context_options);
+  context_options.font_data = font.data();
+  context_options.font_data_size = font.size();
+  context_options.text_direction = PLAINROOT_UI_TEXT_LTR;
+  context_options.language = "en";
+  auto *context = plainroot_ui_context_create_v1(&context_options);
+  if (!require(context != nullptr, "creates compact graph UI context"))
+    return false;
+
+  plainroot_render_text_context_options_v1 text_options{};
+  text_options.struct_size = sizeof(text_options);
+  text_options.font_data = font.data();
+  text_options.font_data_size = font.size();
+  auto *text_context = plainroot_render_text_context_create_v1(&text_options);
+  if (!require(text_context != nullptr, "creates compact graph text context")) {
+    plainroot_ui_context_destroy(context);
+    return false;
+  }
+
+  static constexpr char name[] = "Network receive rate";
+  static constexpr char description[] = "Compact graph label layout test.";
+  plainroot_toolkit_graph_view_options_v1 options{};
+  options.struct_size = sizeof(options);
+  options.document = document.native_handle();
+  options.text_context = text_context;
+  options.accessible_name_utf8 = name;
+  options.accessible_name_length = sizeof(name) - 1;
+  options.accessible_description_utf8 = description;
+  options.accessible_description_length = sizeof(description) - 1;
+  options.language_utf8 = "en";
+  options.text_direction = PLAINROOT_UI_TEXT_LTR;
+  options.minimum_width = 280.0F;
+  options.minimum_height = 220.0F;
+  options.format_tick = format_long_y_tick;
+
+  plainroot::toolkit_graph::GraphView view;
+  if (!require(plainroot::toolkit_graph::GraphView::create(
+                   context, options, view, &error),
+               ("creates compact graph view: " + error).c_str())) {
+    plainroot_render_text_context_destroy(text_context);
+    plainroot_ui_context_destroy(context);
+    return false;
+  }
+  auto *root = plainroot_ui_box_create_v1(
+      context, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 1.0F);
+  const bool attached = root != nullptr && view.widget() != nullptr &&
+      plainroot_ui_widget_add_child_v1(root, view.widget()) ==
+          PLAINROOT_UI_RESULT_OK &&
+      plainroot_ui_context_set_root_v1(context, root) == PLAINROOT_UI_RESULT_OK;
+  plainroot_ui_rect_v1 bounds{};
+  bounds.struct_size = sizeof(bounds);
+  bounds.width = 280.0F;
+  bounds.height = 220.0F;
+  const bool laid_out = attached &&
+      plainroot_ui_context_layout_v1(context, &bounds) == PLAINROOT_UI_RESULT_OK;
+  auto *commands = plainroot_render_command_list_v2_create();
+  const bool emitted = laid_out && commands != nullptr &&
+      plainroot_ui_context_emit_v1(context, commands) == PLAINROOT_UI_RESULT_OK;
+
+  bool labels_fit = emitted;
+  size_t y_label_count = 0;
+  if (emitted) {
+    const size_t count = plainroot_render_command_list_v2_count(commands);
+    for (size_t index = 0; index < count; ++index) {
+      plainroot_render_command_v2 command{};
+      command.struct_size = sizeof(command);
+      if (!plainroot_render_command_list_v2_get(commands, index, &command)) {
+        labels_fit = false;
+        break;
+      }
+      if (command.base.type != PLAINROOT_RENDER_COMMAND_TEXT_LAYOUT ||
+          command.layout == nullptr)
+        continue;
+      uint32_t text_length = 0;
+      const char *text =
+          plainroot_render_text_layout_utf8(command.layout, &text_length);
+      if (text == nullptr ||
+          std::string_view(text, text_length) != "54.4 MiB/s")
+        continue;
+      ++y_label_count;
+      plainroot_render_text_metrics_v1 metrics{};
+      metrics.struct_size = sizeof(metrics);
+      if (!plainroot_render_text_layout_metrics_v1(command.layout, &metrics) ||
+          command.base.x < bounds.x ||
+          static_cast<double>(command.base.x) + metrics.advance_x >
+              static_cast<double>(bounds.x + bounds.width))
+        labels_fit = false;
+    }
+  }
+
+  if (commands != nullptr) plainroot_render_command_list_v2_destroy(commands);
+  view.reset();
+  plainroot_render_text_context_destroy(text_context);
+  plainroot_ui_context_destroy(context);
+  return require(attached, "attaches compact graph view") &&
+         require(laid_out, "lays out graph at its 280x220 minimum size") &&
+         require(emitted, "emits compact graph text commands") &&
+         require(y_label_count > 0, "renders unit-bearing Y-axis labels") &&
+         require(labels_fit, "keeps full Y-axis labels inside the viewport");
+}
+
 bool test_rejects_polar_chart() {
   GraphDocument document;
   std::string error;
@@ -353,6 +486,7 @@ bool test_rejects_polar_chart() {
 int main() {
   return test_live_cartesian_view() &&
                  test_long_histories_render_with_bounded_paths() &&
+                 test_y_axis_labels_fit_compact_viewport() &&
                  test_rejects_polar_chart()
              ? EXIT_SUCCESS
              : EXIT_FAILURE;

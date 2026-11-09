@@ -2,6 +2,7 @@
 
 #include <plainroot/graph/graph.hpp>
 #include <plainroot/render/canvas.hpp>
+#include <plainroot/render/text.h>
 #include <plainroot/ui/ui.h>
 
 #include <algorithm>
@@ -111,10 +112,11 @@ bool format_tick(plainroot_toolkit_graph_view *view, uint32_t axis,
   return true;
 }
 
-bool draw_text(plainroot_toolkit_graph_view *view, Canvas2D &canvas,
-               std::string_view text, double baseline_x, double baseline_y,
-               Color color, bool centered) {
-  if (view->text_context == nullptr || text.empty()) return true;
+plainroot_render_text_layout *create_text_layout(
+    plainroot_toolkit_graph_view *view, std::string_view text) {
+  if (view == nullptr || view->text_context == nullptr || text.empty() ||
+      text.size() > std::numeric_limits<uint32_t>::max())
+    return nullptr;
   plainroot_render_text_layout_options_v1 options{};
   options.struct_size = sizeof(options);
   options.utf8 = text.data();
@@ -124,8 +126,31 @@ bool draw_text(plainroot_toolkit_graph_view *view, Canvas2D &canvas,
                           ? PLAINROOT_RENDER_TEXT_RTL
                           : PLAINROOT_RENDER_TEXT_LTR;
   options.language = view->language.empty() ? "en" : view->language.c_str();
-  auto *layout =
-      plainroot_render_text_layout_create_v1(view->text_context, &options);
+  return plainroot_render_text_layout_create_v1(view->text_context, &options);
+}
+
+bool measure_text_advance(plainroot_toolkit_graph_view *view,
+                          std::string_view text, double *advance) {
+  if (advance == nullptr) return false;
+  *advance = 0.0;
+  if (view == nullptr || view->text_context == nullptr || text.empty())
+    return true;
+  auto *layout = create_text_layout(view, text);
+  if (layout == nullptr) return false;
+  plainroot_render_text_metrics_v1 metrics{};
+  metrics.struct_size = sizeof(metrics);
+  const bool measured =
+      plainroot_render_text_layout_metrics_v1(layout, &metrics) != 0;
+  if (measured) *advance = metrics.advance_x;
+  plainroot_render_text_layout_destroy(layout);
+  return measured;
+}
+
+bool draw_text(plainroot_toolkit_graph_view *view, Canvas2D &canvas,
+               std::string_view text, double baseline_x, double baseline_y,
+               Color color, bool centered) {
+  if (view->text_context == nullptr || text.empty()) return true;
+  auto *layout = create_text_layout(view, text);
   if (layout == nullptr) return false;
 
   plainroot_render_text_metrics_v1 metrics{};
@@ -287,18 +312,50 @@ bool prepare_graph(plainroot_toolkit_graph_view *view, Rect bounds,
       bounds.height < 80.0)
     return false;
   const bool compact = bounds.width < 420.0;
-  const double left = compact ? 48.0 : 56.0;
+  const double minimum_left = compact ? 48.0 : 56.0;
   const double right = 16.0;
   const double top = 16.0;
   const double bottom = view->text_context == nullptr ? 18.0 : 34.0;
-  frame->plot = {bounds.x + left, bounds.y + top,
-                 std::max(0.0, bounds.width - left - right),
-                 std::max(0.0, bounds.height - top - bottom)};
-  if (frame->plot.width < 24.0 || frame->plot.height < 24.0) return false;
 
   if (!get_axis(view->document, 0, &frame->transform.x) ||
       !get_axis(view->document, 1, &frame->transform.y))
     return false;
+
+  const double plot_height = std::max(0.0, bounds.height - top - bottom);
+  if (plot_height < 24.0) return false;
+  const auto y_max_ticks = static_cast<uint32_t>(
+      std::clamp(static_cast<int>(plot_height / 48.0), 2, 6));
+  if (frame->transform.y.ticks(y_max_ticks, frame->y_ticks,
+                               &frame->y_tick_count) !=
+      PLAINROOT_GRAPH_RESULT_OK)
+    return false;
+
+  double widest_y_label = 0.0;
+  if (view->text_context != nullptr) {
+    for (uint32_t index = 0; index < frame->y_tick_count; ++index) {
+      std::array<char, 96> text{};
+      size_t length = 0;
+      double advance = 0.0;
+      if (!format_tick(view, PLAINROOT_TOOLKIT_GRAPH_VIEW_AXIS_Y,
+                       frame->y_ticks[index], &text, &length) ||
+          !measure_text_advance(view, {text.data(), length}, &advance))
+        return false;
+      widest_y_label = std::max(widest_y_label, advance);
+    }
+  }
+
+  // Keep labels clear of the plot and the widget edge. Long localized or
+  // unit-bearing values need more than the compact graph's base margin.
+  const double required_left =
+      std::max(minimum_left, widest_y_label + 16.0);
+  const double maximum_left = bounds.width - right - 24.0;
+  if (maximum_left < minimum_left) return false;
+  const double left = std::min(required_left, maximum_left);
+  frame->plot = {bounds.x + left, bounds.y + top,
+                 std::max(0.0, bounds.width - left - right),
+                 plot_height};
+  if (frame->plot.width < 24.0 || frame->plot.height < 24.0) return false;
+
   frame->transform.x.range_min = frame->plot.x;
   frame->transform.x.range_max = frame->plot.x + frame->plot.width;
   frame->transform.y.range_min = frame->plot.y + frame->plot.height;
@@ -307,14 +364,9 @@ bool prepare_graph(plainroot_toolkit_graph_view *view, Rect bounds,
 
   const auto x_max_ticks = static_cast<uint32_t>(
       std::clamp(static_cast<int>(frame->plot.width / 72.0), 2, 8));
-  const auto y_max_ticks = static_cast<uint32_t>(
-      std::clamp(static_cast<int>(frame->plot.height / 48.0), 2, 6));
   return frame->transform.x.ticks(x_max_ticks, frame->x_ticks,
                                   &frame->x_tick_count) ==
-             PLAINROOT_GRAPH_RESULT_OK &&
-         frame->transform.y.ticks(y_max_ticks, frame->y_ticks,
-                                  &frame->y_tick_count) ==
-             PLAINROOT_GRAPH_RESULT_OK;
+         PLAINROOT_GRAPH_RESULT_OK;
 }
 
 bool build_geometry(plainroot_toolkit_graph_view *view,
