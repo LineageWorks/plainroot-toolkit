@@ -996,7 +996,8 @@ bool app_bar_menus_and_focus(uint32_t direction) {
 
   const auto open_with_keyboard = [&](plainroot_ui_widget* trigger,
                                       plainroot_ui_widget* menu,
-                                      plainroot_ui_widget* first_item) {
+                                      plainroot_ui_widget* first_item,
+                                      float width, float height) {
     if (!require(plainroot_ui_widget_accessibility_perform_action_v1(
                      trigger, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS) ==
                      PLAINROOT_UI_RESULT_OK,
@@ -1011,7 +1012,7 @@ bool app_bar_menus_and_focus(uint32_t direction) {
       return false;
     if (!require(is_focused(first_item),
                  "moves keyboard focus into the opened menu") ||
-        !require(fixture.layout(1000.0F, 800.0F),
+        !require(fixture.layout(width, height),
                  "lays out the opened app-bar menu"))
       return false;
     const auto trigger_bounds = bounds(trigger);
@@ -1038,13 +1039,51 @@ bool app_bar_menus_and_focus(uint32_t direction) {
       return false;
     return true;
   };
-  if (!require(open_with_keyboard(global_trigger, global_menu, global_item),
-               "keyboard opens the global menu and Escape restores trigger focus"))
-    return false;
-  if (!require(open_with_keyboard(home_trigger, home_menu, home_item),
-               "keyboard opens the page menu and Escape restores trigger focus"))
-    return false;
 
+  struct MenuViewport {
+    float width;
+    float height;
+  };
+  constexpr std::array menu_viewports = {
+      MenuViewport{390.0F, 844.0F},
+      MenuViewport{844.0F, 390.0F},
+      MenuViewport{768.0F, 1024.0F},
+      MenuViewport{1024.0F, 768.0F},
+      MenuViewport{1366.0F, 768.0F},
+  };
+  for (const auto& viewport : menu_viewports) {
+    fixture.window.width = static_cast<uint32_t>(viewport.width);
+    fixture.window.height = static_cast<uint32_t>(viewport.height);
+    plainroot::toolkit::navigation_host_on_resize(
+        fixture.host, fixture.window.width);
+    if (!require(fixture.layout(viewport.width, viewport.height),
+                 "lays out the app-bar menus for a target viewport"))
+      return false;
+    auto* viewport_global_trigger = find_accessible_name(app_bar, global_label);
+    auto* viewport_page_trigger = find_accessible_name(app_bar, home_label);
+    if (!require(viewport_global_trigger != nullptr &&
+                     viewport_page_trigger != nullptr,
+                 "keeps global and active-page menu triggers at every size"))
+      return false;
+    if (!require(open_with_keyboard(
+                     viewport_global_trigger, global_menu, global_item,
+                     viewport.width, viewport.height),
+                 "global app-bar menu supports keyboard focus and dismissal"))
+      return false;
+    if (!require(open_with_keyboard(
+                     viewport_page_trigger, home_menu, home_item,
+                     viewport.width, viewport.height),
+                 "page app-bar menu supports keyboard focus and dismissal"))
+      return false;
+  }
+
+  fixture.window.width = 1000;
+  fixture.window.height = 800;
+  plainroot::toolkit::navigation_host_on_resize(fixture.host, 1000);
+  if (!require(fixture.layout(1000.0F, 800.0F),
+               "restores the wide navigation shell before page switching"))
+    return false;
+  home_trigger = find_accessible_name(app_bar, home_label);
   if (!require(plainroot_ui_widget_accessibility_perform_action_v1(
                    home_trigger, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS) ==
                        PLAINROOT_UI_RESULT_OK &&
@@ -1070,7 +1109,7 @@ bool app_bar_menus_and_focus(uint32_t direction) {
   auto* settings_trigger = find_accessible_name(app_bar, settings_label);
   if (!require(settings_trigger != nullptr &&
                    open_with_keyboard(settings_trigger, settings_menu,
-                                      settings_item),
+                                      settings_item, 1000.0F, 800.0F),
                "the new page menu remains keyboard-operable"))
     return false;
 
