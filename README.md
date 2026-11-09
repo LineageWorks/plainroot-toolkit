@@ -120,6 +120,9 @@ render costs can be profiled without navigating the showcase. The options are
 for profiling reproducible idle and page-render costs; they do not change the
 default showcase behavior.
 
+Use `--page feedback` to open the Showcase's Progress & feedback page directly
+when inspecting inline status, snackbars, or task progress.
+
 ## Application About dialog
 
 Register application name and version once with
