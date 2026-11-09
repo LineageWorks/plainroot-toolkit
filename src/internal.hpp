@@ -137,6 +137,7 @@ struct plainroot_toolkit_renderer_frame_job {
   uint64_t target_id = 0;
   void *user_tag = nullptr;
   float scale = 1.0F;
+  std::chrono::steady_clock::time_point queued_at{};
 
   plainroot_toolkit_renderer_frame_job() = default;
   ~plainroot_toolkit_renderer_frame_job() { reset(); }
@@ -150,7 +151,8 @@ struct plainroot_toolkit_renderer_frame_job {
         sequence(other.sequence), target_generation(other.target_generation),
         command_revision(other.command_revision),
         frame_ready_sequence(other.frame_ready_sequence),
-        target_id(other.target_id), user_tag(other.user_tag), scale(other.scale) {}
+        target_id(other.target_id), user_tag(other.user_tag), scale(other.scale),
+        queued_at(other.queued_at) {}
   plainroot_toolkit_renderer_frame_job &operator=(
       plainroot_toolkit_renderer_frame_job &&other) noexcept {
     if (this == &other) return *this;
@@ -163,6 +165,7 @@ struct plainroot_toolkit_renderer_frame_job {
     target_id = other.target_id;
     user_tag = other.user_tag;
     scale = other.scale;
+    queued_at = other.queued_at;
     return *this;
   }
   void reset() noexcept {
@@ -178,6 +181,7 @@ struct plainroot_toolkit_renderer_completion {
   uint64_t command_revision = 0;
   uint64_t frame_ready_sequence = 0;
   uint32_t frame_flags = 0;
+  double worker_queue_wait_ms = 0.0;
   double render_duration_ms = 0.0;
   plainroot_toolkit_result_v1 result = PLAINROOT_TOOLKIT_RESULT_OK;
   bool recreate_required = false;

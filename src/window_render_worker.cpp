@@ -66,10 +66,12 @@ void render_worker_main(plainroot_toolkit_window *window) noexcept {
     completion.target_generation = job.target_generation;
     completion.command_revision = job.command_revision;
     completion.frame_ready_sequence = job.frame_ready_sequence;
+    const auto render_started = std::chrono::steady_clock::now();
+    completion.worker_queue_wait_ms = std::chrono::duration<double, std::milli>(
+        render_started - job.queued_at).count();
 
     {
       std::lock_guard api_lock(window->renderer_api_mutex);
-      const auto render_started = std::chrono::steady_clock::now();
       plainroot_gfx_vulkan_frame_v2 frame{};
       frame.struct_size = sizeof(frame);
       frame.target_id = job.target_id;
@@ -196,6 +198,7 @@ plainroot_toolkit_result_v1 queue_window_renderer_frame(
   job.scale = frame.scale;
   job.command_revision = window->command_revision;
   job.frame_ready_sequence = window->frame_ready_sequence;
+  job.queued_at = std::chrono::steady_clock::now();
   if (++window->render_sequence == 0) ++window->render_sequence;
   job.sequence = window->render_sequence;
 
@@ -259,12 +262,14 @@ plainroot_toolkit_result_v1 dispatch_renderer_completions(
     if (profile_enabled()) {
       std::fprintf(stderr,
           "plainroot-toolkit-frame event=render-complete steady_ns=%llu "
-          "target=%llu sequence=%llu generation=%llu presented=%u retry=%u\n",
+          "target=%llu sequence=%llu generation=%llu presented=%u retry=%u "
+          "worker_queue_ms=%.3f render_ms=%.3f\n",
           static_cast<unsigned long long>(steady_nanoseconds()),
           static_cast<unsigned long long>(window->id),
           static_cast<unsigned long long>(completed->sequence),
           static_cast<unsigned long long>(completed->target_generation),
-          presented ? 1U : 0U, retry_required ? 1U : 0U);
+          presented ? 1U : 0U, retry_required ? 1U : 0U,
+          completed->worker_queue_wait_ms, completed->render_duration_ms);
     }
   }
   return PLAINROOT_TOOLKIT_RESULT_OK;
