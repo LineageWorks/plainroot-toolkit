@@ -392,6 +392,16 @@ navigation_host_consumer_tests = executable(
 test('Toolkit navigation host public consumer',
      navigation_host_consumer_tests)
 
+window_metrics_tests = executable(
+  'plainroot-toolkit-window-metrics-tests',
+  'tests/window_metrics_test.cpp',
+  dependencies: [ui_dep, wayland_dep, gfx_vulkan_dep, vulkan_dep],
+  include_directories: [include_directories('include'),
+                        include_directories('src')],
+  link_with: toolkit_library,
+)
+test('Toolkit adaptive content bounds', window_metrics_tests)
+
 window_event_tests = executable(
   'plainroot-toolkit-window-event-tests',
   ['tests/window_event_test.cpp', 'src/events.cpp', 'src/shortcut_keys.cpp',

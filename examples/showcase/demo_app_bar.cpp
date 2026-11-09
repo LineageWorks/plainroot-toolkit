@@ -7,6 +7,8 @@
 
 namespace showcase {
 namespace {
+constexpr uint32_t kDestinationInfoActionIdBase = 0x10000U;
+
 plainroot_toolkit_app_bar_action_v2 action(uint32_t id, uint32_t icon,
     const char* name, plainroot_toolkit_app_bar_action_fn activated, void* data) {
   return {sizeof(plainroot_toolkit_app_bar_action_v2), id, icon, name,
@@ -90,28 +92,45 @@ bool DemoUi::configure_app_bar_demo(plainroot_ui_widget* parent, std::string* er
   app_bar_back_navigation_ = false;
   const auto home = action(1, PLAINROOT_UI_ICON_HOME, _("Text & forms"),
                            app_bar_home_activated, this);
-  const auto info = action(2, PLAINROOT_UI_ICON_INFO, _("About this demo"),
-                           app_bar_info_activated, this);
-  const auto fail = [&] {
+  const auto set_destination_info_action = [&](uint32_t id) {
+    const auto info = action(id == 8 ? 2U : kDestinationInfoActionIdBase + id,
+                             PLAINROOT_UI_ICON_INFO,
+                             _("About this demo"), app_bar_info_activated,
+                             this);
+    return plainroot_toolkit_navigation_host_set_destination_actions_v2(
+        navigation_host_, id, &info, 1);
+  };
+  const auto fail = [&](const char* operation, uint32_t destination_id,
+                        plainroot_toolkit_result_v1 result) {
+    std::fprintf(stderr,
+                 "plainroot-toolkit-showcase: app bar setup failed at %s"
+                 " (destination=%u result=%u)\n",
+                 operation, destination_id, static_cast<uint32_t>(result));
     if (error != nullptr) *error = _("Unable to configure the app bar.");
     return false;
   };
-  if (plainroot_toolkit_navigation_host_set_navigation_action_v2(navigation_host_, &home) !=
-      PLAINROOT_TOOLKIT_RESULT_OK) return fail();
-  for (uint32_t id = 1; id <= 13; ++id)
-    if (plainroot_toolkit_navigation_host_set_destination_actions_v2(
-            navigation_host_, id, &info, 1) != PLAINROOT_TOOLKIT_RESULT_OK) return fail();
-  for (uint32_t id = 14; id <= 16; ++id)
-    if (plainroot_toolkit_navigation_host_set_destination_actions_v2(
-            navigation_host_, id, &info, 1) != PLAINROOT_TOOLKIT_RESULT_OK) return fail();
+  auto result = plainroot_toolkit_navigation_host_set_navigation_action_v2(
+      navigation_host_, &home);
+  if (result != PLAINROOT_TOOLKIT_RESULT_OK)
+    return fail("navigation action", 0, result);
+  for (uint32_t id = 1; id <= 13; ++id) {
+    result = set_destination_info_action(id);
+    if (result != PLAINROOT_TOOLKIT_RESULT_OK)
+      return fail("destination actions", id, result);
+  }
+  for (uint32_t id = 14; id <= 16; ++id) {
+    result = set_destination_info_action(id);
+    if (result != PLAINROOT_TOOLKIT_RESULT_OK)
+      return fail("destination actions", id, result);
+  }
 #ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
-  if (plainroot_toolkit_navigation_host_set_destination_actions_v2(
-          navigation_host_, 17, &info, 1) != PLAINROOT_TOOLKIT_RESULT_OK) return fail();
+  result = set_destination_info_action(17);
+  if (result != PLAINROOT_TOOLKIT_RESULT_OK)
+    return fail("destination actions", 17, result);
 #endif
-  if (plainroot_toolkit_navigation_host_set_destination_actions_v2(
-          navigation_host_, 8, &info, 1) != PLAINROOT_TOOLKIT_RESULT_OK) return fail();
   app_bar_demo_menu_ = plainroot_ui_menu_create_v1(context_, nullptr, 0.0F);
-  if (app_bar_demo_menu_ == nullptr) return fail();
+  if (app_bar_demo_menu_ == nullptr)
+    return fail("menu creation", 8, PLAINROOT_TOOLKIT_RESULT_UI_ERROR);
   const auto add_menu_item = [&](const char* label,
                                  plainroot_toolkit_app_bar_action_fn callback) {
     auto* item = plainroot_ui_menu_item_create_v1(
@@ -122,16 +141,17 @@ bool DemoUi::configure_app_bar_demo(plainroot_ui_widget* parent, std::string* er
   };
   if (!add_menu_item(_("About this demo"), app_bar_info_activated) ||
       !add_menu_item(_("Change theme"), app_bar_theme_activated))
-    return fail();
+    return fail("menu item creation", 8, PLAINROOT_TOOLKIT_RESULT_UI_ERROR);
   const char* menu_name = _("More options");
   const plainroot_toolkit_navigation_menu_v1 menu{
       sizeof(plainroot_toolkit_navigation_menu_v1), 4,
       PLAINROOT_UI_ICON_MORE, menu_name,
       static_cast<uint32_t>(std::string_view(menu_name).size()), 1,
       app_bar_demo_menu_};
-  if (plainroot_toolkit_navigation_host_set_destination_menu_v1(
-          navigation_host_, 8, &menu) != PLAINROOT_TOOLKIT_RESULT_OK)
-    return fail();
+  result = plainroot_toolkit_navigation_host_set_destination_menu_v1(
+      navigation_host_, 8, &menu);
+  if (result != PLAINROOT_TOOLKIT_RESULT_OK)
+    return fail("destination menu", 8, result);
   const auto add = [parent](plainroot_ui_widget* child) {
     return child != nullptr && plainroot_ui_widget_add_child_v1(parent, child) == PLAINROOT_UI_RESULT_OK;
   };
@@ -147,9 +167,12 @@ bool DemoUi::configure_app_bar_demo(plainroot_ui_widget* parent, std::string* er
       !add(plainroot_ui_label_create_v1(context_, menu_description.data(),
                                          menu_description.size(),
                                          PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3,
-                                         0))) return fail();
+                                         0)))
+    return fail("app-bar help labels", 0, PLAINROOT_TOOLKIT_RESULT_UI_ERROR);
   auto* buttons = plainroot_ui_wrap_create_v1(context_, 8, 8, 0);
-  if (!add(buttons)) return fail();
+  if (!add(buttons))
+    return fail("app-bar example controls", 0,
+                PLAINROOT_TOOLKIT_RESULT_UI_ERROR);
   struct Example { const char* label; plainroot_toolkit_app_bar_action_fn activate; };
   const Example examples[] = {
       {_("Toggle Home/Back action"), app_bar_toggle_navigation},
@@ -161,7 +184,8 @@ bool DemoUi::configure_app_bar_demo(plainroot_ui_widget* parent, std::string* er
     auto* button = plainroot_ui_button_create_v1(context_, example.label,
         static_cast<uint32_t>(std::string_view(example.label).size()), 0, example.activate, this);
     if (button == nullptr || plainroot_ui_widget_add_child_v1(buttons, button) != PLAINROOT_UI_RESULT_OK)
-      return fail();
+      return fail("app-bar example button", 0,
+                  PLAINROOT_TOOLKIT_RESULT_UI_ERROR);
   }
   return true;
 }
