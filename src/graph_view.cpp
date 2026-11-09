@@ -122,9 +122,10 @@ plainroot_render_text_layout *create_text_layout(
   options.utf8 = text.data();
   options.utf8_length = static_cast<uint32_t>(text.size());
   options.font_size = 12.0F;
-  options.direction = view->text_direction == PLAINROOT_UI_TEXT_RTL
-                          ? PLAINROOT_RENDER_TEXT_RTL
-                          : PLAINROOT_RENDER_TEXT_LTR;
+  // Tick labels carry measurement syntax (signs, localized numerals, and
+  // Latin units). Keep their paragraph base LTR in an RTL UI so the sign and
+  // unit stay in numeric order; strong RTL words still shape right-to-left.
+  options.direction = PLAINROOT_RENDER_TEXT_LTR;
   options.language = view->language.empty() ? "en" : view->language.c_str();
   return plainroot_render_text_layout_create_v1(view->text_context, &options);
 }

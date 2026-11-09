@@ -4,6 +4,7 @@
 #include <plainroot/toolkit_graph/graph_view.hpp>
 #include <plainroot/ui/widgets.h>
 
+#include <algorithm>
 #include <array>
 #include <cstdio>
 #include <cstdlib>
@@ -11,6 +12,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <limits>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -135,6 +137,21 @@ int format_long_y_tick(void *, uint32_t axis, double, char *output,
       axis == PLAINROOT_TOOLKIT_GRAPH_VIEW_AXIS_Y ? "54.4 MiB/s" : "Now";
   if (label.size() > output_capacity) return 0;
   std::memcpy(output, label.data(), label.size());
+  *output_length = label.size();
+  return 1;
+}
+
+int format_rtl_numeric_tick(void *, uint32_t axis, double, char *output,
+                            size_t output_capacity, size_t *output_length) {
+  static constexpr char x_label[] = "-\xD9\xA5m";
+  static constexpr char y_label[] = "\xD9\xA5 MiB/s";
+  const std::string_view label =
+      axis == PLAINROOT_TOOLKIT_GRAPH_VIEW_AXIS_X ? x_label : y_label;
+  if (output == nullptr || output_length == nullptr ||
+      label.size() >= output_capacity)
+    return 0;
+  std::memcpy(output, label.data(), label.size());
+  output[label.size()] = '\0';
   *output_length = label.size();
   return 1;
 }
@@ -538,6 +555,147 @@ bool test_y_axis_labels_fit_compact_viewport() {
          require(labels_fit, "keeps full Y-axis labels inside the viewport");
 }
 
+bool test_rtl_numeric_ticks_keep_ltr_order() {
+  GraphDocument document;
+  std::string error;
+  if (!require(document.create(fixture("monitor.graph.lua"), &error),
+               ("loads RTL tick graph: " + error).c_str()))
+    return false;
+  const std::array<plainroot_graph_lua_sample_v1, 3> samples{{
+      {0.0, 0.0, 1, 1}, {1.0, 5.0, 2, 1}, {2.0, 10.0, 3, 1},
+  }};
+  if (!require(document.set_source("monitor.cpu.percent", samples.data(),
+                                   samples.size(), &error),
+               ("sets RTL tick samples: " + error).c_str()))
+    return false;
+
+  auto font = load_font();
+  if (!require(!font.empty(), "finds a font for RTL tick labels")) return false;
+  plainroot_ui_context_options_v1 context_options{};
+  context_options.struct_size = sizeof(context_options);
+  context_options.font_data = font.data();
+  context_options.font_data_size = font.size();
+  context_options.text_direction = PLAINROOT_UI_TEXT_RTL;
+  context_options.language = "ar";
+  auto *context = plainroot_ui_context_create_v1(&context_options);
+  if (!require(context != nullptr, "creates an RTL UI context")) return false;
+
+  plainroot_render_text_context_options_v1 text_options{};
+  text_options.struct_size = sizeof(text_options);
+  text_options.font_data = font.data();
+  text_options.font_data_size = font.size();
+  auto *text_context = plainroot_render_text_context_create_v1(&text_options);
+  if (!require(text_context != nullptr, "creates an RTL graph text context")) {
+    plainroot_ui_context_destroy(context);
+    return false;
+  }
+
+  static constexpr char name[] = "CPU history";
+  static constexpr char description[] = "RTL numeric axis label test.";
+  plainroot_toolkit_graph_view_options_v1 options{};
+  options.struct_size = sizeof(options);
+  options.document = document.native_handle();
+  options.text_context = text_context;
+  options.accessible_name_utf8 = name;
+  options.accessible_name_length = sizeof(name) - 1;
+  options.accessible_description_utf8 = description;
+  options.accessible_description_length = sizeof(description) - 1;
+  options.language_utf8 = "ar";
+  options.text_direction = PLAINROOT_UI_TEXT_RTL;
+  options.minimum_width = 280.0F;
+  options.minimum_height = 220.0F;
+  options.format_tick = format_rtl_numeric_tick;
+
+  plainroot::toolkit_graph::GraphView view;
+  if (!require(plainroot::toolkit_graph::GraphView::create(
+                   context, options, view, &error),
+               ("creates RTL graph view: " + error).c_str())) {
+    plainroot_render_text_context_destroy(text_context);
+    plainroot_ui_context_destroy(context);
+    return false;
+  }
+  auto *root = plainroot_ui_box_create_v1(
+      context, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 1.0F);
+  const bool attached = root != nullptr && view.widget() != nullptr &&
+      plainroot_ui_widget_add_child_v1(root, view.widget()) ==
+          PLAINROOT_UI_RESULT_OK &&
+      plainroot_ui_context_set_root_v1(context, root) == PLAINROOT_UI_RESULT_OK;
+  plainroot_ui_rect_v1 bounds{};
+  bounds.struct_size = sizeof(bounds);
+  bounds.width = 420.0F;
+  bounds.height = 300.0F;
+  const bool laid_out = attached &&
+      plainroot_ui_context_layout_v1(context, &bounds) == PLAINROOT_UI_RESULT_OK;
+  auto *commands = plainroot_render_command_list_v2_create();
+  const bool emitted = laid_out && commands != nullptr &&
+      plainroot_ui_context_emit_v1(context, commands) == PLAINROOT_UI_RESULT_OK;
+
+  struct Extent {
+    float left = std::numeric_limits<float>::infinity();
+    float right = -std::numeric_limits<float>::infinity();
+    bool found = false;
+    float center() const { return (left + right) * 0.5F; }
+  };
+  std::array<Extent, 3> x_label_glyphs{};
+  bool found_numeric_tick = false;
+  if (emitted) {
+    const auto count = plainroot_render_command_list_v2_count(commands);
+    for (size_t index = 0; index < count; ++index) {
+      plainroot_render_command_v2 command{};
+      command.struct_size = sizeof(command);
+      if (!plainroot_render_command_list_v2_get(commands, index, &command) ||
+          command.base.type != PLAINROOT_RENDER_COMMAND_TEXT_LAYOUT ||
+          command.layout == nullptr)
+        continue;
+      uint32_t text_length = 0;
+      const char *text =
+          plainroot_render_text_layout_utf8(command.layout, &text_length);
+      static constexpr char expected[] = "-\xD9\xA5m";
+      if (text == nullptr ||
+          std::string_view(text, text_length) !=
+              std::string_view(expected, sizeof(expected) - 1))
+        continue;
+      found_numeric_tick = true;
+      for (size_t glyph_index = 0;
+           glyph_index < plainroot_render_text_layout_glyph_count(
+                             command.layout);
+           ++glyph_index) {
+        plainroot_render_text_glyph_v1 glyph{};
+        glyph.struct_size = sizeof(glyph);
+        if (!plainroot_render_text_layout_glyph_v1(command.layout, glyph_index,
+                                                    &glyph))
+          continue;
+        const size_t cluster = glyph.cluster == 0 ? 0
+                             : glyph.cluster == 1 ? 1
+                             : glyph.cluster == 3 ? 2
+                                                  : 3;
+        if (cluster >= x_label_glyphs.size()) continue;
+        auto &extent = x_label_glyphs[cluster];
+        const float end = glyph.x + glyph.advance_x;
+        extent.left = std::min(extent.left, std::min(glyph.x, end));
+        extent.right = std::max(extent.right, std::max(glyph.x, end));
+        extent.found = true;
+      }
+    }
+  }
+  const bool correct_order = std::all_of(
+      x_label_glyphs.begin(), x_label_glyphs.end(),
+      [](const Extent &extent) { return extent.found; }) &&
+      x_label_glyphs[0].center() < x_label_glyphs[1].center() &&
+      x_label_glyphs[1].center() < x_label_glyphs[2].center();
+
+  if (commands != nullptr) plainroot_render_command_list_v2_destroy(commands);
+  view.reset();
+  plainroot_render_text_context_destroy(text_context);
+  plainroot_ui_context_destroy(context);
+  return require(attached, "attaches the RTL graph view") &&
+         require(laid_out, "lays out the RTL graph") &&
+         require(emitted, "emits RTL graph tick labels") &&
+         require(found_numeric_tick, "renders the negative Arabic numeral tick") &&
+         require(correct_order,
+                 "keeps negative sign, Arabic digits, and Latin unit left-to-right");
+}
+
 bool test_rejects_polar_chart() {
   GraphDocument document;
   std::string error;
@@ -579,6 +737,7 @@ int main() {
   return test_live_cartesian_view() &&
                  test_long_histories_render_with_bounded_paths() &&
                  test_y_axis_labels_fit_compact_viewport() &&
+                 test_rtl_numeric_ticks_keep_ltr_order() &&
                  test_rejects_polar_chart()
              ? EXIT_SUCCESS
              : EXIT_FAILURE;
