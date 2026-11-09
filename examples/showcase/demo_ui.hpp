@@ -2,6 +2,7 @@
 
 #include "demo_datetime.hpp"
 #include "demo_range_media.hpp"
+#include "demo_task_progress.hpp"
 
 #include <plainroot/ui/widgets.h>
 #include <plainroot/system_info/system_info.h>
@@ -41,15 +42,11 @@ public:
   void show_snackbar(plainroot_ui_widget* snackbar, uint32_t duration_ms,
                      const char* success_message);
   void dismiss_snackbar();
-  void set_application(plainroot_toolkit_application* application) noexcept {
-    progress_application_ = application;
-  }
   void set_window(plainroot_toolkit_window* window) noexcept {
     window_ = window;
   }
-  bool start_progress_simulator(
-      plainroot_toolkit_application* application);
-  void stop_progress_simulator();
+  bool start_sample_task(plainroot_toolkit_application* application);
+  void stop_sample_task();
   plainroot_ui_context* context() const noexcept { return context_; }
   bool right_to_left() const noexcept { return rtl_; }
   plainroot_toolkit_navigation_host* navigation_host() const noexcept {
@@ -149,12 +146,12 @@ private:
   static void example_sheet_dismissed(
       void* data, plainroot_toolkit_window* window,
       plainroot_toolkit_sheet_dismiss_reason_v1 reason);
-  void progress_simulation_loop(std::stop_token stop_token);
-  void toggle_download_progress();
-  void restart_download_progress();
-  void advance_download_progress();
+  void sample_task_loop(std::stop_token stop_token);
+  void toggle_sample_progress();
+  void restart_sample_progress();
+  void update_sample_progress();
   void set_indeterminate_progress_running(bool running);
-  void set_download_progress(float value);
+  void set_sample_progress(float value);
   void set_progress_worker_running(bool running);
   void show_example_dialog(ExampleDialog kind, const char* failure_message);
   void show_example_sheet(plainroot_ui_widget* root, bool side_sheet,
@@ -210,13 +207,15 @@ private:
   plainroot_ui_widget* progress_label_ = nullptr;
   plainroot_ui_widget* wavy_progress_label_ = nullptr;
   plainroot_ui_widget* progress_toggle_button_ = nullptr;
-  float download_progress_ = 0.35F;
-  bool download_running_ = false;
+  float sample_progress_ = 0.0F;
+  bool sample_task_running_ = false;
   bool indeterminate_progress_running_ = true;
   plainroot_toolkit_application* progress_application_ = nullptr;
   std::mutex progress_mutex_;
   std::condition_variable_any progress_wake_;
   bool progress_worker_running_ = false;
+  SampleTaskProgress sample_task_progress_;
+  std::uint64_t sample_task_generation_ = 0U;
   std::jthread progress_thread_;
   plainroot_ui_theme_preset_v1 theme_preset_ = PLAINROOT_UI_THEME_DARK;
   RangeMediaShowcase range_media_showcase_;

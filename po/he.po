@@ -44,8 +44,8 @@ msgid "system information polling is unavailable"
 msgstr "system information polling is unavailable"
 
 #: examples/showcase/main.cpp:245
-msgid "progress simulator is unavailable"
-msgstr "סימולטור ההתקדמות אינו זמין."
+msgid "sample task could not be started"
+msgstr "לא ניתן היה להתחיל את משימת הדוגמה."
 
 #: examples/showcase/demo_ui.cpp:38
 msgid "unable to add a widget to the showcase window"
@@ -1355,12 +1355,12 @@ msgid "Choose a snackbar example."
 msgstr "בחרו דוגמה להודעה זמנית."
 
 #: examples/showcase/demo_status.cpp:199
-msgid "Download progress"
-msgstr "התקדמות הורדה"
+msgid "Sample task progress, linear"
+msgstr "התקדמות משימת הדוגמה, קווי"
 
 #: examples/showcase/demo_status.cpp:200
-msgid "Installation progress"
-msgstr "התקדמות התקנה"
+msgid "Sample task progress, circular"
+msgstr "התקדמות משימת הדוגמה, מעגלי"
 
 #: examples/showcase/demo_status.cpp:201
 msgid "Loading progress"
@@ -1379,12 +1379,12 @@ msgid "Wavy background task progress"
 msgstr "מחוון גלי למשימת רקע"
 
 #: examples/showcase/demo_status.cpp:220
-msgid "Wavy download progress"
-msgstr "מחוון הורדה גלי"
+msgid "Wavy sample task progress, linear"
+msgstr "התקדמות קווית גלית של משימת הדוגמה"
 
 #: examples/showcase/demo_status.cpp:222
-msgid "Wavy installation progress"
-msgstr "מחוון התקנה גלי"
+msgid "Wavy sample task progress, circular"
+msgstr "התקדמות מעגלית גלית של משימת הדוגמה"
 
 #: examples/showcase/demo_icons_buttons.cpp:21
 #: examples/showcase/demo_icons_buttons.cpp:75

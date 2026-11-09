@@ -109,7 +109,8 @@ wall-clock durations; the event-loop measurement includes its Wayland wait.
 They do not measure GPU execution time.
 
 Pass `--profile-quiet` to the showcase to disable its Lua file watcher, system
-information poller, and progress simulator while profiling. For example:
+information poller, and sample task while profiling. The determinate
+progress example reports completed, verified data-copy batches. For example:
 
 ```sh
 PLAINROOT_PROFILE_RENDER=1 just run-showcase --profile-quiet --page markdown

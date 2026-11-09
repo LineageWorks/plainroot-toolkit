@@ -48,7 +48,7 @@ msgid "system information polling is unavailable"
 msgstr ""
 
 #: examples/showcase/main.cpp:269
-msgid "progress simulator is unavailable"
+msgid "sample task could not be started"
 msgstr ""
 
 #: examples/showcase/demo_ui.cpp:39
@@ -1332,11 +1332,11 @@ msgid "Choose a snackbar example."
 msgstr ""
 
 #: examples/showcase/demo_status.cpp:199
-msgid "Download progress"
+msgid "Sample task progress, linear"
 msgstr ""
 
 #: examples/showcase/demo_status.cpp:200
-msgid "Installation progress"
+msgid "Sample task progress, circular"
 msgstr ""
 
 #: examples/showcase/demo_status.cpp:201
@@ -1356,11 +1356,11 @@ msgid "Wavy background task progress"
 msgstr ""
 
 #: examples/showcase/demo_status.cpp:220
-msgid "Wavy download progress"
+msgid "Wavy sample task progress, linear"
 msgstr ""
 
 #: examples/showcase/demo_status.cpp:222
-msgid "Wavy installation progress"
+msgid "Wavy sample task progress, circular"
 msgstr ""
 
 #: examples/showcase/demo_icons_buttons.cpp:21

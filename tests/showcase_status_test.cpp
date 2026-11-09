@@ -1,8 +1,11 @@
 #include "../examples/showcase/demo_status.hpp"
+#include "../examples/showcase/demo_task_progress.hpp"
 
 #include <plainroot/ui/theme.h>
 
 #include <cstdlib>
+#include <cmath>
+#include <cstdint>
 #include <fstream>
 #include <iostream>
 #include <iterator>
@@ -16,6 +19,35 @@ bool require(bool condition, const char *message) {
   if (condition) return true;
   std::cerr << "FAIL: " << message << '\n';
   return false;
+}
+
+bool test_sample_task_progress() {
+  showcase::SampleTaskProgress progress;
+  if (!require(progress.completed_work_units() == 0U &&
+                   progress.value() == 0.0F && !progress.complete(),
+               "sample task begins at zero completed work"))
+    return false;
+
+  for (uint32_t index = 0U; index < 25U; ++index)
+    progress.record_completed_work_unit();
+  if (!require(progress.completed_work_units() == 25U &&
+                   std::abs(progress.value() - 0.5F) < 0.0001F &&
+                   !progress.complete(),
+               "sample task progress reflects half of the completed batches"))
+    return false;
+
+  for (uint32_t index = 25U; index < 50U; ++index)
+    progress.record_completed_work_unit();
+  progress.record_completed_work_unit();
+  if (!require(progress.completed_work_units() == 50U &&
+                   progress.value() == 1.0F && progress.complete(),
+               "sample task progress reaches one and stays bounded"))
+    return false;
+
+  progress.reset();
+  return require(progress.completed_work_units() == 0U &&
+                     progress.value() == 0.0F,
+                 "restarting a sample task resets completed work");
 }
 
 std::vector<char> load_font() {
@@ -63,6 +95,7 @@ bool drain_events(plainroot_ui_context *context, uint64_t expected_node,
 }  // namespace
 
 int main() {
+  if (!test_sample_task_progress()) return 1;
   const auto font = load_font();
   if (!require(!font.empty(), "loads a font for the showcase status test"))
     return 1;

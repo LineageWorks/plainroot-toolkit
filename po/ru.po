@@ -46,8 +46,8 @@ msgid "system information polling is unavailable"
 msgstr "system information polling is unavailable"
 
 #: examples/showcase/main.cpp:245
-msgid "progress simulator is unavailable"
-msgstr "Симулятор прогресса недоступен."
+msgid "sample task could not be started"
+msgstr "Не удалось запустить демонстрационную задачу."
 
 #: examples/showcase/demo_ui.cpp:38
 msgid "unable to add a widget to the showcase window"
@@ -1388,12 +1388,12 @@ msgid "Choose a snackbar example."
 msgstr "Выберите пример уведомления."
 
 #: examples/showcase/demo_status.cpp:199
-msgid "Download progress"
-msgstr "Ход загрузки"
+msgid "Sample task progress, linear"
+msgstr "Прогресс демонстрационной задачи, линейный"
 
 #: examples/showcase/demo_status.cpp:200
-msgid "Installation progress"
-msgstr "Ход установки"
+msgid "Sample task progress, circular"
+msgstr "Прогресс демонстрационной задачи, круговой"
 
 #: examples/showcase/demo_status.cpp:201
 msgid "Loading progress"
@@ -1412,12 +1412,12 @@ msgid "Wavy background task progress"
 msgstr "Волнистый индикатор фоновой задачи"
 
 #: examples/showcase/demo_status.cpp:220
-msgid "Wavy download progress"
-msgstr "Волнистый индикатор загрузки файла"
+msgid "Wavy sample task progress, linear"
+msgstr "Волнистый линейный индикатор прогресса демонстрационной задачи"
 
 #: examples/showcase/demo_status.cpp:222
-msgid "Wavy installation progress"
-msgstr "Волнистый индикатор установки"
+msgid "Wavy sample task progress, circular"
+msgstr "Волнистый круговой индикатор прогресса демонстрационной задачи"
 
 #: examples/showcase/demo_icons_buttons.cpp:21
 #: examples/showcase/demo_icons_buttons.cpp:75

@@ -199,7 +199,6 @@ int main(int argc, char **argv) {
     plainroot_toolkit_application_destroy(application);
     return 1;
   }
-  ui.set_application(application);
   if (plainroot_toolkit_application_follow_active_theme_v1(
           application, ui.context(), message.data(), message.size()) !=
       PLAINROOT_TOOLKIT_RESULT_OK)
@@ -282,9 +281,9 @@ int main(int argc, char **argv) {
   if (!profile_quiet && !system_info_poller.start(application, &ui))
     std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n",
                  _("system information polling is unavailable"));
-  if (!profile_quiet && !ui.start_progress_simulator(application))
+  if (!profile_quiet && !ui.start_sample_task(application))
     std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n",
-                 _("progress simulator is unavailable"));
+                 _("sample task could not be started"));
 
   const auto result = plainroot_toolkit_application_run_v1(
       application, message.data(), message.size());
@@ -292,7 +291,7 @@ int main(int argc, char **argv) {
   lua_view_hot_reload.stop();
 #endif
   system_info_poller.stop();
-  ui.stop_progress_simulator();
+  ui.stop_sample_task();
   if (result != PLAINROOT_TOOLKIT_RESULT_OK)
     std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n", message.data());
   plainroot_toolkit_window_destroy(window);

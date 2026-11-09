@@ -136,11 +136,11 @@ bool append_status_view(
   auto *wavy_determinate_row = plainroot_ui_box_create_v1(
       context, PLAINROOT_UI_AXIS_HORIZONTAL, 12.0F, 0.0F);
   auto *determinate_wavy_linear = plainroot_ui_progress_indicator_create_v1(
-      context, PLAINROOT_UI_PROGRESS_LINEAR, 1U, 0.35F, 1.0F);
-  auto *wavy_progress_value_label = label(context, "35%",
+      context, PLAINROOT_UI_PROGRESS_LINEAR, 1U, 0.0F, 1.0F);
+  auto *wavy_progress_value_label = label(context, "0%",
                                           PLAINROOT_UI_COLOR_PRIMARY_V3);
   auto *determinate_wavy_circular = plainroot_ui_progress_indicator_create_v1(
-      context, PLAINROOT_UI_PROGRESS_CIRCULAR, 1U, 0.35F, 0.0F);
+      context, PLAINROOT_UI_PROGRESS_CIRCULAR, 1U, 0.0F, 0.0F);
   auto *indeterminate_actions =
       plainroot_ui_wrap_create_v1(context, 12.0F, 8.0F, 0.0F);
   auto *toggle_indeterminate_button = button(
@@ -153,8 +153,8 @@ bool append_status_view(
   auto *determinate_standard_heading = label(
       context, _("Standard"), PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
   auto *determinate_linear = plainroot_ui_progress_indicator_create_v1(
-      context, PLAINROOT_UI_PROGRESS_LINEAR, 1U, 0.35F, 1.0F);
-  auto *progress_value_label = label(context, "35%",
+      context, PLAINROOT_UI_PROGRESS_LINEAR, 1U, 0.0F, 1.0F);
+  auto *progress_value_label = label(context, "0%",
                                      PLAINROOT_UI_COLOR_PRIMARY_V3);
   auto *determinate_row = plainroot_ui_box_create_v1(
       context, PLAINROOT_UI_AXIS_HORIZONTAL, 12.0F, 0.0F);
@@ -165,7 +165,7 @@ bool append_status_view(
   auto *restart_progress_button = button(context, _("Restart progress"),
                                          restart_progress, user_data);
   auto *determinate_circular = plainroot_ui_progress_indicator_create_v1(
-      context, PLAINROOT_UI_PROGRESS_CIRCULAR, 1U, 0.35F, 0.0F);
+      context, PLAINROOT_UI_PROGRESS_CIRCULAR, 1U, 0.0F, 0.0F);
   auto *snackbar_heading = label(context, _("Snackbars"),
                                   PLAINROOT_UI_COLOR_ON_SURFACE_V3);
   auto *snackbar_detail = label(
@@ -214,8 +214,10 @@ bool append_status_view(
       show_action_button == nullptr || show_persistent_button == nullptr ||
       dismiss_button == nullptr || *action_snackbar == nullptr ||
       *persistent_snackbar == nullptr || *status_label == nullptr ||
-      !set_accessible_name(determinate_linear, _("Download progress")) ||
-      !set_accessible_name(determinate_circular, _("Installation progress")) ||
+      !set_accessible_name(determinate_linear,
+                           _("Sample task progress, linear")) ||
+      !set_accessible_name(determinate_circular,
+                           _("Sample task progress, circular")) ||
       !set_accessible_name(indeterminate_linear, _("Loading progress")) ||
       !set_accessible_name(indeterminate_circular, _("Background task progress")) ||
       plainroot_ui_progress_indicator_set_style_v1(
@@ -235,9 +237,9 @@ bool append_status_view(
       !set_accessible_name(indeterminate_wavy_circular,
                            _("Wavy background task progress")) ||
       !set_accessible_name(determinate_wavy_linear,
-                           _("Wavy download progress")) ||
+                           _("Wavy sample task progress, linear")) ||
       !set_accessible_name(determinate_wavy_circular,
-                           _("Wavy installation progress")) ||
+                           _("Wavy sample task progress, circular")) ||
       !add_child(parent, content, error) || !add_child(content, title, error) ||
       !add_child(content, detail, error) ||
       !add_child(content, progress_heading, error) ||

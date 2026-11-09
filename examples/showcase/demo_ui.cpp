@@ -41,12 +41,15 @@ bool add_child(plainroot_ui_widget *parent, plainroot_ui_widget *child,
   return false;
 }
 
+constexpr size_t kSampleCopyChunkBytes = 64U * 1024U;
+constexpr auto kSampleCopyInterval = std::chrono::milliseconds(180);
+
 } // namespace
 
 DemoUi::DemoUi() = default;
 
 DemoUi::~DemoUi() {
-  stop_progress_simulator();
+  stop_sample_task();
 #ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
   if (lua_view_ != nullptr) {
     std::array<char, 512> error{};
@@ -153,57 +156,96 @@ void DemoUi::set_indeterminate_progress_running(bool running) {
   }
 }
 
-bool DemoUi::start_progress_simulator(
+bool DemoUi::start_sample_task(
     plainroot_toolkit_application* application) {
   if (application == nullptr || progress_thread_.joinable())
     return false;
-  progress_application_ = application;
+  {
+    std::lock_guard lock(progress_mutex_);
+    progress_application_ = application;
+  }
   try {
     progress_thread_ = std::jthread(
         [this](std::stop_token stop_token) {
-          progress_simulation_loop(stop_token);
+          sample_task_loop(stop_token);
         });
   } catch (const std::system_error&) {
+    std::lock_guard lock(progress_mutex_);
     progress_application_ = nullptr;
     return false;
   } catch (const std::bad_alloc&) {
+    std::lock_guard lock(progress_mutex_);
     progress_application_ = nullptr;
     return false;
   }
   return true;
 }
 
-void DemoUi::stop_progress_simulator() {
+void DemoUi::stop_sample_task() {
   if (progress_thread_.joinable()) {
     progress_thread_.request_stop();
     progress_wake_.notify_all();
     progress_thread_.join();
   }
   set_progress_worker_running(false);
-  progress_application_ = nullptr;
-  download_running_ = false;
+  {
+    std::lock_guard lock(progress_mutex_);
+    progress_application_ = nullptr;
+  }
+  sample_task_running_ = false;
 }
 
-void DemoUi::progress_simulation_loop(std::stop_token stop_token) {
+void DemoUi::sample_task_loop(std::stop_token stop_token) {
+  std::array<uint8_t, kSampleCopyChunkBytes> source{};
+  std::array<uint8_t, kSampleCopyChunkBytes> destination{};
+  for (size_t index = 0; index < source.size(); ++index)
+    source[index] = static_cast<uint8_t>((index * 37U + 11U) & 0xffU);
+
   while (!stop_token.stop_requested()) {
     std::unique_lock lock(progress_mutex_);
     progress_wake_.wait(lock, stop_token,
                         [this] { return progress_worker_running_; });
     if (stop_token.stop_requested())
       break;
-    const bool paused = progress_wake_.wait_for(
-        lock, stop_token, std::chrono::milliseconds(200),
-        [this] { return !progress_worker_running_; });
-    if (stop_token.stop_requested())
-      break;
-    if (paused)
+    if (sample_task_progress_.complete()) {
+      progress_worker_running_ = false;
       continue;
+    }
+    const uint64_t generation = sample_task_generation_;
+    lock.unlock();
+
+    std::copy(source.begin(), source.end(), destination.begin());
+    const bool chunk_matches =
+        std::equal(source.begin(), source.end(), destination.begin());
+
+    lock.lock();
+    if (generation != sample_task_generation_)
+      continue;
+    if (!chunk_matches) {
+      progress_worker_running_ = false;
+      continue;
+    }
+    sample_task_progress_.record_completed_work_unit();
+    const bool complete = sample_task_progress_.complete();
+    if (complete)
+      progress_worker_running_ = false;
     auto* application = progress_application_;
     lock.unlock();
+
     if (application == nullptr)
       break;
     (void)plainroot_toolkit_application_post_v1(
         application, progress_tick, this, nullptr);
+
+    if (complete)
+      continue;
+    lock.lock();
+    progress_wake_.wait_for(
+        lock, stop_token, kSampleCopyInterval,
+        [this, generation] {
+          return !progress_worker_running_ ||
+                 generation != sample_task_generation_;
+        });
   }
 }
 
@@ -423,24 +465,24 @@ void DemoUi::set_progress_worker_running(bool running) {
   progress_wake_.notify_all();
 }
 
-void DemoUi::set_download_progress(float value) {
-  download_progress_ = std::clamp(value, 0.0F, 1.0F);
+void DemoUi::set_sample_progress(float value) {
+  sample_progress_ = std::clamp(value, 0.0F, 1.0F);
   if (progress_indicator_ != nullptr)
     (void)plainroot_ui_progress_indicator_set_value_v1(
-        progress_indicator_, download_progress_);
+        progress_indicator_, sample_progress_);
   if (determinate_circular_indicator_ != nullptr)
     (void)plainroot_ui_progress_indicator_set_value_v1(
-        determinate_circular_indicator_, download_progress_);
+        determinate_circular_indicator_, sample_progress_);
   if (determinate_wavy_linear_indicator_ != nullptr)
     (void)plainroot_ui_progress_indicator_set_value_v1(
-        determinate_wavy_linear_indicator_, download_progress_);
+        determinate_wavy_linear_indicator_, sample_progress_);
   if (determinate_wavy_circular_indicator_ != nullptr)
     (void)plainroot_ui_progress_indicator_set_value_v1(
-        determinate_wavy_circular_indicator_, download_progress_);
+        determinate_wavy_circular_indicator_, sample_progress_);
   if (progress_label_ == nullptr && wavy_progress_label_ == nullptr)
     return;
   const auto percent = static_cast<unsigned int>(
-      download_progress_ * 100.0F + 0.5F);
+      sample_progress_ * 100.0F + 0.5F);
   const auto text = i18n::format_number(percent) + "%";
   if (progress_label_ != nullptr)
     (void)plainroot_ui_widget_set_text_v1(
@@ -450,11 +492,11 @@ void DemoUi::set_download_progress(float value) {
         wavy_progress_label_, text.c_str(), static_cast<uint32_t>(text.size()));
 }
 
-void DemoUi::toggle_download_progress() {
+void DemoUi::toggle_sample_progress() {
   if (progress_indicator_ == nullptr || progress_toggle_button_ == nullptr)
     return;
-  if (download_running_) {
-    download_running_ = false;
+  if (sample_task_running_) {
+    sample_task_running_ = false;
     set_progress_worker_running(false);
     const char* text = _("Start progress");
     (void)plainroot_ui_widget_set_text_v1(
@@ -462,9 +504,18 @@ void DemoUi::toggle_download_progress() {
         static_cast<uint32_t>(std::string_view(text).size()));
     return;
   }
-  if (download_progress_ >= 1.0F)
-    set_download_progress(0.0F);
-  download_running_ = true;
+  bool finished = false;
+  {
+    std::lock_guard lock(progress_mutex_);
+    finished = sample_task_progress_.complete();
+    if (finished) {
+      ++sample_task_generation_;
+      sample_task_progress_.reset();
+    }
+  }
+  if (finished)
+    set_sample_progress(0.0F);
+  sample_task_running_ = true;
   set_progress_worker_running(true);
   const char* text = _("Pause progress");
   (void)plainroot_ui_widget_set_text_v1(
@@ -472,25 +523,37 @@ void DemoUi::toggle_download_progress() {
       static_cast<uint32_t>(std::string_view(text).size()));
 }
 
-void DemoUi::restart_download_progress() {
+void DemoUi::restart_sample_progress() {
   if (progress_indicator_ == nullptr || progress_toggle_button_ == nullptr)
     return;
-  set_download_progress(0.0F);
-  download_running_ = true;
-  set_progress_worker_running(true);
+  {
+    std::lock_guard lock(progress_mutex_);
+    ++sample_task_generation_;
+    sample_task_progress_.reset();
+    progress_worker_running_ = true;
+  }
+  progress_wake_.notify_all();
+  set_sample_progress(0.0F);
+  sample_task_running_ = true;
   const char* text = _("Pause progress");
   (void)plainroot_ui_widget_set_text_v1(
       progress_toggle_button_, text,
       static_cast<uint32_t>(std::string_view(text).size()));
 }
 
-void DemoUi::advance_download_progress() {
-  if (!download_running_ || progress_indicator_ == nullptr)
+void DemoUi::update_sample_progress() {
+  if (progress_indicator_ == nullptr)
     return;
-  const float next = download_progress_ + 0.02F;
-  set_download_progress(next >= 0.995F ? 1.0F : next);
-  if (download_progress_ >= 1.0F) {
-    download_running_ = false;
+  float value = 0.0F;
+  bool complete = false;
+  {
+    std::lock_guard lock(progress_mutex_);
+    value = sample_task_progress_.value();
+    complete = sample_task_progress_.complete();
+  }
+  set_sample_progress(value);
+  if (complete) {
+    sample_task_running_ = false;
     set_progress_worker_running(false);
     const char* text = _("Start progress");
     (void)plainroot_ui_widget_set_text_v1(
@@ -577,19 +640,19 @@ void DemoUi::stop_indeterminate_progress_activated(
 void DemoUi::toggle_progress_activated(void* data, plainroot_ui_widget*) {
   auto* self = static_cast<DemoUi*>(data);
   if (self != nullptr)
-    self->toggle_download_progress();
+    self->toggle_sample_progress();
 }
 
 void DemoUi::restart_progress_activated(void* data, plainroot_ui_widget*) {
   auto* self = static_cast<DemoUi*>(data);
   if (self != nullptr)
-    self->restart_download_progress();
+    self->restart_sample_progress();
 }
 
 void DemoUi::progress_tick(void* data) {
   auto* self = static_cast<DemoUi*>(data);
   if (self != nullptr)
-    self->advance_download_progress();
+    self->update_sample_progress();
 }
 
 void DemoUi::show_alert_activated(void* data, plainroot_ui_widget*) {
@@ -997,7 +1060,12 @@ bool DemoUi::build_screen(std::string *error) {
   determinate_wavy_linear_indicator_ = nullptr;
   determinate_wavy_circular_indicator_ = nullptr;
   set_progress_worker_running(false);
-  download_running_ = false;
+  sample_task_running_ = false;
+  {
+    std::lock_guard lock(progress_mutex_);
+    ++sample_task_generation_;
+    sample_task_progress_.reset();
+  }
   progress_indicator_ = nullptr;
   progress_label_ = nullptr;
   wavy_progress_label_ = nullptr;
@@ -1007,7 +1075,7 @@ bool DemoUi::build_screen(std::string *error) {
   motion_presence_visible_ = true;
   motion_reduced_preview_ = false;
   motion_duration_scale_ = 1.0;
-  download_progress_ = 0.35F;
+  sample_progress_ = 0.0F;
   const char *app_title = _("PlainrootDE Toolkit Showcase");
   plainroot_toolkit_navigation_host_options_v1 host_options{};
   host_options.struct_size = sizeof(host_options);
