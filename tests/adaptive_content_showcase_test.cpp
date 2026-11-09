@@ -384,6 +384,58 @@ bool adaptive_content_in_navigation_shell() {
     if (!passed) break;
   }
 
+  if (passed) {
+    window.width = 390;
+    window.height = 390;
+    auto* page_scroll = host->destinations.front().page_scroll;
+    passed = require(plainroot_toolkit_navigation_host_attach_window_v1(
+                        host, &window) == PLAINROOT_TOOLKIT_RESULT_OK,
+                    "restores the constrained phone shell before scrolling") &&
+        layout(context.get(), 390.0F, 390.0F);
+    auto* final_action = named_widget(
+        page_scroll, "Open details for Release notes");
+    plainroot_ui_rect_v1 scrollport_bounds{};
+    scrollport_bounds.struct_size = sizeof(scrollport_bounds);
+    plainroot_ui_rect_v1 initial_action_bounds{};
+    initial_action_bounds.struct_size = sizeof(initial_action_bounds);
+    passed = passed &&
+        require(page_scroll != nullptr && final_action != nullptr &&
+                    plainroot_ui_widget_bounds_v1(
+                        page_scroll, &scrollport_bounds) ==
+                        PLAINROOT_UI_RESULT_OK &&
+                    plainroot_ui_widget_bounds_v1(
+                        final_action, &initial_action_bounds) ==
+                        PLAINROOT_UI_RESULT_OK,
+                "reads the scrollport and final feed action bounds") &&
+        require(initial_action_bounds.y + initial_action_bounds.height >
+                    scrollport_bounds.y + scrollport_bounds.height,
+                "keeps the final feed action available below the phone fold");
+
+    if (passed) {
+      passed = require(plainroot_ui_scroll_area_set_offset_v1(
+                           page_scroll, 0.0F, 10000.0F) ==
+                           PLAINROOT_UI_RESULT_OK &&
+                           layout(context.get(), 390.0F, 390.0F),
+                       "scrolls the constrained feed to its maximum offset");
+      float scroll_x = 0.0F;
+      float scroll_y = 0.0F;
+      plainroot_ui_rect_v1 final_action_bounds{};
+      final_action_bounds.struct_size = sizeof(final_action_bounds);
+      passed = passed &&
+          require(plainroot_ui_scroll_area_get_offset_v1(
+                      page_scroll, &scroll_x, &scroll_y) ==
+                      PLAINROOT_UI_RESULT_OK && scroll_y > 0.0F,
+                  "clamps the requested offset to a scrollable phone range") &&
+          require(plainroot_ui_widget_bounds_v1(
+                      final_action, &final_action_bounds) ==
+                      PLAINROOT_UI_RESULT_OK &&
+                      final_action_bounds.y >= scrollport_bounds.y &&
+                      final_action_bounds.y + final_action_bounds.height <=
+                          scrollport_bounds.y + scrollport_bounds.height,
+                  "brings the final feed action fully inside the phone scrollport");
+    }
+  }
+
   plainroot_toolkit_navigation_host_destroy(host);
   return passed;
 }
