@@ -327,8 +327,10 @@ bool adaptive_content_in_navigation_shell() {
     float minimum_page_width;
   };
   constexpr std::array viewports = {
-      ShellViewport{390, 844, true, false, 0.0F},
-      ShellViewport{599, 760, true, false, 0.0F},
+      ShellViewport{320, 568, true, false, 276.0F},
+      ShellViewport{390, 390, true, false, 346.0F},
+      ShellViewport{390, 844, true, false, 346.0F},
+      ShellViewport{599, 760, true, false, 555.0F},
       ShellViewport{600, 760, true, false, 0.0F},
       ShellViewport{719, 760, true, false, 0.0F},
       ShellViewport{720, 720, false, false, 460.0F},
@@ -356,19 +358,28 @@ bool adaptive_content_in_navigation_shell() {
     const bool compact = named_widget(
         root, "Open details for Recent files") != nullptr;
     const bool supporting = named_widget(root, "Related information") != nullptr;
+    plainroot_ui_rect_v1 page_bounds{};
+    page_bounds.struct_size = sizeof(page_bounds);
+    const bool has_page_bounds =
+        plainroot_ui_widget_bounds_v1(page, &page_bounds) ==
+        PLAINROOT_UI_RESULT_OK;
     passed = passed &&
         require(compact == viewport.compact,
                 "selects content layout using width left by app navigation") &&
         require(supporting == viewport.supporting,
-                "shows supporting content when shell width permits it");
+                "shows supporting content when shell width permits it") &&
+        require(has_page_bounds && page_bounds.width > 0.0F &&
+                    page_bounds.height > 0.0F,
+                "keeps a visible page viewport at each shell size");
     if (viewport.minimum_page_width > 0.0F) {
-      plainroot_ui_rect_v1 page_bounds{};
-      page_bounds.struct_size = sizeof(page_bounds);
-      const bool has_bounds = plainroot_ui_widget_bounds_v1(page, &page_bounds) ==
-                              PLAINROOT_UI_RESULT_OK;
+      if (page_bounds.width < viewport.minimum_page_width) {
+        std::cerr << "viewport " << viewport.width << 'x' << viewport.height
+                  << " page width " << page_bounds.width << " below expected "
+                  << viewport.minimum_page_width << '\n';
+      }
       passed = passed && require(
-          has_bounds && page_bounds.width >= viewport.minimum_page_width,
-          "selected composition fits the actual app-shell page width");
+          page_bounds.width >= viewport.minimum_page_width,
+          "page content fits the actual app-shell width after insets");
     }
     if (!passed) break;
   }
