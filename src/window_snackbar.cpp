@@ -2,6 +2,32 @@
 
 #include <array>
 
+namespace plainroot::toolkit {
+
+plainroot_toolkit_result_v1 expire_window_snackbar_if_due(
+    plainroot_toolkit_window *window,
+    std::chrono::steady_clock::time_point now, bool *expired,
+    char *error_buffer, size_t error_buffer_size) {
+  if (window == nullptr)
+    return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  if (expired != nullptr) *expired = false;
+  if (!window->snackbar_deadline_active || now < window->snackbar_expires_at)
+    return PLAINROOT_TOOLKIT_RESULT_OK;
+
+  window->snackbar_deadline_active = false;
+  if (plainroot_ui_context_dismiss_current_snackbar_v1(window->ui_context) !=
+      PLAINROOT_UI_RESULT_OK) {
+    set_error(error_buffer, error_buffer_size,
+              "unable to expire the window snackbar");
+    return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
+  }
+  if (expired != nullptr) *expired = true;
+  if (!window->configured) return PLAINROOT_TOOLKIT_RESULT_OK;
+  return refresh_window_ui(window, error_buffer, error_buffer_size);
+}
+
+}  // namespace plainroot::toolkit
+
 extern "C" plainroot_toolkit_result_v1
 plainroot_toolkit_window_show_snackbar_v1(
     plainroot_toolkit_window *window, plainroot_ui_widget *snackbar,

@@ -6,6 +6,7 @@
 #include <linux/input-event-codes.h>
 #include <memory>
 #include <string>
+#include <glib.h>
 
 plainroot_toolkit_application::~plainroot_toolkit_application() = default;
 plainroot_toolkit_window::~plainroot_toolkit_window() = default;
@@ -66,6 +67,26 @@ plainroot_toolkit_result_v1 run_posted_tasks(
 }
 
 }  // namespace plainroot::toolkit
+
+namespace {
+int captured_dispatch_timeout = -2;
+}
+
+extern "C" int plainroot_wayland_display_dispatch_with_fds_v1(
+    plainroot_wayland_display *, plainroot_wayland_poll_fd_v1 *additional_fds,
+    size_t additional_fd_count, int timeout_milliseconds, char *message,
+    size_t message_size) {
+  captured_dispatch_timeout = timeout_milliseconds;
+  for (size_t index = 0; index < additional_fd_count; ++index)
+    additional_fds[index].revents = 0U;
+  if (message != nullptr && message_size > 0U) message[0] = '\0';
+  return 1;
+}
+
+extern "C" int plainroot_wayland_display_next_event(
+    plainroot_wayland_display *, plainroot_wayland_event_v1 *) {
+  return 0;
+}
 
 namespace {
 
@@ -207,11 +228,37 @@ bool test_alt_shortcut_wayland_event() {
                  "dispatches a Wayland Alt+S event to the registered action");
 }
 
+bool test_snackbar_deadline_limits_event_wait() {
+  plainroot_toolkit_application application;
+  application.owner_thread = std::this_thread::get_id();
+  application.main_context = g_main_context_new();
+  int display_sentinel = 0;
+  application.display = reinterpret_cast<plainroot_wayland_display *>(
+      &display_sentinel);
+  auto window = std::make_unique<plainroot_toolkit_window>();
+  window->application = &application;
+  window->snackbar_deadline_active = true;
+  window->snackbar_expires_at = std::chrono::steady_clock::now() +
+      std::chrono::milliseconds(500);
+  application.windows.push_back(std::move(window));
+
+  std::array<char, 128> error{};
+  captured_dispatch_timeout = -2;
+  const auto result = plainroot::toolkit::dispatch_events(
+      &application, -1, error.data(), error.size());
+  const bool deadline_limits_wait = result == PLAINROOT_TOOLKIT_RESULT_OK &&
+      captured_dispatch_timeout > 0 && captured_dispatch_timeout <= 500;
+  g_main_context_unref(application.main_context);
+  return require(deadline_limits_wait,
+                 "event dispatch sleeps only until the snackbar deadline");
+}
+
 }  // namespace
 
 int main() {
   if (!test_close_request_veto_and_accept() ||
-      !test_alt_shortcut_wayland_event())
+      !test_alt_shortcut_wayland_event() ||
+      !test_snackbar_deadline_limits_event_wait())
     return 1;
   std::cout << "Toolkit window event and shortcut tests passed\n";
   return 0;

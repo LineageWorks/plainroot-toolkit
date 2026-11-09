@@ -1,5 +1,6 @@
 #include "internal.hpp"
 
+#include <array>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -19,7 +20,19 @@ namespace plainroot::toolkit {
 
 bool on_owner_thread(const plainroot_toolkit_application*) { return true; }
 
+void set_error(char* buffer, size_t size, const char* message) {
+  if (buffer == nullptr || size == 0U) return;
+  std::snprintf(buffer, size, "%s", message == nullptr ? "" : message);
+}
+
 plainroot_toolkit_result_v1 request_window_ui_refresh(
+    plainroot_toolkit_window* window, char*, size_t) {
+  ++refresh_calls;
+  window->dirty = true;
+  return PLAINROOT_TOOLKIT_RESULT_OK;
+}
+
+plainroot_toolkit_result_v1 refresh_window_ui(
     plainroot_toolkit_window* window, char*, size_t) {
   ++refresh_calls;
   window->dirty = true;
@@ -162,13 +175,36 @@ int main() {
     return 1;
   }
 
+  const auto replacement_expiry = window.snackbar_expires_at;
+  std::array<char, 128> expiry_error{};
+  bool expired = true;
+  if (!require(plainroot::toolkit::expire_window_snackbar_if_due(
+                   &window, replacement_expiry - std::chrono::milliseconds(1),
+                   &expired, expiry_error.data(), expiry_error.size()) ==
+                       PLAINROOT_TOOLKIT_RESULT_OK &&
+                   !expired && window.snackbar_deadline_active &&
+                   refresh_calls == 2U,
+               "a snackbar stays visible until its deadline")) {
+    plainroot_ui_context_destroy(context);
+    return 1;
+  }
+  if (!require(plainroot::toolkit::expire_window_snackbar_if_due(
+                   &window, replacement_expiry, &expired, expiry_error.data(),
+                   expiry_error.size()) == PLAINROOT_TOOLKIT_RESULT_OK &&
+                   expired && !window.snackbar_deadline_active &&
+                   refresh_calls == 3U,
+               "the timeout dismisses the snackbar and refreshes the window")) {
+    plainroot_ui_context_destroy(context);
+    return 1;
+  }
+
   if (!require(plainroot_toolkit_window_show_snackbar_v1(
                    &window, replacement, 0U) == PLAINROOT_TOOLKIT_RESULT_OK &&
-                   !window.snackbar_deadline_active && refresh_calls == 3U,
+                   !window.snackbar_deadline_active && refresh_calls == 4U,
                "zero duration keeps the snackbar visible without a deadline") ||
       !require(plainroot_toolkit_window_dismiss_snackbar_v1(&window) ==
                        PLAINROOT_TOOLKIT_RESULT_OK &&
-                   !window.snackbar_deadline_active && refresh_calls == 4U,
+                   !window.snackbar_deadline_active && refresh_calls == 5U,
                "explicit dismissal clears persistence and refreshes the window")) {
     plainroot_ui_context_destroy(context);
     return 1;

@@ -275,6 +275,10 @@ plainroot_toolkit_result_v1 refresh_window_ui(plainroot_toolkit_window *window,
 plainroot_toolkit_result_v1 request_window_ui_refresh(
     plainroot_toolkit_window *window, char *error_buffer,
     size_t error_buffer_size);
+plainroot_toolkit_result_v1 expire_window_snackbar_if_due(
+    plainroot_toolkit_window *window,
+    std::chrono::steady_clock::time_point now, bool *expired,
+    char *error_buffer, size_t error_buffer_size);
 plainroot_toolkit_result_v1 draw_window(plainroot_toolkit_window *window,
                                       char *error_buffer,
                                       size_t error_buffer_size);
