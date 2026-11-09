@@ -286,7 +286,8 @@ bool layout_direction(uint32_t direction) {
   auto* root = plainroot_toolkit_app_bar_get_widget_v1(fixture.app_bar);
   const bool rtl = direction == PLAINROOT_UI_TEXT_RTL;
 
-  for (const float width : {800.0F, 320.0F}) {
+  for (const float width :
+       {1366.0F, 1024.0F, 844.0F, 768.0F, 390.0F, 320.0F}) {
     plainroot_ui_rect_v1 viewport{};
     viewport.struct_size = sizeof(viewport);
     viewport.x = 10.0F;
@@ -308,10 +309,20 @@ bool layout_direction(uint32_t direction) {
     const auto trailing_first = bounds(child(row, 2));
     const auto trailing_last = bounds(child(row, 3));
     auto* leading_widget = child(row, 0);
+    const auto within_viewport = [&](const plainroot_ui_rect_v1& rectangle) {
+      return rectangle.x >= viewport.x - 0.5F &&
+             rectangle.x + rectangle.width <=
+                 viewport.x + viewport.width + 0.5F;
+    };
     if (!require(bar_bounds.height >= 64.0F && bar_bounds.height <= 64.1F,
                  "small app bar measures to its 64-unit minimum height") ||
         !require(row_bounds.width > 0.0F && title.width > 0.0F,
-                 "bar row fills available width and title keeps a visible allocation"))
+                 "bar row fills available width and title keeps a visible allocation") ||
+        !require(within_viewport(row_bounds) && within_viewport(leading) &&
+                     within_viewport(title) &&
+                     within_viewport(trailing_first) &&
+                     within_viewport(trailing_last),
+                 "keeps the title and action slots inside the viewport"))
       return false;
     static const std::string full_title =
         "A long application title for truncation";
