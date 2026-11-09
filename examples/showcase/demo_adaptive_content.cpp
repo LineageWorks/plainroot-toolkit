@@ -293,8 +293,6 @@ bool AdaptiveContentShowcase::append(plainroot_ui_context* context,
   for (uint32_t index = 0; index < item_bindings_.size(); ++index)
     item_bindings_[index] = {this, index};
 
-  auto* heading = label(context, _("Adaptive content"),
-                        PLAINROOT_UI_COLOR_ON_SURFACE_V3);
   auto* introduction = ::showcase::detail::make_paragraph(
       context,
       _("The layout changes from a single feed to list and detail panes, then "
@@ -322,7 +320,7 @@ bool AdaptiveContentShowcase::append(plainroot_ui_context* context,
   auto* supporting = make_supporting_panel(context, error);
   compact_sheet_ = make_compact_details_sheet(
       context, this, &compact_sheet_title_, &compact_sheet_summary_, error);
-  if (heading == nullptr || introduction == nullptr || responsive == nullptr ||
+  if (introduction == nullptr || responsive == nullptr ||
       compact == nullptr || medium == nullptr || wide == nullptr ||
       nested_wide == nullptr ||
       medium_list == nullptr || medium_details == nullptr || wide_list == nullptr ||
@@ -333,8 +331,7 @@ bool AdaptiveContentShowcase::append(plainroot_ui_context* context,
     return false;
   }
 
-  if (!add_child(parent, heading, error) ||
-      !add_child(parent, introduction, error) ||
+  if (!add_child(parent, introduction, error) ||
       !add_child(parent, responsive, error) ||
       !add_child(responsive, compact, error) ||
       !add_child(responsive, medium, error) ||
@@ -352,12 +349,13 @@ bool AdaptiveContentShowcase::append(plainroot_ui_context* context,
 
   plainroot_ui_responsive_rule_v1 compact_rule{};
   compact_rule.struct_size = sizeof(compact_rule);
-  compact_rule.width_class = PLAINROOT_UI_WINDOW_WIDTH_CLASS_COMPACT;
+  compact_rule.constraint_flags = PLAINROOT_UI_RESPONSIVE_MAX_WIDTH;
+  compact_rule.max_width = 720.0F;
   plainroot_ui_responsive_rule_v1 wide_rule{};
   wide_rule.struct_size = sizeof(wide_rule);
   wide_rule.constraint_flags = PLAINROOT_UI_RESPONSIVE_MIN_WIDTH |
                                PLAINROOT_UI_RESPONSIVE_MIN_HEIGHT;
-  wide_rule.min_width = 840.0F;
+  wide_rule.min_width = 960.0F;
   wide_rule.min_height = 480.0F;
   if (plainroot_ui_responsive_view_add_rule_v1(
           responsive, compact, &compact_rule) != PLAINROOT_UI_RESULT_OK ||

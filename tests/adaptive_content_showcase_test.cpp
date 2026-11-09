@@ -1,6 +1,8 @@
 #include "../examples/showcase/demo_adaptive_content.hpp"
+#include "../src/navigation_host_internal.hpp"
 
 #include <plainroot/i18n/i18n.h>
+#include <plainroot/toolkit/toolkit.h>
 #include <plainroot/ui/theme.h>
 
 #include <array>
@@ -204,8 +206,14 @@ bool adaptive_content_layouts() {
       Viewport{358.0F, 760.0F, true, false},
       Viewport{528.0F, 976.0F, true, false},
       Viewport{540.0F, 342.0F, true, false},
+      Viewport{719.0F, 720.0F, true, false},
       Viewport{720.0F, 720.0F, false, false},
-      Viewport{896.0F, 704.0F, false, true},
+      Viewport{896.0F, 704.0F, false, false},
+      Viewport{959.0F, 704.0F, false, false},
+      Viewport{960.0F, 704.0F, false, true},
+      Viewport{1024.0F, 768.0F, false, true},
+      Viewport{960.0F, 479.0F, false, false},
+      Viewport{960.0F, 480.0F, false, true},
       Viewport{896.0F, 390.0F, false, false},
   };
   for (const auto& viewport : viewports) {
@@ -252,6 +260,123 @@ bool adaptive_content_layouts() {
   return true;
 }
 
+bool adaptive_content_in_navigation_shell() {
+  Context context;
+  if (!require(static_cast<bool>(context),
+               "creates a UI context for shell-integrated content"))
+    return false;
+
+  static constexpr char application_title[] = "Toolkit test";
+  plainroot_toolkit_navigation_host_options_v1 host_options{};
+  host_options.struct_size = sizeof(host_options);
+  host_options.application_title_utf8 = application_title;
+  host_options.application_title_length = sizeof(application_title) - 1;
+  plainroot_toolkit_navigation_host* host = nullptr;
+  if (!require(plainroot_toolkit_navigation_host_create_v1(
+                   context.get(), &host_options, &host) ==
+                   PLAINROOT_TOOLKIT_RESULT_OK &&
+                   host != nullptr,
+               "creates the Toolkit app shell"))
+    return false;
+
+  static constexpr char open_navigation[] = "Open navigation";
+  static constexpr char close_navigation[] = "Close navigation";
+  plainroot_toolkit_navigation_adaptive_options_v1 adaptive_options{};
+  adaptive_options.struct_size = sizeof(adaptive_options);
+  adaptive_options.open_navigation_utf8 = open_navigation;
+  adaptive_options.open_navigation_length = sizeof(open_navigation) - 1;
+  adaptive_options.close_navigation_utf8 = close_navigation;
+  adaptive_options.close_navigation_length = sizeof(close_navigation) - 1;
+  auto* page = plainroot_ui_box_create_v1(
+      context.get(), PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 1.0F);
+  showcase::AdaptiveContentShowcase demo;
+  std::string error;
+  const bool prepared =
+      page != nullptr && demo.append(context.get(), page, &error) &&
+      plainroot_toolkit_navigation_host_set_adaptive_v1(
+          host, &adaptive_options) == PLAINROOT_TOOLKIT_RESULT_OK &&
+      plainroot_toolkit_navigation_host_add_destination_v2(
+          host, 1, "Adaptive content", 16, PLAINROOT_UI_ICON_INFO, page) ==
+          PLAINROOT_TOOLKIT_RESULT_OK &&
+      plainroot_ui_context_set_root_v1(
+          context.get(), plainroot_toolkit_navigation_host_get_widget_v1(host)) ==
+          PLAINROOT_UI_RESULT_OK;
+  if (!require(prepared, "adds adaptive content to the Toolkit app shell")) {
+    plainroot_toolkit_navigation_host_destroy(host);
+    return false;
+  }
+
+  plainroot_toolkit_application application{};
+  application.owner_thread = std::this_thread::get_id();
+  plainroot_toolkit_window window{};
+  window.application = &application;
+  window.ui_context = context.get();
+  window.configured = true;
+  if (!require(plainroot_toolkit_navigation_host_attach_window_v1(
+                   host, &window) == PLAINROOT_TOOLKIT_RESULT_OK,
+               "attaches the shell for resize-aware layout")) {
+    plainroot_toolkit_navigation_host_destroy(host);
+    return false;
+  }
+
+  struct ShellViewport {
+    uint32_t width;
+    uint32_t height;
+    bool compact;
+    bool supporting;
+    float minimum_page_width;
+  };
+  constexpr std::array viewports = {
+      ShellViewport{390, 844, true, false, 0.0F},
+      ShellViewport{599, 760, true, false, 0.0F},
+      ShellViewport{600, 760, true, false, 0.0F},
+      ShellViewport{719, 760, true, false, 0.0F},
+      ShellViewport{720, 720, false, false, 460.0F},
+      ShellViewport{768, 1024, false, false, 460.0F},
+      ShellViewport{839, 768, false, false, 460.0F},
+      ShellViewport{840, 390, false, false, 460.0F},
+      ShellViewport{959, 768, false, false, 460.0F},
+      ShellViewport{960, 768, false, true, 640.0F},
+      ShellViewport{960, 479, false, false, 460.0F},
+      ShellViewport{960, 480, false, true, 640.0F},
+      ShellViewport{1024, 768, false, true, 640.0F},
+      ShellViewport{1366, 768, false, true, 640.0F},
+  };
+  bool passed = true;
+  for (const auto& viewport : viewports) {
+    window.width = viewport.width;
+    window.height = viewport.height;
+    passed = passed &&
+        require(plainroot_toolkit_navigation_host_attach_window_v1(
+                    host, &window) == PLAINROOT_TOOLKIT_RESULT_OK,
+                "updates shell presentation for each viewport") &&
+        layout(context.get(), static_cast<float>(viewport.width),
+               static_cast<float>(viewport.height));
+    const auto* root = accessibility_root(context.get());
+    const bool compact = named_widget(
+        root, "Open details for Recent files") != nullptr;
+    const bool supporting = named_widget(root, "Related information") != nullptr;
+    passed = passed &&
+        require(compact == viewport.compact,
+                "selects content layout using width left by app navigation") &&
+        require(supporting == viewport.supporting,
+                "shows supporting content when shell width permits it");
+    if (viewport.minimum_page_width > 0.0F) {
+      plainroot_ui_rect_v1 page_bounds{};
+      page_bounds.struct_size = sizeof(page_bounds);
+      const bool has_bounds = plainroot_ui_widget_bounds_v1(page, &page_bounds) ==
+                              PLAINROOT_UI_RESULT_OK;
+      passed = passed && require(
+          has_bounds && page_bounds.width >= viewport.minimum_page_width,
+          "selected composition fits the actual app-shell page width");
+    }
+    if (!passed) break;
+  }
+
+  plainroot_toolkit_navigation_host_destroy(host);
+  return passed;
+}
+
 bool rtl_list_detail_order() {
   Context context(PLAINROOT_UI_TEXT_RTL, "ar");
   if (!require(static_cast<bool>(context), "creates an RTL Showcase context"))
@@ -289,6 +414,34 @@ bool rtl_list_detail_order() {
 
 }  // namespace
 
+// This test uses a configured-shaped window without a compositor so the
+// navigation host can exercise its normal adaptive layout path.
+namespace plainroot::toolkit {
+bool on_owner_thread(const plainroot_toolkit_application* application) {
+  return application != nullptr &&
+         application->owner_thread == std::this_thread::get_id();
+}
+
+plainroot_toolkit_result_v1 request_window_ui_refresh(
+    plainroot_toolkit_window*, char*, size_t) {
+  return PLAINROOT_TOOLKIT_RESULT_OK;
+}
+
+plainroot_ui_rect_v1 window_content_bounds(
+    const plainroot_toolkit_window* window) {
+  plainroot_ui_rect_v1 result{};
+  result.struct_size = sizeof(result);
+  if (window != nullptr) {
+    result.width = static_cast<float>(window->width);
+    result.height = static_cast<float>(window->height);
+  }
+  return result;
+}
+}  // namespace plainroot::toolkit
+
+plainroot_toolkit_window::~plainroot_toolkit_window() = default;
+plainroot_toolkit_application::~plainroot_toolkit_application() = default;
+
 int main() {
   plainroot_i18n_options_v1 i18n_options{};
   i18n_options.struct_size = sizeof(i18n_options);
@@ -304,5 +457,9 @@ int main() {
                    error.size()) == PLAINROOT_I18N_RESULT_OK,
                "binds Showcase translations"))
     return 1;
-  return adaptive_content_layouts() && rtl_list_detail_order() ? 0 : 1;
+  return adaptive_content_layouts() &&
+                 adaptive_content_in_navigation_shell() &&
+                 rtl_list_detail_order()
+             ? 0
+             : 1;
 }

@@ -341,8 +341,10 @@ if get_option('build_showcase')
       'tests/adaptive_content_showcase_test.cpp',
       'examples/showcase/demo_adaptive_content.cpp',
     ],
-    dependencies: [ui_dep, i18n_dep],
-    include_directories: [include_directories('include')],
+    dependencies: [ui_dep, i18n_dep, gfx_vulkan_dep, wayland_dep],
+    include_directories: [include_directories('include'),
+                          include_directories('src')],
+    link_with: toolkit_library,
   )
   test('Toolkit adaptive content Showcase', adaptive_content_tests)
   install_data(
