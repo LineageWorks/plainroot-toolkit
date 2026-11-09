@@ -909,6 +909,16 @@ plainroot_toolkit_application_post_v1(
     plainroot_toolkit_application *application,
     plainroot_toolkit_application_task_fn callback, void *user_data,
     plainroot_toolkit_application_task_destroy_fn destroy);
+/* Sets clipboard text from a completed regular file without loading it into
+ * memory. The toolkit and Wayland client duplicate input_fd; callers retain
+ * ownership and must keep file contents unchanged while the selection is
+ * owned. Call on the application thread after user input. Transfers are
+ * streamed off the display thread. Text reads into UI widgets remain bounded
+ * by the Wayland clipboard text-read limit. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_application_set_clipboard_file_v1(
+    plainroot_toolkit_application *application, int input_fd,
+    uint64_t byte_length, char *error_buffer, size_t error_buffer_size);
 
 /* Registers a state store with the application event loop. The store must
  * have been created on this application's thread and must remain open while
