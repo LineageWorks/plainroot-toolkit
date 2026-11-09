@@ -503,7 +503,10 @@ binding list is atomic and is suitable for applying an app-owned configuration
 reload; `plainroot-toolkit` never reads or writes that configuration. Editable
 controls reserve Ctrl+C, Ctrl+X, and Ctrl+V so application shortcuts cannot
 intercept text editing. The toolkit transfers UTF-8 text through the Wayland
-data-device clipboard.
+data-device clipboard. A focused UI callback may return
+`PLAINROOT_UI_EVENT_HANDLED_NO_DEFAULT` to consume a clipboard shortcut without
+transferring the widget's current selection, for example when a virtual editor
+selection extends beyond its visible text window.
 
 Printable shortcuts normally run after focused text controls handle input.
 Windows that intentionally use printable keys as direct commands can set

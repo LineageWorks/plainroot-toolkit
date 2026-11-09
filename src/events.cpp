@@ -396,6 +396,8 @@ process_event(plainroot_toolkit_application *application,
                                       &ui_handled, error_buffer,
                                       error_buffer_size);
       if (result != PLAINROOT_TOOLKIT_RESULT_OK) return result;
+      if (ui_handled == PLAINROOT_UI_EVENT_HANDLED_NO_DEFAULT)
+        return PLAINROOT_TOOLKIT_RESULT_OK;
       if (ui_handled != 0) {
         if (ui_key == PLAINROOT_UI_KEY_COPY ||
             ui_key == PLAINROOT_UI_KEY_CUT) {
