@@ -1063,8 +1063,14 @@ bool app_bar_menus_and_focus(uint32_t direction) {
         : std::abs((menu_bounds.x + menu_bounds.width) -
                    trigger_bounds.x) < 1.0F;
     const bool attached = preferred_alignment || flipped_alignment;
+    const bool contained = menu_bounds.x >= -0.5F &&
+        menu_bounds.y >= -0.5F &&
+        menu_bounds.x + menu_bounds.width <= width + 0.5F &&
+        menu_bounds.y + menu_bounds.height <= height + 0.5F;
     if (!require(attached,
                  "anchors the menu logically or flips it beside the trigger") ||
+        !require(contained,
+                 "keeps the app-bar menu inside constrained viewports") ||
         !require(dispatch_key(fixture.context, PLAINROOT_UI_KEY_DOWN) &&
                      is_focused(second_item),
                  "Arrow Down moves focus through the app-bar menu"))
@@ -1099,6 +1105,8 @@ bool app_bar_menus_and_focus(uint32_t direction) {
     float height;
   };
   constexpr std::array menu_viewports = {
+      MenuViewport{320.0F, 568.0F},
+      MenuViewport{390.0F, 390.0F},
       MenuViewport{390.0F, 844.0F},
       MenuViewport{844.0F, 390.0F},
       MenuViewport{768.0F, 1024.0F},
