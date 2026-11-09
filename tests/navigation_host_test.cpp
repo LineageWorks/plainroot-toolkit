@@ -1105,6 +1105,10 @@ bool app_bar_menus_and_focus(uint32_t direction) {
       MenuViewport{1024.0F, 768.0F},
       MenuViewport{1366.0F, 768.0F},
   };
+  constexpr std::array activation_keys = {
+      PLAINROOT_UI_KEY_ENTER,
+      PLAINROOT_UI_KEY_SPACE,
+  };
   for (const auto& viewport : menu_viewports) {
     fixture.window.width = static_cast<uint32_t>(viewport.width);
     fixture.window.height = static_cast<uint32_t>(viewport.height);
@@ -1119,18 +1123,19 @@ bool app_bar_menus_and_focus(uint32_t direction) {
                      viewport_page_trigger != nullptr,
                  "keeps global and active-page menu triggers at every size"))
       return false;
-    if (!require(open_with_keyboard(
-                     viewport_global_trigger, global_menu, global_item,
-                     global_second_item, PLAINROOT_UI_KEY_ENTER,
-                     viewport.width, viewport.height),
-                 "global app-bar menu supports keyboard focus and dismissal"))
-      return false;
-    if (!require(open_with_keyboard(
-                     viewport_page_trigger, home_menu, home_item,
-                     home_second_item, PLAINROOT_UI_KEY_SPACE,
-                     viewport.width, viewport.height),
-                 "page app-bar menu supports keyboard focus and dismissal"))
-      return false;
+    for (const auto activation_key : activation_keys) {
+      if (!require(open_with_keyboard(
+                       viewport_global_trigger, global_menu, global_item,
+                       global_second_item, activation_key,
+                       viewport.width, viewport.height),
+                   "global app-bar menu supports keyboard focus and dismissal") ||
+          !require(open_with_keyboard(
+                       viewport_page_trigger, home_menu, home_item,
+                       home_second_item, activation_key,
+                       viewport.width, viewport.height),
+                   "page app-bar menu supports keyboard focus and dismissal"))
+        return false;
+    }
   }
 
   fixture.window.width = 1000;
@@ -1164,6 +1169,10 @@ bool app_bar_menus_and_focus(uint32_t direction) {
 
   auto* settings_trigger = find_accessible_name(app_bar, settings_label);
   if (!require(settings_trigger != nullptr &&
+                   open_with_keyboard(settings_trigger, settings_menu,
+                                      settings_item, settings_second_item,
+                                      PLAINROOT_UI_KEY_ENTER, 1000.0F,
+                                      800.0F) &&
                    open_with_keyboard(settings_trigger, settings_menu,
                                       settings_item, settings_second_item,
                                       PLAINROOT_UI_KEY_SPACE, 1000.0F,
