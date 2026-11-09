@@ -213,6 +213,11 @@ bool modal_scrim_alpha(plainroot_ui_context* context, float width, float height,
 
 void unused_action(void*, plainroot_ui_widget*) {}
 
+void count_menu_action(void* user_data, plainroot_ui_widget*) {
+  if (user_data != nullptr)
+    ++*static_cast<uint32_t*>(user_data);
+}
+
 struct Fixture {
   std::vector<char> font = load_font();
   plainroot_ui_context* context = nullptr;
@@ -923,20 +928,41 @@ bool app_bar_menus_and_focus(uint32_t direction) {
                    settings_menu != nullptr,
                "creates standalone app-bar menus"))
     return false;
+  uint32_t menu_action_count = 0;
   auto* global_item = plainroot_ui_menu_item_create_v1(
       fixture.context, "Appearance", 10, 0.0F, unused_action, nullptr);
+  auto* global_second_item = plainroot_ui_menu_item_create_v1(
+      fixture.context, "Help", 4, 0.0F, count_menu_action,
+      &menu_action_count);
   auto* home_item = plainroot_ui_menu_item_create_v1(
       fixture.context, "Refresh", 7, 0.0F, unused_action, nullptr);
+  auto* home_second_item = plainroot_ui_menu_item_create_v1(
+      fixture.context, "About", 5, 0.0F, count_menu_action,
+      &menu_action_count);
   auto* settings_item = plainroot_ui_menu_item_create_v1(
       fixture.context, "About", 5, 0.0F, unused_action, nullptr);
+  auto* settings_second_item = plainroot_ui_menu_item_create_v1(
+      fixture.context, "Help", 4, 0.0F, count_menu_action,
+      &menu_action_count);
   if (!require(global_item != nullptr && home_item != nullptr &&
-                   settings_item != nullptr &&
+                   settings_item != nullptr && global_second_item != nullptr &&
+                   home_second_item != nullptr &&
+                   settings_second_item != nullptr &&
                    plainroot_ui_widget_add_child_v1(global_menu, global_item) ==
+                       PLAINROOT_UI_RESULT_OK &&
+                   plainroot_ui_widget_add_child_v1(global_menu,
+                                                    global_second_item) ==
                        PLAINROOT_UI_RESULT_OK &&
                    plainroot_ui_widget_add_child_v1(home_menu, home_item) ==
                        PLAINROOT_UI_RESULT_OK &&
+                   plainroot_ui_widget_add_child_v1(home_menu,
+                                                    home_second_item) ==
+                       PLAINROOT_UI_RESULT_OK &&
                    plainroot_ui_widget_add_child_v1(settings_menu,
                                                     settings_item) ==
+                       PLAINROOT_UI_RESULT_OK &&
+                   plainroot_ui_widget_add_child_v1(settings_menu,
+                                                    settings_second_item) ==
                        PLAINROOT_UI_RESULT_OK,
                "populates app-wide and page-specific menus"))
     return false;
@@ -997,6 +1023,7 @@ bool app_bar_menus_and_focus(uint32_t direction) {
   const auto open_with_keyboard = [&](plainroot_ui_widget* trigger,
                                       plainroot_ui_widget* menu,
                                       plainroot_ui_widget* first_item,
+                                      plainroot_ui_widget* second_item,
                                       float width, float height) {
     if (!require(plainroot_ui_widget_accessibility_perform_action_v1(
                      trigger, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS) ==
@@ -1029,13 +1056,31 @@ bool app_bar_menus_and_focus(uint32_t direction) {
     const bool attached = preferred_alignment || flipped_alignment;
     if (!require(attached,
                  "anchors the menu logically or flips it beside the trigger") ||
+        !require(dispatch_key(fixture.context, PLAINROOT_UI_KEY_DOWN) &&
+                     is_focused(second_item),
+                 "Arrow Down moves focus through the app-bar menu"))
+      return false;
+    const uint32_t previous_action_count = menu_action_count;
+    if (!require(dispatch_key(fixture.context, PLAINROOT_UI_KEY_ENTER),
+                 "activates the focused menu action with Enter") ||
+        !require(plainroot_ui_menu_get_open_v1(menu, &open) ==
+                     PLAINROOT_UI_RESULT_OK && open == 0U &&
+                     menu_action_count == previous_action_count + 1U,
+                 "runs the selected action and closes its menu") ||
+        !require(is_focused(trigger),
+                 "returns focus to the trigger after menu activation") ||
+        !require(dispatch_key(fixture.context, PLAINROOT_UI_KEY_ENTER) &&
+                     plainroot_ui_menu_get_open_v1(menu, &open) ==
+                         PLAINROOT_UI_RESULT_OK && open == 1U &&
+                     is_focused(first_item),
+                 "reopens the menu with focus at its first item") ||
         !require(dispatch_key(fixture.context, PLAINROOT_UI_KEY_ESCAPE),
-                 "dispatches Escape to the opened menu") ||
+                 "dispatches Escape to the reopened menu") ||
         !require(plainroot_ui_menu_get_open_v1(menu, &open) ==
                      PLAINROOT_UI_RESULT_OK && open == 0U,
                  "closes the menu with Escape") ||
         !require(is_focused(trigger),
-                 "restores focus to the app-bar trigger"))
+                 "restores focus to the app-bar trigger after dismissal"))
       return false;
     return true;
   };
@@ -1067,11 +1112,13 @@ bool app_bar_menus_and_focus(uint32_t direction) {
       return false;
     if (!require(open_with_keyboard(
                      viewport_global_trigger, global_menu, global_item,
+                     global_second_item,
                      viewport.width, viewport.height),
                  "global app-bar menu supports keyboard focus and dismissal"))
       return false;
     if (!require(open_with_keyboard(
                      viewport_page_trigger, home_menu, home_item,
+                     home_second_item,
                      viewport.width, viewport.height),
                  "page app-bar menu supports keyboard focus and dismissal"))
       return false;
@@ -1109,7 +1156,8 @@ bool app_bar_menus_and_focus(uint32_t direction) {
   auto* settings_trigger = find_accessible_name(app_bar, settings_label);
   if (!require(settings_trigger != nullptr &&
                    open_with_keyboard(settings_trigger, settings_menu,
-                                      settings_item, 1000.0F, 800.0F),
+                                      settings_item, settings_second_item,
+                                      1000.0F, 800.0F),
                "the new page menu remains keyboard-operable"))
     return false;
 
