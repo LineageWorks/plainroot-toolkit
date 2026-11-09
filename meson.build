@@ -129,6 +129,64 @@ if not toolkit_graph_demo_feature.disabled()
   endif
 endif
 
+toolkit_graph_view_feature = get_option('toolkit_graph_view')
+if not toolkit_graph_view_feature.disabled()
+  graph_view_graph_dep = dependency(
+    'plainroot-graph', version: '>= 0.1.0',
+    required: toolkit_graph_view_feature)
+  graph_view_graph_lua_dep = dependency(
+    'plainroot-graph-lua', version: '>= 0.1.0',
+    required: toolkit_graph_view_feature)
+  if graph_view_graph_dep.found() and graph_view_graph_lua_dep.found()
+    toolkit_graph_view_library = shared_library(
+      'plainroot-toolkit-graph-view',
+      'src/graph_view.cpp',
+      dependencies: [ui_dep, render_dep, graph_view_graph_dep,
+                     graph_view_graph_lua_dep],
+      include_directories: include_directories('include'),
+      cpp_args: ['-DPLAINROOT_TOOLKIT_GRAPH_VIEW_BUILD',
+                 '-fvisibility-inlines-hidden'],
+      version: '0.1.0',
+      soversion: '0',
+      gnu_symbol_visibility: 'hidden',
+      link_args: ['-Wl,--version-script=' +
+        (meson.current_source_dir() / 'plainroot-toolkit-graph-view.map')],
+      link_depends: files('plainroot-toolkit-graph-view.map'),
+      install: true,
+    )
+    install_headers(
+      'include/plainroot/toolkit_graph/graph_view.h',
+      'include/plainroot/toolkit_graph/graph_view.hpp',
+      subdir: 'plainroot/toolkit_graph',
+    )
+    pkg.generate(
+      toolkit_graph_view_library,
+      name: 'plainroot-toolkit-graph-view',
+      description: 'Theme-aware interactive graph widgets for Toolkit apps',
+      version: '0.1.0',
+      subdirs: '.',
+      requires: [
+        'plainroot-ui >= 0.28.0',
+        'plainroot-render >= 0.6.0',
+        'plainroot-graph >= 0.1.0',
+        'plainroot-graph-lua >= 0.1.0',
+      ],
+    )
+    toolkit_graph_view_tests = executable(
+      'plainroot-toolkit-graph-view-tests',
+      'tests/graph_view_test.cpp',
+      dependencies: [ui_dep, render_dep, graph_view_graph_dep,
+                     graph_view_graph_lua_dep],
+      link_with: toolkit_graph_view_library,
+      include_directories: include_directories('include'),
+      cpp_args: ['-DPLAINROOT_TOOLKIT_SOURCE_DIR="' +
+                 meson.current_source_dir() + '"'],
+    )
+    test('Toolkit graph view contract', toolkit_graph_view_tests,
+         timeout: 20)
+  endif
+endif
+
 toolkit_lua_feature = get_option('toolkit_lua')
 toolkit_lua_showcase_link_with = []
 toolkit_lua_showcase_cpp_args = []

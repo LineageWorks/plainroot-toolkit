@@ -22,3 +22,9 @@ option(
   value: 'auto',
   description: 'Build the C++ example that integrates plainroot-graph',
 )
+option(
+  'toolkit_graph_view',
+  type: 'feature',
+  value: 'auto',
+  description: 'Build the optional reusable graph widget for Toolkit consumers',
+)

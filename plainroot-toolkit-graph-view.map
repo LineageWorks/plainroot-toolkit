@@ -1,0 +1,5 @@
+PLAINROOT_TOOLKIT_GRAPH_VIEW_0.1 {
+  global:
+    plainroot_toolkit_graph_view_*;
+  local: *;
+};
