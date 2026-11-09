@@ -1,4 +1,5 @@
 #include "demo_ui.hpp"
+#include "demo_adaptive_content.hpp"
 #include "demo_cards.hpp"
 #include "demo_dialogs.hpp"
 #include "demo_icons_buttons.hpp"
@@ -1076,6 +1077,8 @@ bool DemoUi::build_screen(std::string *error) {
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
   auto *tree_page = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
+  auto *adaptive_content_page = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
 #ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
   auto *lua_page = plainroot_ui_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
@@ -1102,6 +1105,7 @@ bool DemoUi::build_screen(std::string *error) {
       status_page == nullptr || dialogs_page == nullptr ||
       sheets_page == nullptr || date_time_page == nullptr ||
       motion_page == nullptr || tree_page == nullptr ||
+      adaptive_content_page == nullptr ||
 #ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
       lua_page == nullptr ||
 #endif
@@ -1127,6 +1131,14 @@ bool DemoUi::build_screen(std::string *error) {
     return false;
   }
   if (!tree_demo_->append(context_, tree_page, error)) return false;
+  try {
+    adaptive_content_demo_ = std::make_unique<AdaptiveContentShowcase>();
+  } catch (const std::bad_alloc&) {
+    set_error(error, _("unable to create the adaptive content showcase"));
+    return false;
+  }
+  if (!adaptive_content_demo_->append(context_, adaptive_content_page, error))
+    return false;
   const auto add_destination = [&](uint32_t id, const char *label,
                                    uint32_t icon,
                                    plainroot_ui_widget *page) {
@@ -1176,6 +1188,11 @@ bool DemoUi::build_screen(std::string *error) {
     return false;
   }
 #endif
+  if (!add_destination(18, _("Adaptive content"), PLAINROOT_UI_ICON_INFO,
+                       adaptive_content_page)) {
+    set_error(error, _("unable to add a showcase destination"));
+    return false;
+  }
   if (!showcase::append_styling_view(context_, styling_page, error))
     return false;
   if (!configure_app_bar_demo(icons_buttons_page, error) ||

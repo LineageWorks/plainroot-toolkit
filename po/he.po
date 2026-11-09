@@ -2216,3 +2216,53 @@ msgstr "Plainroot Toolkit"
 #: examples/showcase/demo_cards.cpp
 msgid "Updated yesterday"
 msgstr "עודכן אתמול"
+
+#: examples/showcase/demo_adaptive_content.cpp:32
+#: examples/showcase/demo_adaptive_content.cpp:57
+#: examples/showcase/demo_adaptive_content.cpp:243
+msgid "unable to build the adaptive content showcase"
+msgstr "לא ניתן לבנות את הדגמת התוכן המותאם."
+
+#: examples/showcase/demo_adaptive_content.cpp:119
+msgid "Selected item details appear here."
+msgstr "פרטי הפריט שנבחר יופיעו כאן."
+
+#: examples/showcase/demo_adaptive_content.cpp:134
+#: examples/showcase/demo_adaptive_content.cpp:137
+msgid "Related information"
+msgstr "מידע קשור"
+
+#: examples/showcase/demo_adaptive_content.cpp:141
+msgid "Related context stays beside the selected item when space permits."
+msgstr "כשיש מספיק מקום, המידע הקשור נשאר לצד הפריט שנבחר."
+
+#: examples/showcase/demo_adaptive_content.cpp:208
+#: examples/showcase/demo_ui.cpp:1191
+msgid "Adaptive content"
+msgstr "תוכן מותאם"
+
+#: examples/showcase/demo_adaptive_content.cpp:212
+msgid "The layout changes from a single feed to list and detail panes, then adds supporting content as the window grows."
+msgstr "הפריסה משתנה מפיד יחיד לרשימה ולחלונית פרטים, ובהמשך נוסף תוכן תומך כשהחלון מתרחב."
+
+#: examples/showcase/demo_adaptive_content.cpp:231
+#: examples/showcase/demo_adaptive_content.cpp:235
+msgid "Details"
+msgstr "פרטים"
+
+#: examples/showcase/demo_adaptive_content.cpp:281
+msgid "unable to configure the adaptive content showcase"
+msgstr "לא ניתן להגדיר את הדגמת התוכן המותאם."
+
+#: examples/showcase/demo_ui.cpp:1137
+msgid "unable to create the adaptive content showcase"
+msgstr "לא ניתן ליצור את הדגמת התוכן המותאם."
+
+#: examples/showcase/demo_adaptive_content.cpp:170
+msgid "View details"
+msgstr "הצגת פרטים"
+
+#: examples/showcase/demo_adaptive_content.cpp:174
+#, c-format
+msgid "Open details for %s"
+msgstr "פתיחת הפרטים עבור %s"

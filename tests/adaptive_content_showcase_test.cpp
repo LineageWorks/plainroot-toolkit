@@ -1,0 +1,308 @@
+#include "../examples/showcase/demo_adaptive_content.hpp"
+
+#include <plainroot/i18n/i18n.h>
+#include <plainroot/ui/theme.h>
+
+#include <array>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <iterator>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace {
+
+bool require(bool condition, const char* message) {
+  if (condition) return true;
+  std::cerr << "FAIL: " << message << '\n';
+  return false;
+}
+
+std::vector<char> load_font() {
+  std::vector<std::string> candidates;
+  if (const char* configured = std::getenv("PLAINROOT_UI_TEST_FONT"))
+    candidates.emplace_back(configured);
+  candidates.insert(candidates.end(), {
+      "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+      "/usr/share/fonts/TTF/DejaVuSans.ttf",
+      "/usr/share/fonts/TTF/FiraSans-Regular.ttf",
+      "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
+  });
+  for (const auto& path : candidates) {
+    std::ifstream input(path, std::ios::binary);
+    if (!input) continue;
+    std::vector<char> data{std::istreambuf_iterator<char>(input),
+                           std::istreambuf_iterator<char>()};
+    if (!data.empty()) return data;
+  }
+  return {};
+}
+
+class Context final {
+public:
+  explicit Context(uint32_t direction = PLAINROOT_UI_TEXT_LTR,
+                   const char* language = "en") : font_(load_font()) {
+    if (font_.empty()) return;
+    plainroot_ui_context_options_v1 options{};
+    options.struct_size = sizeof(options);
+    options.font_data = font_.data();
+    options.font_data_size = font_.size();
+    options.text_direction = direction;
+    options.language = language;
+    context_ = plainroot_ui_context_create_v1(&options);
+    if (context_ == nullptr) return;
+
+    plainroot_ui_theme_v5 theme{};
+    theme.struct_size = sizeof(theme);
+    if (plainroot_ui_theme_default_v5(PLAINROOT_UI_THEME_LIGHT, &theme) !=
+            PLAINROOT_UI_RESULT_OK) {
+      plainroot_ui_context_destroy(context_);
+      context_ = nullptr;
+      return;
+    }
+    theme.base.base.base.base.motion_scale = 0.0F;
+    theme.base.base.base.base.reduced_motion = 1;
+    if (plainroot_ui_context_set_theme_v5(context_, &theme) !=
+        PLAINROOT_UI_RESULT_OK) {
+      plainroot_ui_context_destroy(context_);
+      context_ = nullptr;
+    }
+  }
+
+  ~Context() { plainroot_ui_context_destroy(context_); }
+  Context(const Context&) = delete;
+  Context& operator=(const Context&) = delete;
+  plainroot_ui_context* get() const { return context_; }
+  explicit operator bool() const { return context_ != nullptr; }
+
+private:
+  std::vector<char> font_;
+  plainroot_ui_context* context_ = nullptr;
+};
+
+plainroot_ui_widget* named_widget(const plainroot_ui_widget* widget,
+                                  std::string_view wanted) {
+  if (widget == nullptr) return nullptr;
+  plainroot_ui_accessibility_info_v1 info{};
+  info.struct_size = sizeof(info);
+  if (plainroot_ui_widget_accessibility_v1(widget, &info) ==
+          PLAINROOT_UI_RESULT_OK &&
+      info.name_utf8 != nullptr &&
+      std::string_view(info.name_utf8, info.name_length) == wanted)
+    return const_cast<plainroot_ui_widget*>(widget);
+
+  size_t child_count = 0;
+  if (plainroot_ui_widget_accessibility_child_count_v1(widget, &child_count) !=
+      PLAINROOT_UI_RESULT_OK)
+    return nullptr;
+  for (size_t index = 0; index < child_count; ++index) {
+    const plainroot_ui_widget* child = nullptr;
+    if (plainroot_ui_widget_accessibility_child_at_v1(widget, index, &child) !=
+        PLAINROOT_UI_RESULT_OK)
+      continue;
+    if (auto* found = named_widget(child, wanted)) return found;
+  }
+  return nullptr;
+}
+
+size_t count_named(const plainroot_ui_widget* widget, std::string_view wanted) {
+  if (widget == nullptr) return 0;
+  size_t count = 0;
+  plainroot_ui_accessibility_info_v1 info{};
+  info.struct_size = sizeof(info);
+  if (plainroot_ui_widget_accessibility_v1(widget, &info) ==
+          PLAINROOT_UI_RESULT_OK &&
+      info.name_utf8 != nullptr &&
+      std::string_view(info.name_utf8, info.name_length) == wanted)
+    ++count;
+  size_t child_count = 0;
+  if (plainroot_ui_widget_accessibility_child_count_v1(widget, &child_count) !=
+      PLAINROOT_UI_RESULT_OK)
+    return count;
+  for (size_t index = 0; index < child_count; ++index) {
+    const plainroot_ui_widget* child = nullptr;
+    if (plainroot_ui_widget_accessibility_child_at_v1(widget, index, &child) ==
+        PLAINROOT_UI_RESULT_OK)
+      count += count_named(child, wanted);
+  }
+  return count;
+}
+
+const plainroot_ui_widget* accessibility_root(plainroot_ui_context* context) {
+  const plainroot_ui_widget* root = nullptr;
+  if (plainroot_ui_context_get_accessibility_root_v1(context, &root) !=
+      PLAINROOT_UI_RESULT_OK)
+    return nullptr;
+  return root;
+}
+
+bool layout(plainroot_ui_context* context, float width, float height) {
+  plainroot_ui_rect_v1 bounds{};
+  bounds.struct_size = sizeof(bounds);
+  bounds.width = width;
+  bounds.height = height;
+  return require(plainroot_ui_context_layout_v1(context, &bounds) ==
+                     PLAINROOT_UI_RESULT_OK,
+                 "lays out adaptive Showcase content at the requested size");
+}
+
+bool open_compact_details(plainroot_ui_context* context) {
+  auto* button = named_widget(accessibility_root(context),
+                              "Open details for Recent files");
+  if (!require(button != nullptr,
+               "compact feed exposes an action for item details") ||
+      !require(plainroot_ui_widget_accessibility_perform_action_v1(
+                   button, PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT) ==
+                   PLAINROOT_UI_RESULT_OK,
+               "compact details action opens its sheet"))
+    return false;
+  uint8_t modal_open = 0;
+  if (!require(plainroot_ui_context_has_modal_v1(context, &modal_open) ==
+                       PLAINROOT_UI_RESULT_OK && modal_open == 1,
+               "compact details are presented in a modal sheet"))
+    return false;
+
+  plainroot_ui_event_v1 escape{};
+  escape.struct_size = sizeof(escape);
+  escape.type = PLAINROOT_UI_EVENT_KEY_DOWN;
+  escape.key = PLAINROOT_UI_KEY_ESCAPE;
+  if (!require(plainroot_ui_context_handle_event_v1(context, &escape) ==
+                       PLAINROOT_UI_RESULT_OK &&
+                   plainroot_ui_context_has_modal_v1(context, &modal_open) ==
+                       PLAINROOT_UI_RESULT_OK && modal_open == 0,
+               "Escape dismisses the compact details sheet"))
+    return false;
+  return true;
+}
+
+bool adaptive_content_layouts() {
+  Context context;
+  if (!require(static_cast<bool>(context),
+               "creates an adaptive Showcase UI context"))
+    return false;
+  auto* page = plainroot_ui_box_create_v1(
+      context.get(), PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 1.0F);
+  showcase::AdaptiveContentShowcase demo;
+  std::string error;
+  if (!require(page != nullptr && demo.append(context.get(), page, &error),
+               "constructs the adaptive content Showcase page") ||
+      plainroot_ui_context_set_root_v1(context.get(), page) !=
+          PLAINROOT_UI_RESULT_OK)
+    return false;
+
+  struct Viewport {
+    float width;
+    float height;
+    bool compact;
+    bool supporting;
+  };
+  constexpr std::array viewports = {
+      Viewport{288.0F, 568.0F, true, false},
+      Viewport{358.0F, 760.0F, true, false},
+      Viewport{528.0F, 976.0F, true, false},
+      Viewport{540.0F, 342.0F, true, false},
+      Viewport{720.0F, 720.0F, false, false},
+      Viewport{896.0F, 704.0F, false, true},
+      Viewport{896.0F, 390.0F, false, false},
+  };
+  for (const auto& viewport : viewports) {
+    if (!layout(context.get(), viewport.width, viewport.height)) return false;
+    const auto* root = accessibility_root(context.get());
+    const bool has_compact_action = named_widget(
+        root, "Open details for Recent files") != nullptr;
+    const bool has_related_information =
+        named_widget(root, "Related information") != nullptr;
+    if (!require(has_compact_action == viewport.compact,
+                 "selects the feed or list-detail recipe by available width") ||
+        !require(has_related_information == viewport.supporting,
+                 "adds a supporting pane only when width and height permit"))
+      return false;
+  }
+
+  if (!layout(context.get(), 358.0F, 760.0F) ||
+      !open_compact_details(context.get()) ||
+      !layout(context.get(), 720.0F, 720.0F))
+    return false;
+  auto* workspace_action = named_widget(accessibility_root(context.get()),
+                                        "Workspace");
+  if (!require(workspace_action != nullptr &&
+                   plainroot_ui_widget_accessibility_perform_action_v1(
+                       workspace_action,
+                       PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT) ==
+                       PLAINROOT_UI_RESULT_OK,
+               "selects a list item in the medium list-detail layout") ||
+      !require(count_named(accessibility_root(context.get()), "Workspace") >= 2 &&
+                   count_named(accessibility_root(context.get()),
+                               "Plainroot Toolkit") >= 2,
+               "the selected item's details update with its list selection") ||
+      !layout(context.get(), 896.0F, 704.0F) ||
+      !require(count_named(accessibility_root(context.get()), "Workspace") >= 2 &&
+                   count_named(accessibility_root(context.get()),
+                               "Plainroot Toolkit") >= 2,
+               "selection state is retained in the supporting-pane layout") ||
+      !layout(context.get(), 720.0F, 720.0F) ||
+      !require(count_named(accessibility_root(context.get()), "Workspace") >= 2 &&
+                   count_named(accessibility_root(context.get()),
+                               "Plainroot Toolkit") >= 2,
+               "selection state survives responsive branch changes"))
+    return false;
+  return true;
+}
+
+bool rtl_list_detail_order() {
+  Context context(PLAINROOT_UI_TEXT_RTL, "ar");
+  if (!require(static_cast<bool>(context), "creates an RTL Showcase context"))
+    return false;
+  auto* page = plainroot_ui_box_create_v1(
+      context.get(), PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 1.0F);
+  showcase::AdaptiveContentShowcase demo;
+  std::string error;
+  if (!require(page != nullptr && demo.append(context.get(), page, &error),
+               "constructs adaptive content under RTL") ||
+      plainroot_ui_context_set_root_v1(context.get(), page) !=
+          PLAINROOT_UI_RESULT_OK ||
+      !layout(context.get(), 720.0F, 720.0F))
+    return false;
+
+  auto* list_button = named_widget(accessibility_root(context.get()),
+                                   "Recent files");
+  auto* details_pane = named_widget(accessibility_root(context.get()),
+                                    "Details");
+  plainroot_ui_rect_v1 list_bounds{};
+  list_bounds.struct_size = sizeof(list_bounds);
+  plainroot_ui_rect_v1 details_bounds{};
+  details_bounds.struct_size = sizeof(details_bounds);
+  if (!require(list_button != nullptr && details_pane != nullptr &&
+                   plainroot_ui_widget_bounds_v1(list_button, &list_bounds) ==
+                       PLAINROOT_UI_RESULT_OK &&
+                   plainroot_ui_widget_bounds_v1(details_pane,
+                                                 &details_bounds) ==
+                       PLAINROOT_UI_RESULT_OK,
+               "reads the RTL list and detail pane bounds"))
+    return false;
+  return require(list_bounds.x > details_bounds.x,
+                 "RTL keeps the logical-start list pane on the visual right");
+}
+
+}  // namespace
+
+int main() {
+  plainroot_i18n_options_v1 i18n_options{};
+  i18n_options.struct_size = sizeof(i18n_options);
+  i18n_options.locale_name = "C";
+  i18n_options.fallback_language_tag = "en";
+  std::array<char, 256> error{};
+  if (!require(plainroot_i18n_initialize_v1(
+                   &i18n_options, error.data(), error.size()) ==
+                   PLAINROOT_I18N_RESULT_OK,
+               "initializes deterministic English test localization") ||
+      !require(plainroot_i18n_bind_domain_v1(
+                   "plainroot-toolkit-showcase", nullptr, error.data(),
+                   error.size()) == PLAINROOT_I18N_RESULT_OK,
+               "binds Showcase translations"))
+    return 1;
+  return adaptive_content_layouts() && rtl_list_detail_order() ? 0 : 1;
+}

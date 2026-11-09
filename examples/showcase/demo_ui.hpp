@@ -21,6 +21,7 @@
 namespace showcase {
 
 class TreeShowcaseDemo;
+class AdaptiveContentShowcase;
 
 class DemoUi final {
 public:
@@ -181,6 +182,7 @@ private:
   std::string language_tag_ = "en";
   std::unique_ptr<DateTimeShowcase> date_time_demo_;
   std::unique_ptr<TreeShowcaseDemo> tree_demo_;
+  std::unique_ptr<AdaptiveContentShowcase> adaptive_content_demo_;
   plainroot_ui_widget* cpu_info_label_ = nullptr;
   plainroot_ui_widget* memory_info_label_ = nullptr;
   plainroot_ui_widget* dialogs_status_label_ = nullptr;

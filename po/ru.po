@@ -2263,3 +2263,53 @@ msgstr "Plainroot Toolkit"
 #: examples/showcase/demo_cards.cpp
 msgid "Updated yesterday"
 msgstr "Обновлено вчера"
+
+#: examples/showcase/demo_adaptive_content.cpp:32
+#: examples/showcase/demo_adaptive_content.cpp:57
+#: examples/showcase/demo_adaptive_content.cpp:243
+msgid "unable to build the adaptive content showcase"
+msgstr "Не удалось создать пример адаптивного содержимого."
+
+#: examples/showcase/demo_adaptive_content.cpp:119
+msgid "Selected item details appear here."
+msgstr "Здесь появятся сведения о выбранном элементе."
+
+#: examples/showcase/demo_adaptive_content.cpp:134
+#: examples/showcase/demo_adaptive_content.cpp:137
+msgid "Related information"
+msgstr "Связанные сведения"
+
+#: examples/showcase/demo_adaptive_content.cpp:141
+msgid "Related context stays beside the selected item when space permits."
+msgstr "При достаточной ширине связанные сведения отображаются рядом с выбранным элементом."
+
+#: examples/showcase/demo_adaptive_content.cpp:208
+#: examples/showcase/demo_ui.cpp:1191
+msgid "Adaptive content"
+msgstr "Адаптивная компоновка"
+
+#: examples/showcase/demo_adaptive_content.cpp:212
+msgid "The layout changes from a single feed to list and detail panes, then adds supporting content as the window grows."
+msgstr "При увеличении окна компоновка меняется с единой ленты на список с подробностями, а затем добавляется дополнительная область."
+
+#: examples/showcase/demo_adaptive_content.cpp:231
+#: examples/showcase/demo_adaptive_content.cpp:235
+msgid "Details"
+msgstr "Подробности"
+
+#: examples/showcase/demo_adaptive_content.cpp:281
+msgid "unable to configure the adaptive content showcase"
+msgstr "Не удалось настроить пример адаптивного содержимого."
+
+#: examples/showcase/demo_ui.cpp:1137
+msgid "unable to create the adaptive content showcase"
+msgstr "Не удалось создать пример адаптивного содержимого."
+
+#: examples/showcase/demo_adaptive_content.cpp:170
+msgid "View details"
+msgstr "Показать подробности"
+
+#: examples/showcase/demo_adaptive_content.cpp:174
+#, c-format
+msgid "Open details for %s"
+msgstr "Открыть сведения о %s"

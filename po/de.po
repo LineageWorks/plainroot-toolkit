@@ -2267,3 +2267,53 @@ msgstr "Plainroot Toolkit"
 #: examples/showcase/demo_cards.cpp
 msgid "Updated yesterday"
 msgstr "Gestern aktualisiert"
+
+#: examples/showcase/demo_adaptive_content.cpp:32
+#: examples/showcase/demo_adaptive_content.cpp:57
+#: examples/showcase/demo_adaptive_content.cpp:243
+msgid "unable to build the adaptive content showcase"
+msgstr "Die adaptive Inhaltsansicht konnte nicht erstellt werden."
+
+#: examples/showcase/demo_adaptive_content.cpp:119
+msgid "Selected item details appear here."
+msgstr "Details zum ausgewählten Eintrag erscheinen hier."
+
+#: examples/showcase/demo_adaptive_content.cpp:134
+#: examples/showcase/demo_adaptive_content.cpp:137
+msgid "Related information"
+msgstr "Verwandte Informationen"
+
+#: examples/showcase/demo_adaptive_content.cpp:141
+msgid "Related context stays beside the selected item when space permits."
+msgstr "Bei ausreichend Platz bleibt der zugehörige Kontext neben dem ausgewählten Eintrag sichtbar."
+
+#: examples/showcase/demo_adaptive_content.cpp:208
+#: examples/showcase/demo_ui.cpp:1191
+msgid "Adaptive content"
+msgstr "Adaptive Inhalte"
+
+#: examples/showcase/demo_adaptive_content.cpp:212
+msgid "The layout changes from a single feed to list and detail panes, then adds supporting content as the window grows."
+msgstr "Mit zunehmender Fensterbreite wechselt das Layout von einem Feed zu Liste und Details und ergänzt schließlich einen zusätzlichen Bereich."
+
+#: examples/showcase/demo_adaptive_content.cpp:231
+#: examples/showcase/demo_adaptive_content.cpp:235
+msgid "Details"
+msgstr "Details"
+
+#: examples/showcase/demo_adaptive_content.cpp:281
+msgid "unable to configure the adaptive content showcase"
+msgstr "Die adaptive Inhaltsansicht konnte nicht konfiguriert werden."
+
+#: examples/showcase/demo_ui.cpp:1137
+msgid "unable to create the adaptive content showcase"
+msgstr "Die adaptive Inhaltsansicht konnte nicht erstellt werden."
+
+#: examples/showcase/demo_adaptive_content.cpp:170
+msgid "View details"
+msgstr "Details anzeigen"
+
+#: examples/showcase/demo_adaptive_content.cpp:174
+#, c-format
+msgid "Open details for %s"
+msgstr "Details für %s öffnen"

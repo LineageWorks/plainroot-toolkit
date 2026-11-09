@@ -305,6 +305,7 @@ if get_option('build_showcase')
     [
       'examples/showcase/main.cpp',
       'examples/showcase/demo_ui.cpp',
+      'examples/showcase/demo_adaptive_content.cpp',
       'examples/showcase/demo_app_bar.cpp',
       'examples/showcase/demo_datetime.cpp',
       'examples/showcase/demo_cards.cpp',
@@ -333,6 +334,16 @@ if get_option('build_showcase')
       toolkit_lua_showcase_dependencies,
     install: false,
   )
+  adaptive_content_tests = executable(
+    'plainroot-toolkit-adaptive-content-tests',
+    [
+      'tests/adaptive_content_showcase_test.cpp',
+      'examples/showcase/demo_adaptive_content.cpp',
+    ],
+    dependencies: [ui_dep, i18n_dep],
+    include_directories: [include_directories('include')],
+  )
+  test('Toolkit adaptive content Showcase', adaptive_content_tests)
   install_data(
     'examples/showcase/shortcuts.lua',
     install_dir: get_option('datadir') / 'plainroot-toolkit/examples/showcase',

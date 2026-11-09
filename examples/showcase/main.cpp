@@ -56,11 +56,11 @@ void print_usage() {
   std::fprintf(stderr,
                "Usage: plainroot-toolkit-showcase [FONT_PATH] "
                "[--shortcut-config PATH] [--watch-lua | --no-watch-lua] "
-               "[--profile-quiet] [--page markdown]\n");
+               "[--profile-quiet] [--page markdown|adaptive-content]\n");
 #else
   std::fprintf(stderr, "Usage: plainroot-toolkit-showcase [FONT_PATH] "
                        "[--shortcut-config PATH] [--profile-quiet] "
-                       "[--page markdown]\n");
+                       "[--page markdown|adaptive-content]\n");
 #endif
 }
 
@@ -87,7 +87,8 @@ int main(int argc, char **argv) {
   bool watch_lua = true;
 #endif
   bool profile_quiet = false;
-  bool markdown_page = false;
+  enum class RequestedPage { none, markdown, adaptive_content } requested_page =
+      RequestedPage::none;
   bool font_path_provided = false;
   std::string font_path;
   std::string shortcut_config_path =
@@ -119,11 +120,19 @@ int main(int argc, char **argv) {
     } else if (argument == "--profile-quiet") {
       profile_quiet = true;
     } else if (argument == "--page") {
-      if (index + 1 >= argc || std::string_view(argv[index + 1]) != "markdown") {
+      if (index + 1 >= argc) {
         print_usage();
         return 2;
       }
-      markdown_page = true;
+      const std::string_view page_name(argv[index + 1]);
+      if (page_name == "markdown") {
+        requested_page = RequestedPage::markdown;
+      } else if (page_name == "adaptive-content") {
+        requested_page = RequestedPage::adaptive_content;
+      } else {
+        print_usage();
+        return 2;
+      }
       ++index;
     } else if (!argument.empty() && argument.front() == '-') {
       print_usage();
@@ -145,8 +154,12 @@ int main(int argc, char **argv) {
     std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n", error.c_str());
     return 1;
   }
-  if (markdown_page &&
-      plainroot_toolkit_navigation_host_set_active_v1(ui.navigation_host(), 5) !=
+  const uint32_t requested_destination =
+      requested_page == RequestedPage::markdown ? 5U
+      : requested_page == RequestedPage::adaptive_content ? 18U : 0U;
+  if (requested_destination != 0 &&
+      plainroot_toolkit_navigation_host_set_active_v1(
+          ui.navigation_host(), requested_destination) !=
           PLAINROOT_TOOLKIT_RESULT_OK) {
     std::fprintf(stderr, "plainroot-toolkit-showcase: %s\n",
                  _("unable to select the requested showcase page"));
