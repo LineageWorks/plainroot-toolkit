@@ -193,6 +193,16 @@ plainroot_toolkit_window_get_state(const plainroot_toolkit_window *window,
   return PLAINROOT_TOOLKIT_RESULT_OK;
 }
 
+extern "C" uint64_t plainroot_toolkit_window_last_frame_sequence_v1(
+    const plainroot_toolkit_window *window) {
+  if (window == nullptr || window->wayland_window == nullptr ||
+      window->application == nullptr ||
+      !plainroot::toolkit::on_owner_thread(window->application))
+    return 0;
+  return plainroot_wayland_window_last_frame_sequence_v1(
+      window->wayland_window);
+}
+
 extern "C" plainroot_toolkit_result_v1
 plainroot_toolkit_window_get_content_bounds_v1(
     const plainroot_toolkit_window *window, plainroot_ui_rect_v1 *bounds) {

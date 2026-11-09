@@ -992,6 +992,11 @@ plainroot_toolkit_window_request_close(plainroot_toolkit_window *window);
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1 plainroot_toolkit_window_get_state(
     const plainroot_toolkit_window *window,
     plainroot_toolkit_window_state_v1 *state);
+/* Sequence of the latest compositor-paced frame request, for correlating
+ * later presentation feedback. Returns zero before the first request. */
+PLAINROOT_TOOLKIT_API uint64_t
+plainroot_toolkit_window_last_frame_sequence_v1(
+    const plainroot_toolkit_window *window);
 /* Content bounds are centered horizontally when content_max_width is set and
  * narrower than the configured window. Height always fills the window. */
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
