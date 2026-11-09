@@ -312,7 +312,10 @@ bool layout_direction(uint32_t direction) {
     const auto within_viewport = [&](const plainroot_ui_rect_v1& rectangle) {
       return rectangle.x >= viewport.x - 0.5F &&
              rectangle.x + rectangle.width <=
-                 viewport.x + viewport.width + 0.5F;
+                 viewport.x + viewport.width + 0.5F &&
+             rectangle.y >= viewport.y - 0.5F &&
+             rectangle.y + rectangle.height <=
+                 viewport.y + viewport.height + 0.5F;
     };
     if (!require(bar_bounds.height >= 64.0F && bar_bounds.height <= 64.1F,
                  "small app bar measures to its 64-unit minimum height") ||
