@@ -74,6 +74,51 @@ std::filesystem::path fixture(const char *name) {
          "fixtures" / name;
 }
 
+struct LinePathStats {
+  size_t count = 0;
+  size_t operations = 0;
+  size_t moves = 0;
+  size_t lines = 0;
+  bool subpaths_valid = true;
+};
+
+LinePathStats inspect_line_paths(
+    const plainroot_render_command_list_v2 *commands) {
+  LinePathStats stats;
+  if (commands == nullptr) {
+    stats.subpaths_valid = false;
+    return stats;
+  }
+  const size_t command_count = plainroot_render_command_list_v2_count(commands);
+  for (size_t index = 0; index < command_count; ++index) {
+    plainroot_render_command_v2 command{};
+    command.struct_size = sizeof(command);
+    if (!plainroot_render_command_list_v2_get(commands, index, &command)) {
+      stats.subpaths_valid = false;
+      break;
+    }
+    if (command.base.type != PLAINROOT_RENDER_COMMAND_PATH_STROKE ||
+        command.base.bar_count <= 2)
+      continue;
+    ++stats.count;
+    stats.operations += command.base.bar_count;
+    size_t move_count = 0;
+    size_t line_count = 0;
+    for (size_t operation = 0; operation < command.base.bar_count;
+         ++operation) {
+      const auto verb = static_cast<uint32_t>(
+          command.base.spectrum[operation * 7]);
+      move_count += verb == PLAINROOT_RENDER_PATH_MOVE_TO ? 1 : 0;
+      line_count += verb == PLAINROOT_RENDER_PATH_LINE_TO ? 1 : 0;
+    }
+    stats.moves += move_count;
+    stats.lines += line_count;
+    if (move_count == 0 || line_count + move_count != command.base.bar_count)
+      stats.subpaths_valid = false;
+  }
+  return stats;
+}
+
 int selection_count = 0;
 uint64_t last_selected_id = 0;
 
@@ -317,49 +362,61 @@ bool test_long_histories_render_with_bounded_paths() {
       plainroot_ui_context_emit_v1(context, commands) == PLAINROOT_UI_RESULT_OK &&
       plainroot_render_command_list_v2_count(commands) > 0 &&
       plainroot_render_command_list_v2_validate(commands) != 0;
-  size_t line_path_count = 0;
-  size_t line_path_operations = 0;
-  bool line_paths_are_continuous = rendered;
-  if (rendered) {
-    const size_t command_count =
-        plainroot_render_command_list_v2_count(commands);
-    for (size_t index = 0; index < command_count; ++index) {
-      plainroot_render_command_v2 command{};
-      command.struct_size = sizeof(command);
-      if (!plainroot_render_command_list_v2_get(commands, index, &command)) {
-        line_paths_are_continuous = false;
-        break;
-      }
-      if (command.base.type != PLAINROOT_RENDER_COMMAND_PATH_STROKE ||
-          command.base.bar_count <= 2)
-        continue;
-      ++line_path_count;
-      line_path_operations += command.base.bar_count;
-      size_t move_count = 0;
-      size_t line_count = 0;
-      for (size_t operation = 0; operation < command.base.bar_count;
-           ++operation) {
-        const auto verb = static_cast<uint32_t>(
-            command.base.spectrum[operation * 7]);
-        move_count += verb == PLAINROOT_RENDER_PATH_MOVE_TO ? 1 : 0;
-        line_count += verb == PLAINROOT_RENDER_PATH_LINE_TO ? 1 : 0;
-      }
-      if (move_count != 1 || line_count + 1 != command.base.bar_count)
-        line_paths_are_continuous = false;
-    }
-  }
-  if (commands != nullptr)
+  const auto connected_paths = inspect_line_paths(commands);
+
+  auto samples_with_gaps = samples;
+  samples_with_gaps[100].valid = 0;
+  samples_with_gaps[200].valid = 0;
+  const bool gaps_refreshed =
+      document.set_source("monitor.line", samples_with_gaps.data(),
+                          samples_with_gaps.size(), &error) &&
+      view.refresh(&error);
+  const bool gaps_laid_out =
+      gaps_refreshed &&
+      plainroot_ui_context_layout_v1(context, &bounds) ==
+          PLAINROOT_UI_RESULT_OK;
+  if (commands != nullptr) {
     plainroot_render_command_list_v2_destroy(commands);
+    commands = nullptr;
+  }
+  auto *gap_commands = plainroot_render_command_list_v2_create();
+  const bool gap_rendered =
+      gaps_laid_out && gap_commands != nullptr &&
+      plainroot_ui_context_emit_v1(context, gap_commands) ==
+          PLAINROOT_UI_RESULT_OK &&
+      plainroot_render_command_list_v2_validate(gap_commands) != 0;
+  const auto gap_paths = inspect_line_paths(gap_commands);
+  if (!gap_rendered || gap_paths.count != 3 ||
+      gap_paths.operations != 300 || gap_paths.moves != 5 ||
+      gap_paths.lines != 295 || !gap_paths.subpaths_valid)
+    std::fprintf(stderr,
+                 "gapped line stats: laid_out=%u rendered=%u paths=%zu "
+                 "operations=%zu moves=%zu lines=%zu valid=%u (%s)\n",
+                 gaps_laid_out ? 1U : 0U, gap_rendered ? 1U : 0U,
+                 gap_paths.count, gap_paths.operations, gap_paths.moves,
+                 gap_paths.lines, gap_paths.subpaths_valid ? 1U : 0U,
+                 error.c_str());
+  if (gap_commands != nullptr)
+    plainroot_render_command_list_v2_destroy(gap_commands);
   view.reset();
   plainroot_ui_context_destroy(context);
   return require(attached, "attaches long-history graph") &&
          require(laid_out, "lays out 300 samples per series") &&
          require(rendered,
                  "renders area, line, and bar batches under path limits") &&
-         require(line_path_count == 3 && line_path_operations == 302,
+         require(connected_paths.count == 3 &&
+                     connected_paths.operations == 302,
                  "batches 300 line samples into three connected paths") &&
-         require(line_paths_are_continuous,
-                 "keeps each line path as one continuous subpath");
+         require(connected_paths.subpaths_valid &&
+                     connected_paths.moves == 3 &&
+                     connected_paths.lines == 299,
+                 "keeps connected line paths within each operation batch") &&
+         require(gap_rendered && gap_paths.count == 3 &&
+                     gap_paths.operations == 300 && gap_paths.moves == 5 &&
+                     gap_paths.lines == 295,
+                 "keeps invalid-sample gaps separate in bounded paths") &&
+         require(gap_paths.subpaths_valid,
+                 "emits valid disconnected subpaths around gaps");
 }
 
 bool test_y_axis_labels_fit_compact_viewport() {
