@@ -123,6 +123,7 @@ default showcase behavior.
 
 Use `--page feedback` to open the Showcase's Progress & feedback page directly
 when inspecting inline status, snackbars, or task progress.
+Use `--page app-bar` to open the app-bar action and menu examples directly.
 
 ## Application About dialog
 
@@ -443,6 +444,15 @@ For a navigation host, use:
   trailing actions. Inactive destinations keep copied descriptors; selecting
   them updates the title, displayed page, and matching actions.
 
+Use `plainroot_toolkit_navigation_host_set_global_menu_v1` and
+`plainroot_toolkit_navigation_host_set_destination_menu_v1` to bind caller-owned
+root menus as app-wide and page-specific app-bar actions. The global menu stays
+available across destinations; each destination retains its own menu binding.
+Menus share the two trailing slots with ordinary actions, so the host rejects
+combinations that exceed its action limit. Menu triggers use copied accessible
+names, and the UI menu provides keyboard traversal, Escape/outside dismissal,
+and focus return. Both triggers and popup placement follow RTL direction.
+
 Action IDs must not collide with the leading action within any destination.
 Callbacks execute on the UI thread and may replace the current action set;
 old button handles follow UI's deferred subtree destruction rules. Applications
@@ -470,7 +480,10 @@ Each destination has its own scroll viewport, so switching pages does not
 transfer the previous destination's scroll offset.
 
 The showcase's Icons & buttons page changes its real top-bar actions at runtime:
-one/two actions, a disabled theme action, clearing actions, and Home/Back icon
+an app-wide Application options menu remains available on every destination,
+while the active page can show its own Page options menu or replace it with a
+direct action. The page demonstrates both menus together, one enabled action,
+a disabled page action, the global menu by itself, and Home/Back leading-action
 replacement. Other destinations retain their own Info action. Labels ship in
 English, German, Russian, Arabic, and Hebrew.
 

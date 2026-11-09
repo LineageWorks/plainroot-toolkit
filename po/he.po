@@ -484,11 +484,11 @@ msgstr "פעולות סרגל היישום"
 
 #: examples/showcase/demo_app_bar.cpp:89
 msgid ""
-"Change this page's top bar actions. Other destinations keep their own "
-"actions. The leading navigation action returns to Text & forms."
+"Application options stay available on every destination. This page also has "
+"its own menu. The leading navigation action returns to Text & forms."
 msgstr ""
-"שנו את פעולות הסרגל העליון של עמוד זה. שאר היעדים שומרים על הפעולות שלהם. "
-"פעולת הניווט בתחילת הסרגל מחזירה אל טקסט וטפסים."
+"אפשרויות היישום זמינות בכל היעדים. לעמוד הזה יש גם תפריט משלו. פעולת "
+"הניווט בתחילת הסרגל מחזירה אל טקסט וטפסים."
 
 #: examples/showcase/demo_app_bar.cpp:98
 msgid "Toggle Home/Back action"
@@ -499,16 +499,16 @@ msgid "One action"
 msgstr "פעולה אחת"
 
 #: examples/showcase/demo_app_bar.cpp:100
-msgid "Two actions"
-msgstr "שתי פעולות"
+msgid "Show both menus"
+msgstr "הצגת שני התפריטים"
 
 #: examples/showcase/demo_app_bar.cpp:101
-msgid "Disable theme action"
-msgstr "השבתת פעולת החלפת ערכת הנושא"
+msgid "Disable page action"
+msgstr "השבתת פעולת העמוד"
 
 #: examples/showcase/demo_app_bar.cpp:102
-msgid "Clear actions"
-msgstr "הסרת הפעולות"
+msgid "Global menu only"
+msgstr "תפריט היישום בלבד"
 
 #: examples/showcase/demo_datetime.cpp:14
 msgid "unable to build the date and time showcase"
@@ -1525,8 +1525,14 @@ msgstr "נסו כפתור פעולה צף."
 msgid "More options"
 msgstr "אפשרויות נוספות"
 
-msgid "Page menus and direct actions share the two app-bar slots. The two-action examples replace this menu."
-msgstr "תפריטי עמוד ופעולות ישירות חולקים את שני מקומות הפעולה בסרגל היישום. הדוגמאות עם שתי פעולות מחליפות את התפריט הזה."
+msgid "The app bar has two trailing action slots. This example swaps the page menu for one direct page action while keeping application options visible."
+msgstr "בסרגל היישום יש שני מקומות לפעולות בקצהו. הדוגמה מחליפה את תפריט העמוד בפעולה ישירה לעמוד ומשאירה את אפשרויות היישום זמינות."
+
+msgid "Application options"
+msgstr "אפשרויות היישום"
+
+msgid "Page options"
+msgstr "אפשרויות העמוד"
 
 #: examples/showcase/demo_icons_buttons.cpp:227
 #: examples/showcase/demo_icons_buttons.cpp:228

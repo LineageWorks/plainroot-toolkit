@@ -486,8 +486,18 @@ msgstr ""
 
 #: examples/showcase/demo_app_bar.cpp:89
 msgid ""
-"Change this page's top bar actions. Other destinations keep their own "
-"actions. The leading navigation action returns to Text & forms."
+"Application options stay available on every destination. This page also has "
+"its own menu. The leading navigation action returns to Text & forms."
+msgstr ""
+
+#: examples/showcase/demo_app_bar.cpp:154
+msgid "Application options"
+msgstr ""
+
+#: examples/showcase/demo_app_bar.cpp:187
+msgid ""
+"The app bar has two trailing action slots. This example swaps the page menu "
+"for one direct page action while keeping application options visible."
 msgstr ""
 
 #: examples/showcase/demo_app_bar.cpp:98
@@ -498,16 +508,20 @@ msgstr ""
 msgid "One action"
 msgstr ""
 
-#: examples/showcase/demo_app_bar.cpp:100
-msgid "Two actions"
+#: examples/showcase/demo_app_bar.cpp:205
+msgid "Show both menus"
 msgstr ""
 
-#: examples/showcase/demo_app_bar.cpp:101
-msgid "Disable theme action"
+#: examples/showcase/demo_app_bar.cpp:206
+msgid "Disable page action"
 msgstr ""
 
-#: examples/showcase/demo_app_bar.cpp:102
-msgid "Clear actions"
+#: examples/showcase/demo_app_bar.cpp:207
+msgid "Global menu only"
+msgstr ""
+
+#: examples/showcase/demo_app_bar.cpp:61 examples/showcase/demo_app_bar.cpp:170
+msgid "Page options"
 msgstr ""
 
 #: examples/showcase/demo_datetime.cpp:14

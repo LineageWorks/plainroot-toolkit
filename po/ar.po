@@ -485,11 +485,11 @@ msgstr "إجراءات شريط التطبيق"
 
 #: examples/showcase/demo_app_bar.cpp:89
 msgid ""
-"Change this page's top bar actions. Other destinations keep their own "
-"actions. The leading navigation action returns to Text & forms."
+"Application options stay available on every destination. This page also has "
+"its own menu. The leading navigation action returns to Text & forms."
 msgstr ""
-"غيّر إجراءات الشريط العلوي لهذه الصفحة. تحتفظ الأقسام الأخرى بإجراءاتها. "
-"يعيدك إجراء التنقل في بداية الشريط إلى قسم النص والنماذج."
+"تبقى خيارات التطبيق متاحة في جميع الأقسام. تحتوي هذه الصفحة أيضًا على "
+"قائمة خاصة بها. يعيدك إجراء التنقل في بداية الشريط إلى قسم النص والنماذج."
 
 #: examples/showcase/demo_app_bar.cpp:98
 msgid "Toggle Home/Back action"
@@ -500,16 +500,16 @@ msgid "One action"
 msgstr "إجراء واحد"
 
 #: examples/showcase/demo_app_bar.cpp:100
-msgid "Two actions"
-msgstr "إجراءان"
+msgid "Show both menus"
+msgstr "عرض القائمتين"
 
 #: examples/showcase/demo_app_bar.cpp:101
-msgid "Disable theme action"
-msgstr "تعطيل إجراء تغيير السمة"
+msgid "Disable page action"
+msgstr "تعطيل إجراء الصفحة"
 
 #: examples/showcase/demo_app_bar.cpp:102
-msgid "Clear actions"
-msgstr "إزالة الإجراءات"
+msgid "Global menu only"
+msgstr "قائمة التطبيق فقط"
 
 #: examples/showcase/demo_datetime.cpp:14
 msgid "unable to build the date and time showcase"
@@ -1532,8 +1532,14 @@ msgstr "جرّب زر إجراء عائمًا."
 msgid "More options"
 msgstr "مزيد من الخيارات"
 
-msgid "Page menus and direct actions share the two app-bar slots. The two-action examples replace this menu."
-msgstr "تتشارك قوائم الصفحات والإجراءات المباشرة موضعي الإجراءات في شريط التطبيق. تستبدل الأمثلة ذات الإجرائين هذه القائمة."
+msgid "The app bar has two trailing action slots. This example swaps the page menu for one direct page action while keeping application options visible."
+msgstr "يحتوي شريط التطبيق على موضعين للإجراءات في نهايته. يستبدل هذا المثال قائمة الصفحة بإجراء مباشر لها مع إبقاء خيارات التطبيق ظاهرة."
+
+msgid "Application options"
+msgstr "خيارات التطبيق"
+
+msgid "Page options"
+msgstr "خيارات هذه الصفحة"
 
 #: examples/showcase/demo_icons_buttons.cpp:227
 #: examples/showcase/demo_icons_buttons.cpp:228

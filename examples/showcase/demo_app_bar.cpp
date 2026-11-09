@@ -1,7 +1,6 @@
 #include "demo_ui.hpp"
 #include "i18n.hpp"
 
-#include <array>
 #include <cstdio>
 #include <string_view>
 
@@ -33,14 +32,14 @@ void DemoUi::app_bar_theme_activated(void* data, plainroot_ui_widget*) {
 void DemoUi::app_bar_one_action(void* data, plainroot_ui_widget*) {
   static_cast<DemoUi*>(data)->update_app_bar_demo(1);
 }
-void DemoUi::app_bar_two_actions(void* data, plainroot_ui_widget*) {
-  static_cast<DemoUi*>(data)->update_app_bar_demo(2);
+void DemoUi::app_bar_both_menus(void* data, plainroot_ui_widget*) {
+  static_cast<DemoUi*>(data)->update_app_bar_demo(0);
 }
 void DemoUi::app_bar_disabled_action(void* data, plainroot_ui_widget*) {
   static_cast<DemoUi*>(data)->update_app_bar_demo(3);
 }
-void DemoUi::app_bar_clear_actions(void* data, plainroot_ui_widget*) {
-  static_cast<DemoUi*>(data)->update_app_bar_demo(0);
+void DemoUi::app_bar_global_only(void* data, plainroot_ui_widget*) {
+  static_cast<DemoUi*>(data)->update_app_bar_demo(2);
 }
 
 void DemoUi::app_bar_toggle_navigation(void* data, plainroot_ui_widget*) {
@@ -54,34 +53,32 @@ void DemoUi::app_bar_toggle_navigation(void* data, plainroot_ui_widget*) {
 }
 
 void DemoUi::update_app_bar_demo(uint32_t mode) {
-  std::array actions{
-      action(2, PLAINROOT_UI_ICON_INFO, _("About this demo"), app_bar_info_activated, this),
-      action(3, PLAINROOT_UI_ICON_SETTINGS, _("Change theme"), app_bar_theme_activated, this)};
-  actions[1].enabled = mode == 3 ? 0 : 1;
-  const uint32_t count = mode == 0 ? 0 : mode == 1 ? 1 : 2;
-  const char* menu_name = _("More options");
-  plainroot_toolkit_navigation_menu_v1 menu{
+  auto page_action = action(2, PLAINROOT_UI_ICON_INFO,
+      _("About this demo"), app_bar_info_activated, this);
+  if (mode == 3) page_action.enabled = 0;
+  const bool show_page_menu = mode == 0;
+  const uint32_t action_count = mode == 1 || mode == 3 ? 1U : 0U;
+  const char* menu_name = _("Page options");
+  const plainroot_toolkit_navigation_menu_v1 menu{
       sizeof(plainroot_toolkit_navigation_menu_v1), 4,
       PLAINROOT_UI_ICON_MORE, menu_name,
       static_cast<uint32_t>(std::string_view(menu_name).size()), 1,
       app_bar_demo_menu_};
-  const auto clear_menu = [&] {
-    return plainroot_toolkit_navigation_host_set_destination_menu_v1(
-        navigation_host_, 8, nullptr);
-  };
   plainroot_toolkit_result_v1 action_result = PLAINROOT_TOOLKIT_RESULT_OK;
   plainroot_toolkit_result_v1 menu_result = PLAINROOT_TOOLKIT_RESULT_OK;
-  if (mode == 0 || mode >= 2) {
-    menu_result = clear_menu();
-    if (menu_result == PLAINROOT_TOOLKIT_RESULT_OK)
-      action_result = plainroot_toolkit_navigation_host_set_destination_actions_v2(
-          navigation_host_, 8, actions.data(), count);
-  } else {
+  if (show_page_menu) {
     action_result = plainroot_toolkit_navigation_host_set_destination_actions_v2(
-        navigation_host_, 8, actions.data(), count);
+        navigation_host_, 8, nullptr, 0);
     if (action_result == PLAINROOT_TOOLKIT_RESULT_OK)
       menu_result = plainroot_toolkit_navigation_host_set_destination_menu_v1(
           navigation_host_, 8, app_bar_demo_menu_ == nullptr ? nullptr : &menu);
+  } else {
+    menu_result = plainroot_toolkit_navigation_host_set_destination_menu_v1(
+        navigation_host_, 8, nullptr);
+    if (menu_result == PLAINROOT_TOOLKIT_RESULT_OK)
+      action_result = plainroot_toolkit_navigation_host_set_destination_actions_v2(
+          navigation_host_, 8, action_count == 0 ? nullptr : &page_action,
+          action_count);
   }
   if (action_result != PLAINROOT_TOOLKIT_RESULT_OK ||
       menu_result != PLAINROOT_TOOLKIT_RESULT_OK)
@@ -93,7 +90,10 @@ bool DemoUi::configure_app_bar_demo(plainroot_ui_widget* parent, std::string* er
   const auto home = action(1, PLAINROOT_UI_ICON_HOME, _("Text & forms"),
                            app_bar_home_activated, this);
   const auto set_destination_info_action = [&](uint32_t id) {
-    const auto info = action(id == 8 ? 2U : kDestinationInfoActionIdBase + id,
+    if (id == 8)
+      return plainroot_toolkit_navigation_host_set_destination_actions_v2(
+          navigation_host_, id, nullptr, 0);
+    const auto info = action(kDestinationInfoActionIdBase + id,
                              PLAINROOT_UI_ICON_INFO,
                              _("About this demo"), app_bar_info_activated,
                              this);
@@ -128,21 +128,46 @@ bool DemoUi::configure_app_bar_demo(plainroot_ui_widget* parent, std::string* er
   if (result != PLAINROOT_TOOLKIT_RESULT_OK)
     return fail("destination actions", 17, result);
 #endif
-  app_bar_demo_menu_ = plainroot_ui_menu_create_v1(context_, nullptr, 0.0F);
-  if (app_bar_demo_menu_ == nullptr)
-    return fail("menu creation", 8, PLAINROOT_TOOLKIT_RESULT_UI_ERROR);
-  const auto add_menu_item = [&](const char* label,
-                                 plainroot_toolkit_app_bar_action_fn callback) {
-    auto* item = plainroot_ui_menu_item_create_v1(
-        context_, label, static_cast<uint32_t>(std::string_view(label).size()),
-        0.0F, callback, this);
-    return item != nullptr && plainroot_ui_widget_add_child_v1(
-        app_bar_demo_menu_, item) == PLAINROOT_UI_RESULT_OK;
+  const auto create_menu = [&](plainroot_ui_widget** target,
+                               const char* first_label,
+                               plainroot_toolkit_app_bar_action_fn first_action,
+                               const char* second_label,
+                               plainroot_toolkit_app_bar_action_fn second_action) {
+    *target = plainroot_ui_menu_create_v1(context_, nullptr, 0.0F);
+    if (*target == nullptr) return false;
+    const auto add_menu_item = [&](const char* label,
+                                   plainroot_toolkit_app_bar_action_fn callback) {
+      auto* item = plainroot_ui_menu_item_create_v1(
+          context_, label, static_cast<uint32_t>(std::string_view(label).size()),
+          0.0F, callback, this);
+      return item != nullptr && plainroot_ui_widget_add_child_v1(
+          *target, item) == PLAINROOT_UI_RESULT_OK;
+    };
+    return add_menu_item(first_label, first_action) &&
+           add_menu_item(second_label, second_action);
   };
-  if (!add_menu_item(_("About this demo"), app_bar_info_activated) ||
-      !add_menu_item(_("Change theme"), app_bar_theme_activated))
-    return fail("menu item creation", 8, PLAINROOT_TOOLKIT_RESULT_UI_ERROR);
-  const char* menu_name = _("More options");
+  if (!create_menu(&app_bar_global_menu_, _("About this demo"),
+                   app_bar_info_activated, _("Change theme"),
+                   app_bar_theme_activated))
+    return fail("application menu creation", 0,
+                PLAINROOT_TOOLKIT_RESULT_UI_ERROR);
+  const char* global_menu_name = _("Application options");
+  const plainroot_toolkit_navigation_menu_v1 global_menu{
+      sizeof(plainroot_toolkit_navigation_menu_v1), 5,
+      PLAINROOT_UI_ICON_SETTINGS, global_menu_name,
+      static_cast<uint32_t>(std::string_view(global_menu_name).size()), 1,
+      app_bar_global_menu_};
+  result = plainroot_toolkit_navigation_host_set_global_menu_v1(
+      navigation_host_, &global_menu);
+  if (result != PLAINROOT_TOOLKIT_RESULT_OK)
+    return fail("application menu", 0, result);
+
+  if (!create_menu(&app_bar_demo_menu_, _("Toggle Home/Back action"),
+                   app_bar_toggle_navigation, _("About this demo"),
+                   app_bar_info_activated))
+    return fail("page menu creation", 8,
+                PLAINROOT_TOOLKIT_RESULT_UI_ERROR);
+  const char* menu_name = _("Page options");
   const plainroot_toolkit_navigation_menu_v1 menu{
       sizeof(plainroot_toolkit_navigation_menu_v1), 4,
       PLAINROOT_UI_ICON_MORE, menu_name,
@@ -157,9 +182,9 @@ bool DemoUi::configure_app_bar_demo(plainroot_ui_widget* parent, std::string* er
   };
   const std::string_view heading = _("App bar actions");
   const std::string_view description = _(
-      "Change this page's top bar actions. Other destinations keep their own actions. The leading navigation action returns to Text & forms.");
+      "Application options stay available on every destination. This page also has its own menu. The leading navigation action returns to Text & forms.");
   const std::string_view menu_description = _(
-      "Page menus and direct actions share the two app-bar slots. The two-action examples replace this menu.");
+      "The app bar has two trailing action slots. This example swaps the page menu for one direct page action while keeping application options visible.");
   if (!add(plainroot_ui_label_create_v1(context_, heading.data(), heading.size(),
                                          PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0)) ||
       !add(plainroot_ui_label_create_v1(context_, description.data(), description.size(),
@@ -177,9 +202,9 @@ bool DemoUi::configure_app_bar_demo(plainroot_ui_widget* parent, std::string* er
   const Example examples[] = {
       {_("Toggle Home/Back action"), app_bar_toggle_navigation},
       {_("One action"), app_bar_one_action},
-      {_("Two actions"), app_bar_two_actions},
-      {_("Disable theme action"), app_bar_disabled_action},
-      {_("Clear actions"), app_bar_clear_actions}};
+      {_("Show both menus"), app_bar_both_menus},
+      {_("Disable page action"), app_bar_disabled_action},
+      {_("Global menu only"), app_bar_global_only}};
   for (const auto& example : examples) {
     auto* button = plainroot_ui_button_create_v1(context_, example.label,
         static_cast<uint32_t>(std::string_view(example.label).size()), 0, example.activate, this);

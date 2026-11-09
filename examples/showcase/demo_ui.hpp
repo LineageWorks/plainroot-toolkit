@@ -68,10 +68,10 @@ private:
   static void app_bar_home_activated(void* data, plainroot_ui_widget* button);
   static void app_bar_info_activated(void* data, plainroot_ui_widget* button);
   static void app_bar_theme_activated(void* data, plainroot_ui_widget* button);
+  static void app_bar_both_menus(void* data, plainroot_ui_widget* button);
   static void app_bar_one_action(void* data, plainroot_ui_widget* button);
-  static void app_bar_two_actions(void* data, plainroot_ui_widget* button);
   static void app_bar_disabled_action(void* data, plainroot_ui_widget* button);
-  static void app_bar_clear_actions(void* data, plainroot_ui_widget* button);
+  static void app_bar_global_only(void* data, plainroot_ui_widget* button);
   static void app_bar_toggle_navigation(void* data, plainroot_ui_widget* button);
   static void button_activated(void* data, plainroot_ui_widget* button);
 #ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
@@ -173,6 +173,7 @@ private:
 #endif
   plainroot_ui_context* context_ = nullptr;
   plainroot_toolkit_navigation_host* navigation_host_ = nullptr;
+  plainroot_ui_widget* app_bar_global_menu_ = nullptr;
   plainroot_ui_widget* app_bar_demo_menu_ = nullptr;
   plainroot_toolkit_window* window_ = nullptr;
   bool rtl_ = false;

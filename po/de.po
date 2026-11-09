@@ -485,11 +485,11 @@ msgstr "Aktionen der App-Leiste"
 
 #: examples/showcase/demo_app_bar.cpp:89
 msgid ""
-"Change this page's top bar actions. Other destinations keep their own "
-"actions. The leading navigation action returns to Text & forms."
+"Application options stay available on every destination. This page also has "
+"its own menu. The leading navigation action returns to Text & forms."
 msgstr ""
-"Ändern Sie die Aktionen der oberen Leiste für diese Seite. Andere Bereiche "
-"behalten ihre eigenen Aktionen. Die Navigationsaktion am Anfang führt zurück "
+"Die Anwendungsoptionen bleiben in allen Bereichen verfügbar. Diese Seite hat "
+"zusätzlich ein eigenes Menü. Die Navigationsaktion am Anfang führt zurück "
 "zu Text & Formulare."
 
 #: examples/showcase/demo_app_bar.cpp:98
@@ -501,16 +501,16 @@ msgid "One action"
 msgstr "Eine Aktion"
 
 #: examples/showcase/demo_app_bar.cpp:100
-msgid "Two actions"
-msgstr "Zwei Aktionen"
+msgid "Show both menus"
+msgstr "Beide Menüs anzeigen"
 
 #: examples/showcase/demo_app_bar.cpp:101
-msgid "Disable theme action"
-msgstr "Designaktion deaktivieren"
+msgid "Disable page action"
+msgstr "Seitenaktion deaktivieren"
 
 #: examples/showcase/demo_app_bar.cpp:102
-msgid "Clear actions"
-msgstr "Aktionen entfernen"
+msgid "Global menu only"
+msgstr "Nur Anwendungsmenü"
 
 #: examples/showcase/demo_datetime.cpp:14
 msgid "unable to build the date and time showcase"
@@ -1561,8 +1561,14 @@ msgstr "Probieren Sie eine schwebende Aktionsschaltfläche aus."
 msgid "More options"
 msgstr "Weitere Optionen"
 
-msgid "Page menus and direct actions share the two app-bar slots. The two-action examples replace this menu."
-msgstr "Seitenmenüs und direkte Aktionen teilen sich die beiden Aktionsplätze der App-Leiste. Die Beispiele mit zwei Aktionen ersetzen dieses Menü."
+msgid "The app bar has two trailing action slots. This example swaps the page menu for one direct page action while keeping application options visible."
+msgstr "Die App-Leiste hat rechts zwei Aktionsplätze. Dieses Beispiel ersetzt das Seitenmenü durch eine direkte Seitenaktion, während die Anwendungsoptionen sichtbar bleiben."
+
+msgid "Application options"
+msgstr "Anwendungsoptionen"
+
+msgid "Page options"
+msgstr "Optionen dieser Seite"
 
 #: examples/showcase/demo_icons_buttons.cpp:227
 #: examples/showcase/demo_icons_buttons.cpp:228

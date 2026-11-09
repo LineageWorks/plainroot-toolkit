@@ -486,12 +486,12 @@ msgstr "Действия панели приложения"
 
 #: examples/showcase/demo_app_bar.cpp:89
 msgid ""
-"Change this page's top bar actions. Other destinations keep their own "
-"actions. The leading navigation action returns to Text & forms."
+"Application options stay available on every destination. This page also has "
+"its own menu. The leading navigation action returns to Text & forms."
 msgstr ""
-"Измените действия верхней панели этой страницы. У других разделов "
-"сохраняются свои действия. Кнопка навигации в начале панели возвращает в "
-"раздел «Текст и формы»."
+"Параметры приложения доступны во всех разделах. На этой странице также есть "
+"собственное меню. Кнопка навигации в начале панели возвращает в раздел "
+"«Текст и формы»."
 
 #: examples/showcase/demo_app_bar.cpp:98
 msgid "Toggle Home/Back action"
@@ -502,16 +502,16 @@ msgid "One action"
 msgstr "Одно действие"
 
 #: examples/showcase/demo_app_bar.cpp:100
-msgid "Two actions"
-msgstr "Два действия"
+msgid "Show both menus"
+msgstr "Показать оба меню"
 
 #: examples/showcase/demo_app_bar.cpp:101
-msgid "Disable theme action"
-msgstr "Отключить действие смены темы"
+msgid "Disable page action"
+msgstr "Отключить действие страницы"
 
 #: examples/showcase/demo_app_bar.cpp:102
-msgid "Clear actions"
-msgstr "Убрать действия"
+msgid "Global menu only"
+msgstr "Только меню приложения"
 
 #: examples/showcase/demo_datetime.cpp:14
 msgid "unable to build the date and time showcase"
@@ -1558,8 +1558,14 @@ msgstr "Попробуйте плавающую кнопку действия."
 msgid "More options"
 msgstr "Дополнительные параметры"
 
-msgid "Page menus and direct actions share the two app-bar slots. The two-action examples replace this menu."
-msgstr "Меню страницы и прямые действия используют два места действий на панели приложения. Примеры с двумя действиями заменяют это меню."
+msgid "The app bar has two trailing action slots. This example swaps the page menu for one direct page action while keeping application options visible."
+msgstr "В панели приложения есть два места для действий справа. В этом примере меню страницы заменяется прямым действием страницы, а параметры приложения остаются доступными."
+
+msgid "Application options"
+msgstr "Параметры приложения"
+
+msgid "Page options"
+msgstr "Параметры этой страницы"
 
 #: examples/showcase/demo_icons_buttons.cpp:227
 #: examples/showcase/demo_icons_buttons.cpp:228
