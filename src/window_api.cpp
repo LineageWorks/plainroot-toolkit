@@ -180,7 +180,11 @@ plainroot_toolkit_window_get_state(const plainroot_toolkit_window *window,
       (window->close_request_received ? PLAINROOT_TOOLKIT_WINDOW_CLOSE_REQUESTED
                                       : 0) |
       (window->keyboard_focused ? PLAINROOT_TOOLKIT_WINDOW_KEYBOARD_FOCUSED : 0) |
-      (window->closed ? PLAINROOT_TOOLKIT_WINDOW_CLOSED : 0);
+      (window->closed ? PLAINROOT_TOOLKIT_WINDOW_CLOSED : 0) |
+      (plainroot_wayland_display_has_presentation_feedback_v1(
+           window->application->display)
+           ? PLAINROOT_TOOLKIT_WINDOW_PRESENTATION_FEEDBACK_AVAILABLE
+           : 0);
   state->window_id = window->id;
   state->generation = window->generation;
   state->width = window->width;
@@ -224,6 +228,19 @@ plainroot_toolkit_window_set_ready_callback_v1(
     return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
   window->ready_callback = callback;
   window->ready_user_data = user_data;
+  return PLAINROOT_TOOLKIT_RESULT_OK;
+}
+
+extern "C" plainroot_toolkit_result_v1
+plainroot_toolkit_window_set_presentation_callback_v1(
+    plainroot_toolkit_window *window,
+    plainroot_toolkit_window_presentation_fn callback, void *user_data) {
+  if (window == nullptr || window->application == nullptr ||
+      !plainroot::toolkit::on_owner_thread(window->application) ||
+      window->application->running || window->application->dispatching)
+    return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  window->presentation_callback = callback;
+  window->presentation_user_data = user_data;
   return PLAINROOT_TOOLKIT_RESULT_OK;
 }
 

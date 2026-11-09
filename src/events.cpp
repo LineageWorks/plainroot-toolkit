@@ -701,6 +701,47 @@ dispatch_events(plainroot_toolkit_application *application,
     if (result != PLAINROOT_TOOLKIT_RESULT_OK)
       return result;
   }
+  plainroot_wayland_presentation_feedback_v1 presentation{};
+  presentation.struct_size = sizeof(presentation);
+  while (plainroot_wayland_display_next_presentation_feedback_v1(
+      application->display, &presentation)) {
+    auto *window = find_window(application, presentation.window_id);
+    if (window == nullptr) continue;
+    if (profile_enabled()) {
+      const auto now = std::chrono::steady_clock::now();
+      const auto steady_ns = std::chrono::duration_cast<
+          std::chrono::nanoseconds>(now.time_since_epoch()).count();
+      std::fprintf(
+          stderr,
+          "plainroot-toolkit-frame event=presentation-received "
+          "steady_ns=%llu target=%llu frame_sequence=%llu outcome=%u "
+          "clock_id=%u timestamp=%u:%u.%09u refresh_ns=%u "
+          "output_sequence=%u:%u flags=0x%x\n",
+          static_cast<unsigned long long>(steady_ns),
+          static_cast<unsigned long long>(window->id),
+          static_cast<unsigned long long>(presentation.frame_sequence),
+          presentation.outcome, presentation.clock_id,
+          presentation.seconds_high, presentation.seconds_low,
+          presentation.nanoseconds, presentation.refresh_nanoseconds,
+          presentation.sequence_high, presentation.sequence_low,
+          presentation.flags);
+    }
+    if (window->closed || window->presentation_callback == nullptr) continue;
+    plainroot_toolkit_presentation_feedback_v1 callback_feedback{};
+    callback_feedback.struct_size = sizeof(callback_feedback);
+    callback_feedback.outcome = presentation.outcome;
+    callback_feedback.frame_sequence = presentation.frame_sequence;
+    callback_feedback.clock_id = presentation.clock_id;
+    callback_feedback.seconds_high = presentation.seconds_high;
+    callback_feedback.seconds_low = presentation.seconds_low;
+    callback_feedback.nanoseconds = presentation.nanoseconds;
+    callback_feedback.refresh_nanoseconds = presentation.refresh_nanoseconds;
+    callback_feedback.sequence_high = presentation.sequence_high;
+    callback_feedback.sequence_low = presentation.sequence_low;
+    callback_feedback.flags = presentation.flags;
+    window->presentation_callback(window->presentation_user_data, window,
+                                  &callback_feedback);
+  }
   now = std::chrono::steady_clock::now();
   const auto repeat_interval = application->key_repeat_rate > 0
       ? std::chrono::milliseconds(std::max(1, 1000 / application->key_repeat_rate))

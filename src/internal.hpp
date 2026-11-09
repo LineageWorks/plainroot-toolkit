@@ -193,6 +193,7 @@ struct plainroot_toolkit_window {
   plainroot_toolkit_window_close_fn close_requested = nullptr;
   plainroot_toolkit_window_ready_fn ready_callback = nullptr;
   plainroot_toolkit_window_resize_fn resize_callback = nullptr;
+  plainroot_toolkit_window_presentation_fn presentation_callback = nullptr;
   plainroot_toolkit_navigation_host *navigation_host = nullptr;
   std::unique_ptr<plainroot_toolkit_dialog_state> active_dialog;
   std::unique_ptr<plainroot_toolkit_sheet_state> active_sheet;
@@ -202,6 +203,7 @@ struct plainroot_toolkit_window {
   void *user_data = nullptr;
   void *ready_user_data = nullptr;
   void *resize_user_data = nullptr;
+  void *presentation_user_data = nullptr;
   std::string title;
   std::string app_id;
   std::vector<plainroot_toolkit_shortcut_entry> shortcuts;

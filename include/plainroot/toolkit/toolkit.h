@@ -781,6 +781,28 @@ typedef struct plainroot_toolkit_window_state_v1 {
   float scale;
 } plainroot_toolkit_window_state_v1;
 
+enum plainroot_toolkit_presentation_outcome_v1 {
+  PLAINROOT_TOOLKIT_PRESENTATION_PRESENTED = 1,
+  PLAINROOT_TOOLKIT_PRESENTATION_DISCARDED = 2,
+};
+
+/* Timestamp reported by the compositor for one submitted window frame. The
+ * clock_id is the platform clock identifier supplied by wp_presentation;
+ * convert or compare timestamps only within that clock domain. */
+typedef struct plainroot_toolkit_presentation_feedback_v1 {
+  uint32_t struct_size;
+  uint32_t outcome;
+  uint64_t frame_sequence;
+  uint32_t clock_id;
+  uint32_t seconds_high;
+  uint32_t seconds_low;
+  uint32_t nanoseconds;
+  uint32_t refresh_nanoseconds;
+  uint32_t sequence_high;
+  uint32_t sequence_low;
+  uint32_t flags;
+} plainroot_toolkit_presentation_feedback_v1;
+
 /* Resize callbacks receive borrowed snapshots that are valid only for the
  * duration of the callback. Content bounds use logical coordinates relative
  * to the window surface. */
@@ -788,6 +810,11 @@ typedef void (*plainroot_toolkit_window_resize_fn)(
     void *user_data, plainroot_toolkit_window *window,
     const plainroot_toolkit_window_state_v1 *state,
     const plainroot_ui_rect_v1 *content_bounds);
+/* Optional compositor feedback. The callback runs on the application thread;
+ * it is invoked only when the compositor exposes presentation-time support. */
+typedef void (*plainroot_toolkit_window_presentation_fn)(
+    void *user_data, plainroot_toolkit_window *window,
+    const plainroot_toolkit_presentation_feedback_v1 *feedback);
 
 typedef struct plainroot_toolkit_output_v1 {
   uint32_t struct_size;
@@ -806,6 +833,7 @@ enum plainroot_toolkit_window_state_flags_v1 {
   PLAINROOT_TOOLKIT_WINDOW_CLOSE_REQUESTED = 1u << 1,
   PLAINROOT_TOOLKIT_WINDOW_KEYBOARD_FOCUSED = 1u << 2,
   PLAINROOT_TOOLKIT_WINDOW_CLOSED = 1u << 3,
+  PLAINROOT_TOOLKIT_WINDOW_PRESENTATION_FEEDBACK_AVAILABLE = 1u << 4,
 };
 
 /* Return nonzero to accept the compositor's close request, or zero to keep
@@ -982,6 +1010,12 @@ PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_window_set_ready_callback_v1(
     plainroot_toolkit_window *window, plainroot_toolkit_window_ready_fn callback,
     void *user_data);
+/* Register before application_run. Feedback is optional and its timestamp
+ * uses the compositor's reported clock domain, not Wayland input time. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_window_set_presentation_callback_v1(
+    plainroot_toolkit_window *window,
+    plainroot_toolkit_window_presentation_fn callback, void *user_data);
 /* Runtime images are scoped to a window's renderer. Image IDs can be passed
  * to plainroot_ui_image_create_v1; file decoding is the caller's responsibility. */
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
