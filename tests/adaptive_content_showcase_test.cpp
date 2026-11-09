@@ -412,11 +412,15 @@ bool adaptive_content_in_navigation_shell() {
                 "keeps the final feed action available below the phone fold");
 
     if (passed) {
-      passed = require(plainroot_ui_scroll_area_set_offset_v1(
-                           page_scroll, 0.0F, 10000.0F) ==
-                           PLAINROOT_UI_RESULT_OK &&
+      const float scroll_pointer_x =
+          scrollport_bounds.x + scrollport_bounds.width * 0.5F;
+      const float scroll_pointer_y =
+          scrollport_bounds.y + scrollport_bounds.height * 0.5F;
+      passed = require(plainroot_ui_context_handle_scroll_v1(
+                           context.get(), scroll_pointer_x, scroll_pointer_y,
+                           0.0F, 10000.0F) == PLAINROOT_UI_RESULT_OK &&
                            layout(context.get(), 390.0F, 390.0F),
-                       "scrolls the constrained feed to its maximum offset");
+                       "wheel-scrolls the constrained feed to its maximum offset");
       float scroll_x = 0.0F;
       float scroll_y = 0.0F;
       plainroot_ui_rect_v1 final_action_bounds{};
