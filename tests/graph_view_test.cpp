@@ -230,6 +230,89 @@ bool test_live_cartesian_view() {
   return result;
 }
 
+bool test_long_histories_render_with_bounded_paths() {
+  GraphDocument document;
+  std::string error;
+  if (!require(document.create(fixture("bounded-paths.graph.lua"), &error),
+               ("loads long-path graph document: " + error).c_str()))
+    return false;
+
+  std::array<plainroot_graph_lua_sample_v1, 300> samples{};
+  for (size_t index = 0; index < samples.size(); ++index) {
+    const double x = static_cast<double>(index);
+    const double y = 1.0 + 8.0 * x / static_cast<double>(samples.size() - 1);
+    samples[index] = {x, y, static_cast<uint64_t>(index) + 1, 1};
+  }
+  const bool sources_set =
+      document.set_source("monitor.area", samples.data(), samples.size(),
+                          &error) &&
+      document.set_source("monitor.line", samples.data(), samples.size(),
+                          &error) &&
+      document.set_source("monitor.bar", samples.data(), samples.size(),
+                          &error);
+  if (!require(sources_set, ("sets long graph sources: " + error).c_str()))
+    return false;
+
+  auto font = load_font();
+  if (!require(!font.empty(), "finds a system font for long histories"))
+    return false;
+  plainroot_ui_context_options_v1 context_options{};
+  context_options.struct_size = sizeof(context_options);
+  context_options.font_data = font.data();
+  context_options.font_data_size = font.size();
+  context_options.text_direction = PLAINROOT_UI_TEXT_LTR;
+  auto *context = plainroot_ui_context_create_v1(&context_options);
+  if (!require(context != nullptr, "creates a long-history UI context"))
+    return false;
+
+  static constexpr char name[] = "Long graph histories";
+  static constexpr char description[] = "300 samples per series.";
+  plainroot_toolkit_graph_view_options_v1 options{};
+  options.struct_size = sizeof(options);
+  options.document = document.native_handle();
+  options.accessible_name_utf8 = name;
+  options.accessible_name_length = sizeof(name) - 1;
+  options.accessible_description_utf8 = description;
+  options.accessible_description_length = sizeof(description) - 1;
+  options.text_direction = PLAINROOT_UI_TEXT_LTR;
+  plainroot::toolkit_graph::GraphView view;
+  if (!require(plainroot::toolkit_graph::GraphView::create(
+                   context, options, view, &error),
+               ("creates long-history graph view: " + error).c_str())) {
+    plainroot_ui_context_destroy(context);
+    return false;
+  }
+
+  auto *root = plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL,
+                                          0.0F, 1.0F);
+  const bool attached =
+      root != nullptr && view.widget() != nullptr &&
+      plainroot_ui_widget_add_child_v1(root, view.widget()) ==
+          PLAINROOT_UI_RESULT_OK &&
+      plainroot_ui_context_set_root_v1(context, root) == PLAINROOT_UI_RESULT_OK;
+  plainroot_ui_rect_v1 bounds{};
+  bounds.struct_size = sizeof(bounds);
+  bounds.width = 640.0F;
+  bounds.height = 360.0F;
+  const bool laid_out =
+      attached && plainroot_ui_context_layout_v1(context, &bounds) ==
+                      PLAINROOT_UI_RESULT_OK;
+  auto *commands = plainroot_render_command_list_v2_create();
+  const bool rendered =
+      laid_out && commands != nullptr &&
+      plainroot_ui_context_emit_v1(context, commands) == PLAINROOT_UI_RESULT_OK &&
+      plainroot_render_command_list_v2_count(commands) > 0 &&
+      plainroot_render_command_list_v2_validate(commands) != 0;
+  if (commands != nullptr)
+    plainroot_render_command_list_v2_destroy(commands);
+  view.reset();
+  plainroot_ui_context_destroy(context);
+  return require(attached, "attaches long-history graph") &&
+         require(laid_out, "lays out 300 samples per series") &&
+         require(rendered,
+                 "renders area, line, and bar batches under path limits");
+}
+
 bool test_rejects_polar_chart() {
   GraphDocument document;
   std::string error;
@@ -268,6 +351,9 @@ bool test_rejects_polar_chart() {
 }  // namespace
 
 int main() {
-  return test_live_cartesian_view() && test_rejects_polar_chart() ? EXIT_SUCCESS
-                                                                  : EXIT_FAILURE;
+  return test_live_cartesian_view() &&
+                 test_long_histories_render_with_bounded_paths() &&
+                 test_rejects_polar_chart()
+             ? EXIT_SUCCESS
+             : EXIT_FAILURE;
 }

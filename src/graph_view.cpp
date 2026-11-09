@@ -459,10 +459,31 @@ Color layer_color(const plainroot_ui_theme_v1 *theme, size_t index,
                    alpha);
 }
 
-void append_rect(Path *path, const Geometry &shape) {
+struct PathBatches {
+  std::vector<Path> complete;
+  Path current;
+
+  void begin_shape(size_t segment_count) {
+    if (current.segments().empty() ||
+        current.segments().size() + segment_count <=
+            PLAINROOT_RENDER_MAX_PATH_SEGMENTS_V2)
+      return;
+    complete.push_back(std::move(current));
+    current = Path{};
+  }
+
+  void finish() {
+    if (current.segments().empty()) return;
+    complete.push_back(std::move(current));
+    current = Path{};
+  }
+};
+
+void append_rect(PathBatches *batch, const Geometry &shape) {
+  batch->begin_shape(5);
   const Point first{shape.points[0], shape.points[1]};
   const Point second{shape.points[2], shape.points[3]};
-  path->move_to(first)
+  batch->current.move_to(first)
       .line_to({second.x, first.y})
       .line_to(second)
       .line_to({first.x, second.y})
@@ -471,9 +492,9 @@ void append_rect(Path *path, const Geometry &shape) {
 
 struct LayerPaths {
   uint64_t key = 0;
-  Path lines;
-  Path areas;
-  Path bars;
+  PathBatches lines;
+  PathBatches areas;
+  PathBatches bars;
   std::vector<const Geometry *> points;
 };
 
@@ -497,18 +518,21 @@ bool draw_data(plainroot_toolkit_graph_view *view, Canvas2D &canvas,
     auto &layer = paths[entry->second];
     switch (item.type) {
       case PLAINROOT_GRAPH_GEOMETRY_LINE_SEGMENT:
-        layer.lines.move_to({item.points[0], item.points[1]})
+        layer.lines.begin_shape(2);
+        layer.lines.current.move_to({item.points[0], item.points[1]})
             .line_to({item.points[2], item.points[3]});
         break;
       case PLAINROOT_GRAPH_GEOMETRY_AREA_QUAD:
-        layer.areas.move_to({item.points[0], item.points[1]})
+        layer.areas.begin_shape(5);
+        layer.areas.current.move_to({item.points[0], item.points[1]})
             .line_to({item.points[2], item.points[3]})
             .line_to({item.points[4], item.points[5]})
             .line_to({item.points[6], item.points[7]})
             .close();
         break;
       case PLAINROOT_GRAPH_GEOMETRY_AREA_TRIANGLE:
-        layer.areas.move_to({item.points[0], item.points[1]})
+        layer.areas.begin_shape(4);
+        layer.areas.current.move_to({item.points[0], item.points[1]})
             .line_to({item.points[2], item.points[3]})
             .line_to({item.points[4], item.points[5]})
             .close();
@@ -525,15 +549,18 @@ bool draw_data(plainroot_toolkit_graph_view *view, Canvas2D &canvas,
   }
 
   for (size_t index = 0; index < paths.size(); ++index) {
+    paths[index].areas.finish();
+    paths[index].bars.finish();
+    paths[index].lines.finish();
     const Color color = layer_color(theme, index);
-    if ((!paths[index].areas.segments().empty() &&
-         !canvas.fill_path(paths[index].areas, {color.red, color.green,
-                                                color.blue, color.alpha * 0.2F})) ||
-        (!paths[index].bars.segments().empty() &&
-         !canvas.fill_path(paths[index].bars, color)) ||
-        (!paths[index].lines.segments().empty() &&
-         !canvas.stroke_path(paths[index].lines, color, 2.25F)))
-      return false;
+    const Color area_color{color.red, color.green, color.blue,
+                           color.alpha * 0.2F};
+    for (const auto &path : paths[index].areas.complete)
+      if (!canvas.fill_path(path, area_color)) return false;
+    for (const auto &path : paths[index].bars.complete)
+      if (!canvas.fill_path(path, color)) return false;
+    for (const auto &path : paths[index].lines.complete)
+      if (!canvas.stroke_path(path, color, 2.25F)) return false;
     for (const auto *point : paths[index].points) {
       const double radius = std::max(2.0, point->radius);
       if (!canvas.fill_ellipse(
