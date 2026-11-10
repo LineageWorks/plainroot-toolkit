@@ -544,6 +544,10 @@ dispatch_events(plainroot_toolkit_application *application,
   if (application == nullptr || application->dispatching ||
       !on_owner_thread(application))
     return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  const bool profile_event_loop = profile_enabled();
+  const auto dispatch_started = profile_event_loop
+                                    ? std::chrono::steady_clock::now()
+                                    : std::chrono::steady_clock::time_point{};
   application->dispatching = true;
   struct DispatchGuard {
     plainroot_toolkit_application *application;
@@ -662,6 +666,9 @@ dispatch_events(plainroot_toolkit_application *application,
   }
 
   std::array<char, 512> message{};
+  const auto poll_started = profile_event_loop
+                                ? std::chrono::steady_clock::now()
+                                : std::chrono::steady_clock::time_point{};
   if (!plainroot_wayland_display_dispatch_with_fds_v1(
           application->display,
           additional_fds.empty() ? nullptr : additional_fds.data(),
@@ -670,6 +677,13 @@ dispatch_events(plainroot_toolkit_application *application,
     set_error(error_buffer, error_buffer_size, message.data());
     return PLAINROOT_TOOLKIT_RESULT_BACKEND_ERROR;
   }
+  const auto poll_finished = profile_event_loop
+                                 ? std::chrono::steady_clock::now()
+                                 : std::chrono::steady_clock::time_point{};
+  const bool wake_fd_ready =
+      wake_fd_index != std::numeric_limits<size_t>::max() &&
+      (additional_fds[wake_fd_index].revents &
+       PLAINROOT_WAYLAND_POLL_READABLE) != 0;
   for (size_t index = 0; index < glib_poll_fds.size(); ++index) {
     const auto poll_index = glib_fd_indices[index];
     glib_poll_fds[index].revents =
@@ -683,6 +697,9 @@ dispatch_events(plainroot_toolkit_application *application,
           required_poll_fds))
     g_main_context_dispatch(main_context);
   context_guard.release();
+  const auto glib_dispatch_finished = profile_event_loop
+                                          ? std::chrono::steady_clock::now()
+                                          : std::chrono::steady_clock::time_point{};
 
   if (wake_fd_index != std::numeric_limits<size_t>::max() &&
       (additional_fds[wake_fd_index].revents &
@@ -742,7 +759,13 @@ dispatch_events(plainroot_toolkit_application *application,
     window->presentation_callback(window->presentation_user_data, window,
                                   &callback_feedback);
   }
+  const auto wayland_dispatch_finished =
+      profile_event_loop ? std::chrono::steady_clock::now()
+                         : std::chrono::steady_clock::time_point{};
   now = std::chrono::steady_clock::now();
+  const auto repeat_started = profile_event_loop
+                                  ? std::chrono::steady_clock::now()
+                                  : std::chrono::steady_clock::time_point{};
   const auto repeat_interval = application->key_repeat_rate > 0
       ? std::chrono::milliseconds(std::max(1, 1000 / application->key_repeat_rate))
       : std::chrono::milliseconds(0);
@@ -757,10 +780,22 @@ dispatch_events(plainroot_toolkit_application *application,
         application, repeated_event, error_buffer, error_buffer_size);
     if (repeat_result != PLAINROOT_TOOLKIT_RESULT_OK) return repeat_result;
   }
+  const auto repeat_finished = profile_event_loop
+                                   ? std::chrono::steady_clock::now()
+                                   : std::chrono::steady_clock::time_point{};
+  const auto posted_tasks_started = profile_event_loop
+                                        ? std::chrono::steady_clock::now()
+                                        : std::chrono::steady_clock::time_point{};
   const auto tasks_result =
       run_posted_tasks(application, error_buffer, error_buffer_size);
   if (tasks_result != PLAINROOT_TOOLKIT_RESULT_OK) return tasks_result;
   dispatch_settings(application);
+  const auto posted_tasks_finished = profile_event_loop
+                                         ? std::chrono::steady_clock::now()
+                                         : std::chrono::steady_clock::time_point{};
+  const auto refresh_started = profile_event_loop
+                                   ? std::chrono::steady_clock::now()
+                                   : std::chrono::steady_clock::time_point{};
   for (const auto &window : application->windows) {
     if (!window->ui_refresh_pending || window->closed) continue;
     window->ui_refresh_pending = false;
@@ -775,6 +810,33 @@ dispatch_events(plainroot_toolkit_application *application,
       if (window->ui_context == nullptr || window->closed) continue;
       window->last_animation_tick = tick;
       window->animation_tick_initialized = true;
+    }
+  }
+  if (profile_event_loop) {
+    const auto dispatch_finished = std::chrono::steady_clock::now();
+    const auto milliseconds = [](auto later, auto earlier) {
+      return std::chrono::duration<double, std::milli>(later - earlier)
+          .count();
+    };
+    const double total_ms = milliseconds(dispatch_finished, dispatch_started);
+    if (total_ms >= 25.0) {
+      std::fprintf(stderr,
+                   "plainroot-toolkit-event-loop total_ms=%.3f "
+                   "pre_poll_ms=%.3f poll_ms=%.3f glib_dispatch_ms=%.3f "
+                   "wayland_dispatch_ms=%.3f repeat_ms=%.3f "
+                   "posted_tasks_ms=%.3f refresh_ms=%.3f "
+                   "glib_timeout_ms=%d effective_timeout_ms=%d "
+                   "glib_pending=%u wake_fd_ready=%u\n",
+                   total_ms, milliseconds(poll_started, dispatch_started),
+                   milliseconds(poll_finished, poll_started),
+                   milliseconds(glib_dispatch_finished, poll_finished),
+                   milliseconds(wayland_dispatch_finished,
+                                glib_dispatch_finished),
+                   milliseconds(repeat_finished, repeat_started),
+                   milliseconds(posted_tasks_finished, posted_tasks_started),
+                   milliseconds(dispatch_finished, refresh_started),
+                   glib_timeout, effective_timeout, glib_pending ? 1U : 0U,
+                   wake_fd_ready ? 1U : 0U);
     }
   }
   return PLAINROOT_TOOLKIT_RESULT_OK;
