@@ -51,7 +51,6 @@ struct plainroot_toolkit_graph_view {
   double selected_x = 0.0;
   double selected_y = 0.0;
   bool has_selection = false;
-  bool focused = false;
   std::vector<Layer> layout_layers;
   std::vector<std::string> layer_ids;
   std::vector<uint64_t> layer_keys;
@@ -707,7 +706,13 @@ int render_graph(void *user_data, const plainroot_ui_rect_v1 *widget_bounds,
         return 0;
     }
     if (!draw_axis_labels(view, canvas, frame, theme)) return 0;
-    if (view->focused && !draw_focus_ring(canvas, bounds, theme)) return 0;
+    plainroot_ui_accessibility_info_v1 accessibility{};
+    accessibility.struct_size = sizeof(accessibility);
+    const bool focused =
+        plainroot_ui_widget_accessibility_v1(view->widget, &accessibility) ==
+            PLAINROOT_UI_RESULT_OK &&
+        (accessibility.state & PLAINROOT_UI_WIDGET_STATE_FOCUSED) != 0;
+    if (focused && !draw_focus_ring(canvas, bounds, theme)) return 0;
     return canvas.finish() ? 1 : 0;
   } catch (const std::bad_alloc &) {
     return 0;
@@ -767,7 +772,6 @@ plainroot_ui_result_v1 handle_graph_input(
     return PLAINROOT_UI_RESULT_INVALID_ARGUMENT;
   *handled = 0;
   if (event->type == PLAINROOT_UI_EVENT_FOCUS_LOST) {
-    view->focused = false;
     *handled = 1;
     return PLAINROOT_UI_RESULT_OK;
   }
@@ -782,13 +786,11 @@ plainroot_ui_result_v1 handle_graph_input(
     else if (event->key == PLAINROOT_UI_KEY_END)
       moved = move_selection(view, std::numeric_limits<int>::min());
     if (moved) {
-      view->focused = true;
       *handled = 1;
     }
     return PLAINROOT_UI_RESULT_OK;
   }
   if (event->type == PLAINROOT_UI_EVENT_POINTER_DOWN) {
-    view->focused = true;
     *handled = 1;
     return PLAINROOT_UI_RESULT_OK;
   }

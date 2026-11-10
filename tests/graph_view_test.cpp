@@ -121,6 +121,42 @@ LinePathStats inspect_line_paths(
   return stats;
 }
 
+size_t focus_ring_edge_count(
+    const plainroot_render_command_list_v2 *commands,
+    const plainroot_ui_rect_v1 &bounds) {
+  const std::array<std::array<double, 4>, 4> expected{{
+      {bounds.x + 1.0, bounds.y + 1.0, bounds.width - 2.0, 2.0},
+      {bounds.x + bounds.width - 3.0, bounds.y + 1.0, 2.0,
+       bounds.height - 2.0},
+      {bounds.x + 1.0, bounds.y + bounds.height - 3.0,
+       bounds.width - 2.0, 2.0},
+      {bounds.x + 1.0, bounds.y + 1.0, 2.0, bounds.height - 2.0},
+  }};
+  std::array<bool, 4> matched{};
+  const auto close = [](float actual, double wanted) {
+    return std::abs(static_cast<double>(actual) - wanted) < 0.01;
+  };
+  for (size_t index = 0;
+       index < plainroot_render_command_list_v2_count(commands); ++index) {
+    plainroot_render_command_v2 command{};
+    command.struct_size = sizeof(command);
+    if (!plainroot_render_command_list_v2_get(commands, index, &command) ||
+        command.base.type != PLAINROOT_RENDER_COMMAND_PATH_STROKE ||
+        command.base.bar_count != 2)
+      continue;
+    for (size_t edge = 0; edge < expected.size(); ++edge) {
+      if (!matched[edge] && close(command.base.x, expected[edge][0]) &&
+          close(command.base.y, expected[edge][1]) &&
+          close(command.base.width, expected[edge][2]) &&
+          close(command.base.height, expected[edge][3])) {
+        matched[edge] = true;
+        break;
+      }
+    }
+  }
+  return static_cast<size_t>(std::count(matched.begin(), matched.end(), true));
+}
+
 int selection_count = 0;
 uint64_t last_selected_id = 0;
 
@@ -238,6 +274,31 @@ bool test_live_cartesian_view() {
       plainroot_render_command_list_v2_count(commands) > 0 &&
       plainroot_render_command_list_v2_validate(commands) != 0;
 
+  plainroot_ui_event_v1 tab_down{};
+  tab_down.struct_size = sizeof(tab_down);
+  tab_down.type = PLAINROOT_UI_EVENT_KEY_DOWN;
+  tab_down.key = PLAINROOT_UI_KEY_TAB;
+  const bool tab_pressed = plainroot_ui_context_handle_event_v1(
+      context, &tab_down) == PLAINROOT_UI_RESULT_OK;
+  plainroot_ui_event_v1 tab_up = tab_down;
+  tab_up.type = PLAINROOT_UI_EVENT_KEY_UP;
+  const bool tab_released = tab_pressed &&
+      plainroot_ui_context_handle_event_v1(context, &tab_up) ==
+          PLAINROOT_UI_RESULT_OK;
+  plainroot_ui_accessibility_info_v1 focused_accessibility{};
+  focused_accessibility.struct_size = sizeof(focused_accessibility);
+  const bool keyboard_focused = tab_released &&
+      plainroot_ui_widget_accessibility_v1(view.widget(),
+                                           &focused_accessibility) ==
+          PLAINROOT_UI_RESULT_OK &&
+      (focused_accessibility.state & PLAINROOT_UI_WIDGET_STATE_FOCUSED) != 0;
+  if (commands != nullptr)
+    plainroot_render_command_list_v2_clear(commands);
+  const bool focused_emitted = keyboard_focused && commands != nullptr &&
+      plainroot_ui_context_emit_v1(context, commands) == PLAINROOT_UI_RESULT_OK &&
+      plainroot_render_command_list_v2_validate(commands) != 0;
+  const size_t focused_edges = focus_ring_edge_count(commands, bounds);
+
   plainroot_toolkit_graph_view_selection_v1 selected{};
   selected.struct_size = sizeof(selected);
   const bool initial_selection =
@@ -295,6 +356,9 @@ bool test_live_cartesian_view() {
   const bool result = require(accessible, "publishes the accessible name") &&
       require(laid_out, "lays out the graph at a wide viewport") &&
       require(emitted, "emits validated graph render commands") &&
+      require(keyboard_focused, "receives keyboard focus through Tab") &&
+      require(focused_emitted && focused_edges == 4,
+              "renders the focus ring immediately after Tab focus") &&
       require(initial_selection, "selects a valid initial sample") &&
       require(pointer_selected, "selects an area sample with the pointer") &&
       require(navigated, "supports pointer focus and keyboard sample navigation") &&
