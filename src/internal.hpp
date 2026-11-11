@@ -332,6 +332,8 @@ void detach_application_state_stores(
     plainroot_toolkit_application *application) noexcept;
 void dispatch_settings(plainroot_toolkit_application *application);
 void finish_file_chooser_closes(plainroot_toolkit_application *application);
+void start_vulkan_loader_warmup() noexcept;
+void wait_vulkan_loader_warmup() noexcept;
 bool profile_enabled();
 void record_profile_loop(double milliseconds);
 void record_profile_render(double milliseconds);

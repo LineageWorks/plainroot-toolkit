@@ -124,6 +124,7 @@ extern "C" plainroot_toolkit_application *plainroot_toolkit_application_create_v
                                   message.data());
       return nullptr;
     }
+    plainroot::toolkit::start_vulkan_loader_warmup();
     return application.release();
   } catch (const std::bad_alloc &) {
     plainroot::toolkit::set_error(error_buffer, error_buffer_size,

@@ -252,6 +252,7 @@ void finalize_deferred_closes(plainroot_toolkit_application *application) {
 plainroot_toolkit_result_v1
 initialize_window_renderer(plainroot_toolkit_window *window, char *error_buffer,
                            size_t error_buffer_size) {
+  wait_vulkan_loader_warmup();
   plainroot_gfx_vulkan_settings_v1 settings{};
   settings.struct_size = sizeof(settings);
   std::copy(window->clear_color, window->clear_color + 4, settings.clear_color);
