@@ -21,7 +21,7 @@ bool copy_image_data(const plainroot_toolkit_image_data_v1* image,
 bool window_renderer_ready(const plainroot_toolkit_window* window) {
   return window != nullptr && window->application != nullptr &&
          plainroot::toolkit::on_owner_thread(window->application) &&
-         window->renderer != nullptr;
+         window->renderer != nullptr && window->renderer_ready;
 }
 
 }  // namespace

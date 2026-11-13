@@ -283,6 +283,8 @@ process_event(plainroot_toolkit_application *application,
       const bool profile_renderer_init =
           profile != nullptr && profile[0] != '\0' && profile[0] != '0';
       const auto renderer_init_started = std::chrono::steady_clock::now();
+      window->renderer_init_profiled = profile_renderer_init;
+      window->renderer_init_started = renderer_init_started;
       if (profile_renderer_init) {
         const auto steady_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
                                    renderer_init_started.time_since_epoch())
@@ -295,7 +297,7 @@ process_event(plainroot_toolkit_application *application,
       }
       const auto result =
           initialize_window_renderer(window, error_buffer, error_buffer_size);
-      if (profile_renderer_init) {
+      if (result != PLAINROOT_TOOLKIT_RESULT_OK && profile_renderer_init) {
         const auto ended = std::chrono::steady_clock::now();
         const auto steady_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
                                    ended.time_since_epoch())
@@ -313,9 +315,6 @@ process_event(plainroot_toolkit_application *application,
       }
       if (result != PLAINROOT_TOOLKIT_RESULT_OK)
         return result;
-      window->ready_callback_called = true;
-      if (window->ready_callback != nullptr)
-        window->ready_callback(window->ready_user_data, window);
       notify_window_resize(window);
       return request_window_ui_refresh(window, error_buffer, error_buffer_size);
     }

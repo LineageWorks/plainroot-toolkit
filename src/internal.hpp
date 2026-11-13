@@ -129,6 +129,7 @@ struct plainroot_toolkit_about_info_data {
 };
 
 struct plainroot_toolkit_renderer_frame_job {
+  bool initialize_renderer = false;
   plainroot_render_command_list_v2 *commands = nullptr;
   uint64_t sequence = 0;
   uint64_t target_generation = 0;
@@ -147,7 +148,8 @@ struct plainroot_toolkit_renderer_frame_job {
       const plainroot_toolkit_renderer_frame_job &) = delete;
   plainroot_toolkit_renderer_frame_job(
       plainroot_toolkit_renderer_frame_job &&other) noexcept
-      : commands(std::exchange(other.commands, nullptr)),
+      : initialize_renderer(other.initialize_renderer),
+        commands(std::exchange(other.commands, nullptr)),
         sequence(other.sequence), target_generation(other.target_generation),
         command_revision(other.command_revision),
         frame_ready_sequence(other.frame_ready_sequence),
@@ -157,6 +159,7 @@ struct plainroot_toolkit_renderer_frame_job {
       plainroot_toolkit_renderer_frame_job &&other) noexcept {
     if (this == &other) return *this;
     reset();
+    initialize_renderer = other.initialize_renderer;
     commands = std::exchange(other.commands, nullptr);
     sequence = other.sequence;
     target_generation = other.target_generation;
@@ -176,6 +179,7 @@ struct plainroot_toolkit_renderer_frame_job {
 };
 
 struct plainroot_toolkit_renderer_completion {
+  bool initialization_completed = false;
   uint64_t sequence = 0;
   uint64_t target_generation = 0;
   uint64_t command_revision = 0;
@@ -230,6 +234,10 @@ struct plainroot_toolkit_window {
   bool pointer_button_down = false;
   bool configured = false;
   bool ready_callback_called = false;
+  bool renderer_initializing = false;
+  bool renderer_ready = false;
+  bool renderer_init_profiled = false;
+  std::chrono::steady_clock::time_point renderer_init_started{};
   bool keyboard_focused = false;
   bool close_request_received = false;
   bool close_deferred = false;

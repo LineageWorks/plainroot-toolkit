@@ -225,6 +225,8 @@ void close_window_backend(plainroot_toolkit_window *window) {
   if (window == nullptr)
     return;
   stop_window_renderer_worker(window);
+  window->renderer_initializing = false;
+  window->renderer_ready = false;
   close_navigation_drawer(window->navigation_host);
   dismiss_active_file_chooser(window, true);
   dismiss_active_dialog(window, true);
@@ -289,20 +291,30 @@ initialize_window_renderer(plainroot_toolkit_window *window, char *error_buffer,
     set_error(error_buffer, error_buffer_size, message.data());
     return renderer_failure_result(window);
   }
-  if (!plainroot_gfx_vulkan_renderer_initialize(window->renderer, message.data(),
-                                              message.size())) {
+  if (!plainroot_gfx_vulkan_renderer_prepare_v1(
+          window->renderer, message.data(), message.size())) {
     set_error(error_buffer, error_buffer_size, message.data());
-    return renderer_failure_result(window);
+    plainroot_gfx_vulkan_renderer_destroy(window->renderer);
+    window->renderer = nullptr;
+    return PLAINROOT_TOOLKIT_RESULT_GRAPHICS_ERROR;
   }
   window->commands = plainroot_render_command_list_v2_create();
   if (window->commands == nullptr) {
     set_error(error_buffer, error_buffer_size,
               "unable to allocate the window's render command list");
+    plainroot_gfx_vulkan_renderer_destroy(window->renderer);
+    window->renderer = nullptr;
     return PLAINROOT_TOOLKIT_RESULT_OUT_OF_MEMORY;
   }
   if (!start_window_renderer_worker(window, error_buffer,
-                                    error_buffer_size))
+                                    error_buffer_size)) {
+    plainroot_render_command_list_v2_destroy(window->commands);
+    window->commands = nullptr;
+    plainroot_gfx_vulkan_renderer_shutdown(window->renderer);
+    plainroot_gfx_vulkan_renderer_destroy(window->renderer);
+    window->renderer = nullptr;
     return PLAINROOT_TOOLKIT_RESULT_INTERNAL_ERROR;
+  }
   return PLAINROOT_TOOLKIT_RESULT_OK;
 }
 
@@ -390,8 +402,12 @@ plainroot_toolkit_result_v1 request_window_ui_refresh(
 plainroot_toolkit_result_v1 draw_window(plainroot_toolkit_window *window,
                                       char *error_buffer,
                                       size_t error_buffer_size) {
-  if (window == nullptr || window->closed || window->renderer == nullptr ||
-      window->commands == nullptr || !window->configured)
+  if (window == nullptr || window->closed)
+    return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  if (window->renderer_initializing || !window->renderer_ready)
+    return PLAINROOT_TOOLKIT_RESULT_OK;
+  if (window->renderer == nullptr || window->commands == nullptr ||
+      !window->configured)
     return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
   if (window->render_in_flight)
     return PLAINROOT_TOOLKIT_RESULT_OK;
