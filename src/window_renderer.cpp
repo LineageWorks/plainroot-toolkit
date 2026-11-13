@@ -118,6 +118,14 @@ bool same_commands(const plainroot_render_command_list_v2 *left,
   return true;
 }
 
+bool profile_requests_mailbox_presentation() {
+  const char *stages = std::getenv("PLAINROOT_PROFILE_RENDER_STAGES");
+  const char *present_mode =
+      std::getenv("PLAINROOT_PROFILE_RENDER_PRESENT_MODE");
+  return stages != nullptr && stages[0] != '\0' && stages[0] != '0' &&
+         present_mode != nullptr && std::strcmp(present_mode, "mailbox") == 0;
+}
+
 int target_count(void *, size_t *count) {
   if (count == nullptr)
     return 0;
@@ -258,11 +266,15 @@ initialize_window_renderer(plainroot_toolkit_window *window, char *error_buffer,
   std::copy(window->clear_color, window->clear_color + 4, settings.clear_color);
   const std::array<const char *, 2> extensions = {
       VK_KHR_SURFACE_EXTENSION_NAME, VK_KHR_WAYLAND_SURFACE_EXTENSION_NAME};
-  plainroot_gfx_vulkan_options_v1 options{};
+  plainroot_gfx_vulkan_options_v2 options{};
   options.struct_size = sizeof(options);
-  options.default_settings = settings;
-  options.instance_extensions = extensions.data();
-  options.instance_extension_count = extensions.size();
+  options.base.struct_size = sizeof(options.base);
+  options.base.default_settings = settings;
+  options.base.instance_extensions = extensions.data();
+  options.base.instance_extension_count = extensions.size();
+  options.presentation_policy = profile_requests_mailbox_presentation()
+      ? PLAINROOT_GFX_VULKAN_PRESENTATION_POLICY_LOW_LATENCY
+      : PLAINROOT_GFX_VULKAN_PRESENTATION_POLICY_FIFO;
 
   plainroot_gfx_vulkan_surface_provider_v1 provider{};
   provider.struct_size = sizeof(provider);
@@ -271,7 +283,7 @@ initialize_window_renderer(plainroot_toolkit_window *window, char *error_buffer,
   provider.get_target = get_target;
   provider.create_surface = create_surface;
   std::array<char, 512> message{};
-  window->renderer = plainroot_gfx_vulkan_renderer_create(
+  window->renderer = plainroot_gfx_vulkan_renderer_create_v2(
       &options, &provider, message.data(), message.size());
   if (window->renderer == nullptr) {
     set_error(error_buffer, error_buffer_size, message.data());

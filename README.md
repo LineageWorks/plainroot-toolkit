@@ -108,6 +108,13 @@ command counts, and allocated intermediate-layer memory. These are CPU-side
 wall-clock durations; the event-loop measurement includes its Wayland wait.
 They do not measure GPU execution time.
 
+Toolkit windows use FIFO presentation by default. For a renderer A/B profile,
+set `PLAINROOT_PROFILE_RENDER_STAGES=1` and
+`PLAINROOT_PROFILE_RENDER_PRESENT_MODE=mailbox` to request MAILBOX when the
+surface allows it. The renderer logs the actual mode and swapchain image count;
+otherwise it falls back to FIFO. Compare action-to-presented-frame samples on
+the same compositor and workload before changing the default.
+
 Pass `--profile-quiet` to the showcase to disable its Lua file watcher, system
 information poller, and sample task while profiling. The determinate
 progress example reports completed, verified data-copy batches. For example:
