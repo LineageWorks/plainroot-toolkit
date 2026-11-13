@@ -225,6 +225,8 @@ void close_window_backend(plainroot_toolkit_window *window) {
   if (window == nullptr)
     return;
   stop_window_renderer_worker(window);
+  window->renderer_instance_ready = false;
+  window->renderer_surfaces_prepared = false;
   window->renderer_initializing = false;
   window->renderer_ready = false;
   close_navigation_drawer(window->navigation_host);
@@ -262,7 +264,23 @@ void finalize_deferred_closes(plainroot_toolkit_application *application) {
 plainroot_toolkit_result_v1
 initialize_window_renderer(plainroot_toolkit_window *window, char *error_buffer,
                            size_t error_buffer_size) {
-  wait_vulkan_loader_warmup();
+  if (window == nullptr || window->renderer != nullptr ||
+      window->commands != nullptr)
+    return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+
+  const auto renderer_init_started = std::chrono::steady_clock::now();
+  window->renderer_init_profiled = profile_enabled();
+  window->renderer_init_started = renderer_init_started;
+  if (window->renderer_init_profiled) {
+    const auto steady_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                               renderer_init_started.time_since_epoch())
+                               .count();
+    std::fprintf(stderr,
+                 "plainroot-toolkit-frame event=renderer-init "
+                 "phase=start steady_ns=%llu target=%llu\n",
+                 static_cast<unsigned long long>(steady_ns),
+                 static_cast<unsigned long long>(window->id));
+  }
   plainroot_gfx_vulkan_settings_v1 settings{};
   settings.struct_size = sizeof(settings);
   std::copy(window->clear_color, window->clear_color + 4, settings.clear_color);
@@ -291,13 +309,6 @@ initialize_window_renderer(plainroot_toolkit_window *window, char *error_buffer,
     set_error(error_buffer, error_buffer_size, message.data());
     return renderer_failure_result(window);
   }
-  if (!plainroot_gfx_vulkan_renderer_prepare_v1(
-          window->renderer, message.data(), message.size())) {
-    set_error(error_buffer, error_buffer_size, message.data());
-    plainroot_gfx_vulkan_renderer_destroy(window->renderer);
-    window->renderer = nullptr;
-    return PLAINROOT_TOOLKIT_RESULT_GRAPHICS_ERROR;
-  }
   window->commands = plainroot_render_command_list_v2_create();
   if (window->commands == nullptr) {
     set_error(error_buffer, error_buffer_size,
@@ -314,6 +325,43 @@ initialize_window_renderer(plainroot_toolkit_window *window, char *error_buffer,
     plainroot_gfx_vulkan_renderer_destroy(window->renderer);
     window->renderer = nullptr;
     return PLAINROOT_TOOLKIT_RESULT_INTERNAL_ERROR;
+  }
+  return PLAINROOT_TOOLKIT_RESULT_OK;
+}
+
+plainroot_toolkit_result_v1 prepare_window_renderer_surfaces(
+    plainroot_toolkit_window *window, char *error_buffer,
+    size_t error_buffer_size) {
+  if (window == nullptr || window->renderer == nullptr ||
+      window->application == nullptr)
+    return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  if (!window->configured || !window->renderer_instance_ready ||
+      window->renderer_surfaces_prepared)
+    return PLAINROOT_TOOLKIT_RESULT_OK;
+
+  std::array<char, 512> message{};
+  {
+    std::lock_guard api_lock(window->renderer_api_mutex);
+    if (!plainroot_gfx_vulkan_renderer_prepare_surfaces_v1(
+            window->renderer, message.data(), message.size())) {
+      set_error(error_buffer, error_buffer_size, message.data());
+      return PLAINROOT_TOOLKIT_RESULT_GRAPHICS_ERROR;
+    }
+  }
+  window->renderer_surfaces_prepared = true;
+  if (!queue_window_renderer_initialization(window, error_buffer,
+                                            error_buffer_size)) {
+    window->renderer_surfaces_prepared = false;
+    return PLAINROOT_TOOLKIT_RESULT_INTERNAL_ERROR;
+  }
+  if (profile_enabled()) {
+    const auto steady_ns = profile_steady_nanoseconds();
+    std::fprintf(stderr,
+                 "plainroot-toolkit-frame event=renderer-device-init "
+                 "phase=start steady_ns=%llu target=%llu generation=%llu\n",
+                 static_cast<unsigned long long>(steady_ns),
+                 static_cast<unsigned long long>(window->id),
+                 static_cast<unsigned long long>(window->generation));
   }
   return PLAINROOT_TOOLKIT_RESULT_OK;
 }

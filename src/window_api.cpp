@@ -37,8 +37,7 @@ extern "C" plainroot_toolkit_result_v1 plainroot_toolkit_window_create_v1(
   if (!plainroot::toolkit::on_owner_thread(application) || options == nullptr ||
       options->struct_size < legacy_options_size || out_window == nullptr ||
       options->title == nullptr || options->app_id == nullptr ||
-      options->ui_context == nullptr || options->initial_width == 0 ||
-      options->initial_height == 0)
+      options->initial_width == 0 || options->initial_height == 0)
     return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
   *out_window = nullptr;
   constexpr size_t size_limits_size =
@@ -76,7 +75,7 @@ extern "C" plainroot_toolkit_result_v1 plainroot_toolkit_window_create_v1(
       return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
 
   try {
-    if (application->follows_active_theme &&
+    if (options->ui_context != nullptr && application->follows_active_theme &&
         std::find(application->active_theme_contexts.begin(),
                   application->active_theme_contexts.end(), options->ui_context) ==
             application->active_theme_contexts.end()) {
@@ -98,6 +97,7 @@ extern "C" plainroot_toolkit_result_v1 plainroot_toolkit_window_create_v1(
     window->minimum_height = options->minimum_height;
     window->content_max_width = content_max_width;
     window->ui_context = options->ui_context;
+    window->clear_color_uses_ui_theme = options->ui_context == nullptr;
     window->close_requested = close_requested;
     window->user_data = user_data;
     std::copy(options->clear_color, options->clear_color + 4,
@@ -144,6 +144,13 @@ extern "C" plainroot_toolkit_result_v1 plainroot_toolkit_window_create_v1(
     auto *raw = window.get();
     application->windows.push_back(std::move(window));
 
+    const auto renderer_result = plainroot::toolkit::initialize_window_renderer(
+        raw, error_buffer, error_buffer_size);
+    if (renderer_result != PLAINROOT_TOOLKIT_RESULT_OK) {
+      (void)erase_window(application, raw);
+      return renderer_result;
+    }
+
     *out_window = raw;
     return PLAINROOT_TOOLKIT_RESULT_OK;
   } catch (const std::bad_alloc &) {
@@ -155,6 +162,53 @@ extern "C" plainroot_toolkit_result_v1 plainroot_toolkit_window_create_v1(
                                 "unexpected error creating the window");
     return PLAINROOT_TOOLKIT_RESULT_INTERNAL_ERROR;
   }
+}
+
+extern "C" plainroot_toolkit_result_v1
+plainroot_toolkit_window_set_ui_context_v1(
+    plainroot_toolkit_window *window, plainroot_ui_context *context,
+    char *error_buffer, size_t error_buffer_size) {
+  using plainroot::toolkit::set_error;
+  if (window == nullptr || context == nullptr || window->application == nullptr ||
+      window->closed || window->ui_context != nullptr || window->configured ||
+      !plainroot::toolkit::on_owner_thread(window->application) ||
+      window->application->running || window->application->dispatching) {
+    set_error(error_buffer, error_buffer_size,
+              "attach a UI context once, before the window is configured or the application runs");
+    return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  }
+
+  auto *application = window->application;
+  if (application->follows_active_theme &&
+      std::find(application->active_theme_contexts.begin(),
+                application->active_theme_contexts.end(), context) ==
+          application->active_theme_contexts.end()) {
+    std::array<char, 512> theme_message{};
+    const auto theme_result = plainroot_toolkit_application_follow_active_theme_v1(
+        application, context, theme_message.data(), theme_message.size());
+    if (theme_result != PLAINROOT_TOOLKIT_RESULT_OK)
+      std::fprintf(stderr,
+                   "plainroot-toolkit: unable to apply the selected desktop theme: %s\n",
+                   theme_message[0] == '\0' ? "unknown theme error"
+                                             : theme_message.data());
+  }
+
+  window->ui_context = context;
+  if (window->clear_color_uses_ui_theme) {
+    float surface[4]{};
+    if (plainroot_ui_context_theme_color_v5(
+            context, PLAINROOT_UI_COLOR_SURFACE_V3, surface) ==
+        PLAINROOT_UI_RESULT_OK)
+      std::copy_n(surface, 4, window->clear_color);
+    window->clear_color_uses_ui_theme = false;
+  }
+  if (application->active_theme_loaded &&
+      std::find(application->active_theme_contexts.begin(),
+                application->active_theme_contexts.end(), context) !=
+          application->active_theme_contexts.end())
+    std::copy_n(application->active_theme_surface, 4, window->clear_color);
+  window->dirty = true;
+  return PLAINROOT_TOOLKIT_RESULT_OK;
 }
 
 extern "C" plainroot_toolkit_result_v1
@@ -233,7 +287,7 @@ plainroot_toolkit_window_set_ready_callback_v1(
     void *user_data) {
   if (window == nullptr || window->application == nullptr ||
       !plainroot::toolkit::on_owner_thread(window->application) ||
-      window->application->running || window->renderer != nullptr ||
+      window->application->running ||
       window->ready_callback_called)
     return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
   window->ready_callback = callback;

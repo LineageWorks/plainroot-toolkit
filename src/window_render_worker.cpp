@@ -70,7 +70,26 @@ void render_worker_main(plainroot_toolkit_window *window) noexcept {
     completion.worker_queue_wait_ms = std::chrono::duration<double, std::milli>(
         render_started - job.queued_at).count();
 
-    if (job.initialize_renderer) {
+    if (job.initialize_instance) {
+      std::lock_guard api_lock(window->renderer_api_mutex);
+      std::array<char, 512> message{};
+      const bool initialized =
+          plainroot_gfx_vulkan_renderer_initialize_instance_v1(
+              window->renderer, message.data(), message.size()) != 0;
+      completion.instance_initialization_completed = true;
+      completion.render_duration_ms = std::chrono::duration<double, std::milli>(
+          std::chrono::steady_clock::now() - render_started).count();
+      if (!initialized) {
+        completion.result =
+            plainroot_gfx_vulkan_renderer_device_lost(window->renderer)
+                ? PLAINROOT_TOOLKIT_RESULT_DEVICE_LOST
+                : PLAINROOT_TOOLKIT_RESULT_GRAPHICS_ERROR;
+        std::snprintf(completion.error.data(), completion.error.size(), "%s",
+                      message[0] == '\0'
+                          ? "asynchronous Vulkan instance initialization failed"
+                          : message.data());
+      }
+    } else if (job.initialize_renderer) {
       std::lock_guard api_lock(window->renderer_api_mutex);
       std::array<char, 512> message{};
       const bool initialized =
@@ -165,8 +184,7 @@ bool start_window_renderer_worker(plainroot_toolkit_window *window,
       std::lock_guard lock(window->renderer_worker_mutex);
       window->renderer_worker_stop = false;
       plainroot_toolkit_renderer_frame_job initialization;
-      initialization.initialize_renderer = true;
-      initialization.target_generation = window->generation;
+      initialization.initialize_instance = true;
       initialization.queued_at = std::chrono::steady_clock::now();
       window->pending_renderer_job.emplace(std::move(initialization));
     }
@@ -192,6 +210,38 @@ bool start_window_renderer_worker(plainroot_toolkit_window *window,
               "unable to start the renderer worker");
   }
   return false;
+}
+
+bool queue_window_renderer_initialization(plainroot_toolkit_window *window,
+                                          char *error_buffer,
+                                          size_t error_buffer_size) {
+  if (window == nullptr || window->renderer == nullptr ||
+      !window->renderer_instance_ready ||
+      !window->renderer_surfaces_prepared ||
+      !window->renderer_worker.joinable()) {
+    set_error(error_buffer, error_buffer_size,
+              "renderer device initialization requires prepared surfaces");
+    return false;
+  }
+  plainroot_toolkit_renderer_frame_job initialization;
+  initialization.initialize_renderer = true;
+  initialization.target_generation = window->generation;
+  initialization.queued_at = std::chrono::steady_clock::now();
+  {
+    std::lock_guard lock(window->renderer_worker_mutex);
+    if (window->renderer_worker_stop ||
+        window->pending_renderer_job.has_value() ||
+        window->renderer_completion.has_value()) {
+      set_error(error_buffer, error_buffer_size,
+                "renderer worker is still completing instance initialization");
+      return false;
+    }
+    window->renderer_initializing = true;
+    window->renderer_ready = false;
+    window->pending_renderer_job.emplace(std::move(initialization));
+  }
+  window->renderer_worker_condition.notify_one();
+  return true;
 }
 
 void stop_window_renderer_worker(plainroot_toolkit_window *window) noexcept {
@@ -277,7 +327,8 @@ plainroot_toolkit_result_v1 dispatch_renderer_completions(
     window->render_in_flight = false;
     if (window->closed) continue;
     if (completed->result != PLAINROOT_TOOLKIT_RESULT_OK) {
-      if (completed->initialization_completed &&
+      if ((completed->initialization_completed ||
+           completed->instance_initialization_completed) &&
           window->renderer_init_profiled) {
         const auto ended = std::chrono::steady_clock::now();
         const auto steady_ns = std::chrono::duration_cast<
@@ -294,6 +345,25 @@ plainroot_toolkit_result_v1 dispatch_renderer_completions(
       set_error(error_buffer, error_buffer_size,
                 completed->error.data());
       return completed->result;
+    }
+    if (completed->instance_initialization_completed) {
+      window->renderer_initializing = false;
+      window->renderer_instance_ready = true;
+      if (profile_enabled()) {
+        std::fprintf(stderr,
+            "plainroot-toolkit-frame event=renderer-instance-ready "
+            "steady_ns=%llu target=%llu elapsed_ms=%.3f\n",
+            static_cast<unsigned long long>(steady_nanoseconds()),
+            static_cast<unsigned long long>(window->id),
+            completed->render_duration_ms);
+      }
+      if (window->configured) {
+        const auto prepare_result = prepare_window_renderer_surfaces(
+            window, error_buffer, error_buffer_size);
+        if (prepare_result != PLAINROOT_TOOLKIT_RESULT_OK)
+          return prepare_result;
+      }
+      continue;
     }
     if (completed->initialization_completed) {
       window->renderer_initializing = false;

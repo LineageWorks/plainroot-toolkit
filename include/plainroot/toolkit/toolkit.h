@@ -710,7 +710,9 @@ typedef struct plainroot_toolkit_window_options_v1 {
   uint32_t initial_height;
   uint32_t minimum_width;
   uint32_t minimum_height;
-  plainroot_ui_context *ui_context; /* Borrowed; must outlive the window. */
+  /* Optional borrowed context; it must outlive the window. If null, attach
+   * one before application_run with window_set_ui_context_v1. */
+  plainroot_ui_context *ui_context;
   /* Normalized RGBA values in [0, 1]. Dimensions above use logical units. */
   float clear_color[4];
   /* Optional logical-unit limits for ordinary toplevels; zero is unbounded.
@@ -964,15 +966,25 @@ plainroot_toolkit_application_detach_state_store_v1(
     plainroot_toolkit_application *application,
     plainroot_state_store *store);
 
-/* Window creation is asynchronous with respect to compositor configuration;
- * the application event loop initializes it after the first configure. The
- * toolkit borrows ui_context and never exposes native backend handles. */
+/* Window creation starts Vulkan instance initialization asynchronously. The
+ * first configure prepares its Wayland surfaces, then renderer resources are
+ * completed on the render worker. ui_context may be null at creation so an
+ * application can overlap UI construction with renderer initialization;
+ * attach it before application_run with window_set_ui_context_v1. The toolkit
+ * borrows UI contexts and never exposes native backend handles. */
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1 plainroot_toolkit_window_create_v1(
     plainroot_toolkit_application *application,
     const plainroot_toolkit_window_options_v1 *options,
     plainroot_toolkit_window_close_fn close_requested, void *user_data,
     plainroot_toolkit_window **window, char *error_buffer,
     size_t error_buffer_size);
+/* Attach the borrowed UI context to a window created without one. Call once on
+ * the application thread before application_run; the context must outlive the
+ * window. The toolkit applies the active desktop theme when enabled. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_window_set_ui_context_v1(
+    plainroot_toolkit_window *window, plainroot_ui_context *context,
+    char *error_buffer, size_t error_buffer_size);
 /* Creates a compositor layer surface with toolkit frame scheduling and
  * rendering. Use one layer window per output for per-monitor surfaces. */
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1

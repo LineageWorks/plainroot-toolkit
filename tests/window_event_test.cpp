@@ -33,6 +33,11 @@ plainroot_toolkit_result_v1 initialize_window_renderer(
   return PLAINROOT_TOOLKIT_RESULT_OK;
 }
 
+plainroot_toolkit_result_v1 prepare_window_renderer_surfaces(
+    plainroot_toolkit_window*, char*, size_t) {
+  return PLAINROOT_TOOLKIT_RESULT_OK;
+}
+
 plainroot_toolkit_result_v1 refresh_window_ui(
     plainroot_toolkit_window*, char*, size_t) {
   return PLAINROOT_TOOLKIT_RESULT_OK;

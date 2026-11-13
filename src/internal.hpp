@@ -129,6 +129,7 @@ struct plainroot_toolkit_about_info_data {
 };
 
 struct plainroot_toolkit_renderer_frame_job {
+  bool initialize_instance = false;
   bool initialize_renderer = false;
   plainroot_render_command_list_v2 *commands = nullptr;
   uint64_t sequence = 0;
@@ -148,7 +149,8 @@ struct plainroot_toolkit_renderer_frame_job {
       const plainroot_toolkit_renderer_frame_job &) = delete;
   plainroot_toolkit_renderer_frame_job(
       plainroot_toolkit_renderer_frame_job &&other) noexcept
-      : initialize_renderer(other.initialize_renderer),
+      : initialize_instance(other.initialize_instance),
+        initialize_renderer(other.initialize_renderer),
         commands(std::exchange(other.commands, nullptr)),
         sequence(other.sequence), target_generation(other.target_generation),
         command_revision(other.command_revision),
@@ -159,6 +161,7 @@ struct plainroot_toolkit_renderer_frame_job {
       plainroot_toolkit_renderer_frame_job &&other) noexcept {
     if (this == &other) return *this;
     reset();
+    initialize_instance = other.initialize_instance;
     initialize_renderer = other.initialize_renderer;
     commands = std::exchange(other.commands, nullptr);
     sequence = other.sequence;
@@ -179,6 +182,7 @@ struct plainroot_toolkit_renderer_frame_job {
 };
 
 struct plainroot_toolkit_renderer_completion {
+  bool instance_initialization_completed = false;
   bool initialization_completed = false;
   uint64_t sequence = 0;
   uint64_t target_generation = 0;
@@ -229,11 +233,14 @@ struct plainroot_toolkit_window {
   float content_max_width = 0.0F;
   float scale = 1.0F;
   float clear_color[4]{};
+  bool clear_color_uses_ui_theme = false;
   float pointer_x = 0.0F;
   float pointer_y = 0.0F;
   bool pointer_button_down = false;
   bool configured = false;
   bool ready_callback_called = false;
+  bool renderer_instance_ready = false;
+  bool renderer_surfaces_prepared = false;
   bool renderer_initializing = false;
   bool renderer_ready = false;
   bool renderer_init_profiled = false;
@@ -340,8 +347,6 @@ void detach_application_state_stores(
     plainroot_toolkit_application *application) noexcept;
 void dispatch_settings(plainroot_toolkit_application *application);
 void finish_file_chooser_closes(plainroot_toolkit_application *application);
-void start_vulkan_loader_warmup() noexcept;
-void wait_vulkan_loader_warmup() noexcept;
 bool profile_enabled();
 void record_profile_loop(double milliseconds);
 void record_profile_render(double milliseconds);
@@ -360,6 +365,9 @@ process_event(plainroot_toolkit_application *application,
 plainroot_toolkit_result_v1
 initialize_window_renderer(plainroot_toolkit_window *window, char *error_buffer,
                            size_t error_buffer_size);
+plainroot_toolkit_result_v1 prepare_window_renderer_surfaces(
+    plainroot_toolkit_window *window, char *error_buffer,
+    size_t error_buffer_size);
 plainroot_toolkit_result_v1 refresh_window_ui(plainroot_toolkit_window *window,
                                             char *error_buffer,
                                             size_t error_buffer_size);
@@ -377,6 +385,9 @@ void close_window_backend(plainroot_toolkit_window *window);
 bool start_window_renderer_worker(plainroot_toolkit_window *window,
                                   char *error_buffer,
                                   size_t error_buffer_size);
+bool queue_window_renderer_initialization(plainroot_toolkit_window *window,
+                                          char *error_buffer,
+                                          size_t error_buffer_size);
 void stop_window_renderer_worker(plainroot_toolkit_window *window) noexcept;
 plainroot_toolkit_result_v1 queue_window_renderer_frame(
     plainroot_toolkit_window *window,

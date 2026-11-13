@@ -360,9 +360,12 @@ development file watcher; automatic watching is host-owned. Lua functions
 remain data-only and are not executed as callbacks.
 
 The application owns its windows. A window borrows its UI context, which must
-remain alive until that window is destroyed. Calls and callbacks run on the
-thread that created the application. Destroy windows after `application_run`
-returns; window destruction is rejected while the event loop is active.
+remain alive until that window is destroyed. Create a window without a context
+when startup work should overlap renderer setup, then attach the context with
+`plainroot_toolkit_window_set_ui_context_v1` before `application_run`. Calls and
+callbacks run on the thread that created the application. Destroy windows
+after `application_run` returns; window destruction is rejected while the
+event loop is active.
 Worker threads can return results with `plainroot_toolkit_application_post_v1`;
 posted callbacks run on the application thread. The application must outlive
 all threads that may post tasks to it. Posting a task wakes the event loop.
@@ -374,7 +377,10 @@ Output enumeration is a connection-time snapshot. Output IDs are stable for
 that connection; hotplug notifications and refreshed snapshots are not yet
 part of the API.
 Toplevel and layer-window creation returns before the compositor configures the
-surface; the event loop initializes rendering after the first configure.
+surface. A toplevel starts Vulkan instance initialization asynchronously at
+creation; its first configure prepares Wayland surfaces on the application
+thread, and the render worker completes device and output resources. A ready
+callback runs after renderer initialization and before the first frame.
 Ordinary toplevels can request logical minimum and maximum sizes; zero limits
 are unbounded and the compositor applies the requests. `content_max_width`
 centers the UI tree inside a narrower logical content rectangle while the

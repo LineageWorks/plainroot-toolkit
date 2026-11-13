@@ -124,7 +124,6 @@ extern "C" plainroot_toolkit_application *plainroot_toolkit_application_create_v
                                   message.data());
       return nullptr;
     }
-    plainroot::toolkit::start_vulkan_loader_warmup();
     return application.release();
   } catch (const std::bad_alloc &) {
     plainroot::toolkit::set_error(error_buffer, error_buffer_size,
@@ -157,6 +156,18 @@ plainroot_toolkit_application_run_v1(plainroot_toolkit_application *application,
     plainroot_toolkit_application *application;
     ~RunningGuard() { application->running = false; }
   } guard{application};
+
+  // Start Vulkan instance creation before waiting for the compositor's first
+  // configure. Instance setup has no Wayland surface callbacks, so it can run
+  // on the renderer worker and overlap application startup and file opening.
+  for (const auto &window : application->windows) {
+    if (window->closed || window->renderer != nullptr)
+      continue;
+    const auto renderer_result = plainroot::toolkit::initialize_window_renderer(
+        window.get(), error_buffer, error_buffer_size);
+    if (renderer_result != PLAINROOT_TOOLKIT_RESULT_OK)
+      return renderer_result;
+  }
 
   while (!application->quit_requested) {
     bool any_open = false;

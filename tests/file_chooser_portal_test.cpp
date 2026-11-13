@@ -1008,6 +1008,10 @@ plainroot_toolkit_result_v1 initialize_window_renderer(
     plainroot_toolkit_window *, char *, size_t) {
   return PLAINROOT_TOOLKIT_RESULT_OK;
 }
+plainroot_toolkit_result_v1 prepare_window_renderer_surfaces(
+    plainroot_toolkit_window *, char *, size_t) {
+  return PLAINROOT_TOOLKIT_RESULT_OK;
+}
 plainroot_toolkit_result_v1 refresh_window_ui(
     plainroot_toolkit_window *, char *, size_t) {
   return PLAINROOT_TOOLKIT_RESULT_OK;
@@ -1064,6 +1068,12 @@ extern "C" int plainroot_wayland_display_dispatch_with_fds_v1(
 
 extern "C" int plainroot_wayland_display_next_event(
     plainroot_wayland_display *, plainroot_wayland_event_v1 *) {
+  return 0;
+}
+
+extern "C" int plainroot_wayland_display_next_presentation_feedback_v1(
+    plainroot_wayland_display *,
+    plainroot_wayland_presentation_feedback_v1 *) {
   return 0;
 }
 
