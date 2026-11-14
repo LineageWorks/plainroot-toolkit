@@ -757,9 +757,16 @@ dispatch_events(plainroot_toolkit_application *application,
   const auto posted_tasks_started = profile_event_loop
                                         ? std::chrono::steady_clock::now()
                                         : std::chrono::steady_clock::time_point{};
+  const auto task_runner_started = posted_tasks_started;
   const auto tasks_result =
       run_posted_tasks(application, error_buffer, error_buffer_size);
   if (tasks_result != PLAINROOT_TOOLKIT_RESULT_OK) return tasks_result;
+  const auto task_runner_finished = profile_event_loop
+                                        ? std::chrono::steady_clock::now()
+                                        : std::chrono::steady_clock::time_point{};
+  const auto settings_dispatch_started = profile_event_loop
+                                             ? std::chrono::steady_clock::now()
+                                             : std::chrono::steady_clock::time_point{};
   dispatch_settings(application);
   const auto posted_tasks_finished = profile_event_loop
                                          ? std::chrono::steady_clock::now()
@@ -796,6 +803,7 @@ dispatch_events(plainroot_toolkit_application *application,
                    "pre_poll_ms=%.3f poll_ms=%.3f glib_dispatch_ms=%.3f "
                    "wayland_dispatch_ms=%.3f repeat_ms=%.3f "
                    "posted_tasks_ms=%.3f refresh_ms=%.3f "
+                   "task_runner_ms=%.3f settings_dispatch_ms=%.3f "
                    "glib_timeout_ms=%d effective_timeout_ms=%d "
                    "glib_pending=%u wake_fd_ready=%u\n",
                    total_ms, milliseconds(poll_started, dispatch_started),
@@ -806,6 +814,9 @@ dispatch_events(plainroot_toolkit_application *application,
                    milliseconds(repeat_finished, repeat_started),
                    milliseconds(posted_tasks_finished, posted_tasks_started),
                    milliseconds(dispatch_finished, refresh_started),
+                   milliseconds(task_runner_finished, task_runner_started),
+                   milliseconds(posted_tasks_finished,
+                                settings_dispatch_started),
                    glib_timeout, effective_timeout, glib_pending ? 1U : 0U,
                    wake_fd_ready ? 1U : 0U);
     }
