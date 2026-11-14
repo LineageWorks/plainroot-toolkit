@@ -8,6 +8,10 @@
 #include <string>
 #include <glib.h>
 
+namespace {
+uint32_t ui_refresh_requests = 0;
+}
+
 plainroot_toolkit_application::~plainroot_toolkit_application() = default;
 plainroot_toolkit_window::~plainroot_toolkit_window() = default;
 
@@ -25,6 +29,7 @@ void dispatch_settings(plainroot_toolkit_application*) {}
 
 plainroot_toolkit_result_v1 request_window_ui_refresh(
     plainroot_toolkit_window*, char*, size_t) {
+  ++ui_refresh_requests;
   return PLAINROOT_TOOLKIT_RESULT_OK;
 }
 
@@ -305,6 +310,50 @@ bool test_virtual_selection_suppresses_partial_clipboard() {
                  "does not copy or remove only the visible selection slice");
 }
 
+bool test_deferred_ui_handling_skips_stale_refresh() {
+  plainroot_toolkit_application application;
+  auto window = std::make_unique<plainroot_toolkit_window>();
+  window->application = &application;
+  window->id = 30U;
+  window->ui_context = reinterpret_cast<plainroot_ui_context *>(
+      static_cast<uintptr_t>(1));
+  auto *const live_window = window.get();
+  application.windows.push_back(std::move(window));
+
+  std::array<char, 128> error{};
+  ui_event_dispatches = 0;
+  ui_refresh_requests = 0;
+  injected_ui_handling =
+      PLAINROOT_UI_EVENT_HANDLED_NO_DEFAULT_NO_REDRAW;
+  plainroot_wayland_event_v1 event{};
+  event.struct_size = sizeof(event);
+  event.type = PLAINROOT_WAYLAND_EVENT_KEY;
+  event.flags = PLAINROOT_WAYLAND_EVENT_FLAG_PRESSED;
+  event.window_id = live_window->id;
+  event.code = KEY_RIGHT;
+  event.keysym = 0xff53;
+  if (!require(plainroot::toolkit::process_event(
+                   &application, event, error.data(), error.size()) ==
+                   PLAINROOT_TOOLKIT_RESULT_OK &&
+                   ui_event_dispatches == 1 && ui_refresh_requests == 0,
+               "defers a frame until asynchronous UI state is ready")) {
+    injected_ui_handling = PLAINROOT_UI_EVENT_UNHANDLED;
+    return false;
+  }
+
+  injected_ui_handling = PLAINROOT_UI_EVENT_HANDLED_NO_DEFAULT;
+  event.code = KEY_LEFT;
+  event.keysym = 0xff51;
+  const bool normal_handled_refreshes =
+      plainroot::toolkit::process_event(
+          &application, event, error.data(), error.size()) ==
+          PLAINROOT_TOOLKIT_RESULT_OK &&
+      ui_event_dispatches == 2 && ui_refresh_requests == 1;
+  injected_ui_handling = PLAINROOT_UI_EVENT_UNHANDLED;
+  return require(normal_handled_refreshes,
+                 "ordinary handled input keeps its immediate refresh");
+}
+
 bool test_snackbar_deadline_limits_event_wait() {
   plainroot_toolkit_application application;
   application.owner_thread = std::this_thread::get_id();
@@ -336,6 +385,7 @@ int main() {
   if (!test_close_request_veto_and_accept() ||
       !test_alt_shortcut_wayland_event() ||
       !test_virtual_selection_suppresses_partial_clipboard() ||
+      !test_deferred_ui_handling_skips_stale_refresh() ||
       !test_snackbar_deadline_limits_event_wait())
     return 1;
   std::cout << "Toolkit window event and shortcut tests passed\n";

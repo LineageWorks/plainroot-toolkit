@@ -19,6 +19,11 @@ namespace {
 
 constexpr uint32_t kSyntheticKeyRepeat = 1u << 31;
 
+bool suppresses_ui_defaults(uint8_t handling) {
+  return handling == PLAINROOT_UI_EVENT_HANDLED_NO_DEFAULT ||
+         handling == PLAINROOT_UI_EVENT_HANDLED_NO_DEFAULT_NO_REDRAW;
+}
+
 plainroot_toolkit_window *find_window(plainroot_toolkit_application *application,
                                     uint64_t id) {
   for (const auto &window : application->windows)
@@ -110,12 +115,16 @@ plainroot_toolkit_result_v1 send_ui_key(plainroot_toolkit_window *window,
   event.type = event_type;
   event.key = key;
   event.modifiers = map_ui_modifiers(modifiers);
-  if (plainroot_ui_context_handle_event_v2(window->ui_context, &event, handled) !=
-      PLAINROOT_UI_RESULT_OK) {
+  uint8_t local_handling = PLAINROOT_UI_EVENT_UNHANDLED;
+  uint8_t *const handling = handled == nullptr ? &local_handling : handled;
+  if (plainroot_ui_context_handle_event_v2(window->ui_context, &event,
+                                           handling) != PLAINROOT_UI_RESULT_OK) {
     plainroot::toolkit::set_error(error_buffer, error_buffer_size,
                                 "the UI context rejected a key event");
     return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
   }
+  if (*handling == PLAINROOT_UI_EVENT_HANDLED_NO_DEFAULT_NO_REDRAW)
+    return PLAINROOT_TOOLKIT_RESULT_OK;
   return plainroot::toolkit::request_window_ui_refresh(
       window, error_buffer, error_buffer_size);
 }
@@ -134,12 +143,15 @@ plainroot_toolkit_result_v1 send_ui_event(plainroot_toolkit_window *window,
   event.modifiers = modifiers;
   event.x = x;
   event.y = y;
-  if (plainroot_ui_context_handle_event_v1(window->ui_context, &event) !=
-      PLAINROOT_UI_RESULT_OK) {
+  uint8_t handling = PLAINROOT_UI_EVENT_UNHANDLED;
+  if (plainroot_ui_context_handle_event_v2(window->ui_context, &event,
+                                           &handling) != PLAINROOT_UI_RESULT_OK) {
     plainroot::toolkit::set_error(error_buffer, error_buffer_size,
                                 "the UI context rejected an input event");
     return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
   }
+  if (handling == PLAINROOT_UI_EVENT_HANDLED_NO_DEFAULT_NO_REDRAW)
+    return PLAINROOT_TOOLKIT_RESULT_OK;
   return plainroot::toolkit::request_window_ui_refresh(
       window, error_buffer, error_buffer_size);
 }
@@ -367,7 +379,7 @@ process_event(plainroot_toolkit_application *application,
                                       &ui_handled, error_buffer,
                                       error_buffer_size);
       if (result != PLAINROOT_TOOLKIT_RESULT_OK) return result;
-      if (ui_handled == PLAINROOT_UI_EVENT_HANDLED_NO_DEFAULT)
+      if (suppresses_ui_defaults(ui_handled))
         return PLAINROOT_TOOLKIT_RESULT_OK;
       if (ui_handled != 0) {
         if (ui_key == PLAINROOT_UI_KEY_COPY ||

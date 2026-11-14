@@ -293,6 +293,22 @@ plainroot_toolkit_result_v1 queue_window_renderer_frame(
   if (++window->render_sequence == 0) ++window->render_sequence;
   job.sequence = window->render_sequence;
 
+  if (profile_enabled()) {
+    std::fprintf(stderr,
+        "plainroot-toolkit-frame event=job-queued steady_ns=%llu "
+        "target=%llu sequence=%llu generation=%llu command_revision=%llu "
+        "frame_ready_sequence=%llu dirty=%u callback_armed=%u pending=%u\n",
+        static_cast<unsigned long long>(steady_nanoseconds()),
+        static_cast<unsigned long long>(window->id),
+        static_cast<unsigned long long>(job.sequence),
+        static_cast<unsigned long long>(job.target_generation),
+        static_cast<unsigned long long>(job.command_revision),
+        static_cast<unsigned long long>(job.frame_ready_sequence),
+        window->dirty ? 1U : 0U,
+        window->frame_callback_armed ? 1U : 0U,
+        window->frame_pending ? 1U : 0U);
+  }
+
   {
     std::lock_guard lock(window->renderer_worker_mutex);
     if (window->renderer_worker_stop ||
@@ -395,6 +411,8 @@ plainroot_toolkit_result_v1 dispatch_renderer_completions(
 
     const bool target_changed =
         window->generation != completed->target_generation;
+    const bool command_revision_changed =
+        window->command_revision != completed->command_revision;
     window->renderer_reconcile_pending = completed->recreate_required ||
                                          target_changed;
     const bool presented =
@@ -406,21 +424,29 @@ plainroot_toolkit_result_v1 dispatch_renderer_completions(
     const bool retry_required =
         (completed->frame_flags &
          PLAINROOT_GFX_VULKAN_FRAME_RESULT_RETRY_REQUIRED) != 0;
+    const bool dirty_before_completion = window->dirty;
     window->dirty = window->dirty ||
-                    window->command_revision != completed->command_revision ||
+                    command_revision_changed ||
                     retry_required || window->renderer_reconcile_pending;
     record_profile_frame_submitted(window, completed->frame_flags);
     if (profile_enabled()) {
       std::fprintf(stderr,
           "plainroot-toolkit-frame event=render-complete steady_ns=%llu "
           "target=%llu sequence=%llu generation=%llu presented=%u retry=%u "
-          "worker_queue_ms=%.3f render_ms=%.3f\n",
+          "worker_queue_ms=%.3f render_ms=%.3f target_changed=%u "
+          "command_revision=%llu current_command_revision=%llu "
+          "dirty_before=%u reconcile=%u\n",
           static_cast<unsigned long long>(steady_nanoseconds()),
           static_cast<unsigned long long>(window->id),
           static_cast<unsigned long long>(completed->sequence),
           static_cast<unsigned long long>(completed->target_generation),
           presented ? 1U : 0U, retry_required ? 1U : 0U,
-          completed->worker_queue_wait_ms, completed->render_duration_ms);
+          completed->worker_queue_wait_ms, completed->render_duration_ms,
+          target_changed ? 1U : 0U,
+          static_cast<unsigned long long>(completed->command_revision),
+          static_cast<unsigned long long>(window->command_revision),
+          dirty_before_completion ? 1U : 0U,
+          window->renderer_reconcile_pending ? 1U : 0U);
     }
   }
   return PLAINROOT_TOOLKIT_RESULT_OK;
