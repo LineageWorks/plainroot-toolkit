@@ -173,6 +173,11 @@ plainroot_toolkit_result_v1 send_ui_scroll(plainroot_toolkit_window *window,
       window, error_buffer, error_buffer_size);
 }
 
+bool input_profile_enabled() {
+  const char *profile = std::getenv("PLAINROOT_PROFILE_INPUT");
+  return profile != nullptr && profile[0] != '\0' && profile[0] != '0';
+}
+
 } // namespace
 
 namespace plainroot::toolkit {
@@ -228,6 +233,21 @@ process_event(plainroot_toolkit_application *application,
   auto *window = find_window(application, event.window_id);
   if (window == nullptr || window->closed)
     return PLAINROOT_TOOLKIT_RESULT_OK;
+
+  if (input_profile_enabled() && event.type == PLAINROOT_WAYLAND_EVENT_KEY &&
+      (event.flags & PLAINROOT_WAYLAND_EVENT_FLAG_PRESSED) != 0) {
+    const auto steady_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                               std::chrono::steady_clock::now().time_since_epoch())
+                               .count();
+    std::fprintf(stderr,
+                 "plainroot-toolkit-input event=key-down steady_ns=%llu "
+                 "target=%llu keycode=%u keysym=0x%x modifiers=%u "
+                 "time_ms=%u synthetic_repeat=%u\n",
+                 static_cast<unsigned long long>(steady_ns),
+                 static_cast<unsigned long long>(window->id), event.code,
+                 event.keysym, event.modifiers, event.time_milliseconds,
+                 (event.flags & kSyntheticKeyRepeat) != 0 ? 1U : 0U);
+  }
 
   switch (event.type) {
   case PLAINROOT_WAYLAND_EVENT_WINDOW_CONFIGURED:
