@@ -195,7 +195,8 @@ uint64_t profile_steady_nanoseconds() {
 }  // namespace
 
 void record_profile_frame_submitted(plainroot_toolkit_window *window,
-                                    uint32_t frame_flags) {
+                                    uint32_t frame_flags,
+                                    uint64_t presentation_sequence) {
   if (window == nullptr || !profile_enabled()) return;
   if (++window->profile_frame_sequence == 0)
     ++window->profile_frame_sequence;
@@ -203,10 +204,11 @@ void record_profile_frame_submitted(plainroot_toolkit_window *window,
     window->profile_frame_callback_sequence = window->profile_frame_sequence;
   std::fprintf(stderr,
       "plainroot-toolkit-frame event=submit steady_ns=%llu target=%llu "
-      "sequence=%llu presented=%u\n",
+      "sequence=%llu presentation_sequence=%llu presented=%u\n",
       static_cast<unsigned long long>(profile_steady_nanoseconds()),
       static_cast<unsigned long long>(window->id),
       static_cast<unsigned long long>(window->profile_frame_sequence),
+      static_cast<unsigned long long>(presentation_sequence),
       (frame_flags & PLAINROOT_GFX_VULKAN_FRAME_RESULT_PRESENTED) != 0 ? 1U : 0U);
 }
 
@@ -512,6 +514,7 @@ plainroot_toolkit_result_v1 draw_window(plainroot_toolkit_window *window,
     }
     profile_draw_phase("reconcile", reconcile_started);
   }
+  uint64_t frame_sequence = 0;
   if (!window->frame_callback_armed) {
     const auto request_frame_started = std::chrono::steady_clock::now();
     if (!plainroot_wayland_window_request_frame(window->wayland_window)) {
@@ -520,7 +523,19 @@ plainroot_toolkit_result_v1 draw_window(plainroot_toolkit_window *window,
       return PLAINROOT_TOOLKIT_RESULT_BACKEND_ERROR;
     }
     window->frame_callback_armed = true;
+    frame_sequence = plainroot_wayland_window_last_frame_sequence_v1(
+        window->wayland_window);
     profile_draw_phase("request-frame", request_frame_started);
+  } else if (plainroot_wayland_display_has_presentation_feedback_v1(
+                 window->application->display)) {
+    const auto feedback_started = std::chrono::steady_clock::now();
+    if (!plainroot_wayland_window_request_presentation_feedback_v1(
+            window->wayland_window, &frame_sequence)) {
+      set_error(error_buffer, error_buffer_size,
+                "unable to request presentation feedback for an unpaced frame");
+      return PLAINROOT_TOOLKIT_RESULT_BACKEND_ERROR;
+    }
+    profile_draw_phase("request-presentation-feedback", feedback_started);
   }
   plainroot_gfx_vulkan_frame_v2 frame{};
   frame.struct_size = sizeof(frame);
@@ -532,7 +547,7 @@ plainroot_toolkit_result_v1 draw_window(plainroot_toolkit_window *window,
   std::array<char, 512> message{};
   auto stage_started = std::chrono::steady_clock::now();
   const auto queued = queue_window_renderer_frame(
-      window, frame, message.data(), message.size());
+      window, frame, frame_sequence, message.data(), message.size());
   record_profile(ProfileStage::submit, elapsed_ms(stage_started));
   profile_draw_phase("queue-frame", stage_started);
   if (queued != PLAINROOT_TOOLKIT_RESULT_OK)

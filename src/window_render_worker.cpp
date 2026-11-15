@@ -65,6 +65,7 @@ void render_worker_main(plainroot_toolkit_window *window) noexcept {
     completion.sequence = job.sequence;
     completion.target_generation = job.target_generation;
     completion.command_revision = job.command_revision;
+    completion.presentation_sequence = job.presentation_sequence;
     completion.frame_ready_sequence = job.frame_ready_sequence;
     const auto render_started = std::chrono::steady_clock::now();
     completion.worker_queue_wait_ms = std::chrono::duration<double, std::milli>(
@@ -265,7 +266,8 @@ void stop_window_renderer_worker(plainroot_toolkit_window *window) noexcept {
 
 plainroot_toolkit_result_v1 queue_window_renderer_frame(
     plainroot_toolkit_window *window,
-    const plainroot_gfx_vulkan_frame_v2 &frame, char *error_buffer,
+    const plainroot_gfx_vulkan_frame_v2 &frame,
+    uint64_t presentation_sequence, char *error_buffer,
     size_t error_buffer_size) {
   if (window == nullptr || window->renderer == nullptr ||
       window->application == nullptr || frame.commands == nullptr ||
@@ -288,6 +290,7 @@ plainroot_toolkit_result_v1 queue_window_renderer_frame(
   job.target_generation = frame.target_generation;
   job.scale = frame.scale;
   job.command_revision = window->command_revision;
+  job.presentation_sequence = presentation_sequence;
   job.frame_ready_sequence = window->frame_ready_sequence;
   job.queued_at = std::chrono::steady_clock::now();
   if (++window->render_sequence == 0) ++window->render_sequence;
@@ -296,11 +299,13 @@ plainroot_toolkit_result_v1 queue_window_renderer_frame(
   if (profile_enabled()) {
     std::fprintf(stderr,
         "plainroot-toolkit-frame event=job-queued steady_ns=%llu "
-        "target=%llu sequence=%llu generation=%llu command_revision=%llu "
+        "target=%llu sequence=%llu presentation_sequence=%llu "
+        "generation=%llu command_revision=%llu "
         "frame_ready_sequence=%llu dirty=%u callback_armed=%u pending=%u\n",
         static_cast<unsigned long long>(steady_nanoseconds()),
         static_cast<unsigned long long>(window->id),
         static_cast<unsigned long long>(job.sequence),
+        static_cast<unsigned long long>(job.presentation_sequence),
         static_cast<unsigned long long>(job.target_generation),
         static_cast<unsigned long long>(job.command_revision),
         static_cast<unsigned long long>(job.frame_ready_sequence),
@@ -418,6 +423,13 @@ plainroot_toolkit_result_v1 dispatch_renderer_completions(
     const bool presented =
         (completed->frame_flags &
          PLAINROOT_GFX_VULKAN_FRAME_RESULT_PRESENTED) != 0;
+    if (presented && completed->presentation_sequence != 0 &&
+        !plainroot_wayland_window_mark_frame_committed_v1(
+            window->wayland_window, completed->presentation_sequence)) {
+      set_error(error_buffer, error_buffer_size,
+                "Wayland presentation feedback sequence did not match the submitted frame");
+      return PLAINROOT_TOOLKIT_RESULT_BACKEND_ERROR;
+    }
     const bool callback_already_arrived =
         window->frame_ready_sequence != completed->frame_ready_sequence;
     window->frame_pending = presented && !callback_already_arrived;
@@ -428,17 +440,20 @@ plainroot_toolkit_result_v1 dispatch_renderer_completions(
     window->dirty = window->dirty ||
                     command_revision_changed ||
                     retry_required || window->renderer_reconcile_pending;
-    record_profile_frame_submitted(window, completed->frame_flags);
+    record_profile_frame_submitted(window, completed->frame_flags,
+                                   completed->presentation_sequence);
     if (profile_enabled()) {
       std::fprintf(stderr,
           "plainroot-toolkit-frame event=render-complete steady_ns=%llu "
-          "target=%llu sequence=%llu generation=%llu presented=%u retry=%u "
+          "target=%llu sequence=%llu presentation_sequence=%llu "
+          "generation=%llu presented=%u retry=%u "
           "worker_queue_ms=%.3f render_ms=%.3f target_changed=%u "
           "command_revision=%llu current_command_revision=%llu "
           "dirty_before=%u reconcile=%u\n",
           static_cast<unsigned long long>(steady_nanoseconds()),
           static_cast<unsigned long long>(window->id),
           static_cast<unsigned long long>(completed->sequence),
+          static_cast<unsigned long long>(completed->presentation_sequence),
           static_cast<unsigned long long>(completed->target_generation),
           presented ? 1U : 0U, retry_required ? 1U : 0U,
           completed->worker_queue_wait_ms, completed->render_duration_ms,

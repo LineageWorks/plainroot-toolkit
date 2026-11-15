@@ -135,6 +135,7 @@ struct plainroot_toolkit_renderer_frame_job {
   uint64_t sequence = 0;
   uint64_t target_generation = 0;
   uint64_t command_revision = 0;
+  uint64_t presentation_sequence = 0;
   uint64_t frame_ready_sequence = 0;
   uint64_t target_id = 0;
   void *user_tag = nullptr;
@@ -154,6 +155,7 @@ struct plainroot_toolkit_renderer_frame_job {
         commands(std::exchange(other.commands, nullptr)),
         sequence(other.sequence), target_generation(other.target_generation),
         command_revision(other.command_revision),
+        presentation_sequence(other.presentation_sequence),
         frame_ready_sequence(other.frame_ready_sequence),
         target_id(other.target_id), user_tag(other.user_tag), scale(other.scale),
         queued_at(other.queued_at) {}
@@ -167,6 +169,7 @@ struct plainroot_toolkit_renderer_frame_job {
     sequence = other.sequence;
     target_generation = other.target_generation;
     command_revision = other.command_revision;
+    presentation_sequence = other.presentation_sequence;
     frame_ready_sequence = other.frame_ready_sequence;
     target_id = other.target_id;
     user_tag = other.user_tag;
@@ -187,6 +190,7 @@ struct plainroot_toolkit_renderer_completion {
   uint64_t sequence = 0;
   uint64_t target_generation = 0;
   uint64_t command_revision = 0;
+  uint64_t presentation_sequence = 0;
   uint64_t frame_ready_sequence = 0;
   uint32_t frame_flags = 0;
   double worker_queue_wait_ms = 0.0;
@@ -351,7 +355,8 @@ bool profile_enabled();
 void record_profile_loop(double milliseconds);
 void record_profile_render(double milliseconds);
 void record_profile_frame_submitted(plainroot_toolkit_window *window,
-                                    uint32_t frame_flags);
+                                    uint32_t frame_flags,
+                                    uint64_t presentation_sequence);
 void record_profile_window_configured(plainroot_toolkit_window *window);
 void record_profile_frame_ready(plainroot_toolkit_window *window);
 plainroot_toolkit_result_v1
@@ -391,7 +396,8 @@ bool queue_window_renderer_initialization(plainroot_toolkit_window *window,
 void stop_window_renderer_worker(plainroot_toolkit_window *window) noexcept;
 plainroot_toolkit_result_v1 queue_window_renderer_frame(
     plainroot_toolkit_window *window,
-    const plainroot_gfx_vulkan_frame_v2 &frame, char *error_buffer,
+    const plainroot_gfx_vulkan_frame_v2 &frame,
+    uint64_t presentation_sequence, char *error_buffer,
     size_t error_buffer_size);
 plainroot_toolkit_result_v1 dispatch_renderer_completions(
     plainroot_toolkit_application *application, char *error_buffer,

@@ -18,7 +18,10 @@ The initial API provides:
 - compositor-reported resize notifications and logical content bounds, with
   optional minimum/maximum window sizes and a centered maximum content width;
 - Vulkan-backed rendering with output scale, surface generations, and
-  compositor-paced frame scheduling;
+  compositor-paced frame callbacks. Dirty interactive updates may submit a
+  newer frame while an earlier callback is pending. Feedback is correlated
+  separately for each committed frame; a retry that has not committed reuses
+  its pending feedback request;
 - per-window runtime RGBA images, available from a renderer-ready callback;
 - copied application About metadata with UTF-8 text, credits, and optional
   straight-alpha RGBA8 logo pixels;

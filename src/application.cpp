@@ -248,7 +248,7 @@ plainroot_toolkit_application_run_v1(plainroot_toolkit_application *application,
                      window->frame_callback_armed ? 1U : 0U,
                      window->configured ? 1U : 0U);
       }
-      if (window->dirty && !window->frame_pending && window->configured) {
+      if (window->dirty && window->configured) {
         const auto result = plainroot::toolkit::draw_window(
             window.get(), error_buffer, error_buffer_size);
         if (result != PLAINROOT_TOOLKIT_RESULT_OK)
