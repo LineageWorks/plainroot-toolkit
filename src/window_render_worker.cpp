@@ -1,5 +1,6 @@
 #include "internal.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cerrno>
 #include <cstdio>
@@ -7,6 +8,15 @@
 #include <unistd.h>
 
 namespace {
+
+constexpr auto kUnavailableRetryInitialDelay = std::chrono::milliseconds(2);
+constexpr auto kUnavailableRetryMaximumDelay = std::chrono::milliseconds(8);
+
+std::chrono::milliseconds next_unavailable_retry_delay(
+    std::chrono::milliseconds current) {
+  if (current.count() == 0) return kUnavailableRetryInitialDelay;
+  return std::min(current * 2, kUnavailableRetryMaximumDelay);
+}
 
 uint64_t steady_nanoseconds() {
   return static_cast<uint64_t>(std::chrono::duration_cast<
@@ -48,6 +58,11 @@ void wake_owner(plainroot_toolkit_application *application) noexcept {
 }
 
 void render_worker_main(plainroot_toolkit_window *window) noexcept {
+  // A bounded Vulkan acquire timeout is retriable. Back off worker retries so
+  // an unavailable swapchain image cannot turn into a tight render loop.
+  auto unavailable_retry_delay = std::chrono::milliseconds::zero();
+  auto unavailable_retry_deadline =
+      std::chrono::steady_clock::time_point::min();
   for (;;) {
     plainroot_toolkit_renderer_frame_job job;
     {
@@ -57,6 +72,13 @@ void render_worker_main(plainroot_toolkit_window *window) noexcept {
                window->pending_renderer_job.has_value();
       });
       if (window->renderer_worker_stop) return;
+      if (unavailable_retry_delay.count() != 0) {
+        window->renderer_worker_condition.wait_until(
+            lock, unavailable_retry_deadline,
+            [&] { return window->renderer_worker_stop; });
+        if (window->renderer_worker_stop) return;
+      }
+      if (!window->pending_renderer_job.has_value()) continue;
       job = std::move(*window->pending_renderer_job);
       window->pending_renderer_job.reset();
     }
@@ -129,6 +151,19 @@ void render_worker_main(plainroot_toolkit_window *window) noexcept {
               window->renderer, &frame_result, message.data(), message.size());
       completion.render_duration_ms = std::chrono::duration<double, std::milli>(
           std::chrono::steady_clock::now() - render_started).count();
+      const bool temporarily_unavailable = rendered &&
+          (frame_result.flags &
+           PLAINROOT_GFX_VULKAN_FRAME_RESULT_TEMPORARILY_UNAVAILABLE) != 0;
+      if (temporarily_unavailable) {
+        unavailable_retry_delay =
+            next_unavailable_retry_delay(unavailable_retry_delay);
+        unavailable_retry_deadline = std::chrono::steady_clock::now() +
+                                     unavailable_retry_delay;
+      } else {
+        unavailable_retry_delay = std::chrono::milliseconds::zero();
+        unavailable_retry_deadline =
+            std::chrono::steady_clock::time_point::min();
+      }
       if (!submitted || !rendered) {
         completion.result =
             plainroot_gfx_vulkan_renderer_device_lost(window->renderer)
