@@ -194,6 +194,9 @@ struct plainroot_toolkit_renderer_completion {
   uint64_t frame_ready_sequence = 0;
   uint32_t frame_flags = 0;
   double worker_queue_wait_ms = 0.0;
+  double renderer_api_lock_wait_ms = 0.0;
+  double renderer_submit_call_ms = 0.0;
+  double renderer_render_call_ms = 0.0;
   double render_duration_ms = 0.0;
   plainroot_toolkit_result_v1 result = PLAINROOT_TOOLKIT_RESULT_OK;
   bool recreate_required = false;

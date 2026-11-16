@@ -132,7 +132,11 @@ void render_worker_main(plainroot_toolkit_window *window) noexcept {
                           : message.data());
       }
     } else {
+      const auto api_lock_started = std::chrono::steady_clock::now();
       std::lock_guard api_lock(window->renderer_api_mutex);
+      completion.renderer_api_lock_wait_ms =
+          std::chrono::duration<double, std::milli>(
+              std::chrono::steady_clock::now() - api_lock_started).count();
       plainroot_gfx_vulkan_frame_v2 frame{};
       frame.struct_size = sizeof(frame);
       frame.target_id = job.target_id;
@@ -142,13 +146,23 @@ void render_worker_main(plainroot_toolkit_window *window) noexcept {
       frame.commands = job.commands;
 
       std::array<char, 512> message{};
+      const auto submit_started = std::chrono::steady_clock::now();
       const bool submitted = plainroot_gfx_vulkan_renderer_submit_frame_v2(
           window->renderer, &frame, message.data(), message.size());
+      completion.renderer_submit_call_ms =
+          std::chrono::duration<double, std::milli>(
+              std::chrono::steady_clock::now() - submit_started).count();
       plainroot_gfx_vulkan_frame_result_v1 frame_result{};
       frame_result.struct_size = sizeof(frame_result);
-      const bool rendered = submitted &&
-          plainroot_gfx_vulkan_renderer_render_frame_with_result_v1(
-              window->renderer, &frame_result, message.data(), message.size());
+      bool rendered = false;
+      if (submitted) {
+        const auto render_call_started = std::chrono::steady_clock::now();
+        rendered = plainroot_gfx_vulkan_renderer_render_frame_with_result_v1(
+            window->renderer, &frame_result, message.data(), message.size());
+        completion.renderer_render_call_ms =
+            std::chrono::duration<double, std::milli>(
+                std::chrono::steady_clock::now() - render_call_started).count();
+      }
       completion.render_duration_ms = std::chrono::duration<double, std::milli>(
           std::chrono::steady_clock::now() - render_started).count();
       const bool temporarily_unavailable = rendered &&
@@ -482,7 +496,8 @@ plainroot_toolkit_result_v1 dispatch_renderer_completions(
           "plainroot-toolkit-frame event=render-complete steady_ns=%llu "
           "target=%llu sequence=%llu presentation_sequence=%llu "
           "generation=%llu presented=%u retry=%u "
-          "worker_queue_ms=%.3f render_ms=%.3f target_changed=%u "
+          "worker_queue_ms=%.3f api_lock_wait_ms=%.3f submit_api_ms=%.3f "
+          "render_api_ms=%.3f render_ms=%.3f target_changed=%u "
           "command_revision=%llu current_command_revision=%llu "
           "dirty_before=%u reconcile=%u\n",
           static_cast<unsigned long long>(steady_nanoseconds()),
@@ -491,7 +506,11 @@ plainroot_toolkit_result_v1 dispatch_renderer_completions(
           static_cast<unsigned long long>(completed->presentation_sequence),
           static_cast<unsigned long long>(completed->target_generation),
           presented ? 1U : 0U, retry_required ? 1U : 0U,
-          completed->worker_queue_wait_ms, completed->render_duration_ms,
+          completed->worker_queue_wait_ms,
+          completed->renderer_api_lock_wait_ms,
+          completed->renderer_submit_call_ms,
+          completed->renderer_render_call_ms,
+          completed->render_duration_ms,
           target_changed ? 1U : 0U,
           static_cast<unsigned long long>(completed->command_revision),
           static_cast<unsigned long long>(window->command_revision),
