@@ -323,8 +323,25 @@ bool test_deferred_ui_handling_skips_stale_refresh() {
   std::array<char, 128> error{};
   ui_event_dispatches = 0;
   ui_refresh_requests = 0;
-  injected_ui_handling =
-      PLAINROOT_UI_EVENT_HANDLED_NO_DEFAULT_NO_REDRAW;
+  injected_ui_handling = PLAINROOT_UI_EVENT_UNHANDLED_NO_REDRAW;
+  plainroot_wayland_event_v1 pointer_event{};
+  pointer_event.struct_size = sizeof(pointer_event);
+  pointer_event.type = PLAINROOT_WAYLAND_EVENT_POINTER_BUTTON;
+  pointer_event.flags = PLAINROOT_WAYLAND_EVENT_FLAG_PRESSED;
+  pointer_event.window_id = live_window->id;
+  pointer_event.code = BTN_LEFT;
+  pointer_event.x = 12.0F;
+  pointer_event.y = 18.0F;
+  if (!require(plainroot::toolkit::process_event(
+                   &application, pointer_event, error.data(), error.size()) ==
+                   PLAINROOT_TOOLKIT_RESULT_OK &&
+                   ui_event_dispatches == 1 && ui_refresh_requests == 0,
+               "pass-through pointer input can defer its immediate refresh")) {
+    injected_ui_handling = PLAINROOT_UI_EVENT_UNHANDLED;
+    return false;
+  }
+
+  injected_ui_handling = PLAINROOT_UI_EVENT_UNHANDLED_NO_REDRAW;
   plainroot_wayland_event_v1 event{};
   event.struct_size = sizeof(event);
   event.type = PLAINROOT_WAYLAND_EVENT_KEY;
@@ -335,7 +352,18 @@ bool test_deferred_ui_handling_skips_stale_refresh() {
   if (!require(plainroot::toolkit::process_event(
                    &application, event, error.data(), error.size()) ==
                    PLAINROOT_TOOLKIT_RESULT_OK &&
-                   ui_event_dispatches == 1 && ui_refresh_requests == 0,
+                   ui_event_dispatches == 2 && ui_refresh_requests == 0,
+               "pass-through key input can defer its immediate refresh")) {
+    injected_ui_handling = PLAINROOT_UI_EVENT_UNHANDLED;
+    return false;
+  }
+
+  injected_ui_handling =
+      PLAINROOT_UI_EVENT_HANDLED_NO_DEFAULT_NO_REDRAW;
+  if (!require(plainroot::toolkit::process_event(
+                   &application, event, error.data(), error.size()) ==
+                   PLAINROOT_TOOLKIT_RESULT_OK &&
+                   ui_event_dispatches == 3 && ui_refresh_requests == 0,
                "defers a frame until asynchronous UI state is ready")) {
     injected_ui_handling = PLAINROOT_UI_EVENT_UNHANDLED;
     return false;
@@ -348,7 +376,7 @@ bool test_deferred_ui_handling_skips_stale_refresh() {
       plainroot::toolkit::process_event(
           &application, event, error.data(), error.size()) ==
           PLAINROOT_TOOLKIT_RESULT_OK &&
-      ui_event_dispatches == 2 && ui_refresh_requests == 1;
+      ui_event_dispatches == 4 && ui_refresh_requests == 1;
   injected_ui_handling = PLAINROOT_UI_EVENT_UNHANDLED;
   return require(normal_handled_refreshes,
                  "ordinary handled input keeps its immediate refresh");

@@ -123,7 +123,8 @@ plainroot_toolkit_result_v1 send_ui_key(plainroot_toolkit_window *window,
                                 "the UI context rejected a key event");
     return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
   }
-  if (*handling == PLAINROOT_UI_EVENT_HANDLED_NO_DEFAULT_NO_REDRAW)
+  if (*handling == PLAINROOT_UI_EVENT_HANDLED_NO_DEFAULT_NO_REDRAW ||
+      *handling == PLAINROOT_UI_EVENT_UNHANDLED_NO_REDRAW)
     return PLAINROOT_TOOLKIT_RESULT_OK;
   return plainroot::toolkit::request_window_ui_refresh(
       window, error_buffer, error_buffer_size);
@@ -150,7 +151,8 @@ plainroot_toolkit_result_v1 send_ui_event(plainroot_toolkit_window *window,
                                 "the UI context rejected an input event");
     return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
   }
-  if (handling == PLAINROOT_UI_EVENT_HANDLED_NO_DEFAULT_NO_REDRAW)
+  if (handling == PLAINROOT_UI_EVENT_HANDLED_NO_DEFAULT_NO_REDRAW ||
+      handling == PLAINROOT_UI_EVENT_UNHANDLED_NO_REDRAW)
     return PLAINROOT_TOOLKIT_RESULT_OK;
   return plainroot::toolkit::request_window_ui_refresh(
       window, error_buffer, error_buffer_size);
