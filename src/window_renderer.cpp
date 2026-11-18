@@ -1,6 +1,8 @@
 #include "internal.hpp"
 #include "window_clear_color.hpp"
 
+#include <plainroot/render/text.h>
+
 #define VK_USE_PLATFORM_WAYLAND_KHR
 #include <vulkan/vulkan_wayland.h>
 
@@ -11,6 +13,8 @@
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
+#include <functional>
+#include <string_view>
 
 namespace {
 
@@ -130,6 +134,22 @@ void trace_command_changes(
 
   const auto previous_count = plainroot_render_command_list_v2_count(previous);
   const auto next_count = plainroot_render_command_list_v2_count(next);
+  for (size_t index = 0; index < next_count; ++index) {
+    plainroot_render_command_v2 command{};
+    command.struct_size = sizeof(command);
+    if (!plainroot_render_command_list_v2_get(next, index, &command) ||
+        command.base.type != PLAINROOT_RENDER_COMMAND_TEXT_LAYOUT)
+      continue;
+    uint32_t length = 0;
+    const char *text = plainroot_render_text_layout_utf8(command.layout, &length);
+    if (text == nullptr || length < 4096) continue;
+    const auto fingerprint = std::hash<std::string_view>{}({text, length});
+    std::fprintf(stderr,
+                 "plainroot-toolkit-layout-fingerprint target=%llu "
+                 "revision=%llu bytes=%u fingerprint=%zx\n",
+                 static_cast<unsigned long long>(target),
+                 static_cast<unsigned long long>(revision), length, fingerprint);
+  }
   if (previous_count != next_count) {
     std::fprintf(stderr,
                  "plainroot-toolkit-command-diff target=%llu revision=%llu "
