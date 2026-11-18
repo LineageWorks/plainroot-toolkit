@@ -118,6 +118,47 @@ bool same_commands(const plainroot_render_command_list_v2 *left,
   return true;
 }
 
+void trace_command_changes(
+    uint64_t target, uint64_t revision,
+    const plainroot_render_command_list_v2 *previous,
+    const plainroot_render_command_list_v2 *next) {
+  static const bool enabled = [] {
+    const char *value = std::getenv("PLAINROOT_PROFILE_RENDER_COMMAND_DIFF");
+    return value != nullptr && std::strcmp(value, "1") == 0;
+  }();
+  if (!enabled) return;
+
+  const auto previous_count = plainroot_render_command_list_v2_count(previous);
+  const auto next_count = plainroot_render_command_list_v2_count(next);
+  if (previous_count != next_count) {
+    std::fprintf(stderr,
+                 "plainroot-toolkit-command-diff target=%llu revision=%llu "
+                 "previous_count=%zu next_count=%zu\n",
+                 static_cast<unsigned long long>(target),
+                 static_cast<unsigned long long>(revision),
+                 previous_count, next_count);
+    return;
+  }
+  for (size_t index = 0; index < next_count; ++index) {
+    plainroot_render_command_v2 before{};
+    plainroot_render_command_v2 after{};
+    before.struct_size = sizeof(before);
+    after.struct_size = sizeof(after);
+    if (!plainroot_render_command_list_v2_get(previous, index, &before) ||
+        !plainroot_render_command_list_v2_get(next, index, &after) ||
+        plainroot_render_command_v2_equal(&before, &after))
+      continue;
+    std::fprintf(stderr,
+                 "plainroot-toolkit-command-diff target=%llu revision=%llu "
+                 "index=%zu types=%u,%u xy=%.2f,%.2f:%.2f,%.2f layout_changed=%u\n",
+                 static_cast<unsigned long long>(target),
+                 static_cast<unsigned long long>(revision), index,
+                 before.base.type, after.base.type, before.base.x,
+                 before.base.y, after.base.x, after.base.y,
+                 before.layout != after.layout ? 1U : 0U);
+  }
+}
+
 bool profile_requests_mailbox_presentation() {
   const char *stages = std::getenv("PLAINROOT_PROFILE_RENDER_STAGES");
   const char *present_mode =
@@ -428,8 +469,10 @@ plainroot_toolkit_result_v1 refresh_window_ui(plainroot_toolkit_window *window,
   record_profile(ProfileStage::compare, elapsed_ms(stage_started));
   auto *previous_commands = window->commands;
   window->commands = next_commands;
-  plainroot_render_command_list_v2_destroy(previous_commands);
   if (++window->command_revision == 0) ++window->command_revision;
+  trace_command_changes(window->id, window->command_revision, previous_commands,
+                        next_commands);
+  plainroot_render_command_list_v2_destroy(previous_commands);
   window->dirty = true;
   record_profile_refresh_completed(
       window, plainroot_render_command_list_v2_count(window->commands), true);
