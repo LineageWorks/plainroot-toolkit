@@ -29,6 +29,7 @@ using plainroot::render::Canvas2D;
 using plainroot::render::Color;
 using plainroot::render::Path;
 using plainroot::render::Point;
+using plainroot::render::PolylinePoint;
 using plainroot::render::Rect;
 
 struct plainroot_toolkit_graph_view {
@@ -511,10 +512,26 @@ Color layer_color(const plainroot_ui_theme_v1 *theme, size_t index,
                    alpha);
 }
 
+struct PolylineBatches {
+  static constexpr size_t kMaximumPoints = 4096;
+
+  std::vector<std::vector<PolylinePoint>> complete;
+  std::vector<PolylinePoint> current;
+  uint64_t last_line_datum_id = 0;
+
+  void finish() {
+    if (current.size() < 2) {
+      current.clear();
+      return;
+    }
+    complete.push_back(std::move(current));
+    current.clear();
+  }
+};
+
 struct PathBatches {
   std::vector<Path> complete;
   Path current;
-  uint64_t last_line_datum_id = 0;
 
   void begin_shape(size_t segment_count) {
     if (current.segments().empty() ||
@@ -532,25 +549,33 @@ struct PathBatches {
   }
 };
 
-void append_line_segment(PathBatches *batch, const Geometry &shape) {
+PolylinePoint polyline_point(Point point, Color color) {
+  return {point.x, point.y,
+          {static_cast<float>(color.red), static_cast<float>(color.green),
+           static_cast<float>(color.blue), static_cast<float>(color.alpha)}};
+}
+
+void append_line_segment(PolylineBatches *batch, const Geometry &shape,
+                         Color color) {
   const Point start{shape.points[0], shape.points[1]};
   const Point end{shape.points[2], shape.points[3]};
-  auto segments = batch->current.segments();
-  const auto continues_current_path = [&] {
-    if (segments.empty() ||
-        segments.back().verb != plainroot::render::PathVerb::line_to ||
-        batch->last_line_datum_id != shape.datum_id)
-      return false;
-    return segments.back().coordinates[0] == start.x &&
-           segments.back().coordinates[1] == start.y;
-  };
+  const bool continues_current_path =
+      batch->current.size() >= 2 &&
+      batch->last_line_datum_id == shape.datum_id &&
+      batch->current.back().x == start.x &&
+      batch->current.back().y == start.y;
 
-  batch->begin_shape(continues_current_path() ? 1 : 2);
-  segments = batch->current.segments();
-  if (continues_current_path()) {
-    batch->current.line_to(end);
+  if (continues_current_path) {
+    if (batch->current.size() >= PolylineBatches::kMaximumPoints) {
+      const auto last = batch->current.back();
+      batch->finish();
+      batch->current.push_back(last);
+    }
+    batch->current.push_back(polyline_point(end, color));
   } else {
-    batch->current.move_to(start).line_to(end);
+    batch->finish();
+    batch->current.push_back(polyline_point(start, color));
+    batch->current.push_back(polyline_point(end, color));
   }
   batch->last_line_datum_id = shape.next_datum_id;
 }
@@ -568,7 +593,7 @@ void append_rect(PathBatches *batch, const Geometry &shape) {
 
 struct LayerPaths {
   uint64_t key = 0;
-  PathBatches lines;
+  PolylineBatches lines;
   PathBatches areas;
   PathBatches bars;
   std::vector<const Geometry *> points;
@@ -594,7 +619,8 @@ bool draw_data(plainroot_toolkit_graph_view *view, Canvas2D &canvas,
     auto &layer = paths[entry->second];
     switch (item.type) {
       case PLAINROOT_GRAPH_GEOMETRY_LINE_SEGMENT:
-        append_line_segment(&layer.lines, item);
+        append_line_segment(&layer.lines, item,
+                            layer_color(theme, entry->second));
         break;
       case PLAINROOT_GRAPH_GEOMETRY_AREA_QUAD:
         layer.areas.begin_shape(5);
@@ -633,8 +659,8 @@ bool draw_data(plainroot_toolkit_graph_view *view, Canvas2D &canvas,
       if (!canvas.fill_path(path, area_color)) return false;
     for (const auto &path : paths[index].bars.complete)
       if (!canvas.fill_path(path, color)) return false;
-    for (const auto &path : paths[index].lines.complete)
-      if (!canvas.stroke_path(path, color, 2.25F)) return false;
+    for (const auto &line : paths[index].lines.complete)
+      if (!canvas.stroke_polyline(line, 2.25F)) return false;
     for (const auto *point : paths[index].points) {
       const double radius = std::max(2.0, point->radius);
       if (!canvas.fill_ellipse(
