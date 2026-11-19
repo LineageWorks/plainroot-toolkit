@@ -580,7 +580,26 @@ void append_line_segment(PolylineBatches *batch, const Geometry &shape,
   batch->last_line_datum_id = shape.next_datum_id;
 }
 
+bool has_fill_extent(const Geometry &shape) noexcept {
+  if (shape.vertex_count < 2 || shape.vertex_count > 4) return false;
+  double minimum_x = shape.points[0];
+  double maximum_x = shape.points[0];
+  double minimum_y = shape.points[1];
+  double maximum_y = shape.points[1];
+  for (uint32_t index = 1; index < shape.vertex_count; ++index) {
+    const double x = shape.points[index * 2];
+    const double y = shape.points[index * 2 + 1];
+    if (!std::isfinite(x) || !std::isfinite(y)) return false;
+    minimum_x = std::min(minimum_x, x);
+    maximum_x = std::max(maximum_x, x);
+    minimum_y = std::min(minimum_y, y);
+    maximum_y = std::max(maximum_y, y);
+  }
+  return maximum_x > minimum_x && maximum_y > minimum_y;
+}
+
 void append_rect(PathBatches *batch, const Geometry &shape) {
+  if (!has_fill_extent(shape)) return;
   batch->begin_shape(5);
   const Point first{shape.points[0], shape.points[1]};
   const Point second{shape.points[2], shape.points[3]};
@@ -623,6 +642,7 @@ bool draw_data(plainroot_toolkit_graph_view *view, Canvas2D &canvas,
                             layer_color(theme, entry->second));
         break;
       case PLAINROOT_GRAPH_GEOMETRY_AREA_QUAD:
+        if (!has_fill_extent(item)) break;
         layer.areas.begin_shape(5);
         layer.areas.current.move_to({item.points[0], item.points[1]})
             .line_to({item.points[2], item.points[3]})
@@ -631,6 +651,7 @@ bool draw_data(plainroot_toolkit_graph_view *view, Canvas2D &canvas,
             .close();
         break;
       case PLAINROOT_GRAPH_GEOMETRY_AREA_TRIANGLE:
+        if (!has_fill_extent(item)) break;
         layer.areas.begin_shape(4);
         layer.areas.current.move_to({item.points[0], item.points[1]})
             .line_to({item.points[2], item.points[3]})
