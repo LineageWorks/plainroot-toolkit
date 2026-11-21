@@ -669,6 +669,57 @@ bool draw_data(plainroot_toolkit_graph_view *view, Canvas2D &canvas,
     }
   }
 
+  // Keep the outline of a filled area visually aligned with line-series
+  // charts. The graph layout emits area fill geometry, while the toolkit owns
+  // the theme-derived stroke style, so derive this trace from the same samples
+  // and route it through the shared line renderer.
+  for (size_t index = 0; index < view->layout_layers.size(); ++index) {
+    const auto &source = view->layout_layers[index];
+    if (source.type != PLAINROOT_GRAPH_LAYER_AREA) continue;
+
+    auto &lines = paths[index].lines;
+    const Color color = layer_color(theme, index);
+    Point previous_point{};
+    uint64_t previous_datum_id = 0;
+    bool have_previous = false;
+    for (uint32_t sample_index = 0; sample_index < source.sample_count;
+         ++sample_index) {
+      const auto &sample = source.samples[sample_index];
+      if (sample.valid == 0) {
+        lines.finish();
+        have_previous = false;
+        continue;
+      }
+
+      Point point{};
+      if (frame.transform.x.map(sample.x, &point.x) !=
+              PLAINROOT_GRAPH_RESULT_OK ||
+          frame.transform.y.map(sample.y, &point.y) !=
+              PLAINROOT_GRAPH_RESULT_OK) {
+        lines.finish();
+        have_previous = false;
+        continue;
+      }
+
+      if (have_previous) {
+        Geometry segment{};
+        segment.type = PLAINROOT_GRAPH_GEOMETRY_LINE_SEGMENT;
+        segment.layer_id = view->layer_keys[index];
+        segment.datum_id = previous_datum_id;
+        segment.next_datum_id = sample.datum_id;
+        segment.vertex_count = 2;
+        segment.points[0] = previous_point.x;
+        segment.points[1] = previous_point.y;
+        segment.points[2] = point.x;
+        segment.points[3] = point.y;
+        append_line_segment(&lines, segment, color);
+      }
+      previous_point = point;
+      previous_datum_id = sample.datum_id;
+      have_previous = true;
+    }
+  }
+
   for (size_t index = 0; index < paths.size(); ++index) {
     paths[index].areas.finish();
     paths[index].bars.finish();
