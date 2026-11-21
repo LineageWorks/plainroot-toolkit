@@ -997,6 +997,12 @@ plainroot_toolkit_window_create_layer_v1(
     plainroot_toolkit_window_close_fn close_requested, void *user_data,
     plainroot_toolkit_window **window, char *error_buffer,
     size_t error_buffer_size);
+/* Update a configured layer window without replacing its surface. The
+ * compositor applies the positive logical size and margins asynchronously. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_layer_window_set_bounds_v1(
+    plainroot_toolkit_window *window, uint32_t width, uint32_t height,
+    const int32_t margins[4]);
 /* Destroy window handles only after application_run returns. */
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1 plainroot_toolkit_window_destroy(
     plainroot_toolkit_window *window);

@@ -8,6 +8,17 @@
 #include <memory>
 #include <new>
 
+extern "C" plainroot_toolkit_result_v1 plainroot_toolkit_layer_window_set_bounds_v1(
+    plainroot_toolkit_window *window, uint32_t width, uint32_t height,
+    const int32_t margins[4]) {
+  if (window == nullptr || !plainroot::toolkit::on_owner_thread(window->application) || window->closed)
+    return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  std::lock_guard lock(window->renderer_api_mutex);
+  if (!plainroot_wayland_layer_surface_set_bounds_v1(window->wayland_window, width, height, margins))
+    return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  return PLAINROOT_TOOLKIT_RESULT_OK;
+}
+
 extern "C" plainroot_toolkit_result_v1
 plainroot_toolkit_window_create_layer_v1(
     plainroot_toolkit_application *application,
