@@ -3,6 +3,7 @@
 #include <plainroot/graph/graph.hpp>
 #include <plainroot/render/canvas.hpp>
 #include <plainroot/render/text.h>
+#include <plainroot/ui/theme.h>
 #include <plainroot/ui/ui.h>
 
 #include <algorithm>
@@ -14,6 +15,7 @@
 #include <limits>
 #include <memory>
 #include <new>
+#include <numbers>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -23,6 +25,7 @@
 using plainroot::graph::CartesianTransform;
 using plainroot::graph::Geometry;
 using plainroot::graph::Layer;
+using plainroot::graph::PolarSlice;
 using plainroot::graph::Scale;
 using plainroot::graph::ScaleType;
 using plainroot::render::Canvas2D;
@@ -41,6 +44,7 @@ struct plainroot_toolkit_graph_view {
   std::string accessible_description;
   std::string language;
   uint32_t text_direction = PLAINROOT_UI_TEXT_LTR;
+  uint32_t chart_type = PLAINROOT_GRAPH_LUA_CHART_CARTESIAN;
   float minimum_width = 280.0F;
   float minimum_height = 220.0F;
   plainroot_toolkit_graph_view_format_tick_fn format_tick = nullptr;
@@ -55,6 +59,7 @@ struct plainroot_toolkit_graph_view {
   std::vector<Layer> layout_layers;
   std::vector<std::string> layer_ids;
   std::vector<uint64_t> layer_keys;
+  std::unordered_map<uint64_t, size_t> slice_color_indices;
   std::vector<Geometry> data_geometry;
   std::vector<Geometry> hit_geometry;
   uint32_t data_geometry_count = 0;
@@ -79,6 +84,28 @@ bool valid_string(const char *data, size_t length, size_t maximum,
                   bool allow_empty) noexcept {
   return length <= maximum && (allow_empty || length != 0) &&
          (data != nullptr || length == 0);
+}
+
+bool supported_chart(plainroot_graph_lua_document *document,
+                     uint32_t *chart_type) {
+  if (document == nullptr || chart_type == nullptr) return false;
+  const uint32_t type =
+      plainroot_graph_lua_document_chart_type_v1(document);
+  if (type == PLAINROOT_GRAPH_LUA_CHART_CARTESIAN) {
+    *chart_type = type;
+    return true;
+  }
+  if (type != PLAINROOT_GRAPH_LUA_CHART_POLAR ||
+      plainroot_graph_lua_document_layer_count_v1(document) != 1)
+    return false;
+  plainroot_graph_lua_layer_v1 layer{};
+  layer.struct_size = sizeof(layer);
+  if (plainroot_graph_lua_document_layer_v1(document, 0, &layer) !=
+          PLAINROOT_GRAPH_LUA_RESULT_OK ||
+      layer.type != PLAINROOT_GRAPH_LUA_LAYER_PIE)
+    return false;
+  *chart_type = type;
+  return true;
 }
 
 Color color_for(const plainroot_ui_theme_v1 *theme, uint32_t role,
@@ -434,6 +461,73 @@ bool build_geometry(plainroot_toolkit_graph_view *view,
   return true;
 }
 
+bool build_polar_geometry(plainroot_toolkit_graph_view *view, Rect bounds) {
+  if (view == nullptr || view->chart_type != PLAINROOT_GRAPH_LUA_CHART_POLAR ||
+      plainroot_graph_lua_document_layer_count_v1(view->document) != 1)
+    return false;
+  plainroot_graph_lua_layer_v1 layer{};
+  layer.struct_size = sizeof(layer);
+  if (plainroot_graph_lua_document_layer_v1(view->document, 0, &layer) !=
+          PLAINROOT_GRAPH_LUA_RESULT_OK ||
+      layer.id_utf8 == nullptr || layer.id_length == 0 ||
+      layer.type != PLAINROOT_GRAPH_LUA_LAYER_PIE ||
+      (layer.sample_count != 0 && layer.samples == nullptr) ||
+      layer.sample_count > PLAINROOT_GRAPH_MAX_POLAR_SLICES_V1)
+    return false;
+
+  view->layer_ids.clear();
+  view->layer_ids.emplace_back(layer.id_utf8, layer.id_length);
+  view->layer_keys.assign(1, 1);
+  view->layout_layers.clear();
+  view->data_geometry_count = 0;
+  view->hit_geometry.clear();
+  view->slice_color_indices.clear();
+  view->slice_color_indices.reserve(layer.sample_count);
+  if (layer.sample_count == 0) {
+    view->hit_geometry_count = 0;
+    return true;
+  }
+  std::vector<PolarSlice> slices;
+  slices.reserve(layer.sample_count);
+  long double total = 0.0L;
+  for (size_t index = 0; index < layer.sample_count; ++index) {
+    const auto &sample = layer.samples[index];
+    if (sample.datum_id == 0 || !std::isfinite(sample.y) || sample.y < 0.0)
+      return false;
+    const double value = sample.valid == 0 ? 0.0 : sample.y;
+    slices.push_back({sample.datum_id, value});
+    view->slice_color_indices.emplace(sample.datum_id, index);
+    total += value;
+  }
+
+  if (!(total > 0.0L)) {
+    view->hit_geometry_count = 0;
+    return true;
+  }
+  const size_t capacity = std::min<size_t>(
+      layer.sample_count, PLAINROOT_GRAPH_MAX_GEOMETRY_V1);
+  if (view->data_geometry.size() < capacity)
+    view->data_geometry.resize(capacity);
+  const double radius = std::max(
+      0.0, std::min(bounds.width, bounds.height) * 0.5 - 12.0);
+  if (radius < 12.0) return false;
+  const auto layout_result = plainroot::graph::layout_polar(
+      1, slices, bounds.x + bounds.width * 0.5,
+      bounds.y + bounds.height * 0.5, 0.0, radius, -std::numbers::pi / 2.0,
+      view->data_geometry, &view->data_geometry_count);
+  if (layout_result != PLAINROOT_GRAPH_RESULT_OK ||
+      view->data_geometry_count > view->data_geometry.size())
+    return false;
+  view->hit_geometry.reserve(view->data_geometry_count);
+  for (uint32_t index = 0; index < view->data_geometry_count; ++index)
+    if (view->data_geometry[index].type ==
+        PLAINROOT_GRAPH_GEOMETRY_POLAR_SECTOR)
+      view->hit_geometry.push_back(view->data_geometry[index]);
+  view->hit_geometry_count =
+      static_cast<uint32_t>(view->hit_geometry.size());
+  return true;
+}
+
 bool draw_grid(Canvas2D &canvas, const GraphFrame &frame,
                const plainroot_ui_theme_v1 *theme) {
   std::array<Geometry, 2 * PLAINROOT_GRAPH_MAX_TICKS_V1> grid{};
@@ -510,6 +604,71 @@ Color layer_color(const plainroot_ui_theme_v1 *theme, size_t index,
                   float alpha = 1.0F) noexcept {
   return color_for(theme, kLayerColorRoles[index % kLayerColorRoles.size()],
                    alpha);
+}
+
+constexpr std::array<uint32_t, 4> kPieColorRoles{
+    PLAINROOT_UI_COLOR_PRIMARY_V3, PLAINROOT_UI_COLOR_SECONDARY_V3,
+    PLAINROOT_UI_COLOR_TERTIARY_V3,
+    PLAINROOT_UI_COLOR_PRIMARY_CONTAINER_V3};
+
+Color pie_color(const plainroot_toolkit_graph_view *view,
+                const plainroot_ui_theme_v1 *theme, uint64_t datum_id) {
+  size_t index = 0;
+  if (view != nullptr) {
+    const auto found = view->slice_color_indices.find(datum_id);
+    if (found != view->slice_color_indices.end()) index = found->second;
+  }
+  std::array<float, 4> rgba{};
+  if (view != nullptr &&
+      plainroot_ui_context_theme_color_v3(
+          view->context, kPieColorRoles[index % kPieColorRoles.size()],
+          rgba.data()) == PLAINROOT_UI_RESULT_OK)
+    return {rgba[0], rgba[1], rgba[2], rgba[3]};
+  return layer_color(theme, index);
+}
+
+bool sector_path(const Geometry &sector, Path *path) {
+  if (path == nullptr || sector.type != PLAINROOT_GRAPH_GEOMETRY_POLAR_SECTOR ||
+      sector.vertex_count != 1 || !std::isfinite(sector.radius) ||
+      !std::isfinite(sector.start_angle) ||
+      !std::isfinite(sector.end_angle) || sector.radius <= 0.0 ||
+      sector.end_angle <= sector.start_angle)
+    return false;
+  const Point center{sector.points[0], sector.points[1]};
+  const double span = sector.end_angle - sector.start_angle;
+  constexpr double maximum_step = std::numbers::pi / 36.0;
+  const auto steps = static_cast<size_t>(std::clamp(
+      std::ceil(span / maximum_step), 1.0, 144.0));
+  path->move_to(center);
+  for (size_t index = 0; index <= steps; ++index) {
+    const double angle = sector.start_angle +
+                         span * static_cast<double>(index) /
+                             static_cast<double>(steps);
+    path->line_to({center.x + sector.radius * std::cos(angle),
+                   center.y + sector.radius * std::sin(angle)});
+  }
+  path->close();
+  return path->valid();
+}
+
+bool draw_polar_data(plainroot_toolkit_graph_view *view, Canvas2D &canvas,
+                     const plainroot_ui_theme_v1 *theme) {
+  if (view == nullptr) return false;
+  const Color separator = color_for(theme, PLAINROOT_UI_COLOR_SURFACE);
+  const Color selected = color_for(theme, PLAINROOT_UI_COLOR_FOCUS);
+  for (uint32_t index = 0; index < view->data_geometry_count; ++index) {
+    const auto &sector = view->data_geometry[index];
+    Path path;
+    if (!sector_path(sector, &path) ||
+        !canvas.fill_path(path, pie_color(view, theme, sector.datum_id)) ||
+        !canvas.stroke_path(path, separator, 1.5F))
+      return false;
+    if (view->has_selection &&
+        view->selected_datum_id == sector.datum_id &&
+        !canvas.stroke_path(path, selected, 2.5F))
+      return false;
+  }
+  return true;
 }
 
 struct PolylineBatches {
@@ -742,17 +901,24 @@ int render_graph(void *user_data, const plainroot_ui_rect_v1 *widget_bounds,
     const Color surface = color_for(theme, PLAINROOT_UI_COLOR_SURFACE);
     const float radius = theme->control_radius;
     if (!canvas.fill_rect(bounds, surface, radius)) return 0;
-    GraphFrame frame;
-    if (!prepare_graph(view, bounds, &frame) ||
-        !build_geometry(view, frame))
-      return 0;
-    {
-      auto clip = canvas.push_clip(frame.plot);
-      if (!clip || !draw_grid(canvas, frame, theme) ||
-          !draw_data(view, canvas, frame, theme) || !clip.close())
+    if (view->chart_type == PLAINROOT_GRAPH_LUA_CHART_POLAR) {
+      if (!build_polar_geometry(view, bounds)) return 0;
+      auto clip = canvas.push_clip(bounds);
+      if (!clip || !draw_polar_data(view, canvas, theme) || !clip.close())
         return 0;
+    } else {
+      GraphFrame frame;
+      if (!prepare_graph(view, bounds, &frame) ||
+          !build_geometry(view, frame))
+        return 0;
+      {
+        auto clip = canvas.push_clip(frame.plot);
+        if (!clip || !draw_grid(canvas, frame, theme) ||
+            !draw_data(view, canvas, frame, theme) || !clip.close())
+          return 0;
+      }
+      if (!draw_axis_labels(view, canvas, frame, theme)) return 0;
     }
-    if (!draw_axis_labels(view, canvas, frame, theme)) return 0;
     plainroot_ui_accessibility_info_v1 accessibility{};
     accessibility.struct_size = sizeof(accessibility);
     const bool focused =
@@ -900,16 +1066,17 @@ plainroot_toolkit_graph_view_create_v1(
     write_error(error_buffer, error_buffer_size, "invalid graph view options");
     return PLAINROOT_TOOLKIT_GRAPH_VIEW_RESULT_INVALID_ARGUMENT;
   }
-  if (plainroot_graph_lua_document_chart_type_v1(options->document) !=
-      PLAINROOT_GRAPH_LUA_CHART_CARTESIAN) {
+  uint32_t chart_type = 0;
+  if (!supported_chart(options->document, &chart_type)) {
     write_error(error_buffer, error_buffer_size,
-                "only Cartesian graph documents are supported");
+                "supported charts are Cartesian and single-layer pie charts");
     return PLAINROOT_TOOLKIT_GRAPH_VIEW_RESULT_UNSUPPORTED_CHART;
   }
   try {
     auto view = std::make_unique<plainroot_toolkit_graph_view>();
     view->context = context;
     view->document = options->document;
+    view->chart_type = chart_type;
     view->text_context = options->text_context;
     view->accessible_name.assign(options->accessible_name_utf8,
                                  options->accessible_name_length);
@@ -986,13 +1153,14 @@ plainroot_toolkit_graph_view_refresh_v1(
     write_error(error_buffer, error_buffer_size, "invalid graph view");
     return PLAINROOT_TOOLKIT_GRAPH_VIEW_RESULT_INVALID_ARGUMENT;
   }
-  if (plainroot_graph_lua_document_chart_type_v1(view->document) !=
-      PLAINROOT_GRAPH_LUA_CHART_CARTESIAN) {
+  uint32_t chart_type = 0;
+  if (!supported_chart(view->document, &chart_type)) {
     write_error(error_buffer, error_buffer_size,
-                "only Cartesian graph documents are supported");
+                "supported charts are Cartesian and single-layer pie charts");
     return PLAINROOT_TOOLKIT_GRAPH_VIEW_RESULT_UNSUPPORTED_CHART;
   }
   try {
+    view->chart_type = chart_type;
     if (!reconcile_selection(view, true)) {
       write_error(error_buffer, error_buffer_size,
                   "unable to refresh graph selection");

@@ -96,7 +96,10 @@ typedef struct plainroot_toolkit_graph_view_selection_v1 {
 PLAINROOT_TOOLKIT_GRAPH_VIEW_API uint32_t
 plainroot_toolkit_graph_view_abi_version(void);
 
-/* Creates a focusable Cartesian graph widget. The view owns its widget and
+/* Creates a focusable graph widget for Cartesian documents or a single-layer
+ * polar PIE document. Polar slices use the Material primary, secondary,
+ * tertiary, and primary-container color roles in sample order. Pointer and
+ * arrow-key selection work for both chart types. The view owns its widget and
  * callbacks; add the borrowed widget to the UI tree, then destroy the view
  * before destroying the UI context. The graph document and text context remain
  * caller-owned. */
