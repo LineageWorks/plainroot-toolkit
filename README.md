@@ -210,10 +210,6 @@ The view owns the resulting widget subtree, so handles that independently own
 injected widgets must be destroyed before a successful reload or view
 destruction. Slot pointers are invalidated by a successful reload.
 
-Toolkit graph views render area-series fills with a theme-colored trace using
-the same stroke as line series. This keeps filled and line variants visually
-consistent while preserving their different emphasis.
-
 `responsive_view` switches between complete alternative trees using the
 available logical window size, recalculated during layout. Rules are checked
 in source order; their width class, height class, and optional explicit bounds
