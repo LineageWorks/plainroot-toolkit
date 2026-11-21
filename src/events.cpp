@@ -427,6 +427,14 @@ process_event(plainroot_toolkit_application *application,
         (window->popup_menu == nullptr || !window->popup_has_layout))
       return dismiss_popup(window);
     const bool repeated = !window->held_key_codes.insert(event.code).second;
+    const auto ui_modifiers = map_ui_modifiers(event.modifiers);
+    if (!repeated && window->context_menu_callback != nullptr &&
+        ((event.keysym == XKB_KEY_Menu && ui_modifiers == 0) ||
+         (event.keysym == XKB_KEY_F10 && ui_modifiers == PLAINROOT_UI_MODIFIER_SHIFT))) {
+      if (window->context_menu_callback(window->context_menu_user_data, window,
+                                        1, 0, 0) != 0 || window->closed)
+        return PLAINROOT_TOOLKIT_RESULT_OK;
+    }
     if ((event.flags & kSyntheticKeyRepeat) == 0 &&
         application->key_repeat_rate > 0) {
       window->repeating_key = event;
@@ -584,6 +592,12 @@ process_event(plainroot_toolkit_application *application,
     if (window->popup_child != nullptr && !window->popup_child->closed &&
         (event.flags & PLAINROOT_WAYLAND_EVENT_FLAG_PRESSED) != 0) {
       return dismiss_popup(window->popup_child);
+    }
+    if (event.code == BTN_RIGHT && window->context_menu_callback != nullptr &&
+        (event.flags & PLAINROOT_WAYLAND_EVENT_FLAG_PRESSED) != 0) {
+      window->context_menu_callback(window->context_menu_user_data, window,
+                                    0, event.x, event.y);
+      return PLAINROOT_TOOLKIT_RESULT_OK;
     }
     if (event.code == BTN_LEFT) {
       window->pointer_x = event.x;

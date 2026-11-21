@@ -231,7 +231,12 @@ bool append_menus_view(plainroot_ui_context *context,
       !add_menu_item(context, menu, _("Duplicate"), status, error))
     return false;
   auto *separator = plainroot_ui_menu_separator_create_v1(context, 0.0F);
-  if (separator == nullptr || !add_child(menu, separator, error) ||
+  const std::string_view show_hidden = _("Show hidden files");
+  auto *hidden = plainroot_ui_menu_check_item_create_v1(
+      context, show_hidden.data(), static_cast<uint32_t>(show_hidden.size()),
+      1, 0.0F, menu_action, status);
+  if (separator == nullptr || !add_child(menu, hidden, error) ||
+      !add_child(menu, separator, error) ||
       !add_menu_item(context, menu, _("Delete"), status, error) ||
       !add_menu_item(context, positioned_menu, _("Paste"), status, error) ||
       !add_menu_item(context, positioned_menu, _("Select all"), status,

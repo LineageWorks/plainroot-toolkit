@@ -1106,6 +1106,17 @@ PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_window_set_pointer_presence_callback_v1(
     plainroot_toolkit_window *window,
     plainroot_toolkit_window_pointer_presence_fn callback, void *user_data);
+/* Requests a context menu on a secondary pointer press, Menu, or Shift+F10.
+ * Coordinates are window-local for pointer requests. Keyboard requests use
+ * the focused control and ignore the coordinates. Return 1 to consume the
+ * request. A layer window may create a grabbed popup during the callback. */
+typedef uint32_t (*plainroot_toolkit_window_context_menu_fn)(
+    void *user_data, plainroot_toolkit_window *window, uint32_t keyboard,
+    float x, float y);
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_window_set_context_menu_callback_v1(
+    plainroot_toolkit_window *window,
+    plainroot_toolkit_window_context_menu_fn callback, void *user_data);
 /* Destroy a window on its application thread. During an event callback the
  * window closes immediately and its handle and backend are released at the
  * end of the event batch. The caller must stop using the handle after a
