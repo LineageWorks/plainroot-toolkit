@@ -1,7 +1,7 @@
 project(
   'plainroot-toolkit',
   ['c', 'cpp'],
-  version: '0.22.7',
+  version: '0.22.8',
   license: 'LGPL-3.0-or-later',
   license_files: ['LICENSE', 'COPYING'],
   meson_version: '>= 1.3.0',
@@ -16,7 +16,7 @@ ui_dep = dependency('plainroot-ui', version: '>= 0.34.3')
 render_dep = dependency('plainroot-render', version: '>= 0.6.0')
 core_dep = dependency('plainroot-core', version: '>= 0.5.0')
 wayland_dep = dependency('plainroot-wayland', version: '>= 0.6.2')
-gfx_vulkan_dep = dependency('plainroot-gfx-vulkan', version: '>= 0.4.0')
+gfx_vulkan_dep = dependency('plainroot-gfx-vulkan', version: '>= 0.5.1')
 vulkan_dep = dependency('vulkan', version: '>= 1.2')
 xkbcommon_dep = dependency('xkbcommon')
 fontconfig_dep = dependency('fontconfig', version: '>= 2.13.0')
@@ -90,7 +90,7 @@ pkg.generate(
   # workspace builds.
   requires: ['plainroot-ui >= 0.34.3', 'plainroot-wayland >= 0.6.2'],
   requires_private: [
-    'plainroot-gfx-vulkan >= 0.4.0',
+    'plainroot-gfx-vulkan >= 0.5.1',
     'plainroot-core >= 0.5.0',
     'vulkan >= 1.2',
     'xkbcommon',
