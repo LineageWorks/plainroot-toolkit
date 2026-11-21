@@ -2279,3 +2279,7 @@ msgstr "عرض التفاصيل"
 #, c-format
 msgid "Open details for %s"
 msgstr "افتح تفاصيل %s"
+
+#: examples/showcase/demo_icons_buttons.cpp
+msgid "Image icon button"
+msgstr "زر أيقونة بصورة"

@@ -664,3 +664,21 @@ Consumers can use the Meson/pkg-config `plainroot-toolkit` dependency and includ
 ## License
 
 Copyright © 2026 Alexei Nasra. This project is licensed under the GNU Lesser General Public License, version 3 or any later version. See [LICENSE](LICENSE) and [COPYING](COPYING).
+
+### Desktop tray items
+
+Create a `plainroot_toolkit_tray_item` on the application thread with
+`plainroot_toolkit_tray_item_create_v1()`. Supply an application ID, a
+localized title, a theme icon name or RGBA image, and an activation callback.
+Toolkit registers the item asynchronously and reconnects when the watcher
+changes. The availability callback reports when a watcher with a live
+tray host has accepted the item.
+
+Applications that minimize to the tray can use
+`PLAINROOT_TOOLKIT_APPLICATION_KEEP_ALIVE` and release the window with
+`plainroot_toolkit_window_destroy()`. Retain the UI context and application
+state, then recreate the window on activation or when the tray host becomes
+unavailable. Check `plainroot_toolkit_tray_item_is_available_v1()` before
+hiding the last window. Call `plainroot_toolkit_application_quit()` for the
+normal exit action when using keep-alive, and destroy the tray item before
+releasing its callback data.

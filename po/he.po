@@ -2272,3 +2272,7 @@ msgstr "הצגת פרטים"
 #, c-format
 msgid "Open details for %s"
 msgstr "פתיחת הפרטים עבור %s"
+
+#: examples/showcase/demo_icons_buttons.cpp
+msgid "Image icon button"
+msgstr "כפתור סמל עם תמונה"

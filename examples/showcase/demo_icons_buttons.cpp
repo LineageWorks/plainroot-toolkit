@@ -122,6 +122,7 @@ void activate_fab(void *user_data, plainroot_ui_widget *) {
 
 bool append_icons_buttons_view(plainroot_ui_context *context,
                                plainroot_ui_widget *parent,
+                               plainroot_ui_widget **image_button,
                                std::string *error) {
   auto *content = plainroot_ui_box_create_v1(
       context, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);
@@ -219,6 +220,10 @@ bool append_icons_buttons_view(plainroot_ui_context *context,
       context, PLAINROOT_UI_ICON_MORE, _("More options"),
       static_cast<uint32_t>(std::string_view(_("More options")).size()), 0.0F,
       nullptr, nullptr);
+  const std::string_view image_name = _("Image icon button");
+  auto *raster_button = plainroot_ui_icon_button_create_v1(
+      context, PLAINROOT_UI_ICON_INFO, image_name.data(),
+      static_cast<uint32_t>(image_name.size()), 0.0F, nullptr, nullptr);
   auto *favorite_button = plainroot_ui_toggle_icon_button_create_v1(
       context, PLAINROOT_UI_ICON_FAVORITE, _("Favorite"),
       static_cast<uint32_t>(std::string_view(_("Favorite")).size()), 0, 0.0F,
@@ -266,7 +271,7 @@ bool append_icons_buttons_view(plainroot_ui_context *context,
       icon_buttons_heading == nullptr || icon_buttons_row == nullptr ||
       fab_heading == nullptr || fab_detail == nullptr || fab_row == nullptr ||
       fab_status == nullptr || more_button == nullptr ||
-      favorite_button == nullptr || standard_fab == nullptr ||
+      favorite_button == nullptr || raster_button == nullptr || standard_fab == nullptr ||
       large_fab == nullptr || extended_fab == nullptr ||
       std::any_of(icon_widgets.begin(), icon_widgets.end(),
                   [](const auto *widget) { return widget == nullptr; }) ||
@@ -324,6 +329,7 @@ bool append_icons_buttons_view(plainroot_ui_context *context,
       !add_child(content, icon_buttons_row, error) ||
       !add_child(icon_buttons_row, more_button, error) ||
       !add_child(icon_buttons_row, favorite_button, error) ||
+      !add_child(icon_buttons_row, raster_button, error) ||
       !add_child(content, fab_heading, error) ||
       !add_child(content, fab_detail, error) ||
       !add_child(content, fab_row, error) ||
@@ -340,6 +346,7 @@ bool append_icons_buttons_view(plainroot_ui_context *context,
   for (const auto &sample : text_role_samples)
     if (!append_color_label(context, text_roles_row, sample, error))
       return false;
+  *image_button = raster_button;
   return true;
 }
 

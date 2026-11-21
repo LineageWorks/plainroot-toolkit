@@ -318,11 +318,21 @@ void close_window_backend(plainroot_toolkit_window *window) {
 }
 
 void finalize_deferred_closes(plainroot_toolkit_application *application) {
-  for (const auto &window : application->windows) {
-    if (!window->close_deferred)
-      continue;
-    window->close_deferred = false;
-    close_window_backend(window.get());
+  auto &windows = application->windows;
+  while (true) {
+    auto found = std::ranges::find_if(windows, [](const auto &window) {
+      return window->close_deferred || window->destroy_deferred;
+    });
+    if (found == windows.end()) return;
+    auto *window = found->get();
+    if (window->destroy_deferred) {
+      auto removed = std::move(*found);
+      windows.erase(found);
+      removed.reset();
+    } else {
+      window->close_deferred = false;
+      close_window_backend(window);
+    }
   }
 }
 

@@ -215,12 +215,18 @@ plainroot_toolkit_window_set_ui_context_v1(
 extern "C" plainroot_toolkit_result_v1
 plainroot_toolkit_window_destroy(plainroot_toolkit_window *window) {
   if (window == nullptr || window->application == nullptr ||
-      !plainroot::toolkit::on_owner_thread(window->application) ||
-      (window->application->running &&
-       !window->application->notifying_outputs_changed) ||
-      window->application->dispatching)
+      !plainroot::toolkit::on_owner_thread(window->application))
     return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
-  return erase_window(window->application, window)
+  auto *application = window->application;
+  if (application->dispatching) {
+    window->destroy_deferred = true;
+    window->closed = true;
+    window->dirty = false;
+    return PLAINROOT_TOOLKIT_RESULT_OK;
+  }
+  if (application->running && !application->notifying_outputs_changed)
+    return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  return erase_window(application, window)
              ? PLAINROOT_TOOLKIT_RESULT_OK
              : PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
 }
@@ -290,7 +296,6 @@ plainroot_toolkit_window_set_ready_callback_v1(
     void *user_data) {
   if (window == nullptr || window->application == nullptr ||
       !plainroot::toolkit::on_owner_thread(window->application) ||
-      window->application->running ||
       window->ready_callback_called)
     return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
   window->ready_callback = callback;

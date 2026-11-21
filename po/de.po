@@ -2323,3 +2323,7 @@ msgstr "Details anzeigen"
 #, c-format
 msgid "Open details for %s"
 msgstr "Details für %s öffnen"
+
+#: examples/showcase/demo_icons_buttons.cpp
+msgid "Image icon button"
+msgstr "Symbolschaltfläche mit Bild"

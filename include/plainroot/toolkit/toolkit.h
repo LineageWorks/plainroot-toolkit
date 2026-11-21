@@ -26,6 +26,7 @@ extern "C" {
 #define PLAINROOT_TOOLKIT_ABI_VERSION 1u
 
 typedef struct plainroot_toolkit_application plainroot_toolkit_application;
+typedef struct plainroot_toolkit_tray_item plainroot_toolkit_tray_item;
 typedef struct plainroot_toolkit_window plainroot_toolkit_window;
 typedef struct plainroot_toolkit_font_set plainroot_toolkit_font_set;
 typedef struct plainroot_toolkit_app_bar plainroot_toolkit_app_bar;
@@ -857,6 +858,32 @@ typedef void (*plainroot_toolkit_window_ready_fn)(
 typedef void (*plainroot_toolkit_application_task_fn)(void *user_data);
 typedef void (*plainroot_toolkit_application_task_destroy_fn)(void *user_data);
 
+/* Desktop status item. Strings and optional RGBA pixels are copied on create.
+ * Supply a desktop icon name, pixels, or both. Keep user_data alive until
+ * destroying the item. Call on the Toolkit application thread. Callbacks
+ * run on that thread while the application processes events. */
+typedef struct plainroot_toolkit_tray_item_options_v1 {
+  uint32_t struct_size;
+  const char *id;
+  const char *title_utf8;
+  const char *icon_name;
+  const plainroot_toolkit_image_data_v1 *icon_pixels;
+  void (*activated)(void *user_data);
+  void (*availability_changed)(void *user_data, uint32_t available);
+  void *user_data;
+} plainroot_toolkit_tray_item_options_v1;
+
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_tray_item_create_v1(
+    const plainroot_toolkit_tray_item_options_v1 *options,
+    plainroot_toolkit_tray_item **out_item);
+/* True once a watcher with a registered host has accepted this item.
+ * Recheck immediately before hiding a window. Availability may change. */
+PLAINROOT_TOOLKIT_API uint32_t plainroot_toolkit_tray_item_is_available_v1(
+    const plainroot_toolkit_tray_item *item);
+PLAINROOT_TOOLKIT_API void plainroot_toolkit_tray_item_destroy_v1(
+    plainroot_toolkit_tray_item *item);
+
 PLAINROOT_TOOLKIT_API uint32_t plainroot_toolkit_abi_version(void);
 /* The application owns the Wayland connection and all windows created from
  * it. Calls other than application_post, callbacks, and event dispatch use
@@ -1018,8 +1045,12 @@ PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_layer_window_set_bounds_v1(
     plainroot_toolkit_window *window, uint32_t width, uint32_t height,
     const int32_t margins[4]);
-/* Destroy window handles outside application_run or from its output-change
- * callback. */
+/* Destroy a window on its application thread. During an event callback the
+ * window closes immediately and its handle and backend are released at the
+ * end of the event batch. The caller must stop using the handle after a
+ * successful call and keep the borrowed UI context alive until then. Outside
+ * event dispatch, call before or after application_run or from its output
+ * change callback. */
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1 plainroot_toolkit_window_destroy(
     plainroot_toolkit_window *window);
 /* Safe from a UI or close callback. Backend resources are released after the
@@ -1046,8 +1077,9 @@ PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_window_set_resize_callback_v1(
     plainroot_toolkit_window *window,
     plainroot_toolkit_window_resize_fn callback, void *user_data);
-/* Register before application_run. The callback runs on the toolkit thread,
- * after the renderer is ready and before the first frame. */
+/* Register on the application thread before the window renderer is ready,
+ * including for newly created windows during application_run. The callback
+ * runs after renderer initialization and before the first frame. */
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_window_set_ready_callback_v1(
     plainroot_toolkit_window *window, plainroot_toolkit_window_ready_fn callback,

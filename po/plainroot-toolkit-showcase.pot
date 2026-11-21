@@ -2126,3 +2126,7 @@ msgstr ""
 #, c-format
 msgid "Open details for %s"
 msgstr ""
+
+#: examples/showcase/demo_icons_buttons.cpp
+msgid "Image icon button"
+msgstr ""

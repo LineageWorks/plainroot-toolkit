@@ -2319,3 +2319,7 @@ msgstr "Показать подробности"
 #, c-format
 msgid "Open details for %s"
 msgstr "Открыть сведения о %s"
+
+#: examples/showcase/demo_icons_buttons.cpp
+msgid "Image icon button"
+msgstr "Кнопка со значком-изображением"

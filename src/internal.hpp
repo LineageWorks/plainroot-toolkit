@@ -256,6 +256,7 @@ struct plainroot_toolkit_window {
   bool keyboard_focused = false;
   bool close_request_received = false;
   bool close_deferred = false;
+  bool destroy_deferred = false;
   bool closed = false;
   // Tracks the Wayland request independently of a successfully presented
   // frame. On acquire/recreate retries, the request remains armed until the

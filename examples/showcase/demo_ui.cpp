@@ -123,7 +123,10 @@ void DemoUi::sync_lua_view_values() noexcept {
 
 plainroot_ui_result_v1
 DemoUi::set_image_resource(plainroot_render_image_id image_id) {
-  return range_media_showcase_.set_artwork_resource(image_id);
+  const auto result = range_media_showcase_.set_artwork_resource(image_id);
+  if (result != PLAINROOT_UI_RESULT_OK || image_icon_button_ == nullptr)
+    return result;
+  return plainroot_ui_icon_button_set_image_v1(image_icon_button_, image_id, 96, 64);
 }
 
 void DemoUi::update_system_info(
@@ -1265,7 +1268,8 @@ bool DemoUi::build_screen(std::string *error) {
   if (!showcase::append_styling_view(context_, styling_page, error))
     return false;
   if (!configure_app_bar_demo(icons_buttons_page, error) ||
-      !showcase::append_icons_buttons_view(context_, icons_buttons_page, error))
+      !showcase::append_icons_buttons_view(
+          context_, icons_buttons_page, &image_icon_button_, error))
     return false;
   if (!showcase::append_cards_view(context_, cards_page, error))
     return false;

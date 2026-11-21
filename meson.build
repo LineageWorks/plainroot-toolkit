@@ -1,7 +1,7 @@
 project(
   'plainroot-toolkit',
   ['c', 'cpp'],
-  version: '0.22.4',
+  version: '0.22.6',
   license: 'LGPL-3.0-or-later',
   license_files: ['LICENSE', 'COPYING'],
   meson_version: '>= 1.3.0',
@@ -12,7 +12,7 @@ project(
   ],
 )
 
-ui_dep = dependency('plainroot-ui', version: '>= 0.34.1')
+ui_dep = dependency('plainroot-ui', version: '>= 0.34.3')
 render_dep = dependency('plainroot-render', version: '>= 0.6.0')
 core_dep = dependency('plainroot-core', version: '>= 0.5.0')
 wayland_dep = dependency('plainroot-wayland', version: '>= 0.6.1')
@@ -23,6 +23,7 @@ fontconfig_dep = dependency('fontconfig', version: '>= 2.13.0')
 settings_client_dep = dependency('plainroot-settings-client', version: '>= 0.1.0')
 state_dep = dependency('plainroot-state', version: '>= 0.1.0')
 glib_dep = dependency('glib-2.0', version: '>= 2.66')
+gio_dep = dependency('gio-2.0', version: '>= 2.66')
 systemd_dep = dependency('libsystemd')
 
 toolkit_library = library(
@@ -35,6 +36,7 @@ toolkit_library = library(
     'src/application_tasks.cpp',
     'src/application_state.cpp',
     'src/application_clipboard.cpp',
+    'src/tray_item.cpp',
     'src/app_bar.cpp',
     'src/navigation_host.cpp',
     'src/navigation_host_adaptive.cpp',
@@ -57,7 +59,7 @@ toolkit_library = library(
     'src/window_render_worker.cpp',
   ],
   dependencies: [ui_dep, render_dep, core_dep, wayland_dep, gfx_vulkan_dep,
-                 vulkan_dep, settings_client_dep, state_dep, glib_dep,
+                 vulkan_dep, settings_client_dep, state_dep, glib_dep, gio_dep,
                  systemd_dep, xkbcommon_dep, fontconfig_dep],
   include_directories: include_directories('include'),
   cpp_args: ['-DPLAINROOT_TOOLKIT_BUILD', '-fvisibility-inlines-hidden'],
@@ -85,7 +87,7 @@ pkg.generate(
   # Propagate Wayland at link time as toolkit's versioned Wayland references
   # must resolve for consumers using --no-undefined, including uninstalled
   # workspace builds.
-  requires: ['plainroot-ui >= 0.34.1', 'plainroot-wayland >= 0.6.1'],
+  requires: ['plainroot-ui >= 0.34.3', 'plainroot-wayland >= 0.6.1'],
   requires_private: [
     'plainroot-gfx-vulkan >= 0.4.0',
     'plainroot-core >= 0.5.0',
@@ -95,6 +97,7 @@ pkg.generate(
     'plainroot-settings-client >= 0.1.0',
     'plainroot-state >= 0.1.0',
     'glib-2.0 >= 2.66',
+    'gio-2.0 >= 2.66',
     'libsystemd',
   ],
 )
@@ -538,5 +541,15 @@ file_chooser_portal_tests = executable(
                         include_directories('src')],
 )
 dbus_run_session = find_program('dbus-run-session')
+toolkit_tray_item_test = executable(
+  'plainroot-toolkit-tray-item-test',
+  'tests/tray_item_test.cpp',
+  dependencies: [gio_dep, ui_dep],
+  link_with: toolkit_library,
+  include_directories: include_directories('include'),
+)
+test('Toolkit tray item publication', dbus_run_session,
+     args: ['--', toolkit_tray_item_test])
+
 test('Toolkit file chooser portal lifecycle', dbus_run_session,
      args: ['--', file_chooser_portal_tests.full_path()], timeout: 20)
