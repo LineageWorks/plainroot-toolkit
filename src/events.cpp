@@ -101,12 +101,33 @@ void drain_wakeup_fd(plainroot_toolkit_application *application) noexcept {
   }
 }
 
+void close_after_event(plainroot_toolkit_window *window) {
+  window->closed = true;
+  window->dirty = false;
+  window->close_deferred = true;
+}
+
+plainroot_toolkit_result_v1 dismiss_popup(plainroot_toolkit_window *popup) {
+  if (popup->close_requested != nullptr)
+    popup->close_requested(popup->user_data, popup);
+  close_after_event(popup);
+  return PLAINROOT_TOOLKIT_RESULT_OK;
+}
+
+bool popup_menu_closed(plainroot_toolkit_window *window) {
+  uint32_t open = 1;
+  return !window->closed && window->popup_menu != nullptr &&
+         plainroot_ui_menu_get_open_v1(window->popup_menu, &open) == PLAINROOT_UI_RESULT_OK &&
+         open == 0;
+}
+
 plainroot_toolkit_result_v1 send_ui_key(plainroot_toolkit_window *window,
                                       uint32_t key, uint32_t modifiers,
                                       uint32_t event_type,
                                       uint8_t *handled, char *error_buffer,
                                       size_t error_buffer_size) {
-  if (window->ui_context == nullptr) {
+  if (window->ui_context == nullptr ||
+      (window->popup_parent != nullptr && !window->popup_has_layout)) {
     if (handled != nullptr) *handled = 0;
     return PLAINROOT_TOOLKIT_RESULT_OK;
   }
@@ -123,6 +144,7 @@ plainroot_toolkit_result_v1 send_ui_key(plainroot_toolkit_window *window,
                                 "the UI context rejected a key event");
     return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
   }
+  if (popup_menu_closed(window)) return dismiss_popup(window);
   if (*handling == PLAINROOT_UI_EVENT_HANDLED_NO_DEFAULT_NO_REDRAW ||
       *handling == PLAINROOT_UI_EVENT_UNHANDLED_NO_REDRAW)
     return PLAINROOT_TOOLKIT_RESULT_OK;
@@ -135,7 +157,8 @@ plainroot_toolkit_result_v1 send_ui_event(plainroot_toolkit_window *window,
                                         uint32_t modifiers, float x, float y,
                                         char *error_buffer,
                                         size_t error_buffer_size) {
-  if (window->ui_context == nullptr)
+  if (window->ui_context == nullptr ||
+      (window->popup_parent != nullptr && !window->popup_has_layout))
     return PLAINROOT_TOOLKIT_RESULT_OK;
   plainroot_ui_event_v1 event{};
   event.struct_size = sizeof(event);
@@ -151,6 +174,7 @@ plainroot_toolkit_result_v1 send_ui_event(plainroot_toolkit_window *window,
                                 "the UI context rejected an input event");
     return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
   }
+  if (popup_menu_closed(window)) return dismiss_popup(window);
   if (handling == PLAINROOT_UI_EVENT_HANDLED_NO_DEFAULT_NO_REDRAW ||
       handling == PLAINROOT_UI_EVENT_UNHANDLED_NO_REDRAW)
     return PLAINROOT_TOOLKIT_RESULT_OK;
@@ -162,7 +186,8 @@ plainroot_toolkit_result_v1 send_ui_scroll(plainroot_toolkit_window *window,
                                          float delta_x, float delta_y,
                                          char *error_buffer,
                                          size_t error_buffer_size) {
-  if (window->ui_context == nullptr)
+  if (window->ui_context == nullptr ||
+      (window->popup_parent != nullptr && !window->popup_has_layout))
     return PLAINROOT_TOOLKIT_RESULT_OK;
   if (plainroot_ui_context_handle_scroll_v1(
           window->ui_context, window->pointer_x, window->pointer_y,
@@ -257,6 +282,20 @@ process_event(plainroot_toolkit_application *application,
                  (event.flags & kSyntheticKeyRepeat) != 0 ? 1U : 0U);
   }
 
+  struct InputScope {
+    plainroot_toolkit_application *application;
+    ~InputScope() {
+      application->input_serial = 0;
+      application->input_window = nullptr;
+    }
+  } input_scope{application};
+  if (event.input_serial != 0 && (event.flags & kSyntheticKeyRepeat) == 0 &&
+      (event.type == PLAINROOT_WAYLAND_EVENT_KEY ||
+       event.type == PLAINROOT_WAYLAND_EVENT_POINTER_BUTTON)) {
+    application->input_serial = event.input_serial;
+    application->input_window = window;
+  }
+
   switch (event.type) {
   case PLAINROOT_WAYLAND_EVENT_WINDOW_CONFIGURED:
   case PLAINROOT_WAYLAND_EVENT_WINDOW_SCALE_CHANGED: {
@@ -335,16 +374,13 @@ process_event(plainroot_toolkit_application *application,
   }
   case PLAINROOT_WAYLAND_EVENT_WINDOW_CLOSE_REQUESTED: {
     window->close_request_received = true;
+    const bool is_popup = window->popup_parent != nullptr;
     const int accepted =
         window->close_requested == nullptr
             ? 1
             : window->close_requested(window->user_data, window);
     window->close_request_received = false;
-    if (accepted != 0) {
-      window->closed = true;
-      window->dirty = false;
-      window->close_deferred = true;
-    }
+    if (accepted != 0 || is_popup) close_after_event(window);
     return PLAINROOT_TOOLKIT_RESULT_OK;
   }
   case PLAINROOT_WAYLAND_EVENT_WINDOW_FRAME_READY:
@@ -380,6 +416,9 @@ process_event(plainroot_toolkit_application *application,
       }
       return PLAINROOT_TOOLKIT_RESULT_OK;
     }
+    if (window->popup_parent != nullptr && ui_key == PLAINROOT_UI_KEY_ESCAPE &&
+        (window->popup_menu == nullptr || !window->popup_has_layout))
+      return dismiss_popup(window);
     const bool repeated = !window->held_key_codes.insert(event.code).second;
     if ((event.flags & kSyntheticKeyRepeat) == 0 &&
         application->key_repeat_rate > 0) {
@@ -529,6 +568,10 @@ process_event(plainroot_toolkit_application *application,
     return send_ui_event(window, PLAINROOT_UI_EVENT_POINTER_UP, 0, 0, -1.0F,
                          -1.0F, error_buffer, error_buffer_size);
   case PLAINROOT_WAYLAND_EVENT_POINTER_BUTTON:
+    if (window->popup_child != nullptr && !window->popup_child->closed &&
+        (event.flags & PLAINROOT_WAYLAND_EVENT_FLAG_PRESSED) != 0) {
+      return dismiss_popup(window->popup_child);
+    }
     if (event.code == BTN_LEFT) {
       window->pointer_x = event.x;
       window->pointer_y = event.y;

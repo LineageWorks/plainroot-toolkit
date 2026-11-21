@@ -1039,6 +1039,45 @@ plainroot_toolkit_window_create_layer_v1(
     plainroot_toolkit_window_close_fn close_requested, void *user_data,
     plainroot_toolkit_window **window, char *error_buffer,
     size_t error_buffer_size);
+/* Position a popup below an anchor in the parent layer window's logical
+ * coordinates. The compositor constrains the popup to the output. */
+typedef struct plainroot_toolkit_layer_popup_position_v1 {
+  uint32_t struct_size;
+  int32_t anchor_x;
+  int32_t anchor_y;
+  uint32_t anchor_width;
+  uint32_t anchor_height;
+  uint32_t width;
+  uint32_t height;
+  uint32_t align_right;
+} plainroot_toolkit_layer_popup_position_v1;
+
+typedef struct plainroot_toolkit_layer_popup_options_v1 {
+  uint32_t struct_size;
+  plainroot_toolkit_layer_popup_position_v1 position;
+  uint32_t grab;
+  plainroot_ui_context *ui_context;
+  /* Optional already-open UI menu in ui_context. Its dismissal closes the
+   * popup, including dismissal from a click in the surface's padding. */
+  plainroot_ui_widget *menu;
+} plainroot_toolkit_layer_popup_options_v1;
+
+/* The popup borrows a separate UI context and uses a transparent clear color.
+ * Open a grabbing popup from the parent's pointer or keyboard callback. Only
+ * one popup can be open at once. The compositor may dismiss it, Escape
+ * dismisses it, and closing the parent releases the child's backend. The
+ * popup's close callback is a notification; its return value is ignored. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_window_create_layer_popup_v1(
+    plainroot_toolkit_window *parent,
+    const plainroot_toolkit_layer_popup_options_v1 *options,
+    plainroot_toolkit_window_close_fn dismissed, void *user_data,
+    plainroot_toolkit_window **out_window, char *error_buffer,
+    size_t error_buffer_size);
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_layer_popup_reposition_v1(
+    plainroot_toolkit_window *window,
+    const plainroot_toolkit_layer_popup_position_v1 *position);
 /* Update a configured layer window without replacing its surface. The
  * compositor applies the positive logical size and margins asynchronously. */
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1

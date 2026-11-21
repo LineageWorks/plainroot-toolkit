@@ -211,6 +211,10 @@ struct plainroot_toolkit_window {
   plainroot_ui_context *ui_context = nullptr;
   plainroot_toolkit_window_close_fn close_requested = nullptr;
   plainroot_toolkit_window_ready_fn ready_callback = nullptr;
+  plainroot_toolkit_window *popup_parent = nullptr;
+  plainroot_toolkit_window *popup_child = nullptr;
+  bool popup_has_layout = false;
+  plainroot_ui_widget *popup_menu = nullptr;
   plainroot_toolkit_window_resize_fn resize_callback = nullptr;
   plainroot_toolkit_window_presentation_fn presentation_callback = nullptr;
   plainroot_toolkit_navigation_host *navigation_host = nullptr;
@@ -310,6 +314,8 @@ struct plainroot_toolkit_application {
   _GMainContext *main_context = nullptr;
   int wake_fd = -1;
   std::vector<std::unique_ptr<plainroot_toolkit_window>> windows;
+  plainroot_toolkit_window *input_window = nullptr;
+  uint32_t input_serial = 0;
   plainroot_settings_client *settings_client = nullptr;
   std::vector<plainroot_ui_context *> active_theme_contexts;
   std::string active_theme_id;

@@ -289,6 +289,15 @@ void record_profile_refresh_completed(plainroot_toolkit_window *window,
 void close_window_backend(plainroot_toolkit_window *window) {
   if (window == nullptr)
     return;
+  if (window->popup_child != nullptr) {
+    auto *child = window->popup_child;
+    child->closed = true;
+    close_window_backend(child);
+  }
+  if (window->popup_parent != nullptr) {
+    window->popup_parent->popup_child = nullptr;
+    window->popup_parent = nullptr;
+  }
   stop_window_renderer_worker(window);
   window->renderer_instance_ready = false;
   window->renderer_surfaces_prepared = false;
@@ -462,6 +471,7 @@ plainroot_toolkit_result_v1 refresh_window_ui(plainroot_toolkit_window *window,
     set_error(error_buffer, error_buffer_size, message);
     return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
   }
+  if (window->popup_parent != nullptr) window->popup_has_layout = true;
   record_profile(ProfileStage::layout, elapsed_ms(stage_started));
   auto *next_commands = plainroot_render_command_list_v2_create();
   if (next_commands == nullptr) {
