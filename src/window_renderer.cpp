@@ -208,6 +208,8 @@ int get_target(void *data, size_t index, plainroot_gfx_vulkan_target_v1 *target)
       static_cast<uint32_t>(std::lround(window.height * window.scale));
   target->generation = window.generation;
   target->flags = window.closed ? PLAINROOT_GFX_VULKAN_TARGET_CLOSED : 0;
+  if (window.transparent_layer)
+    target->flags |= PLAINROOT_GFX_VULKAN_TARGET_TRANSPARENT;
   if (window.configured && target->width > 0 && target->height > 0)
     target->flags |= PLAINROOT_GFX_VULKAN_TARGET_CONFIGURED;
   return 1;
@@ -464,8 +466,9 @@ plainroot_toolkit_result_v1 refresh_window_ui(plainroot_toolkit_window *window,
     return PLAINROOT_TOOLKIT_RESULT_OUT_OF_MEMORY;
   }
   stage_started = std::chrono::steady_clock::now();
-  const auto emit_result =
-      plainroot_ui_context_emit_v1(window->ui_context, next_commands);
+  const auto emit_result = plainroot_ui_context_emit_v2(
+      window->ui_context, next_commands,
+      window->transparent_layer ? PLAINROOT_UI_EMIT_NO_SURFACE : 0);
   if (emit_result != PLAINROOT_UI_RESULT_OK) {
     plainroot_render_command_list_v2_destroy(next_commands);
     char message[128]{};

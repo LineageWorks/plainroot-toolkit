@@ -241,6 +241,7 @@ struct plainroot_toolkit_window {
   float scale = 1.0F;
   float clear_color[4]{};
   bool clear_color_uses_ui_theme = false;
+  bool transparent_layer = false;
   float pointer_x = 0.0F;
   float pointer_y = 0.0F;
   bool pointer_button_down = false;

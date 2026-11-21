@@ -770,6 +770,9 @@ typedef struct plainroot_toolkit_layer_window_options_v1 {
   /* Optional logical-unit margins ordered top, right, bottom, left. Older
    * v1 callers may omit this appended field. */
   int32_t margins[4];
+  /* Nonzero preserves the supplied clear color and composites the layer's
+   * alpha against the desktop. Older callers may omit this appended field. */
+  uint32_t transparent;
 } plainroot_toolkit_layer_window_options_v1;
 
 typedef struct plainroot_toolkit_window_state_v1 {

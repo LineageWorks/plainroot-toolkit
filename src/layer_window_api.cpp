@@ -55,9 +55,12 @@ plainroot_toolkit_window_create_layer_v1(
     window->ui_context = options->ui_context;
     window->close_requested = close_requested;
     window->user_data = user_data;
+    window->transparent_layer =
+        options->struct_size >= offsetof(plainroot_toolkit_layer_window_options_v1, transparent) +
+                                    sizeof(options->transparent) && options->transparent != 0;
     std::copy(options->clear_color, options->clear_color + 4,
               window->clear_color);
-    if (application->active_theme_loaded && options->ui_context != nullptr &&
+    if (!window->transparent_layer && application->active_theme_loaded && options->ui_context != nullptr &&
         std::find(application->active_theme_contexts.begin(),
                   application->active_theme_contexts.end(), options->ui_context) !=
             application->active_theme_contexts.end())

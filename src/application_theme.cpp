@@ -150,7 +150,8 @@ bool apply_theme(plainroot_toolkit_application *application,
                   window->ui_context) ==
             application->active_theme_contexts.end())
       continue;
-    std::copy_n(surface, 4, window->clear_color);
+    if (!window->transparent_layer)
+      std::copy_n(surface, 4, window->clear_color);
     window->ui_refresh_pending = true;
   }
   return true;
