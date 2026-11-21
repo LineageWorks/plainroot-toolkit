@@ -699,7 +699,9 @@ typedef struct plainroot_toolkit_application_options_v1 {
 } plainroot_toolkit_application_options_v1;
 enum {
   /* Keep UI contexts on their application-provided themes. */
-  PLAINROOT_TOOLKIT_APPLICATION_MANUAL_THEME = 1U << 0
+  PLAINROOT_TOOLKIT_APPLICATION_MANUAL_THEME = 1U << 0,
+  /* Continue dispatching even when there are no open windows. */
+  PLAINROOT_TOOLKIT_APPLICATION_KEEP_ALIVE = 1U << 1
 };
 
 typedef struct plainroot_toolkit_window_options_v1 {
@@ -881,14 +883,18 @@ plainroot_toolkit_application_set_about_info_v1(
  * $XDG_DATA_HOME/plainroot/appearance/themes/ (or ~/.local/share/...), applies
  * it to this context, and follows later ActiveTheme changes during the event
  * loop. An empty selection uses the built-in dark theme. The context remains
- * caller-owned and must outlive the application. This API requires
- * plainroot-settingsd to be available and is called on the application
- * thread. */
+ * caller-owned and must outlive the application or be unregistered. This API
+ * requires plainroot-settingsd and is called on the application thread. */
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_application_follow_active_theme_v1(
     plainroot_toolkit_application *application,
     plainroot_ui_context *context, char *error_buffer,
     size_t error_buffer_size);
+/* Unregister a borrowed context on the application thread before releasing
+ * it. All windows using the context must already have been destroyed. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_application_unfollow_active_theme_v1(
+    plainroot_toolkit_application *application, plainroot_ui_context *context);
 /* Select a light/dark snapshot from the currently active generated theme,
  * preserving its palette. `variant` is PLAINROOT_TOOLKIT_THEME_VARIANT_*. */
 enum {
@@ -912,8 +918,17 @@ PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_application_get_output_v1(
     const plainroot_toolkit_application *application, size_t index,
     plainroot_toolkit_output_v1 *output);
-/* Runs until quit is requested or all windows close. Rendering is compositor
- * paced and only submits frames after UI, size, or scale changes. */
+typedef void (*plainroot_toolkit_outputs_changed_fn)(
+    void *user_data, plainroot_toolkit_application *application);
+/* Replaces the callback on the owner thread. A NULL callback clears it.
+ * Notifications are coalesced after a batch of display events. Query the
+ * current snapshot in the callback. It may create and destroy windows. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_application_set_outputs_changed_callback_v1(
+    plainroot_toolkit_application *application,
+    plainroot_toolkit_outputs_changed_fn callback, void *user_data);
+/* Runs until quit is requested or all windows close. With KEEP_ALIVE, it
+ * continues without windows. Rendering is compositor paced. */
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_application_run_v1(plainroot_toolkit_application *application,
                                    char *error_buffer,
@@ -1003,11 +1018,12 @@ PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_layer_window_set_bounds_v1(
     plainroot_toolkit_window *window, uint32_t width, uint32_t height,
     const int32_t margins[4]);
-/* Destroy window handles only after application_run returns. */
+/* Destroy window handles outside application_run or from its output-change
+ * callback. */
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1 plainroot_toolkit_window_destroy(
     plainroot_toolkit_window *window);
-/* Safe from a UI or close callback; backend resources are released after the
- * current event batch finishes. Destroy the closed handle after run returns. */
+/* Safe from a UI or close callback. Backend resources are released after the
+ * current event batch finishes. The handle remains valid until destroyed. */
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_window_request_close(plainroot_toolkit_window *window);
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1 plainroot_toolkit_window_get_state(

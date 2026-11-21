@@ -10,6 +10,19 @@
 #include <filesystem>
 #include <string_view>
 
+extern "C" plainroot_toolkit_result_v1
+plainroot_toolkit_application_unfollow_active_theme_v1(
+    plainroot_toolkit_application *application, plainroot_ui_context *context) {
+  if (!plainroot::toolkit::on_owner_thread(application) || context == nullptr ||
+      std::any_of(application->windows.begin(), application->windows.end(),
+                  [context](const auto &window) {
+                    return window->ui_context == context;
+                  }))
+    return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  std::erase(application->active_theme_contexts, context);
+  return PLAINROOT_TOOLKIT_RESULT_OK;
+}
+
 namespace {
 
 std::filesystem::path bundle_path(std::string_view id) {

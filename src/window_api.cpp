@@ -20,6 +20,7 @@ bool erase_window(plainroot_toolkit_application *application,
       });
   if (it == windows.end())
     return false;
+  auto removed = std::move(*it);
   windows.erase(it);
   return true;
 }
@@ -215,7 +216,9 @@ extern "C" plainroot_toolkit_result_v1
 plainroot_toolkit_window_destroy(plainroot_toolkit_window *window) {
   if (window == nullptr || window->application == nullptr ||
       !plainroot::toolkit::on_owner_thread(window->application) ||
-      window->application->running || window->application->dispatching)
+      (window->application->running &&
+       !window->application->notifying_outputs_changed) ||
+      window->application->dispatching)
     return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
   return erase_window(window->application, window)
              ? PLAINROOT_TOOLKIT_RESULT_OK

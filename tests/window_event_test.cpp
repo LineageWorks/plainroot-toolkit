@@ -407,6 +407,24 @@ bool test_snackbar_deadline_limits_event_wait() {
                  "event dispatch sleeps only until the snackbar deadline");
 }
 
+bool test_output_events_invalidate_snapshot() {
+  plainroot_toolkit_application application;
+  plainroot_wayland_event_v1 event{};
+  for (const auto type : {PLAINROOT_WAYLAND_EVENT_OUTPUT_ADDED,
+                          PLAINROOT_WAYLAND_EVENT_OUTPUT_CHANGED,
+                          PLAINROOT_WAYLAND_EVENT_OUTPUT_REMOVED}) {
+    event.type = type;
+    application.outputs_changed = false;
+    if (!require(
+            plainroot::toolkit::process_event(&application, event, nullptr, 0) ==
+                    PLAINROOT_TOOLKIT_RESULT_OK &&
+                application.outputs_changed,
+            "a display event invalidates outputs even with no windows"))
+      return false;
+  }
+  return true;
+}
+
 }  // namespace
 
 int main() {
@@ -414,6 +432,7 @@ int main() {
       !test_alt_shortcut_wayland_event() ||
       !test_virtual_selection_suppresses_partial_clipboard() ||
       !test_deferred_ui_handling_skips_stale_refresh() ||
+      !test_output_events_invalidate_snapshot() ||
       !test_snackbar_deadline_limits_event_wait())
     return 1;
   std::cout << "Toolkit window event and shortcut tests passed\n";

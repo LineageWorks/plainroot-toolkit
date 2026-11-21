@@ -106,13 +106,18 @@ extern "C" plainroot_toolkit_application *plainroot_toolkit_application_create_v
       return nullptr;
     }
     if (options->struct_size >= sizeof(*options)) {
-      if ((options->flags & ~PLAINROOT_TOOLKIT_APPLICATION_MANUAL_THEME) != 0) {
+      constexpr uint32_t supported_flags =
+          PLAINROOT_TOOLKIT_APPLICATION_MANUAL_THEME |
+          PLAINROOT_TOOLKIT_APPLICATION_KEEP_ALIVE;
+      if ((options->flags & ~supported_flags) != 0) {
         plainroot::toolkit::set_error(error_buffer, error_buffer_size,
                                       "invalid application flags");
         return nullptr;
       }
       application->follows_active_theme =
           (options->flags & PLAINROOT_TOOLKIT_APPLICATION_MANUAL_THEME) == 0;
+      application->keep_alive =
+          (options->flags & PLAINROOT_TOOLKIT_APPLICATION_KEEP_ALIVE) != 0;
     }
     plainroot_wayland_display_options_v1 display_options{};
     display_options.struct_size = sizeof(display_options);
@@ -255,7 +260,7 @@ plainroot_toolkit_application_run_v1(plainroot_toolkit_application *application,
           return result;
       }
     }
-    if (!any_open)
+    if (!any_open && !application->keep_alive)
       break;
     application->animations_active = any_active_animations;
     application->animation_deadline_active = any_active_animations;
@@ -267,6 +272,21 @@ plainroot_toolkit_application_run_v1(plainroot_toolkit_application *application,
         application, -1, error_buffer, error_buffer_size);
     if (result != PLAINROOT_TOOLKIT_RESULT_OK)
       return result;
+    if (std::exchange(application->outputs_changed, false) &&
+        application->outputs_changed_callback != nullptr &&
+        !application->quit_requested) {
+      application->notifying_outputs_changed = true;
+      try {
+        application->outputs_changed_callback(
+            application->outputs_changed_user_data, application);
+      } catch (...) {
+        application->notifying_outputs_changed = false;
+        plainroot::toolkit::set_error(error_buffer, error_buffer_size,
+                                    "output change callback failed");
+        return PLAINROOT_TOOLKIT_RESULT_INTERNAL_ERROR;
+      }
+      application->notifying_outputs_changed = false;
+    }
     if (plainroot::toolkit::profile_enabled()) {
       const double loop_ms = std::chrono::duration<double, std::milli>(
           std::chrono::steady_clock::now() - now).count();

@@ -223,6 +223,12 @@ plainroot_toolkit_result_v1
 process_event(plainroot_toolkit_application *application,
               const plainroot_wayland_event_v1 &event, char *error_buffer,
               size_t error_buffer_size) {
+  if (event.type == PLAINROOT_WAYLAND_EVENT_OUTPUT_ADDED ||
+      event.type == PLAINROOT_WAYLAND_EVENT_OUTPUT_CHANGED ||
+      event.type == PLAINROOT_WAYLAND_EVENT_OUTPUT_REMOVED) {
+    application->outputs_changed = true;
+    return PLAINROOT_TOOLKIT_RESULT_OK;
+  }
   if (event.type == PLAINROOT_WAYLAND_EVENT_KEYBOARD_REPEAT_INFO) {
     application->key_repeat_rate = std::max(0, event.width);
     application->key_repeat_delay = std::max(0, event.height);

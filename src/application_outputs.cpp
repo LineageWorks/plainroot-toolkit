@@ -2,6 +2,18 @@
 
 #include <cstdio>
 
+extern "C" plainroot_toolkit_result_v1
+plainroot_toolkit_application_set_outputs_changed_callback_v1(
+    plainroot_toolkit_application *application,
+    plainroot_toolkit_outputs_changed_fn callback, void *user_data) {
+  if (!plainroot::toolkit::on_owner_thread(application))
+    return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  application->outputs_changed_callback = callback;
+  application->outputs_changed_user_data =
+      callback == nullptr ? nullptr : user_data;
+  return PLAINROOT_TOOLKIT_RESULT_OK;
+}
+
 extern "C" size_t plainroot_toolkit_application_output_count_v1(
     const plainroot_toolkit_application *application) {
   if (!plainroot::toolkit::on_owner_thread(application) ||

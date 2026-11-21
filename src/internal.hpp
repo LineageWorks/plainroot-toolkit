@@ -317,6 +317,11 @@ struct plainroot_toolkit_application {
   bool active_theme_loaded = false;
   int32_t active_theme_variant = 0; // 0 follows bundle, 1 light, 2 dark
   bool follows_active_theme = true;
+  bool keep_alive = false;
+  bool outputs_changed = false;
+  bool notifying_outputs_changed = false;
+  plainroot_toolkit_outputs_changed_fn outputs_changed_callback = nullptr;
+  void *outputs_changed_user_data = nullptr;
   std::vector<plainroot_toolkit_shortcut_entry> shortcuts;
   std::optional<plainroot_toolkit_about_info_data> about_info;
   uint64_t about_info_revision = 0;
