@@ -392,13 +392,20 @@ process_event(plainroot_toolkit_application *application,
     return PLAINROOT_TOOLKIT_RESULT_OK;
   case PLAINROOT_WAYLAND_EVENT_KEYBOARD_FOCUS_IN:
     window->keyboard_focused = true;
+    if (window->keyboard_focus_callback != nullptr)
+      window->keyboard_focus_callback(window->keyboard_focus_user_data, window, 1);
     return PLAINROOT_TOOLKIT_RESULT_OK;
-  case PLAINROOT_WAYLAND_EVENT_KEYBOARD_FOCUS_OUT:
+  case PLAINROOT_WAYLAND_EVENT_KEYBOARD_FOCUS_OUT: {
     window->keyboard_focused = false;
     window->held_key_codes.clear();
     window->key_repeat_active = false;
-    return send_ui_event(window, PLAINROOT_UI_EVENT_FOCUS_LOST, 0, 0, 0.0F, 0.0F,
-                         error_buffer, error_buffer_size);
+    const auto result = send_ui_event(window, PLAINROOT_UI_EVENT_FOCUS_LOST,
+                                     0, 0, 0.0F, 0.0F, error_buffer,
+                                     error_buffer_size);
+    if (!window->closed && window->keyboard_focus_callback != nullptr)
+      window->keyboard_focus_callback(window->keyboard_focus_user_data, window, 0);
+    return result;
+  }
   case PLAINROOT_WAYLAND_EVENT_KEY: {
     const uint32_t ui_key = ui_key_from_wayland(event);
     if ((event.flags & PLAINROOT_WAYLAND_EVENT_FLAG_PRESSED) == 0) {

@@ -216,6 +216,8 @@ struct plainroot_toolkit_window {
   bool popup_has_layout = false;
   plainroot_ui_widget *popup_menu = nullptr;
   plainroot_toolkit_window_resize_fn resize_callback = nullptr;
+  plainroot_toolkit_window_keyboard_focus_fn keyboard_focus_callback = nullptr;
+  void *keyboard_focus_user_data = nullptr;
   plainroot_toolkit_window_presentation_fn presentation_callback = nullptr;
   plainroot_toolkit_navigation_host *navigation_host = nullptr;
   std::unique_ptr<plainroot_toolkit_dialog_state> active_dialog;

@@ -20,6 +20,19 @@ extern "C" plainroot_toolkit_result_v1 plainroot_toolkit_layer_window_set_bounds
 }
 
 extern "C" plainroot_toolkit_result_v1
+plainroot_toolkit_layer_window_set_keyboard_interactivity_v1(
+    plainroot_toolkit_window *window, uint32_t interactivity) {
+  if (window == nullptr || window->closed ||
+      !plainroot::toolkit::on_owner_thread(window->application) ||
+      interactivity > PLAINROOT_TOOLKIT_LAYER_KEYBOARD_ON_DEMAND)
+    return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  std::lock_guard lock(window->renderer_api_mutex);
+  return plainroot_wayland_layer_surface_set_keyboard_interactivity_v1(
+             window->wayland_window, interactivity)
+      ? PLAINROOT_TOOLKIT_RESULT_OK : PLAINROOT_TOOLKIT_RESULT_STATE_ERROR;
+}
+
+extern "C" plainroot_toolkit_result_v1
 plainroot_toolkit_window_create_layer_v1(
     plainroot_toolkit_application *application,
     const plainroot_toolkit_layer_window_options_v1 *options,

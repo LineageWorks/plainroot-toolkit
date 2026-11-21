@@ -1084,6 +1084,20 @@ PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_layer_window_set_bounds_v1(
     plainroot_toolkit_window *window, uint32_t width, uint32_t height,
     const int32_t margins[4]);
+/* Change a mapped layer window's keyboard interactivity on the application
+ * thread. The compositor decides when it takes effect. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_layer_window_set_keyboard_interactivity_v1(
+    plainroot_toolkit_window *window, uint32_t interactivity);
+
+/* Observe compositor keyboard focus on the application thread. A loss
+ * notification follows the UI context's focus reset. Null clears the callback. */
+typedef void (*plainroot_toolkit_window_keyboard_focus_fn)(
+    void *user_data, plainroot_toolkit_window *window, uint32_t focused);
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_window_set_keyboard_focus_callback_v1(
+    plainroot_toolkit_window *window,
+    plainroot_toolkit_window_keyboard_focus_fn callback, void *user_data);
 /* Destroy a window on its application thread. During an event callback the
  * window closes immediately and its handle and backend are released at the
  * end of the event batch. The caller must stop using the handle after a

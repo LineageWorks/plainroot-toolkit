@@ -425,6 +425,41 @@ bool test_output_events_invalidate_snapshot() {
   return true;
 }
 
+bool test_keyboard_focus_observer() {
+  plainroot_toolkit_application application;
+  auto window = std::make_unique<plainroot_toolkit_window>();
+  window->id = 1;
+  window->application = &application;
+  window->ui_context = reinterpret_cast<plainroot_ui_context *>(window.get());
+  struct Observed {
+    uint32_t notifications = 0;
+    uint32_t events_before_loss = 0;
+    bool state_matches = true;
+  } observed;
+  window->keyboard_focus_user_data = &observed;
+  window->keyboard_focus_callback = [](void *data, plainroot_toolkit_window *source,
+                                       uint32_t focused) {
+    auto &observed = *static_cast<Observed *>(data);
+    ++observed.notifications;
+    observed.state_matches = observed.state_matches && source->keyboard_focused == (focused != 0);
+    if (focused == 0) observed.events_before_loss = ui_event_dispatches;
+  };
+  application.windows.push_back(std::move(window));
+
+  plainroot_wayland_event_v1 event{};
+  event.window_id = 1;
+  event.type = PLAINROOT_WAYLAND_EVENT_KEYBOARD_FOCUS_IN;
+  const auto before = ui_event_dispatches;
+  if (plainroot::toolkit::process_event(&application, event, nullptr, 0) !=
+      PLAINROOT_TOOLKIT_RESULT_OK) return false;
+  event.type = PLAINROOT_WAYLAND_EVENT_KEYBOARD_FOCUS_OUT;
+  if (plainroot::toolkit::process_event(&application, event, nullptr, 0) !=
+      PLAINROOT_TOOLKIT_RESULT_OK) return false;
+  return require(observed.notifications == 2 && observed.state_matches &&
+                 observed.events_before_loss == before + 1,
+                 "focus observer sees updated window state and the UI focus reset");
+}
+
 }  // namespace
 
 int main() {
@@ -433,6 +468,7 @@ int main() {
       !test_virtual_selection_suppresses_partial_clipboard() ||
       !test_deferred_ui_handling_skips_stale_refresh() ||
       !test_output_events_invalidate_snapshot() ||
+      !test_keyboard_focus_observer() ||
       !test_snackbar_deadline_limits_event_wait())
     return 1;
   std::cout << "Toolkit window event and shortcut tests passed\n";
