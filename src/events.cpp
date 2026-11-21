@@ -558,6 +558,9 @@ process_event(plainroot_toolkit_application *application,
   case PLAINROOT_WAYLAND_EVENT_POINTER_ENTER:
     window->pointer_x = event.x;
     window->pointer_y = event.y;
+    if (window->pointer_presence_callback != nullptr)
+      window->pointer_presence_callback(window->pointer_presence_user_data, window, 1);
+    if (window->closed) return PLAINROOT_TOOLKIT_RESULT_OK;
     return send_ui_event(window, PLAINROOT_UI_EVENT_POINTER_MOVE, 0, 0,
                          event.x, event.y, error_buffer,
                          error_buffer_size);
@@ -572,6 +575,9 @@ process_event(plainroot_toolkit_application *application,
                           error_buffer, error_buffer_size);
   case PLAINROOT_WAYLAND_EVENT_POINTER_LEAVE:
     window->pointer_button_down = false;
+    if (window->pointer_presence_callback != nullptr)
+      window->pointer_presence_callback(window->pointer_presence_user_data, window, 0);
+    if (window->closed) return PLAINROOT_TOOLKIT_RESULT_OK;
     return send_ui_event(window, PLAINROOT_UI_EVENT_POINTER_UP, 0, 0, -1.0F,
                          -1.0F, error_buffer, error_buffer_size);
   case PLAINROOT_WAYLAND_EVENT_POINTER_BUTTON:

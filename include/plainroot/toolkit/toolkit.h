@@ -1098,6 +1098,14 @@ PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_window_set_keyboard_focus_callback_v1(
     plainroot_toolkit_window *window,
     plainroot_toolkit_window_keyboard_focus_fn callback, void *user_data);
+/* Reports compositor pointer entry and departure on the application thread.
+ * A null callback clears the observer. */
+typedef void (*plainroot_toolkit_window_pointer_presence_fn)(
+    void *user_data, plainroot_toolkit_window *window, uint32_t present);
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_window_set_pointer_presence_callback_v1(
+    plainroot_toolkit_window *window,
+    plainroot_toolkit_window_pointer_presence_fn callback, void *user_data);
 /* Destroy a window on its application thread. During an event callback the
  * window closes immediately and its handle and backend are released at the
  * end of the event batch. The caller must stop using the handle after a

@@ -316,6 +316,18 @@ plainroot_toolkit_window_set_keyboard_focus_callback_v1(
 }
 
 extern "C" plainroot_toolkit_result_v1
+plainroot_toolkit_window_set_pointer_presence_callback_v1(
+    plainroot_toolkit_window *window,
+    plainroot_toolkit_window_pointer_presence_fn callback, void *user_data) {
+  if (window == nullptr || window->closed ||
+      !plainroot::toolkit::on_owner_thread(window->application))
+    return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  window->pointer_presence_callback = callback;
+  window->pointer_presence_user_data = user_data;
+  return PLAINROOT_TOOLKIT_RESULT_OK;
+}
+
+extern "C" plainroot_toolkit_result_v1
 plainroot_toolkit_window_set_presentation_callback_v1(
     plainroot_toolkit_window *window,
     plainroot_toolkit_window_presentation_fn callback, void *user_data) {
