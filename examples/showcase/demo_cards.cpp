@@ -41,10 +41,12 @@ void chip_activated(void *user_data, plainroot_ui_widget *chip) {
 
 bool append_chip(plainroot_ui_context *context, plainroot_ui_widget *parent,
                  uint32_t type, const char *text, uint32_t selected,
-                 plainroot_ui_widget *feedback, std::string *error) {
-  auto *chip = plainroot_ui_chip_create_v1(
+                 plainroot_ui_widget *feedback, std::string *error,
+                 bool show_selection_indicator = true) {
+  auto *chip = plainroot_ui_chip_create_v2(
       context, type, text, static_cast<uint32_t>(std::string_view(text).size()),
-      selected, 0.0F, chip_activated, feedback);
+      selected, type == PLAINROOT_UI_CHIP_FILTER && show_selection_indicator,
+      0.0F, chip_activated, feedback);
   return chip != nullptr && add_child(parent, chip, error);
 }
 
@@ -211,7 +213,7 @@ bool append_cards_view(plainroot_ui_context *context,
       !append_chip(context, filter_chips, PLAINROOT_UI_CHIP_FILTER,
                    _("Personal"), 0, feedback, error) ||
       !append_chip(context, filter_chips, PLAINROOT_UI_CHIP_FILTER, _("Travel"),
-                   0, feedback, error) ||
+                   1, feedback, error, false) ||
       !add_child(parent, suggestions_heading, error) ||
       !add_child(parent, suggestion_chips, error) ||
       !append_chip(context, suggestion_chips, PLAINROOT_UI_CHIP_SUGGESTION,
