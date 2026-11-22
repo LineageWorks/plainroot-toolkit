@@ -1156,6 +1156,13 @@ PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_window_set_ready_callback_v1(
     plainroot_toolkit_window *window, plainroot_toolkit_window_ready_fn callback,
     void *user_data);
+/* Register on the application thread before the first frame is presented.
+ * Runs once, after successful presentation and the first Wayland frame
+ * callback both arrive. Works for windows created during application_run. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_window_set_first_frame_callback_v1(
+    plainroot_toolkit_window *window, plainroot_toolkit_window_ready_fn callback,
+    void *user_data);
 /* Register before application_run. Feedback is optional and its timestamp
  * uses the compositor's reported clock domain, not Wayland input time. */
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1

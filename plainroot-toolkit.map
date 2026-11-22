@@ -3,3 +3,8 @@ PLAINROOT_TOOLKIT_0.1 {
     plainroot_toolkit_*;
   local: *;
 };
+
+PLAINROOT_TOOLKIT_0.22.12 {
+  global:
+    plainroot_toolkit_window_set_first_frame_callback_v1;
+} PLAINROOT_TOOLKIT_0.1;

@@ -231,6 +231,8 @@ struct plainroot_toolkit_window {
   uint64_t about_logo_image_revision = 0;
   void *user_data = nullptr;
   void *ready_user_data = nullptr;
+  plainroot_toolkit_window_ready_fn first_frame_callback = nullptr;
+  void *first_frame_user_data = nullptr;
   void *resize_user_data = nullptr;
   void *presentation_user_data = nullptr;
   std::string title;
@@ -257,6 +259,7 @@ struct plainroot_toolkit_window {
   bool pointer_button_down = false;
   bool configured = false;
   bool ready_callback_called = false;
+  bool has_presented_frame = false;
   bool renderer_instance_ready = false;
   bool renderer_surfaces_prepared = false;
   bool renderer_initializing = false;
@@ -358,6 +361,13 @@ struct plainroot_toolkit_application {
 };
 
 namespace plainroot::toolkit {
+
+inline void notify_first_frame(plainroot_toolkit_window *window) {
+  if (window->closed || !window->has_presented_frame || window->frame_pending)
+    return;
+  if (const auto callback = std::exchange(window->first_frame_callback, nullptr))
+    callback(window->first_frame_user_data, window);
+}
 
 inline plainroot_toolkit_result_v1 renderer_failure_result(
     const plainroot_toolkit_window *window) {

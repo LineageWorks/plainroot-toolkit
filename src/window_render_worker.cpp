@@ -482,6 +482,7 @@ plainroot_toolkit_result_v1 dispatch_renderer_completions(
     const bool callback_already_arrived =
         window->frame_ready_sequence != completed->frame_ready_sequence;
     window->frame_pending = presented && !callback_already_arrived;
+    window->has_presented_frame |= presented;
     const bool retry_required =
         (completed->frame_flags &
          PLAINROOT_GFX_VULKAN_FRAME_RESULT_RETRY_REQUIRED) != 0;
@@ -517,6 +518,7 @@ plainroot_toolkit_result_v1 dispatch_renderer_completions(
           dirty_before_completion ? 1U : 0U,
           window->renderer_reconcile_pending ? 1U : 0U);
     }
+    if (presented) notify_first_frame(window);
   }
   return PLAINROOT_TOOLKIT_RESULT_OK;
 }

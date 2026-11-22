@@ -304,6 +304,19 @@ plainroot_toolkit_window_set_ready_callback_v1(
 }
 
 extern "C" plainroot_toolkit_result_v1
+plainroot_toolkit_window_set_first_frame_callback_v1(
+    plainroot_toolkit_window *window,
+    plainroot_toolkit_window_ready_fn callback, void *user_data) {
+  if (window == nullptr || window->closed || window->application == nullptr ||
+      !plainroot::toolkit::on_owner_thread(window->application) ||
+      window->has_presented_frame)
+    return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  window->first_frame_callback = callback;
+  window->first_frame_user_data = user_data;
+  return PLAINROOT_TOOLKIT_RESULT_OK;
+}
+
+extern "C" plainroot_toolkit_result_v1
 plainroot_toolkit_window_set_keyboard_focus_callback_v1(
     plainroot_toolkit_window *window,
     plainroot_toolkit_window_keyboard_focus_fn callback, void *user_data) {

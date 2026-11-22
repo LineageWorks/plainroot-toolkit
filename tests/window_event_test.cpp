@@ -460,6 +460,44 @@ bool test_keyboard_focus_observer() {
                  "focus observer sees updated window state and the UI focus reset");
 }
 
+bool test_first_frame_observer() {
+  plainroot_toolkit_application application;
+  auto window = std::make_unique<plainroot_toolkit_window>();
+  window->id = 1;
+  window->application = &application;
+  auto* live = window.get();
+  unsigned calls = 0;
+  const auto observe = [&] {
+    live->first_frame_user_data = &calls;
+    live->first_frame_callback = [](void* data, plainroot_toolkit_window*) {
+      ++*static_cast<unsigned*>(data);
+    };
+  };
+  observe();
+  application.windows.push_back(std::move(window));
+
+  plainroot_wayland_event_v1 event{};
+  event.window_id = live->id;
+  event.type = PLAINROOT_WAYLAND_EVENT_WINDOW_FRAME_READY;
+  const auto compositor_frame = [&] {
+    return plainroot::toolkit::process_event(&application, event, nullptr, 0) ==
+           PLAINROOT_TOOLKIT_RESULT_OK;
+  };
+  if (!compositor_frame() || !require(calls == 0, "an early frame callback waits for a present"))
+    return false;
+  live->has_presented_frame = true;
+  plainroot::toolkit::notify_first_frame(live);
+  if (!compositor_frame() || !require(calls == 1, "the observer runs once after both events"))
+    return false;
+
+  observe();
+  live->frame_pending = true;
+  plainroot::toolkit::notify_first_frame(live);
+  if (!require(calls == 1, "a completed present waits for the compositor"))
+    return false;
+  return compositor_frame() && require(calls == 2, "the compositor releases the pending observer");
+}
+
 }  // namespace
 
 int main() {
@@ -469,6 +507,7 @@ int main() {
       !test_deferred_ui_handling_skips_stale_refresh() ||
       !test_output_events_invalidate_snapshot() ||
       !test_keyboard_focus_observer() ||
+      !test_first_frame_observer() ||
       !test_snackbar_deadline_limits_event_wait())
     return 1;
   std::cout << "Toolkit window event and shortcut tests passed\n";
