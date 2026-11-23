@@ -77,6 +77,10 @@ struct plainroot_toolkit_lua_binding {
 };
 
 struct plainroot_toolkit_lua_boolean_binding {
+  struct Widget {
+    plainroot_ui_widget *widget;
+    decltype(&plainroot_ui_switch_set_checked_v1) set_checked;
+  };
   plainroot_toolkit_lua_view *view = nullptr;
   std::string id;
   bool value = false;
@@ -85,7 +89,7 @@ struct plainroot_toolkit_lua_boolean_binding {
   plainroot_state_key_v1 state_key{};
   bool dirty = false;
   bool updating_widgets = false;
-  std::vector<plainroot_ui_widget *> widgets;
+  std::vector<Widget> widgets;
 };
 
 struct plainroot_toolkit_lua_number_binding {
@@ -325,12 +329,14 @@ enum class NodeType {
   responsive_view,
   vertical_scroll,
   padding,
+  card,
   label,
   paragraph,
   form_field,
   text_field,
   text_area,
   switch_control,
+  checkbox,
   slider_control,
   number_stepper,
   dropdown,
@@ -338,6 +344,10 @@ enum class NodeType {
   table,
   repeat
 };
+
+bool is_boolean_control(NodeType type) {
+  return type == NodeType::switch_control || type == NodeType::checkbox;
+}
 
 enum class TextRuleType {
   required,
@@ -417,6 +427,7 @@ struct Node {
   std::vector<ResponsiveRule> responsive_rules;
   uint32_t style = PLAINROOT_UI_BUTTON_STYLE_FILLED;
   uint32_t typography = PLAINROOT_UI_LABEL_BODY;
+  uint32_t card_variant = PLAINROOT_UI_CARD_FILLED;
   uint32_t visible_lines = 3;
   uint32_t maximum_bytes = static_cast<uint32_t>(kMaximumTextBytes);
   std::vector<TextRule> validation_rules;
@@ -514,6 +525,7 @@ void append_node_signature(std::string *signature, const Node &node) {
                                std::bit_cast<uint64_t>(node.number_value));
   append_node_signature_number(signature, node.style);
   append_node_signature_number(signature, node.typography);
+  append_node_signature_number(signature, node.card_variant);
   append_node_signature_number(signature, node.visible_lines);
   append_node_signature_number(signature, node.maximum_bytes);
   append_node_signature_number(signature, node.validation_rules.size());
@@ -2004,12 +2016,14 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   else if (type == "responsive_view") output->type = NodeType::responsive_view;
   else if (type == "scroll") output->type = NodeType::vertical_scroll;
   else if (type == "padding") output->type = NodeType::padding;
+  else if (type == "card") output->type = NodeType::card;
   else if (type == "label") output->type = NodeType::label;
   else if (type == "paragraph") output->type = NodeType::paragraph;
   else if (type == "form_field") output->type = NodeType::form_field;
   else if (type == "text_field") output->type = NodeType::text_field;
   else if (type == "text_area") output->type = NodeType::text_area;
   else if (type == "switch") output->type = NodeType::switch_control;
+  else if (type == "checkbox") output->type = NodeType::checkbox;
   else if (type == "slider") output->type = NodeType::slider_control;
   else if (type == "number_stepper") output->type = NodeType::number_stepper;
   else if (type == "dropdown") output->type = NodeType::dropdown;
@@ -2043,7 +2057,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       (output->type == NodeType::form_field ||
        output->type == NodeType::text_field ||
        output->type == NodeType::text_area ||
-       output->type == NodeType::switch_control ||
+       is_boolean_control(output->type) ||
        output->type == NodeType::slider_control ||
        output->type == NodeType::number_stepper ||
        output->type == NodeType::dropdown)) {
@@ -2102,6 +2116,12 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
                            path, error))
         return false;
       break;
+    case NodeType::card:
+      if (!object_keys_are(value,
+                           {"type", "children", "variant", "flex", "classes"},
+                           path, error))
+        return false;
+      break;
     case NodeType::label:
       if (!object_keys_are(value,
                            {"type", "text", "typography", "flex", "classes",
@@ -2138,6 +2158,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
         return false;
       break;
     case NodeType::switch_control:
+    case NodeType::checkbox:
       if (!object_keys_are(value,
                            {"type", "text", "checked", "binding",
                             "state_key", "accessible_name", "flex", "classes"},
@@ -2503,7 +2524,20 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
 
   if (output->type == NodeType::column || output->type == NodeType::row ||
       output->type == NodeType::adaptive_grid ||
-      output->type == NodeType::vertical_scroll) {
+      output->type == NodeType::vertical_scroll || output->type == NodeType::card) {
+    if (output->type == NodeType::card && object_has(value, "variant")) {
+      const auto variant_path = std::string(path) + ".variant";
+      std::string variant;
+      if (!read_string(field("variant"), &variant, variant_path, 16, error, false))
+        return false;
+      if (variant == "filled") output->card_variant = PLAINROOT_UI_CARD_FILLED;
+      else if (variant == "outlined") output->card_variant = PLAINROOT_UI_CARD_OUTLINED;
+      else if (variant == "elevated") output->card_variant = PLAINROOT_UI_CARD_ELEVATED;
+      else {
+        *error = variant_path + " must be filled, outlined, or elevated";
+        return false;
+      }
+    }
     if (output->type == NodeType::vertical_scroll) {
       const Value children = value.get("children");
       if (!object_has(value, "children") ||
@@ -2769,12 +2803,12 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
         return false;
       }
     }
-  } else if (output->type == NodeType::switch_control) {
+  } else if (is_boolean_control(output->type)) {
     if (object_has(value, "children") || object_has(value, "spacing") ||
         object_has(value, "padding") || !object_has(value, "text") ||
         !object_has(value, "checked") || !object_has(value, "binding")) {
       *error = std::string(path) +
-               " switch requires text, checked, and binding";
+               " " + type + " requires text, checked, and binding";
       return false;
     }
     if (!resolve_text(field("text"), options, &output->text,
@@ -4370,7 +4404,7 @@ bool collect_text_bindings(plainroot_toolkit_lua_view *view, const Node &node,
 bool collect_boolean_bindings(plainroot_toolkit_lua_view *view,
                               const Node &node, std::string_view path,
                               std::string *error) {
-  if (node.type == NodeType::switch_control) {
+  if (is_boolean_control(node.type)) {
     if (view->bindings.contains(node.binding)) {
       *error = std::string(path) +
                " uses a binding ID that already has string type";
@@ -4387,7 +4421,7 @@ bool collect_boolean_bindings(plainroot_toolkit_lua_view *view,
       view->boolean_bindings.emplace(binding_id, std::move(binding));
     } else if (found->second->value != node.checked) {
       *error = std::string(path) +
-               " has a switch whose initial value conflicts with its binding";
+               " has a boolean control whose initial value conflicts with its binding";
       return false;
     }
     if (!merge_state_key(
@@ -5003,6 +5037,7 @@ void dispatch_string_changed(void *user_data, plainroot_ui_widget *source) {
   }
 }
 
+template <auto get_checked>
 void dispatch_boolean_changed(void *user_data, plainroot_ui_widget *source) {
   auto *binding =
       static_cast<plainroot_toolkit_lua_boolean_binding *>(user_data);
@@ -5011,8 +5046,7 @@ void dispatch_boolean_changed(void *user_data, plainroot_ui_widget *source) {
     return;
 
   uint32_t checked = 0;
-  if (plainroot_ui_switch_get_checked_v1(source, &checked) !=
-      PLAINROOT_UI_RESULT_OK)
+  if (get_checked(source, &checked) != PLAINROOT_UI_RESULT_OK)
     return;
   auto *view = binding->view;
   const bool previous = binding->value;
@@ -5029,18 +5063,16 @@ void dispatch_boolean_changed(void *user_data, plainroot_ui_widget *source) {
       binding->value = previous;
       binding->dirty = binding->value != binding->initial_value;
       binding->updating_widgets = true;
-      for (auto *widget : binding->widgets)
-        (void)plainroot_ui_switch_set_checked_v1(
-            widget, binding->value ? 1U : 0U);
+      for (const auto &peer : binding->widgets)
+        (void)peer.set_checked(peer.widget, binding->value ? 1U : 0U);
       binding->updating_widgets = false;
       return;
     }
   }
   binding->updating_widgets = true;
-  for (auto *widget : binding->widgets) {
-    if (widget != source)
-      (void)plainroot_ui_switch_set_checked_v1(
-          widget, binding->value ? 1U : 0U);
+  for (const auto &peer : binding->widgets) {
+    if (peer.widget != source)
+      (void)peer.set_checked(peer.widget, binding->value ? 1U : 0U);
   }
   binding->updating_widgets = false;
 
@@ -5141,6 +5173,10 @@ plainroot_ui_widget *build_node(
           view->context, node.spacing, node.spacing, node.spacing,
           node.spacing, node.flex);
       break;
+    case NodeType::card:
+      guard.widget = plainroot_ui_card_create_v1(
+          view->context, node.card_variant, node.flex);
+      break;
     case NodeType::label: {
       auto *binding = node.binding.empty()
           ? nullptr : find_binding(view, node.binding);
@@ -5233,27 +5269,37 @@ plainroot_ui_widget *build_node(
       if (guard.widget != nullptr) binding->widgets.push_back(guard.widget);
       break;
     }
-    case NodeType::switch_control: {
+    case NodeType::switch_control:
+    case NodeType::checkbox: {
       auto *binding = find_boolean_binding(view, node.binding);
       if (binding == nullptr) {
         *error = std::string(path) + " refers to a missing boolean binding";
         return nullptr;
       }
-      guard.widget = plainroot_ui_switch_create_v1(
+      const bool checkbox = node.type == NodeType::checkbox;
+      const auto create = checkbox ? plainroot_ui_checkbox_create_v1
+                                   : plainroot_ui_switch_create_v1;
+      const auto changed = checkbox
+          ? dispatch_boolean_changed<plainroot_ui_checkbox_get_checked_v1>
+          : dispatch_boolean_changed<plainroot_ui_switch_get_checked_v1>;
+      guard.widget = create(
           view->context, node.text.data(),
           static_cast<uint32_t>(node.text.size()),
-          binding->value ? 1U : 0U, node.flex, dispatch_boolean_changed,
-          binding);
+          binding->value ? 1U : 0U, node.flex, changed, binding);
       if (guard.widget != nullptr &&
           plainroot_ui_widget_set_accessible_name_v1(
               guard.widget, node.accessible_name.data(),
               static_cast<uint32_t>(node.accessible_name.size())) !=
               PLAINROOT_UI_RESULT_OK) {
         *error = std::string(path) +
-                 " could not set switch accessible name";
+                 " could not set boolean control accessible name";
         return nullptr;
       }
-      if (guard.widget != nullptr) binding->widgets.push_back(guard.widget);
+      if (guard.widget != nullptr) {
+        const auto set_checked = checkbox ? plainroot_ui_checkbox_set_checked_v1
+                                          : plainroot_ui_switch_set_checked_v1;
+        binding->widgets.push_back({guard.widget, set_checked});
+      }
       break;
     }
     case NodeType::slider_control:
@@ -7693,12 +7739,11 @@ plainroot_toolkit_lua_view_set_boolean_v1(
     const bool new_value = checked != 0;
     const bool old_value = binding->value;
     binding->updating_widgets = true;
-    for (auto *widget : binding->widgets) {
-      if (plainroot_ui_switch_set_checked_v1(widget, checked) !=
-          PLAINROOT_UI_RESULT_OK) {
+    for (const auto &peer : binding->widgets) {
+      if (peer.set_checked(peer.widget, checked) != PLAINROOT_UI_RESULT_OK) {
         const uint32_t rollback = old_value ? 1U : 0U;
-        for (auto *rollback_widget : binding->widgets)
-          (void)plainroot_ui_switch_set_checked_v1(rollback_widget, rollback);
+        for (const auto &rollback_peer : binding->widgets)
+          (void)rollback_peer.set_checked(rollback_peer.widget, rollback);
         binding->updating_widgets = false;
         set_error(error_buffer, error_buffer_size,
                   "unable to update toolkit Lua boolean binding widgets");
@@ -7720,9 +7765,8 @@ plainroot_toolkit_lua_view_set_boolean_v1(
         binding->value = old_value;
         binding->dirty = binding->value != binding->initial_value;
         binding->updating_widgets = true;
-        for (auto *widget : binding->widgets)
-          (void)plainroot_ui_switch_set_checked_v1(
-              widget, old_value ? 1U : 0U);
+        for (const auto &peer : binding->widgets)
+          (void)peer.set_checked(peer.widget, old_value ? 1U : 0U);
         binding->updating_widgets = false;
         set_error(error_buffer, error_buffer_size, state_error);
         return PLAINROOT_TOOLKIT_LUA_RESULT_STATE_ERROR;

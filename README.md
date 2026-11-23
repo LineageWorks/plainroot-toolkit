@@ -183,7 +183,7 @@ or leave the default `auto` setting to build it when `plainroot-config` and
 `plainroot-validation` are available.
 
 The view format supports `column`, `row`, `slot`, `adaptive_grid`, `responsive_view`,
-`padding`, `label`, `paragraph`, `form_field`, `text_field`, `switch`, `slider`,
+`padding`, `card`, `label`, `paragraph`, `form_field`, `text_field`, `switch`, `checkbox`, `slider`,
 `number_stepper`, `button`, model-backed `table`, and `repeat` nodes. A view
 can define named, parameterized components under `components` and use them as
 `{ type = "component", name = "...", parameters = { ... } }` nodes. Each
@@ -194,6 +194,12 @@ are literal strings, numbers, booleans, or localized text records. Components
 expand to native widgets during validation; unknown parameters, invalid
 expansions, and recursive components are rejected under the same depth and
 node limits as the main view.
+
+Toolkit Lua 0.9.1 adds `card` and `checkbox`. A card takes ordered children
+and a `variant` of `filled`, `outlined`, or `elevated`. The default is
+`filled`. A checkbox takes localized `text`, a boolean `checked` default,
+and a `binding` ID. A checkbox and a switch may share the same boolean
+binding when their defaults agree.
 
 Labels, text fields, and buttons can share a UTF-8 string binding. The native
 host can update it, and user edits can notify the host through a callback.
@@ -305,7 +311,7 @@ Bind a widget to app-owned `plainroot-state` with `state_key`, for example
 state_key = "preferences.notifications", checked = false }`. `binding` links
 widgets inside the document; `state_key` names the external source of truth.
 Create the state schema and set each key before creating the view. Text fields
-and labels require text keys, switches require boolean keys, and sliders or
+and labels require text keys, switches and checkboxes require boolean keys, and sliders or
 number steppers require finite-double keys. Numeric values must fit the control
 range and step. Pass the current toolkit application and state store in the
 view options. The toolkit subscribes before reading the initial snapshot, so

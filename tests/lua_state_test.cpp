@@ -71,7 +71,9 @@ std::string make_document(const std::string &clean_default,
          clean_default + "' },"
          "{ type = 'text_field', binding = 'local_dirty', "
          "accessible_name = 'Local dirty', value = '" +
-         dirty_default + "' }"
+         dirty_default + "' },"
+         "{ type = 'checkbox', text = 'Enabled checkbox', binding = 'enabled', "
+         "checked = false, state_key = 'prefs.enabled' }"
          "} } }";
 }
 
@@ -733,10 +735,17 @@ bool test_external_state_and_reload() {
   std::string text;
   bool enabled = true;
   double amount = 0.0;
+  auto *enabled_switch = view_child(fixture.view, 2);
+  auto *enabled_checkbox = view_child(fixture.view, 6);
+  const auto checkbox_is = [enabled_checkbox](uint32_t expected) {
+    uint32_t checked = 0;
+    return plainroot_ui_checkbox_get_checked_v1(enabled_checkbox, &checked) ==
+        PLAINROOT_UI_RESULT_OK && checked == expected;
+  };
   if (!require(get_string(fixture.view, "display", &text) &&
                    text == "initial state" &&
                    get_boolean(fixture.view, "enabled", &enabled) &&
-                   !enabled && get_number(fixture.view, "amount", &amount) &&
+                   !enabled && checkbox_is(0) && get_number(fixture.view, "amount", &amount) &&
                    std::abs(amount - 3.0) < 1e-9,
                "initializes Lua bindings from a single state snapshot"))
     return false;
@@ -745,6 +754,7 @@ bool test_external_state_and_reload() {
                    plainroot_toolkit_lua_view_set_boolean_v1(
                        fixture.view, "enabled", 7, 1, nullptr, 0) ==
                        PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
+                   checkbox_is(1) &&
                    plainroot_toolkit_lua_view_set_number_v1(
                        fixture.view, "amount", 6, 8.0, nullptr, 0) ==
                        PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
@@ -766,7 +776,6 @@ bool test_external_state_and_reload() {
                "worker changes update bindings on the toolkit thread"))
     return false;
 
-  auto *enabled_switch = view_child(fixture.view, 2);
   auto *amount_slider = view_child(fixture.view, 3);
   if (!require(enabled_switch != nullptr && amount_slider != nullptr &&
                    plainroot_ui_widget_accessibility_perform_action_v1(
@@ -774,6 +783,7 @@ bool test_external_state_and_reload() {
                        PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT) ==
                        PLAINROOT_UI_RESULT_OK &&
                    get_boolean(fixture.view, "enabled", &enabled) && enabled &&
+                   checkbox_is(1) &&
                    plainroot_ui_widget_accessibility_perform_action_v1(
                        amount_slider,
                        PLAINROOT_UI_ACCESSIBILITY_ACTION_INCREMENT) ==
@@ -782,6 +792,21 @@ bool test_external_state_and_reload() {
                    std::abs(amount - 7.0) < 1e-9 &&
                    check_store_values(fixture, "from worker", true, 7.0),
                "switch and slider interactions commit external state"))
+    return false;
+  uint32_t switch_checked = 1;
+  if (!require(plainroot_ui_widget_accessibility_perform_action_v1(
+                   enabled_checkbox, PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT) ==
+                   PLAINROOT_UI_RESULT_OK &&
+                   get_boolean(fixture.view, "enabled", &enabled) && !enabled &&
+                   plainroot_ui_switch_get_checked_v1(enabled_switch, &switch_checked) ==
+                       PLAINROOT_UI_RESULT_OK && switch_checked == 0 &&
+                   check_store_values(fixture, "from worker", false, 7.0),
+               "a checkbox updates its switch peer and external boolean state"))
+    return false;
+  if (!require(plainroot_toolkit_lua_view_set_boolean_v1(
+                   fixture.view, "enabled", 7, 1, nullptr, 0) ==
+                   PLAINROOT_TOOLKIT_LUA_RESULT_OK && checkbox_is(1),
+               "restores the shared boolean for the snapshot rollback test"))
     return false;
 
   std::thread invalid_producer([&] {
