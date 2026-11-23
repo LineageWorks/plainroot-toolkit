@@ -9,6 +9,23 @@
 #include <string>
 #include <string_view>
 
+extern "C" uint64_t plainroot_toolkit_window_request_activation_token_v1(
+    plainroot_toolkit_window *window, plainroot_toolkit_activation_token_fn callback,
+    void *user_data) {
+  auto *application = window == nullptr ? nullptr : window->application;
+  if (!plainroot::toolkit::on_owner_thread(application) || window->closed ||
+      application->input_window != window)
+    return 0;
+  return plainroot_wayland_window_request_activation_token_v1(
+      window->wayland_window, application->input_serial, callback, user_data);
+}
+
+extern "C" void plainroot_toolkit_application_cancel_activation_token_v1(
+    plainroot_toolkit_application *application, uint64_t request_id) {
+  if (plainroot::toolkit::on_owner_thread(application))
+    plainroot_wayland_display_cancel_activation_token_v1(application->display, request_id);
+}
+
 namespace {
 
 bool erase_window(plainroot_toolkit_application *application,

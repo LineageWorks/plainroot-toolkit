@@ -857,6 +857,7 @@ typedef int (*plainroot_toolkit_window_close_fn)(
  * UI frame is emitted. Runtime images can be created from this callback. */
 typedef void (*plainroot_toolkit_window_ready_fn)(
     void *user_data, plainroot_toolkit_window *window);
+typedef void (*plainroot_toolkit_activation_token_fn)(void *user_data, const char *token);
 /* Posted callbacks execute on the application thread during event dispatch.
  * On successful posting, destroy is called once after callback execution or
  * when the application discards a queued callback during destruction. */
@@ -1168,6 +1169,15 @@ PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_window_set_ready_callback_v1(
     plainroot_toolkit_window *window, plainroot_toolkit_window_ready_fn callback,
     void *user_data);
+
+/* Call during a real keyboard or pointer event on the window. Returns zero
+ * when a compositor token cannot be requested. No callback runs after
+ * cancellation or application destruction. The token is borrowed. */
+PLAINROOT_TOOLKIT_API uint64_t plainroot_toolkit_window_request_activation_token_v1(
+    plainroot_toolkit_window *window, plainroot_toolkit_activation_token_fn callback,
+    void *user_data);
+PLAINROOT_TOOLKIT_API void plainroot_toolkit_application_cancel_activation_token_v1(
+    plainroot_toolkit_application *application, uint64_t request_id);
 /* Register on the application thread before the first frame is presented.
  * Runs once, after successful presentation and the first Wayland frame
  * callback both arrive. Works for windows created during application_run. */
