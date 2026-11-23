@@ -203,10 +203,12 @@ bool append_icons_buttons_view(plainroot_ui_context *context,
   auto *icon_heading = label(context, _("Material Symbols Outlined"),
                              PLAINROOT_UI_COLOR_ON_SURFACE_V3);
   auto *icon_row = plainroot_ui_wrap_create_v1(context, 20.0F, 12.0F, 0.0F);
+  const std::string_view icon_buttons_name = _("Icon buttons");
   auto *icon_buttons_heading =
-      label(context, _("Icon buttons"), PLAINROOT_UI_COLOR_ON_SURFACE_V3);
-  auto *icon_buttons_row =
-      plainroot_ui_wrap_create_v1(context, 8.0F, 8.0F, 0.0F);
+      label(context, icon_buttons_name.data(), PLAINROOT_UI_COLOR_ON_SURFACE_V3);
+  auto *icon_buttons_toolbar = plainroot_ui_toolbar_create_v1(
+      context, icon_buttons_name.data(),
+      static_cast<uint32_t>(icon_buttons_name.size()), 0.0F);
   auto *fab_heading =
       label(context, _("Floating action buttons"), PLAINROOT_UI_COLOR_ON_SURFACE_V3);
   auto *fab_detail = label(
@@ -268,7 +270,7 @@ bool append_icons_buttons_view(plainroot_ui_context *context,
       text_roles_heading == nullptr ||
       text_roles_row == nullptr || icon_heading == nullptr ||
       icon_row == nullptr ||
-      icon_buttons_heading == nullptr || icon_buttons_row == nullptr ||
+      icon_buttons_heading == nullptr || icon_buttons_toolbar == nullptr ||
       fab_heading == nullptr || fab_detail == nullptr || fab_row == nullptr ||
       fab_status == nullptr || more_button == nullptr ||
       favorite_button == nullptr || raster_button == nullptr || standard_fab == nullptr ||
@@ -326,10 +328,10 @@ bool append_icons_buttons_view(plainroot_ui_context *context,
                      return add_child(icon_row, widget, error);
                    }) ||
       !add_child(content, icon_buttons_heading, error) ||
-      !add_child(content, icon_buttons_row, error) ||
-      !add_child(icon_buttons_row, more_button, error) ||
-      !add_child(icon_buttons_row, favorite_button, error) ||
-      !add_child(icon_buttons_row, raster_button, error) ||
+      !add_child(content, icon_buttons_toolbar, error) ||
+      !add_child(icon_buttons_toolbar, more_button, error) ||
+      !add_child(icon_buttons_toolbar, favorite_button, error) ||
+      !add_child(icon_buttons_toolbar, raster_button, error) ||
       !add_child(content, fab_heading, error) ||
       !add_child(content, fab_detail, error) ||
       !add_child(content, fab_row, error) ||
