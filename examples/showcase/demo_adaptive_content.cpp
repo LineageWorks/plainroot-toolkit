@@ -48,6 +48,18 @@ bool set_accessible_name(plainroot_ui_widget* widget, const char* name) {
          PLAINROOT_UI_RESULT_OK;
 }
 
+bool append_fixed_preview(plainroot_ui_context* context, plainroot_ui_widget* parent,
+                          std::string* error) {
+  auto* stage = plainroot_ui_scroll_area_create_v1(context, 0, 116, 0);
+  auto* page = plainroot_ui_card_create_v1(context, PLAINROOT_UI_CARD_FILLED, 0);
+  if (!add_child(parent, stage, error) || !add_child(stage, page, error) ||
+      !set_accessible_name(stage, _("Preview")) ||
+      plainroot_ui_scroll_area_set_content_size_v1(stage, 390, 100) != PLAINROOT_UI_RESULT_OK)
+    return false;
+  return add_child(page, label(context, _("Preview"), PLAINROOT_UI_COLOR_ON_SURFACE_V3), error) &&
+      add_child(page, label(context, "390 × 100", PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3), error);
+}
+
 plainroot_ui_widget* make_scroll_pane(plainroot_ui_context* context,
                                       const char* accessible_name,
                                       std::string* error) {
@@ -332,6 +344,7 @@ bool AdaptiveContentShowcase::append(plainroot_ui_context* context,
   }
 
   if (!add_child(parent, introduction, error) ||
+      !append_fixed_preview(context, parent, error) ||
       !add_child(parent, responsive, error) ||
       !add_child(responsive, compact, error) ||
       !add_child(responsive, medium, error) ||
