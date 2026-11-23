@@ -460,6 +460,11 @@ typedef struct plainroot_toolkit_dialog_options_v1 {
 PLAINROOT_TOOLKIT_API plainroot_toolkit_font_set *
 plainroot_toolkit_font_set_create_v1(
     const plainroot_toolkit_font_resolver_options_v1 *options);
+/* Also resolve bold, italic, and bold italic system faces for rich text.
+ * The explicit font file, if any, remains the preferred regular face. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_font_set *
+plainroot_toolkit_font_set_create_with_emphasis_v1(
+    const plainroot_toolkit_font_resolver_options_v1 *options);
 PLAINROOT_TOOLKIT_API void plainroot_toolkit_font_set_destroy(
     plainroot_toolkit_font_set *font_set);
 PLAINROOT_TOOLKIT_API size_t plainroot_toolkit_font_set_face_count(

@@ -2283,3 +2283,15 @@ msgstr "افتح تفاصيل %s"
 #: examples/showcase/demo_icons_buttons.cpp
 msgid "Image icon button"
 msgstr "زر أيقونة بصورة"
+
+#: examples/showcase/demo_ui.cpp
+msgid "Bold text"
+msgstr "نص عريض"
+
+#: examples/showcase/demo_ui.cpp
+msgid "Italic text"
+msgstr "نص مائل"
+
+#: examples/showcase/demo_ui.cpp
+msgid "Underlined text"
+msgstr "نص مسطّر"

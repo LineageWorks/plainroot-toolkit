@@ -1,9 +1,11 @@
 #include <plainroot/toolkit/toolkit.h>
 #include <plainroot/core/filesystem.hpp>
+#include <plainroot/ui/content.h>
 
 #include <fontconfig/fontconfig.h>
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cstdint>
 #include <memory>
@@ -20,6 +22,7 @@ struct plainroot_toolkit_font_set {
     std::string style;
   };
   std::vector<Face> faces;
+  std::array<std::vector<Face>, 3> emphasis_faces;
 };
 
 namespace {
@@ -74,12 +77,12 @@ std::string pattern_string(FcPattern* pattern, const char* object) {
   return reinterpret_cast<const char*>(value);
 }
 
-}  // namespace
+constexpr std::array<uint32_t, 3> emphasis_styles{
+    PLAINROOT_UI_RICH_TEXT_BOLD, PLAINROOT_UI_RICH_TEXT_ITALIC,
+    PLAINROOT_UI_RICH_TEXT_BOLD | PLAINROOT_UI_RICH_TEXT_ITALIC};
 
-extern "C" {
-
-plainroot_toolkit_font_set* plainroot_toolkit_font_set_create_v1(
-    const plainroot_toolkit_font_resolver_options_v1* options) {
+std::unique_ptr<plainroot_toolkit_font_set> resolve_fonts(
+    const plainroot_toolkit_font_resolver_options_v1* options, uint32_t style) {
   if (options == nullptr || options->struct_size != sizeof(*options))
     return nullptr;
   const char* family = options->family_utf8;
@@ -99,6 +102,12 @@ plainroot_toolkit_font_set* plainroot_toolkit_font_set_create_v1(
             pattern.get(), FC_LANG,
             reinterpret_cast<const FcChar8*>(options->language)) != FcTrue)
       return nullptr;
+    if ((style & PLAINROOT_UI_RICH_TEXT_BOLD) != 0 &&
+        FcPatternAddInteger(pattern.get(), FC_WEIGHT, FC_WEIGHT_BOLD) != FcTrue)
+      return nullptr;
+    if ((style & PLAINROOT_UI_RICH_TEXT_ITALIC) != 0 &&
+        FcPatternAddInteger(pattern.get(), FC_SLANT, FC_SLANT_ITALIC) != FcTrue)
+      return nullptr;
     if (FcConfigSubstitute(nullptr, pattern.get(), FcMatchPattern) != FcTrue)
       return nullptr;
     FcDefaultSubstitute(pattern.get());
@@ -110,7 +119,7 @@ plainroot_toolkit_font_set* plainroot_toolkit_font_set_create_v1(
     auto resolved = std::make_unique<plainroot_toolkit_font_set>();
     std::vector<std::pair<std::string, int>> seen;
     std::uintmax_t total_bytes = 0;
-    if (options->font_file_utf8 != nullptr &&
+    if (style == 0 && options->font_file_utf8 != nullptr &&
         *options->font_file_utf8 != '\0') {
       std::vector<std::uint8_t> bytes;
       if (!load_font_file(options->font_file_utf8, &bytes)) return nullptr;
@@ -150,10 +159,39 @@ plainroot_toolkit_font_set* plainroot_toolkit_font_set_create_v1(
       resolved->faces.push_back(std::move(face));
     }
     if (resolved->faces.empty()) return nullptr;
-    return resolved.release();
+    return resolved;
   } catch (...) {
     return nullptr;
   }
+}
+
+std::vector<plainroot_ui_font_face_v1> ui_faces(
+    const std::vector<plainroot_toolkit_font_set::Face>& faces) {
+  std::vector<plainroot_ui_font_face_v1> result;
+  result.reserve(faces.size());
+  for (const auto& face : faces)
+    result.push_back({sizeof(plainroot_ui_font_face_v1), face.bytes.data(),
+                      face.bytes.size(), face.face_index, nullptr, 0});
+  return result;
+}
+
+}  // namespace
+
+extern "C" {
+
+plainroot_toolkit_font_set* plainroot_toolkit_font_set_create_v1(
+    const plainroot_toolkit_font_resolver_options_v1* options) {
+  return resolve_fonts(options, 0).release();
+}
+
+plainroot_toolkit_font_set* plainroot_toolkit_font_set_create_with_emphasis_v1(
+    const plainroot_toolkit_font_resolver_options_v1* options) {
+  auto fonts = resolve_fonts(options, 0);
+  if (!fonts) return nullptr;
+  for (size_t index = 0; index < emphasis_styles.size(); ++index)
+    if (auto emphasis = resolve_fonts(options, emphasis_styles[index]))
+      fonts->emphasis_faces[index] = std::move(emphasis->faces);
+  return fonts.release();
 }
 
 void plainroot_toolkit_font_set_destroy(
@@ -185,22 +223,23 @@ plainroot_ui_context* plainroot_toolkit_ui_context_create_with_fonts_v1(
       font_set->faces.empty() || font_set->faces.size() > kMaximumFaces)
     return nullptr;
   try {
-    std::vector<plainroot_ui_font_face_v1> faces;
-    faces.reserve(font_set->faces.size());
-    for (const auto& face : font_set->faces) {
-      plainroot_ui_font_face_v1 item{};
-      item.struct_size = sizeof(item);
-      item.font_data = face.bytes.data();
-      item.font_data_size = face.bytes.size();
-      item.face_index = face.face_index;
-      faces.push_back(item);
-    }
+    const auto faces = ui_faces(font_set->faces);
     plainroot_ui_context_options_v6 extended{};
     extended.struct_size = sizeof(extended);
     extended.base = *options;
     extended.font_faces = faces.data();
     extended.font_face_count = faces.size();
-    return plainroot_ui_context_create_v6(&extended);
+    std::unique_ptr<plainroot_ui_context, decltype(&plainroot_ui_context_destroy)>
+        context(plainroot_ui_context_create_v6(&extended), plainroot_ui_context_destroy);
+    if (!context) return nullptr;
+    for (size_t index = 0; index < emphasis_styles.size(); ++index) {
+      const auto& emphasis = font_set->emphasis_faces[index];
+      if (emphasis.empty()) continue;
+      const auto styled = ui_faces(emphasis);
+      (void)plainroot_ui_context_set_rich_text_faces_v1(
+          context.get(), emphasis_styles[index], styled.data(), styled.size());
+    }
+    return context.release();
   } catch (...) {
     return nullptr;
   }

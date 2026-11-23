@@ -1,7 +1,7 @@
 project(
   'plainroot-toolkit',
   ['c', 'cpp'],
-  version: '0.22.13',
+  version: '0.22.14',
   license: 'LGPL-3.0-or-later',
   license_files: ['LICENSE', 'COPYING'],
   meson_version: '>= 1.3.0',
@@ -12,7 +12,7 @@ project(
   ],
 )
 
-ui_dep = dependency('plainroot-ui', version: '>= 0.34.5')
+ui_dep = dependency('plainroot-ui', version: '>= 0.34.8')
 render_dep = dependency('plainroot-render', version: '>= 0.6.0')
 core_dep = dependency('plainroot-core', version: '>= 0.5.0')
 wayland_dep = dependency('plainroot-wayland', version: '>= 0.6.3')
@@ -88,7 +88,7 @@ pkg.generate(
   # Propagate Wayland at link time as toolkit's versioned Wayland references
   # must resolve for consumers using --no-undefined, including uninstalled
   # workspace builds.
-  requires: ['plainroot-ui >= 0.34.3', 'plainroot-wayland >= 0.6.3'],
+  requires: ['plainroot-ui >= 0.34.8', 'plainroot-wayland >= 0.6.3'],
   requires_private: [
     'plainroot-gfx-vulkan >= 0.5.1',
     'plainroot-core >= 0.5.0',

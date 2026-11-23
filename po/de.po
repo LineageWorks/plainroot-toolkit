@@ -2327,3 +2327,15 @@ msgstr "Details für %s öffnen"
 #: examples/showcase/demo_icons_buttons.cpp
 msgid "Image icon button"
 msgstr "Symbolschaltfläche mit Bild"
+
+#: examples/showcase/demo_ui.cpp
+msgid "Bold text"
+msgstr "Fetter Text"
+
+#: examples/showcase/demo_ui.cpp
+msgid "Italic text"
+msgstr "Kursiver Text"
+
+#: examples/showcase/demo_ui.cpp
+msgid "Underlined text"
+msgstr "Unterstrichener Text"

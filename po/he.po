@@ -2276,3 +2276,15 @@ msgstr "פתיחת הפרטים עבור %s"
 #: examples/showcase/demo_icons_buttons.cpp
 msgid "Image icon button"
 msgstr "כפתור סמל עם תמונה"
+
+#: examples/showcase/demo_ui.cpp
+msgid "Bold text"
+msgstr "טקסט מודגש"
+
+#: examples/showcase/demo_ui.cpp
+msgid "Italic text"
+msgstr "טקסט נטוי"
+
+#: examples/showcase/demo_ui.cpp
+msgid "Underlined text"
+msgstr "טקסט עם קו תחתון"

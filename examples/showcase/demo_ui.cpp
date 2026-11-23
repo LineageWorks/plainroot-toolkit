@@ -14,6 +14,7 @@
 #include "i18n.hpp"
 
 #include <plainroot/i18n/i18n.h>
+#include <plainroot/ui/content.h>
 
 #include <algorithm>
 #include <array>
@@ -319,7 +320,7 @@ bool DemoUi::initialize(const std::string &font_path, const char *language_tag,
   font_options.struct_size = sizeof(font_options);
   font_options.language = language_tag_.c_str();
   font_options.font_file_utf8 = font_path.empty() ? nullptr : font_path.c_str();
-  auto *fonts = plainroot_toolkit_font_set_create_v1(&font_options);
+  auto *fonts = plainroot_toolkit_font_set_create_with_emphasis_v1(&font_options);
   if (fonts == nullptr || plainroot_toolkit_font_set_face_count(fonts) == 0) {
     plainroot_toolkit_font_set_destroy(fonts);
     set_error(error,
@@ -1423,6 +1424,21 @@ bool DemoUi::build_screen(std::string *error) {
       static_cast<uint32_t>(std::string_view(switch_label).size()), 1, 0.0F,
       nullptr, nullptr);
   if (!add_child(forms_right, toggle, error))
+    return false;
+
+  auto *rich_text = plainroot_ui_rich_text_create_v1(context_, 0, 0);
+  const auto span = [](std::string_view text, uint32_t decorations = 0) {
+    return plainroot_ui_rich_text_span_v1{sizeof(plainroot_ui_rich_text_span_v1),
+        text.data(), static_cast<uint32_t>(text.size()), PLAINROOT_UI_COLOR_ON_SURFACE_V3,
+        decorations, nullptr, 0, nullptr, nullptr};
+  };
+  const std::array rich_text_spans{
+      span(_("Bold text"), PLAINROOT_UI_RICH_TEXT_BOLD), span("\n"),
+      span(_("Italic text"), PLAINROOT_UI_RICH_TEXT_ITALIC), span("\n"),
+      span(_("Underlined text"), PLAINROOT_UI_RICH_TEXT_UNDERLINE)};
+  if (!add_child(forms_right, rich_text, error) ||
+      plainroot_ui_rich_text_append_spans_v1(rich_text, rich_text_spans.data(), rich_text_spans.size()) !=
+          PLAINROOT_UI_RESULT_OK)
     return false;
 
   const char *list_heading = _("Startup behavior");

@@ -2323,3 +2323,15 @@ msgstr "Открыть сведения о %s"
 #: examples/showcase/demo_icons_buttons.cpp
 msgid "Image icon button"
 msgstr "Кнопка со значком-изображением"
+
+#: examples/showcase/demo_ui.cpp
+msgid "Bold text"
+msgstr "Полужирный текст"
+
+#: examples/showcase/demo_ui.cpp
+msgid "Italic text"
+msgstr "Курсивный текст"
+
+#: examples/showcase/demo_ui.cpp
+msgid "Underlined text"
+msgstr "Подчёркнутый текст"
