@@ -42,6 +42,27 @@ bool add_child(plainroot_ui_widget *parent, plainroot_ui_widget *child,
   return false;
 }
 
+plainroot_ui_result_v1 set_rich_text_sample(plainroot_ui_widget *widget,
+                                           plainroot_render_image_id image_id) {
+  const auto span = [](std::string_view text, uint32_t decorations = 0) {
+    return plainroot_ui_rich_text_span_v2{sizeof(plainroot_ui_rich_text_span_v2),
+        {sizeof(plainroot_ui_rich_text_span_v1), text.data(), static_cast<uint32_t>(text.size()),
+         PLAINROOT_UI_COLOR_ON_SURFACE_V3, decorations, nullptr, 0, nullptr, nullptr},
+        0, 0, 0, 0};
+  };
+  auto image = span(_("Sample track artwork"));
+  image.image_id = image_id;
+  image.image_width = 30;
+  image.image_height = 20;
+  const std::array spans{
+      span(_("Bold text"), PLAINROOT_UI_RICH_TEXT_BOLD), span("\n"),
+      span(_("Italic text"), PLAINROOT_UI_RICH_TEXT_ITALIC), span("\n"),
+      span(_("Underlined text"), PLAINROOT_UI_RICH_TEXT_UNDERLINE), span(" "), image};
+  const auto cleared = plainroot_ui_rich_text_clear_v1(widget);
+  return cleared == PLAINROOT_UI_RESULT_OK
+      ? plainroot_ui_rich_text_append_spans_v2(widget, spans.data(), spans.size()) : cleared;
+}
+
 constexpr size_t kSampleCopyChunkBytes = 64U * 1024U;
 constexpr auto kSampleCopyInterval = std::chrono::milliseconds(180);
 
@@ -125,9 +146,13 @@ void DemoUi::sync_lua_view_values() noexcept {
 plainroot_ui_result_v1
 DemoUi::set_image_resource(plainroot_render_image_id image_id) {
   const auto result = range_media_showcase_.set_artwork_resource(image_id);
-  if (result != PLAINROOT_UI_RESULT_OK || image_icon_button_ == nullptr)
-    return result;
-  return plainroot_ui_icon_button_set_image_v1(image_icon_button_, image_id, 96, 64);
+  if (result != PLAINROOT_UI_RESULT_OK) return result;
+  if (image_icon_button_ != nullptr) {
+    const auto icon = plainroot_ui_icon_button_set_image_v1(image_icon_button_, image_id, 96, 64);
+    if (icon != PLAINROOT_UI_RESULT_OK) return icon;
+  }
+  return rich_text_sample_ != nullptr ? set_rich_text_sample(rich_text_sample_, image_id)
+                                      : PLAINROOT_UI_RESULT_OK;
 }
 
 void DemoUi::update_system_info(
@@ -1426,19 +1451,9 @@ bool DemoUi::build_screen(std::string *error) {
   if (!add_child(forms_right, toggle, error))
     return false;
 
-  auto *rich_text = plainroot_ui_rich_text_create_v1(context_, 0, 0);
-  const auto span = [](std::string_view text, uint32_t decorations = 0) {
-    return plainroot_ui_rich_text_span_v1{sizeof(plainroot_ui_rich_text_span_v1),
-        text.data(), static_cast<uint32_t>(text.size()), PLAINROOT_UI_COLOR_ON_SURFACE_V3,
-        decorations, nullptr, 0, nullptr, nullptr};
-  };
-  const std::array rich_text_spans{
-      span(_("Bold text"), PLAINROOT_UI_RICH_TEXT_BOLD), span("\n"),
-      span(_("Italic text"), PLAINROOT_UI_RICH_TEXT_ITALIC), span("\n"),
-      span(_("Underlined text"), PLAINROOT_UI_RICH_TEXT_UNDERLINE)};
-  if (!add_child(forms_right, rich_text, error) ||
-      plainroot_ui_rich_text_append_spans_v1(rich_text, rich_text_spans.data(), rich_text_spans.size()) !=
-          PLAINROOT_UI_RESULT_OK)
+  rich_text_sample_ = plainroot_ui_rich_text_create_v1(context_, 0, 0);
+  if (!add_child(forms_right, rich_text_sample_, error) ||
+      set_rich_text_sample(rich_text_sample_, 0) != PLAINROOT_UI_RESULT_OK)
     return false;
 
   const char *list_heading = _("Startup behavior");

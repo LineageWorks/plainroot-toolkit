@@ -351,7 +351,7 @@ if not toolkit_lua_canvas_feature.disabled()
 endif
 
 if get_option('build_showcase')
-  showcase_ui_dep = dependency('plainroot-ui', version: '>= 0.34.7')
+  showcase_ui_dep = dependency('plainroot-ui', version: '>= 0.34.9')
   subdir('po')
   system_info_dep = dependency('plainroot-system-info', version: '>= 0.1.0')
   i18n_dep = dependency('plainroot-i18n', version: '>= 0.1.0')

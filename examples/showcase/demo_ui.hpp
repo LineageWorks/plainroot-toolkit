@@ -221,6 +221,7 @@ private:
   plainroot_ui_theme_preset_v1 theme_preset_ = PLAINROOT_UI_THEME_DARK;
   RangeMediaShowcase range_media_showcase_;
   plainroot_ui_widget *image_icon_button_ = nullptr;
+  plainroot_ui_widget *rich_text_sample_ = nullptr;
 };
 
 } // namespace showcase
