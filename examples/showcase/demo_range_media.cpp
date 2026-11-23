@@ -50,6 +50,30 @@ void set_track_text(plainroot_ui_widget* widget, const char* text) {
         widget, text, static_cast<uint32_t>(std::string_view(text).size()));
 }
 
+bool append_carousel(plainroot_ui_context* context, plainroot_ui_widget* parent,
+                     std::string* error) {
+  const std::string_view previous = _("Previous");
+  const std::string_view next = _("Next");
+  const std::string_view name = _("Carousel");
+  const plainroot_ui_carousel_options_v1 options{sizeof(options),
+      previous.data(), static_cast<uint32_t>(previous.size()),
+      next.data(), static_cast<uint32_t>(next.size()),
+      name.data(), static_cast<uint32_t>(name.size())};
+  auto* carousel = plainroot_ui_carousel_create_v1(context, &options, 0);
+  if (!add_child(parent, label(context, name.data(), PLAINROOT_UI_COLOR_ON_SURFACE_V3), error) ||
+      !add_child(parent, carousel, error))
+    return false;
+  for (const auto* track : {_("Night ambience"), _("Morning light"), _("Quiet orbit")}) {
+    auto* slide = plainroot_ui_card_create_v1(context, PLAINROOT_UI_CARD_FILLED, 0);
+    auto* title = label(context, track, PLAINROOT_UI_COLOR_ON_SURFACE_V3);
+    if (!add_child(slide, title, error) ||
+        plainroot_ui_widget_set_minimum_size_v1(slide, 0, 112) != PLAINROOT_UI_RESULT_OK ||
+        plainroot_ui_carousel_add_slide_v1(carousel, slide) != PLAINROOT_UI_RESULT_OK)
+      return false;
+  }
+  return true;
+}
+
 }  // namespace
 
 bool RangeMediaShowcase::append(plainroot_ui_context* context,
@@ -186,7 +210,8 @@ bool RangeMediaShowcase::append(plainroot_ui_context* context,
       !add_child(controls, play_pause_button_, error) ||
       !add_child(controls, next_button, error) ||
       !add_child(player_details, volume_slider, error) ||
-      !add_child(player_details, playback_status_, error)) {
+      !add_child(player_details, playback_status_, error) ||
+      !append_carousel(context, media_parent, error)) {
     if (error != nullptr && error->empty())
       *error = _("unable to build the Range and Media showcase");
     return false;

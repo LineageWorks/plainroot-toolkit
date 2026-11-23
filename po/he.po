@@ -2288,3 +2288,7 @@ msgstr "טקסט נטוי"
 #: examples/showcase/demo_ui.cpp
 msgid "Underlined text"
 msgstr "טקסט עם קו תחתון"
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Carousel"
+msgstr "קרוסלה"

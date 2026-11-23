@@ -2295,3 +2295,7 @@ msgstr "نص مائل"
 #: examples/showcase/demo_ui.cpp
 msgid "Underlined text"
 msgstr "نص مسطّر"
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Carousel"
+msgstr "معرض شرائح"

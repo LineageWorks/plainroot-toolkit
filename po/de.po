@@ -2339,3 +2339,7 @@ msgstr "Kursiver Text"
 #: examples/showcase/demo_ui.cpp
 msgid "Underlined text"
 msgstr "Unterstrichener Text"
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Carousel"
+msgstr "Karussell"

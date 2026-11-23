@@ -2142,3 +2142,7 @@ msgstr ""
 #: examples/showcase/demo_ui.cpp
 msgid "Underlined text"
 msgstr ""
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Carousel"
+msgstr ""
