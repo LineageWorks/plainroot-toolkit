@@ -933,6 +933,13 @@ PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_application_set_theme_variant_v1(
     plainroot_toolkit_application *application, uint32_t variant,
     char *error_buffer, size_t error_buffer_size);
+/* Apply a saved Appearance theme to this application. An empty theme_id
+ * follows the desktop palette. The variant is selected independently, and
+ * this does not write desktop appearance settings. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_application_set_theme_selection_v1(
+    plainroot_toolkit_application *application, const char *theme_id, uint32_t variant,
+    char *error_buffer, size_t error_buffer_size);
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_application_toggle_theme_variant_v1(
     plainroot_toolkit_application *application, char *error_buffer,

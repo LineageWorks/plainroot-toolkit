@@ -8,3 +8,8 @@ PLAINROOT_TOOLKIT_0.22.12 {
   global:
     plainroot_toolkit_window_set_first_frame_callback_v1;
 } PLAINROOT_TOOLKIT_0.1;
+
+PLAINROOT_TOOLKIT_0.22.13 {
+  global:
+    plainroot_toolkit_application_set_theme_selection_v1;
+} PLAINROOT_TOOLKIT_0.22.12;

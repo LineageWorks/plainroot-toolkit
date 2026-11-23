@@ -43,8 +43,11 @@ options. Generated appearance bundles include paired light and dark snapshots
 for the same palette;
 consumers can switch between them with
 `plainroot_toolkit_application_toggle_theme_variant_v1` or select a specific
-variant with `plainroot_toolkit_application_set_theme_variant_v1`. UI contexts
-remain application-owned and must outlive the toolkit application.
+variant with `plainroot_toolkit_application_set_theme_variant_v1`. Use
+`plainroot_toolkit_application_set_theme_selection_v1` to select a saved
+Appearance palette and its variant for the application. An empty theme ID
+uses the system palette. UI contexts remain application-owned and must
+outlive the toolkit application.
 
 ## File and folder chooser
 

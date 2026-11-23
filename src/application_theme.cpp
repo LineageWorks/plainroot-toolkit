@@ -9,6 +9,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <string_view>
+#include <utility>
 
 extern "C" plainroot_toolkit_result_v1
 plainroot_toolkit_application_unfollow_active_theme_v1(
@@ -131,14 +132,8 @@ bool parse_current_theme(plainroot_toolkit_application *application,
   return parse_theme(id, theme);
 }
 
-bool apply_theme(plainroot_toolkit_application *application,
-                 std::string_view id, std::string *error) {
-  plainroot_ui_theme_v5 theme{};
-  if (!parse_current_theme(application, id, &theme)) {
-    if (error != nullptr)
-      *error = "unable to parse the selected appearance theme snapshot";
-    return false;
-  }
+bool apply_snapshot(plainroot_toolkit_application *application,
+                    const plainroot_ui_theme_v5 &theme, std::string *error) {
   for (auto *context : application->active_theme_contexts) {
     if (context == nullptr) continue;
     const auto result = plainroot_ui_context_set_theme_v5(context, &theme);
@@ -170,6 +165,16 @@ bool apply_theme(plainroot_toolkit_application *application,
   return true;
 }
 
+bool apply_theme(plainroot_toolkit_application *application,
+                 std::string_view id, std::string *error) {
+  if (!application->theme_override_id.empty()) id = application->theme_override_id;
+  plainroot_ui_theme_v5 theme{};
+  if (parse_current_theme(application, id, &theme))
+    return apply_snapshot(application, theme, error);
+  if (error != nullptr) *error = "unable to parse the selected appearance theme snapshot";
+  return false;
+}
+
 void report_theme_failure(const char *message) {
   std::fprintf(stderr, "plainroot-toolkit: active desktop theme update failed: %s\n",
                message == nullptr || message[0] == '\0'
@@ -185,10 +190,14 @@ void active_theme_changed(void *data, plainroot_settings_key_v1 key,
        key != PLAINROOT_SETTINGS_KEY_COLOR_SCHEME))
     return;
   try {
-    if (key == PLAINROOT_SETTINGS_KEY_ACTIVE_THEME)
+    if (key == PLAINROOT_SETTINGS_KEY_ACTIVE_THEME) {
       application->active_theme_id = value;
-    else
+      if (!application->theme_override_id.empty()) return;
+    } else {
       application->active_color_scheme = value;
+      if (application->active_theme_variant != PLAINROOT_TOOLKIT_THEME_VARIANT_FOLLOW_ACTIVE)
+        return;
+    }
     std::string error;
     if (!apply_theme(application, application->active_theme_id, &error))
       report_theme_failure(error.c_str());
@@ -218,10 +227,27 @@ plainroot_toolkit_application_follow_active_theme_v1(
     return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
   try {
     std::array<char, 512> message{};
+    const auto register_context = [&] {
+      if (std::ranges::find(application->active_theme_contexts, context) !=
+          application->active_theme_contexts.end())
+        return false;
+      application->active_theme_contexts.push_back(context);
+      return true;
+    };
+    const auto apply_local_selection = [&] {
+      if (application->theme_override_id.empty() &&
+          application->active_theme_variant == PLAINROOT_TOOLKIT_THEME_VARIANT_FOLLOW_ACTIVE)
+        return false;
+      const bool registered = register_context();
+      if (apply_theme(application, application->active_theme_id, nullptr)) return true;
+      if (registered) std::erase(application->active_theme_contexts, context);
+      return false;
+    };
     if (application->settings_client == nullptr) {
       application->settings_client =
           plainroot_settings_client_create_v1(message.data(), message.size());
       if (application->settings_client == nullptr) {
+        if (apply_local_selection()) return PLAINROOT_TOOLKIT_RESULT_OK;
         set_error(error_buffer, error_buffer_size, message.data());
         return PLAINROOT_TOOLKIT_RESULT_BACKEND_ERROR;
       }
@@ -230,20 +256,19 @@ plainroot_toolkit_application_follow_active_theme_v1(
               application) != PLAINROOT_SETTINGS_RESULT_OK) {
         plainroot_settings_client_destroy(application->settings_client);
         application->settings_client = nullptr;
+        if (apply_local_selection()) return PLAINROOT_TOOLKIT_RESULT_OK;
         set_error(error_buffer, error_buffer_size,
                   "unable to subscribe to appearance settings");
         return PLAINROOT_TOOLKIT_RESULT_BACKEND_ERROR;
       }
     }
-    if (std::find(application->active_theme_contexts.begin(),
-                  application->active_theme_contexts.end(), context) ==
-        application->active_theme_contexts.end())
-      application->active_theme_contexts.push_back(context);
+    register_context();
     std::array<char, 256> id{};
     const auto result = plainroot_settings_client_get_active_theme_v1(
         application->settings_client, id.data(), id.size(), message.data(),
         message.size());
     if (result != PLAINROOT_SETTINGS_RESULT_OK) {
+      if (apply_local_selection()) return PLAINROOT_TOOLKIT_RESULT_OK;
       set_error(error_buffer, error_buffer_size, message.data());
       return PLAINROOT_TOOLKIT_RESULT_BACKEND_ERROR;
     }
@@ -252,6 +277,7 @@ plainroot_toolkit_application_follow_active_theme_v1(
             application->settings_client, color_scheme.data(),
             color_scheme.size(), message.data(), message.size()) !=
         PLAINROOT_SETTINGS_RESULT_OK) {
+      if (apply_local_selection()) return PLAINROOT_TOOLKIT_RESULT_OK;
       set_error(error_buffer, error_buffer_size, message.data());
       return PLAINROOT_TOOLKIT_RESULT_BACKEND_ERROR;
     }
@@ -282,6 +308,10 @@ plainroot_toolkit_application_set_theme_variant_v1(
   if (application == nullptr || !plainroot::toolkit::on_owner_thread(application) ||
       variant > PLAINROOT_TOOLKIT_THEME_VARIANT_DARK)
     return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  if (!application->theme_override_id.empty())
+    return plainroot_toolkit_application_set_theme_selection_v1(
+        application, application->theme_override_id.c_str(), variant,
+        error_buffer, error_buffer_size);
   if (!application->active_theme_loaded || application->settings_client == nullptr) {
     set_error(error_buffer, error_buffer_size,
               "follow an active appearance theme before selecting its variant");
@@ -310,6 +340,37 @@ plainroot_toolkit_application_set_theme_variant_v1(
 }
 
 extern "C" plainroot_toolkit_result_v1
+plainroot_toolkit_application_set_theme_selection_v1(
+    plainroot_toolkit_application *application, const char *theme_id, uint32_t variant,
+    char *error_buffer, size_t error_buffer_size) {
+  using plainroot::toolkit::set_error;
+  if (application == nullptr || !plainroot::toolkit::on_owner_thread(application) ||
+      theme_id == nullptr || variant > PLAINROOT_TOOLKIT_THEME_VARIANT_DARK)
+    return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  const auto previous_variant = application->active_theme_variant;
+  try {
+    std::string id(theme_id);
+    application->active_theme_variant = static_cast<int32_t>(variant);
+    plainroot_ui_theme_v5 theme{};
+    std::string error;
+    if (!parse_current_theme(application, id.empty() ? application->active_theme_id : id,
+                             &theme)) {
+      error = "unable to parse the selected appearance theme snapshot";
+    } else if (apply_snapshot(application, theme, &error)) {
+      application->theme_override_id = std::move(id);
+      return PLAINROOT_TOOLKIT_RESULT_OK;
+    }
+    application->active_theme_variant = previous_variant;
+    set_error(error_buffer, error_buffer_size, error.c_str());
+    return PLAINROOT_TOOLKIT_RESULT_BACKEND_ERROR;
+  } catch (...) {
+    application->active_theme_variant = previous_variant;
+    set_error(error_buffer, error_buffer_size, "unable to apply the application theme");
+    return PLAINROOT_TOOLKIT_RESULT_INTERNAL_ERROR;
+  }
+}
+
+extern "C" plainroot_toolkit_result_v1
 plainroot_toolkit_application_toggle_theme_variant_v1(
     plainroot_toolkit_application *application, char *error_buffer,
     size_t error_buffer_size) {
@@ -333,7 +394,9 @@ plainroot_toolkit_application_toggle_theme_variant_v1(
   }
   if (current == PLAINROOT_TOOLKIT_THEME_VARIANT_FOLLOW_ACTIVE) {
     std::string bundle;
-    if (!read_bundle(id.data(), &bundle)) {
+    const auto selected = application->theme_override_id.empty()
+        ? std::string_view(id.data()) : std::string_view(application->theme_override_id);
+    if (!read_bundle(selected, &bundle)) {
       plainroot::toolkit::set_error(error_buffer, error_buffer_size,
                                     "unable to read selected theme variant");
       return PLAINROOT_TOOLKIT_RESULT_BACKEND_ERROR;
