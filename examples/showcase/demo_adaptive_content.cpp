@@ -48,13 +48,28 @@ bool set_accessible_name(plainroot_ui_widget* widget, const char* name) {
          PLAINROOT_UI_RESULT_OK;
 }
 
+void preview_zoom_changed(void* data, plainroot_ui_widget* group) {
+  auto* stage = static_cast<plainroot_ui_widget*>(data);
+  int32_t percentage = 0;
+  uint32_t selected = 0;
+  if (plainroot_ui_button_group_get_value_v1(group, &percentage, &selected) ==
+          PLAINROOT_UI_RESULT_OK && selected)
+    (void)plainroot_ui_scroll_area_set_content_scale_v1(
+        stage, static_cast<float>(percentage) / 100.0F);
+}
+
 bool append_fixed_preview(plainroot_ui_context* context, plainroot_ui_widget* parent,
                           std::string* error) {
   auto* stage = plainroot_ui_scroll_area_create_v1(context, 0, 116, 0);
   auto* page = plainroot_ui_card_create_v1(context, PLAINROOT_UI_CARD_FILLED, 0);
-  if (!add_child(parent, stage, error) || !add_child(stage, page, error) ||
+  auto* zoom = plainroot_ui_button_group_create_v1(context, 0, preview_zoom_changed, stage);
+  if (!add_child(parent, zoom, error) || !set_accessible_name(zoom, _("Zoom")) ||
+      !add_child(zoom, plainroot_ui_button_group_option_create_v1(context, "100%", 4, 100, 0), error) ||
+      !add_child(zoom, plainroot_ui_button_group_option_create_v1(context, "150%", 4, 150, 0), error) ||
+      !add_child(parent, stage, error) || !add_child(stage, page, error) ||
       !set_accessible_name(stage, _("Preview")) ||
-      plainroot_ui_scroll_area_set_content_size_v1(stage, 390, 100) != PLAINROOT_UI_RESULT_OK)
+      plainroot_ui_scroll_area_set_content_size_v1(stage, 390, 100) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_button_group_set_value_v1(zoom, 100) != PLAINROOT_UI_RESULT_OK)
     return false;
   return add_child(page, label(context, _("Preview"), PLAINROOT_UI_COLOR_ON_SURFACE_V3), error) &&
       add_child(page, label(context, "390 × 100", PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3), error);
