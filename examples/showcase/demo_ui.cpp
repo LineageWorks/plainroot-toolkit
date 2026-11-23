@@ -1431,6 +1431,14 @@ bool DemoUi::build_screen(std::string *error) {
       plainroot_ui_text_area_set_line_numbers_v1(notes_area, 1) !=
           PLAINROOT_UI_RESULT_OK)
     return false;
+  const std::string_view notes(notes_text);
+  const plainroot_ui_text_color_range_v1 first_line_color{
+      sizeof(first_line_color), PLAINROOT_UI_COLOR_PRIMARY_V3, 0,
+      std::min(notes.size(), notes.find('\n'))};
+  if (first_line_color.end_utf8_byte != 0 &&
+      plainroot_ui_text_area_set_color_ranges_v1(notes_area, &first_line_color, 1) !=
+          PLAINROOT_UI_RESULT_OK)
+    return false;
   if (!add_child(forms_left, notes_field, error) ||
       !add_child(notes_field, notes_area, error))
     return false;
