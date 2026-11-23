@@ -555,4 +555,5 @@ test('Toolkit tray item publication', dbus_run_session,
      args: ['--', toolkit_tray_item_test])
 
 test('Toolkit file chooser portal lifecycle', dbus_run_session,
-     args: ['--', file_chooser_portal_tests.full_path()], timeout: 20)
+     args: ['--', file_chooser_portal_tests], timeout: 20,
+     env: ['G_DEBUG=fatal-criticals'])

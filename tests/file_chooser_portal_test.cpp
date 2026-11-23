@@ -415,11 +415,12 @@ int chooser_open(sd_bus_message *message, void *user_data, sd_bus_error *) {
   const std::string &token = options.handle_token;
   const char *member = sd_bus_message_get_member(message);
   const char *sender = sd_bus_message_get_sender(message);
-  if (token.empty() || member == nullptr || sender == nullptr) return -EINVAL;
+  if (token.empty() || member == nullptr || sender == nullptr || sender[0] != ':')
+    return -EINVAL;
 
-  std::string sanitized_sender(sender);
+  std::string sanitized_sender(sender + 1);
   for (char &character : sanitized_sender)
-    if (character == ':' || character == '.') character = '_';
+    if (character == '.') character = '_';
   const std::string request_path = std::string(kPortalPath) + "/request/" +
                                    sanitized_sender + "/" + token;
 

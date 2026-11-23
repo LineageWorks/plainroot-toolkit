@@ -70,9 +70,10 @@ std::string request_path_for(GDBusConnection *connection,
                              const std::string &token) {
   const char *unique_name = connection == nullptr
       ? nullptr : g_dbus_connection_get_unique_name(connection);
-  if (unique_name == nullptr || token.empty()) return {};
-  std::string sender(unique_name);
-  std::replace(sender.begin(), sender.end(), ':', '_');
+  if (unique_name == nullptr || unique_name[0] != ':' ||
+      unique_name[1] == '\0' || token.empty())
+    return {};
+  std::string sender(unique_name + 1);
   std::replace(sender.begin(), sender.end(), '.', '_');
   return std::string(kPortalPath) + "/request/" + sender + "/" + token;
 }
@@ -553,17 +554,14 @@ void begin_portal_call(const StateRef &state) {
                      "Unable to allocate the portal request.");
     return;
   }
-  VariantRef parameters(g_variant_new("(ss@a{sv})", parent.c_str(),
-                                      state->title.c_str(), options),
-                        g_variant_unref);
   state->open_call_pending = true;
   g_dbus_connection_call(
       connection, kPortalName, kPortalPath, kChooserInterface, method,
-      parameters.get(), G_VARIANT_TYPE("(o)"), G_DBUS_CALL_FLAGS_NONE,
+      g_variant_new("(ss@a{sv})", parent.c_str(), state->title.c_str(), options),
+      G_VARIANT_TYPE("(o)"), G_DBUS_CALL_FLAGS_NONE,
       kPortalCallTimeoutMilliseconds,
       reinterpret_cast<GCancellable *>(state->cancellable),
       portal_open_finished, open_holder);
-  // The method call takes its own reference to the parameters.
 }
 
 void connection_closed(GDBusConnection *, gboolean, GError *error,
