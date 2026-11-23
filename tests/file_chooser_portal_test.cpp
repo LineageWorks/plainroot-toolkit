@@ -29,8 +29,6 @@ constexpr const char *kChooserInterface = "org.freedesktop.portal.FileChooser";
 constexpr const char *kRequestInterface = "org.freedesktop.portal.Request";
 constexpr const char *kSelectedUri = "file:///tmp/plainroot-portal-test.txt";
 constexpr const char *kInitialFolder = "/tmp/plainroot-portal-test-folder";
-std::atomic<int> expected_portal_fd{-1};
-std::atomic<unsigned int> portal_fd_readable_wakeups{0U};
 
 struct MockPortal {
   sd_bus *bus = nullptr;
@@ -525,7 +523,6 @@ struct Fixture {
 struct Completion {
   unsigned int calls = 0;
   uint32_t result = 0;
-  unsigned int portal_fd_wakeups_at_callback = 0U;
   std::string uri;
   std::vector<std::string> uris;
   std::string local_path;
@@ -540,8 +537,6 @@ void completed(void *user_data, plainroot_toolkit_window *,
   auto &completion = *static_cast<Completion *>(user_data);
   ++completion.calls;
   completion.result = result;
-  completion.portal_fd_wakeups_at_callback =
-      portal_fd_readable_wakeups.load();
   completion.callback_thread = std::this_thread::get_id();
   if (selection_count != 0U && selections != nullptr) {
     for (uint32_t index = 0; index < selection_count; ++index) {
@@ -640,28 +635,20 @@ plainroot_toolkit_result_v1 show(Fixture &fixture, Completion &completion,
 bool wait_for_open_call(Fixture &fixture, MockPortal &portal,
                         unsigned int expected_requests) {
   return pump_until(fixture, [&] {
-    return portal.requests() >= expected_requests &&
-           fixture.window->active_file_chooser != nullptr &&
-           fixture.window->active_file_chooser->open_call_slot == nullptr;
+    const auto &chooser = fixture.window->active_file_chooser;
+    return portal.requests() >= expected_requests && chooser != nullptr &&
+           !chooser->open_call_pending;
   });
 }
 
 bool test_accept(MockPortal &portal) {
   (void)portal;
-  expected_portal_fd.store(-1);
-  portal_fd_readable_wakeups.store(0U);
   Fixture fixture;
   Completion completion;
   if (!require(show(fixture, completion, "accept", kInitialFolder) ==
                    PLAINROOT_TOOLKIT_RESULT_OK,
                "accepted chooser request starts"))
     return false;
-  const auto state = fixture.window->active_file_chooser;
-  const int portal_fd = state != nullptr && state->connection != nullptr
-      ? sd_bus_get_fd(state->connection) : -1;
-  if (!require(portal_fd >= 0, "portal D-Bus connection has a poll fd"))
-    return false;
-  expected_portal_fd.store(portal_fd);
   const bool delivered = pump_until(fixture, [&] { return completion.calls != 0U; });
   return require(delivered, "portal acceptance reaches the callback") &&
          require(completion.calls == 1U, "acceptance callback runs once") &&
@@ -672,8 +659,6 @@ bool test_accept(MockPortal &portal) {
                  "local URI is converted to a native path") &&
          require(completion.callback_thread == std::this_thread::get_id(),
                  "callback runs on the toolkit owner thread") &&
-         require(completion.portal_fd_wakeups_at_callback != 0U,
-                 "portal D-Bus readiness wakes the toolkit's combined poll") &&
          require(portal.initial_folder() == kInitialFolder,
                  "initial folder is encoded as a NUL-terminated byte array") &&
          require(fixture.window->active_file_chooser == nullptr,
@@ -920,7 +905,6 @@ bool test_window_teardown(MockPortal &portal) {
   if (!require(completion.calls == 0U,
                "window teardown suppresses the completion callback"))
     return false;
-  plainroot::toolkit::finish_file_chooser_closes(&fixture.application);
   return require(portal.wait_for_closes(previous_closes + 1U),
                  "window teardown closes the portal request");
 }
@@ -962,7 +946,6 @@ bool test_window_close_cancels_chooser(MockPortal &portal) {
 } // namespace
 
 plainroot_toolkit_application::~plainroot_toolkit_application() {
-  plainroot::toolkit::finish_file_chooser_closes(this);
   if (main_context != nullptr) {
     g_main_context_unref(reinterpret_cast<GMainContext *>(main_context));
     main_context = nullptr;
@@ -1059,9 +1042,6 @@ extern "C" int plainroot_wayland_display_dispatch_with_fds_v1(
     if ((events & POLLERR) != 0) destination |= PLAINROOT_WAYLAND_POLL_ERROR;
     if ((events & POLLHUP) != 0) destination |= PLAINROOT_WAYLAND_POLL_HANGUP;
     if ((events & POLLNVAL) != 0) destination |= PLAINROOT_WAYLAND_POLL_INVALID;
-    if (additional_fds[index].fd == expected_portal_fd.load() &&
-        (destination & PLAINROOT_WAYLAND_POLL_READABLE) != 0U)
-      portal_fd_readable_wakeups.fetch_add(1U);
   }
   return 1;
 }

@@ -56,9 +56,10 @@ Portal service with a FileChooser implementation. If the service or backend is
 unavailable, the completion callback reports `FILE_CHOOSER_FAILED`. The toolkit
 does not provide an in-toolkit file browser fallback.
 
-The toolkit uses libsystemd sd-bus for portal requests and GLib to integrate bus
-readiness with its application event loop. Its linked runtime dependency closure
-has been checked without GIO or json-glib.
+The toolkit uses GIO's GDBus API for XDG portal requests and integrates its
+asynchronous callbacks with the application's GLib event context. GIO is part of
+the toolkit's private link requirements; consumers do not need to include its
+headers in Toolkit-facing code.
 
 Call `plainroot_toolkit_window_show_file_chooser_v1` with one of
 `PLAINROOT_TOOLKIT_FILE_CHOOSER_OPEN_FILES`,

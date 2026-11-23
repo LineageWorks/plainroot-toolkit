@@ -54,6 +54,7 @@ toolkit_library = library(
     'src/window_clear_color.cpp',
     'src/window_dialog.cpp',
     'src/window_file_chooser.cpp',
+    'src/window_file_chooser_portal.cpp',
     'src/window_about.cpp',
     'src/window_sheets.cpp',
     'src/window_renderer.cpp',
@@ -61,7 +62,7 @@ toolkit_library = library(
   ],
   dependencies: [ui_dep, render_dep, core_dep, wayland_dep, gfx_vulkan_dep,
                  vulkan_dep, settings_client_dep, state_dep, glib_dep, gio_dep,
-                 systemd_dep, xkbcommon_dep, fontconfig_dep],
+                 xkbcommon_dep, fontconfig_dep],
   include_directories: include_directories('include'),
   cpp_args: ['-DPLAINROOT_TOOLKIT_BUILD', '-fvisibility-inlines-hidden'],
   version: meson.project_version(),
@@ -99,7 +100,6 @@ pkg.generate(
     'plainroot-state >= 0.1.0',
     'glib-2.0 >= 2.66',
     'gio-2.0 >= 2.66',
-    'libsystemd',
   ],
 )
 
@@ -535,9 +535,10 @@ test('Toolkit snackbar lifecycle', window_snackbar_tests)
 file_chooser_portal_tests = executable(
   'plainroot-toolkit-file-chooser-portal-tests',
   ['tests/file_chooser_portal_test.cpp', 'src/window_file_chooser.cpp',
-   'src/events.cpp', 'src/shortcut_keys.cpp'],
+   'src/window_file_chooser_portal.cpp', 'src/events.cpp',
+   'src/shortcut_keys.cpp'],
   dependencies: [ui_dep, render_dep, core_dep, wayland_dep, gfx_vulkan_dep,
-                 vulkan_dep, settings_client_dep, state_dep, glib_dep,
+                 vulkan_dep, settings_client_dep, state_dep, glib_dep, gio_dep,
                  systemd_dep, xkbcommon_dep, fontconfig_dep],
   include_directories: [include_directories('include'),
                         include_directories('src')],
