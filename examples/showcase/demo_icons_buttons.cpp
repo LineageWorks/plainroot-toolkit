@@ -209,6 +209,8 @@ bool append_icons_buttons_view(plainroot_ui_context *context,
   auto *icon_buttons_toolbar = plainroot_ui_toolbar_create_v1(
       context, icon_buttons_name.data(),
       static_cast<uint32_t>(icon_buttons_name.size()), 0.0F);
+  auto *toolbar_destinations = plainroot_ui_button_group_create_v1(
+      context, 0, nullptr, nullptr);
   auto *fab_heading =
       label(context, _("Floating action buttons"), PLAINROOT_UI_COLOR_ON_SURFACE_V3);
   auto *fab_detail = label(
@@ -332,6 +334,9 @@ bool append_icons_buttons_view(plainroot_ui_context *context,
       !add_child(icon_buttons_toolbar, more_button, error) ||
       !add_child(icon_buttons_toolbar, favorite_button, error) ||
       !add_child(icon_buttons_toolbar, raster_button, error) ||
+      !add_child(icon_buttons_toolbar, toolbar_destinations, error) ||
+      plainroot_ui_toolbar_set_end_slot_v1(icon_buttons_toolbar, 1) !=
+          PLAINROOT_UI_RESULT_OK ||
       !add_child(content, fab_heading, error) ||
       !add_child(content, fab_detail, error) ||
       !add_child(content, fab_row, error) ||
@@ -339,6 +344,18 @@ bool append_icons_buttons_view(plainroot_ui_context *context,
       !add_child(fab_row, large_fab, error) ||
       !add_child(fab_row, extended_fab, error) ||
       !add_child(content, fab_status, error))
+    return false;
+
+  const std::string_view home = _("Home");
+  const std::string_view settings = _("Settings");
+  if (!add_child(toolbar_destinations, plainroot_ui_button_group_option_create_v2(
+          context, home.data(), static_cast<uint32_t>(home.size()), 0,
+          PLAINROOT_UI_ICON_HOME, 0), error) ||
+      !add_child(toolbar_destinations, plainroot_ui_button_group_option_create_v2(
+          context, settings.data(), static_cast<uint32_t>(settings.size()), 1,
+          PLAINROOT_UI_ICON_SETTINGS, 0), error) ||
+      plainroot_ui_button_group_set_value_v1(toolbar_destinations, 0) !=
+          PLAINROOT_UI_RESULT_OK)
     return false;
 
   for (const auto &sample : button_role_samples)
