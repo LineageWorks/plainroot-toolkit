@@ -217,6 +217,15 @@ the range 0–4096. Zero uses automatic sizing. Horizontal and two-axis
 areas accept a localized `accessible_name` and expose keyboard navigation
 when content overflows.
 
+Toolkit Lua 0.9.4 adds `grid`, `wrap`, and `adaptive_box`. All three take
+ordered children. A grid has 1–12 equal-width `columns` and places children
+in row order. A wrap starts a new row when the next child would exceed its
+width. Set horizontal `spacing` and vertical `row_spacing` independently
+in a grid or wrap. An adaptive box arranges the same children vertically
+below its `breakpoint` and horizontally at or above it. The breakpoint
+accepts 240–3840 logical units and defaults to 600. Spacing accepts 0–256
+logical units and defaults to 12. A grid defaults to three columns.
+
 Labels, text fields, and buttons can share a UTF-8 string binding. The native
 host can update it, and user edits can notify the host through a callback.
 Button `binding` updates its visible label in place while keeping its `action`

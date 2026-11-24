@@ -326,6 +326,9 @@ enum class NodeType {
   row,
   host_slot,
   adaptive_grid,
+  grid,
+  wrap,
+  adaptive_box,
   responsive_view,
   vertical_scroll,
   horizontal_scroll,
@@ -422,6 +425,8 @@ struct Node {
   std::optional<size_t> model_item_index;
   float flex = 0.0F;
   float spacing = 0.0F;
+  float row_spacing = 12.0F;
+  float breakpoint = 600.0F;
   float min_column_width = 0.0F;
   uint32_t max_columns = 1;
   std::optional<uint32_t> responsive_default_index;
@@ -506,6 +511,8 @@ void append_node_signature(std::string *signature, const Node &node) {
   append_node_signature_number(signature, std::bit_cast<uint32_t>(node.flex));
   append_node_signature_number(signature,
                                std::bit_cast<uint32_t>(node.spacing));
+  append_node_signature_number(signature, std::bit_cast<uint32_t>(node.row_spacing));
+  append_node_signature_number(signature, std::bit_cast<uint32_t>(node.breakpoint));
   append_node_signature_number(signature,
                                std::bit_cast<uint32_t>(node.min_column_width));
   append_node_signature_number(signature, node.max_columns);
@@ -2034,6 +2041,9 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   else if (type == "row") output->type = NodeType::row;
   else if (type == "slot") output->type = NodeType::host_slot;
   else if (type == "adaptive_grid") output->type = NodeType::adaptive_grid;
+  else if (type == "grid") output->type = NodeType::grid;
+  else if (type == "wrap") output->type = NodeType::wrap;
+  else if (type == "adaptive_box") output->type = NodeType::adaptive_box;
   else if (type == "responsive_view") output->type = NodeType::responsive_view;
   else if (type == "scroll") output->type = NodeType::vertical_scroll;
   else if (type == "horizontal_scroll") output->type = NodeType::horizontal_scroll;
@@ -2119,6 +2129,24 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       if (!object_keys_are(value,
                            {"type", "children", "min_column_width",
                             "max_columns", "spacing", "flex", "classes"},
+                           path, error))
+        return false;
+      break;
+    case NodeType::grid:
+      if (!object_keys_are(value,
+                           {"type", "children", "columns", "spacing", "row_spacing", "flex", "classes"},
+                           path, error))
+        return false;
+      break;
+    case NodeType::wrap:
+      if (!object_keys_are(value,
+                           {"type", "children", "spacing", "row_spacing", "flex", "classes"},
+                           path, error))
+        return false;
+      break;
+    case NodeType::adaptive_box:
+      if (!object_keys_are(value,
+                           {"type", "children", "breakpoint", "spacing", "flex", "classes"},
                            path, error))
         return false;
       break;
@@ -2571,7 +2599,8 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   }
 
   if (output->type == NodeType::column || output->type == NodeType::row ||
-      output->type == NodeType::adaptive_grid ||
+      output->type == NodeType::adaptive_grid || output->type == NodeType::grid ||
+      output->type == NodeType::wrap || output->type == NodeType::adaptive_box ||
       is_scroll_area(output->type) || output->type == NodeType::card ||
       output->type == NodeType::callout) {
     if (output->type == NodeType::card && object_has(value, "variant")) {
@@ -2644,6 +2673,24 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
                  " adaptive_grid requires children, min_column_width, and max_columns";
       return false;
     }
+    if (output->type == NodeType::grid || output->type == NodeType::wrap ||
+        output->type == NodeType::adaptive_box)
+      output->spacing = 12.0F;
+    if (output->type == NodeType::grid) {
+      output->max_columns = 3;
+      if (object_has(value, "columns") &&
+          !read_bounded_integer(field("columns"), &output->max_columns,
+                                std::string(path) + ".columns", 1, 12, error))
+        return false;
+    }
+    if (object_has(value, "row_spacing") &&
+        !read_number(field("row_spacing"), &output->row_spacing,
+                     std::string(path) + ".row_spacing", 0.0F, 256.0F, error))
+      return false;
+    if (object_has(value, "breakpoint") &&
+        !read_number(field("breakpoint"), &output->breakpoint,
+                     std::string(path) + ".breakpoint", 240.0F, 3840.0F, error))
+      return false;
     if (object_has(value, "spacing") &&
         !read_number(field("spacing"), &output->spacing,
                      std::string(path) + ".spacing", 0.0F, 256.0F, error))
@@ -5252,6 +5299,19 @@ plainroot_ui_widget *build_node(
       guard.widget = plainroot_ui_adaptive_grid_create_v1(
           view->context, node.min_column_width, node.max_columns,
           node.spacing, node.spacing, node.flex);
+      break;
+    case NodeType::grid:
+      guard.widget = plainroot_ui_grid_create_v1(
+          view->context, node.max_columns, node.spacing, node.row_spacing, node.flex);
+      break;
+    case NodeType::wrap:
+      guard.widget = plainroot_ui_wrap_create_v1(
+          view->context, node.spacing, node.row_spacing, node.flex);
+      break;
+    case NodeType::adaptive_box:
+      guard.widget = plainroot_ui_adaptive_box_create_v1(
+          view->context, PLAINROOT_UI_AXIS_VERTICAL, PLAINROOT_UI_AXIS_HORIZONTAL,
+          node.breakpoint, node.spacing, node.flex);
       break;
     case NodeType::responsive_view:
       guard.widget = plainroot_ui_responsive_view_create_v1(
