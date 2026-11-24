@@ -123,6 +123,7 @@ struct plainroot_toolkit_lua_action_binding {
     std::variant<std::string, bool, int64_t, uint64_t, double> value;
   };
   std::vector<Argument> arguments;
+  plainroot_toolkit_lua_action_binding *secondary = nullptr;
 };
 
 struct plainroot_toolkit_lua_action_definition {
@@ -363,6 +364,7 @@ enum class NodeType {
   toggle_icon_button,
   fab,
   extended_fab,
+  split_button,
   form_field,
   text_field,
   search_field,
@@ -387,7 +389,7 @@ bool is_boolean_control(NodeType type) {
 
 bool is_action_button(NodeType type) {
   return type == NodeType::button || type == NodeType::icon_button || type == NodeType::fab ||
-      type == NodeType::extended_fab;
+      type == NodeType::extended_fab || type == NodeType::split_button;
 }
 
 bool is_field_variant(NodeType type) {
@@ -466,6 +468,7 @@ struct Node {
   std::string badge_description;
   std::string description;
   std::string action;
+  std::string secondary_action;
   std::string destination;
   std::string binding;
   std::string state_key;
@@ -561,6 +564,7 @@ void append_node_signature(std::string *signature, const Node &node) {
   append_node_signature_part(signature, node.accessible_name);
   append_node_signature_part(signature, node.description);
   append_node_signature_part(signature, node.action);
+  append_node_signature_part(signature, node.secondary_action);
   append_node_signature_part(signature, node.destination);
   append_node_signature_part(signature, node.binding);
   append_node_signature_part(signature, node.state_key);
@@ -935,7 +939,7 @@ bool charge_expanded_node_copy(const Node &node, size_t *aggregate_bytes,
                                std::string *error) {
   size_t node_bytes = sizeof(Node) + node.text.size() + node.placeholder.size() +
       node.accessible_name.size() + node.description.size() +
-      node.action.size() + node.binding.size() + node.state_key.size() +
+      node.action.size() + node.secondary_action.size() + node.binding.size() + node.state_key.size() +
       node.classes.size() + node.model_collection.size() +
       node.model_text_field.size();
   node_bytes += node.responsive_rules.size() * sizeof(ResponsiveRule);
@@ -2143,6 +2147,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   else if (type == "toggle_icon_button") output->type = NodeType::toggle_icon_button;
   else if (type == "fab") output->type = NodeType::fab;
   else if (type == "extended_fab") output->type = NodeType::extended_fab;
+  else if (type == "split_button") output->type = NodeType::split_button;
   else if (type == "form_field") output->type = NodeType::form_field;
   else if (type == "text_field") output->type = NodeType::text_field;
   else if (type == "search_field") output->type = NodeType::search_field;
@@ -2444,6 +2449,11 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
                             "arguments", "style",
                             "binding", "accessible_name", "tooltip", "badge", "flex", "classes"},
                            path, error))
+        return false;
+      break;
+    case NodeType::split_button:
+      if (!object_keys_are(value, {"type", "text", "action", "secondary_action", "style",
+                                   "accessible_name", "tooltip", "badge", "flex", "classes"}, path, error))
         return false;
       break;
     case NodeType::icon_button:
@@ -3517,6 +3527,16 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
                      std::string(path) + ".action", kMaximumActionBytes,
                      error, false))
       return false;
+    if (output->type == NodeType::split_button) {
+      if (!read_string(field("secondary_action"), &output->secondary_action,
+                       std::string(path) + ".secondary_action", kMaximumActionBytes, error, false))
+        return false;
+      if (output->secondary_action == output->action) {
+        *error = std::string(path) + ".secondary_action must differ from .action";
+        return false;
+      }
+      output->style = PLAINROOT_UI_BUTTON_STYLE_RAISED;
+    }
     if (object_has(value, "destination") &&
         !read_string(field("destination"), &output->destination,
                      std::string(path) + ".destination",
@@ -3873,6 +3893,17 @@ bool validate_action_nodes(
     }
     if (!has_action_event && !node->action_arguments.empty()) {
       *error = "typed button arguments require the host action-event callback";
+      return false;
+    }
+  }
+  if (!node->secondary_action.empty()) {
+    const auto *definition = find_action_definition(definitions, node->secondary_action);
+    if (definition == nullptr && (!definitions.empty() || has_action_event)) {
+      *error = "split button secondary action '" + node->secondary_action + "' is not registered by the host";
+      return false;
+    }
+    if (definition != nullptr && !definition->arguments.empty()) {
+      *error = "split button secondary action '" + node->secondary_action + "' must take no arguments";
       return false;
     }
   }
@@ -4249,6 +4280,11 @@ void dispatch_action(void *user_data, plainroot_ui_widget *) {
   } catch (...) {
     // Never propagate exceptions across the public callback boundary.
   }
+}
+
+void dispatch_secondary_action(void *user_data, plainroot_ui_widget *widget) {
+  auto *binding = static_cast<plainroot_toolkit_lua_action_binding *>(user_data);
+  dispatch_action(binding->secondary, widget);
 }
 
 plainroot_toolkit_lua_binding *find_binding(
@@ -6127,6 +6163,7 @@ plainroot_ui_widget *build_node(
       break;
     }
     case NodeType::button:
+    case NodeType::split_button:
     case NodeType::icon_button:
     case NodeType::fab:
     case NodeType::extended_fab: {
@@ -6153,7 +6190,17 @@ plainroot_ui_widget *build_node(
       auto *binding_pointer = binding.get();
       view->actions.push_back(std::move(binding));
       const auto name_length = static_cast<uint32_t>(node.accessible_name.size());
-      if (node.type == NodeType::icon_button) {
+      if (node.type == NodeType::split_button) {
+        guard.widget = plainroot_ui_split_button_create_v1(view->context,
+            text.data(), static_cast<uint32_t>(text.size()), node.flex,
+            dispatch_action, dispatch_secondary_action, binding_pointer);
+        auto secondary = std::make_unique<plainroot_toolkit_lua_action_binding>();
+        secondary->view = view;
+        secondary->widget = guard.widget;
+        secondary->action_id = node.secondary_action;
+        binding_pointer->secondary = secondary.get();
+        view->actions.push_back(std::move(secondary));
+      } else if (node.type == NodeType::icon_button) {
         guard.widget = plainroot_ui_icon_button_create_v1(view->context, node.icon,
             node.accessible_name.data(), name_length, node.flex, dispatch_action, binding_pointer);
       } else if (node.type == NodeType::fab) {
@@ -6167,7 +6214,7 @@ plainroot_ui_widget *build_node(
             text.data(), static_cast<uint32_t>(text.size()), node.flex, dispatch_action, binding_pointer);
       }
       binding_pointer->widget = guard.widget;
-      if (guard.widget != nullptr && node.type == NodeType::button &&
+      if (guard.widget != nullptr && (node.type == NodeType::button || node.type == NodeType::split_button) &&
           plainroot_ui_button_set_style_v1(guard.widget, node.style) !=
               PLAINROOT_UI_RESULT_OK) {
         *error = std::string(path) + " could not set button style";

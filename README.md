@@ -313,6 +313,13 @@ Toolkit Lua 0.9.16 accepts an optional bundled `icon` on each
 `button_group` option. The icon appears before the localized label in
 reading order. Selection still uses the signed integer option value.
 
+Toolkit Lua 0.9.17 adds `split_button`. Supply localized `text` with
+distinct `action` and `secondary_action` IDs. If the host registers typed
+actions, register both IDs with zero arguments. The primary command uses
+Enter or Space. Down and the trailing segment invoke the secondary command.
+The host can use that command to open an options menu. The control accepts
+the button styles, tooltips and badges.
+
 Labels, text fields, and buttons can share a UTF-8 string binding. The native
 host can update it, and user edits can notify the host through a callback.
 Button `binding` updates its visible label in place while keeping its `action`
