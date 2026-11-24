@@ -329,6 +329,9 @@ enum class NodeType {
   grid,
   wrap,
   adaptive_box,
+  alignment,
+  centered_row,
+  overlay,
   responsive_view,
   vertical_scroll,
   horizontal_scroll,
@@ -427,6 +430,10 @@ struct Node {
   float spacing = 0.0F;
   float row_spacing = 12.0F;
   float breakpoint = 600.0F;
+  uint32_t compact_axis = PLAINROOT_UI_AXIS_VERTICAL;
+  uint32_t expanded_axis = PLAINROOT_UI_AXIS_HORIZONTAL;
+  uint32_t horizontal_alignment = PLAINROOT_UI_ALIGN_STRETCH;
+  uint32_t vertical_alignment = PLAINROOT_UI_ALIGN_STRETCH;
   float min_column_width = 0.0F;
   uint32_t max_columns = 1;
   std::optional<uint32_t> responsive_default_index;
@@ -513,6 +520,10 @@ void append_node_signature(std::string *signature, const Node &node) {
                                std::bit_cast<uint32_t>(node.spacing));
   append_node_signature_number(signature, std::bit_cast<uint32_t>(node.row_spacing));
   append_node_signature_number(signature, std::bit_cast<uint32_t>(node.breakpoint));
+  append_node_signature_number(signature, node.compact_axis);
+  append_node_signature_number(signature, node.expanded_axis);
+  append_node_signature_number(signature, node.horizontal_alignment);
+  append_node_signature_number(signature, node.vertical_alignment);
   append_node_signature_number(signature,
                                std::bit_cast<uint32_t>(node.min_column_width));
   append_node_signature_number(signature, node.max_columns);
@@ -2044,6 +2055,9 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   else if (type == "grid") output->type = NodeType::grid;
   else if (type == "wrap") output->type = NodeType::wrap;
   else if (type == "adaptive_box") output->type = NodeType::adaptive_box;
+  else if (type == "alignment") output->type = NodeType::alignment;
+  else if (type == "centered_row") output->type = NodeType::centered_row;
+  else if (type == "overlay") output->type = NodeType::overlay;
   else if (type == "responsive_view") output->type = NodeType::responsive_view;
   else if (type == "scroll") output->type = NodeType::vertical_scroll;
   else if (type == "horizontal_scroll") output->type = NodeType::horizontal_scroll;
@@ -2118,6 +2132,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   switch (output->type) {
     case NodeType::column:
     case NodeType::row:
+    case NodeType::centered_row:
       if (!object_keys_are(value,
                            {"type", "children", "spacing", "flex", "classes"},
                            path, error))
@@ -2146,7 +2161,20 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       break;
     case NodeType::adaptive_box:
       if (!object_keys_are(value,
-                           {"type", "children", "breakpoint", "spacing", "flex", "classes"},
+                           {"type", "children", "breakpoint", "spacing", "flex", "classes",
+                            "compact_axis", "expanded_axis"},
+                           path, error))
+        return false;
+      break;
+    case NodeType::alignment:
+      if (!object_keys_are(value,
+                           {"type", "children", "horizontal", "vertical", "flex", "classes"},
+                           path, error))
+        return false;
+      break;
+    case NodeType::overlay:
+      if (!object_keys_are(value,
+                           {"type", "children", "flex", "classes"},
                            path, error))
         return false;
       break;
@@ -2601,6 +2629,8 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   if (output->type == NodeType::column || output->type == NodeType::row ||
       output->type == NodeType::adaptive_grid || output->type == NodeType::grid ||
       output->type == NodeType::wrap || output->type == NodeType::adaptive_box ||
+      output->type == NodeType::alignment || output->type == NodeType::centered_row ||
+      output->type == NodeType::overlay ||
       is_scroll_area(output->type) || output->type == NodeType::card ||
       output->type == NodeType::callout) {
     if (output->type == NodeType::card && object_has(value, "variant")) {
@@ -2674,8 +2704,46 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       return false;
     }
     if (output->type == NodeType::grid || output->type == NodeType::wrap ||
-        output->type == NodeType::adaptive_box)
+        output->type == NodeType::adaptive_box || output->type == NodeType::centered_row)
       output->spacing = 12.0F;
+    using LayoutOption = std::pair<std::string_view, uint32_t>;
+    const auto layout_option = [&](std::string_view key, uint32_t* target, const auto& options) {
+      if (!object_has(value, key)) return true;
+      const auto option_path = std::string(path) + "." + std::string(key);
+      std::string token;
+      if (!read_string(field(key), &token, option_path, 16, error, false)) return false;
+      const auto found = std::ranges::find(options, token, &LayoutOption::first);
+      if (found == options.end()) {
+        *error = option_path + " has an unsupported layout value";
+        return false;
+      }
+      *target = found->second;
+      return true;
+    };
+    if (output->type == NodeType::alignment) {
+      constexpr std::array alignment_options{
+          LayoutOption{"stretch", PLAINROOT_UI_ALIGN_STRETCH}, LayoutOption{"start", PLAINROOT_UI_ALIGN_START},
+          LayoutOption{"center", PLAINROOT_UI_ALIGN_CENTER}, LayoutOption{"end", PLAINROOT_UI_ALIGN_END}};
+      const Value children = field("children");
+      if (children.type() != PLAINROOT_CONFIG_VALUE_ARRAY || children.size() != 1) {
+        *error = std::string(path) + " alignment requires exactly one child";
+        return false;
+      }
+      if (!layout_option("horizontal", &output->horizontal_alignment, alignment_options) ||
+          !layout_option("vertical", &output->vertical_alignment, alignment_options))
+        return false;
+    }
+    if (output->type == NodeType::centered_row && field("children").size() > 3) {
+      *error = std::string(path) + " centered_row accepts at most three children";
+      return false;
+    }
+    if (output->type == NodeType::adaptive_box) {
+      constexpr std::array axis_options{
+          LayoutOption{"vertical", PLAINROOT_UI_AXIS_VERTICAL}, LayoutOption{"horizontal", PLAINROOT_UI_AXIS_HORIZONTAL}};
+      if (!layout_option("compact_axis", &output->compact_axis, axis_options) ||
+          !layout_option("expanded_axis", &output->expanded_axis, axis_options))
+        return false;
+    }
     if (output->type == NodeType::grid) {
       output->max_columns = 3;
       if (object_has(value, "columns") &&
@@ -5310,8 +5378,18 @@ plainroot_ui_widget *build_node(
       break;
     case NodeType::adaptive_box:
       guard.widget = plainroot_ui_adaptive_box_create_v1(
-          view->context, PLAINROOT_UI_AXIS_VERTICAL, PLAINROOT_UI_AXIS_HORIZONTAL,
+          view->context, node.compact_axis, node.expanded_axis,
           node.breakpoint, node.spacing, node.flex);
+      break;
+    case NodeType::alignment:
+      guard.widget = plainroot_ui_alignment_create_v1(
+          view->context, node.horizontal_alignment, node.vertical_alignment, node.flex);
+      break;
+    case NodeType::centered_row:
+      guard.widget = plainroot_ui_centered_row_create_v1(view->context, node.spacing, node.flex);
+      break;
+    case NodeType::overlay:
+      guard.widget = plainroot_ui_overlay_create_v1(view->context, node.flex);
       break;
     case NodeType::responsive_view:
       guard.widget = plainroot_ui_responsive_view_create_v1(

@@ -226,6 +226,15 @@ below its `breakpoint` and horizontally at or above it. The breakpoint
 accepts 240–3840 logical units and defaults to 600. Spacing accepts 0–256
 logical units and defaults to 12. A grid defaults to three columns.
 
+Toolkit Lua 0.9.5 lets an `adaptive_box` choose `compact_axis` and
+`expanded_axis` independently. Each accepts `horizontal` or `vertical`.
+An `alignment` takes one child and accepts `horizontal` and `vertical`
+values of `stretch`, `start`, `center`, or `end`. Both default to
+`stretch`. A `centered_row` takes up to three children in logical start,
+center, and end order. Use an empty column for an unused position before a
+populated one. An `overlay` shares the same bounds among its children and
+paints them in order, with the last child in front.
+
 Labels, text fields, and buttons can share a UTF-8 string binding. The native
 host can update it, and user edits can notify the host through a callback.
 Button `binding` updates its visible label in place while keeping its `action`
