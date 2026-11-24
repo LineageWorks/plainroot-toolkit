@@ -330,6 +330,8 @@ enum class NodeType {
   vertical_scroll,
   padding,
   card,
+  callout,
+  divider,
   label,
   paragraph,
   form_field,
@@ -428,6 +430,8 @@ struct Node {
   uint32_t style = PLAINROOT_UI_BUTTON_STYLE_FILLED;
   uint32_t typography = PLAINROOT_UI_LABEL_BODY;
   uint32_t card_variant = PLAINROOT_UI_CARD_FILLED;
+  uint32_t callout_color = PLAINROOT_UI_COLOR_INFO_V5;
+  uint32_t divider_axis = PLAINROOT_UI_AXIS_HORIZONTAL;
   uint32_t visible_lines = 3;
   uint32_t maximum_bytes = static_cast<uint32_t>(kMaximumTextBytes);
   std::vector<TextRule> validation_rules;
@@ -526,6 +530,8 @@ void append_node_signature(std::string *signature, const Node &node) {
   append_node_signature_number(signature, node.style);
   append_node_signature_number(signature, node.typography);
   append_node_signature_number(signature, node.card_variant);
+  append_node_signature_number(signature, node.callout_color);
+  append_node_signature_number(signature, node.divider_axis);
   append_node_signature_number(signature, node.visible_lines);
   append_node_signature_number(signature, node.maximum_bytes);
   append_node_signature_number(signature, node.validation_rules.size());
@@ -2017,6 +2023,8 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   else if (type == "scroll") output->type = NodeType::vertical_scroll;
   else if (type == "padding") output->type = NodeType::padding;
   else if (type == "card") output->type = NodeType::card;
+  else if (type == "callout") output->type = NodeType::callout;
+  else if (type == "divider") output->type = NodeType::divider;
   else if (type == "label") output->type = NodeType::label;
   else if (type == "paragraph") output->type = NodeType::paragraph;
   else if (type == "form_field") output->type = NodeType::form_field;
@@ -2119,6 +2127,16 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
     case NodeType::card:
       if (!object_keys_are(value,
                            {"type", "children", "variant", "flex", "classes"},
+                           path, error))
+        return false;
+      break;
+    case NodeType::callout:
+      if (!object_keys_are(value, {"type", "children", "tone", "flex", "classes"},
+                           path, error))
+        return false;
+      break;
+    case NodeType::divider:
+      if (!object_keys_are(value, {"type", "orientation", "flex", "classes"},
                            path, error))
         return false;
       break;
@@ -2524,7 +2542,8 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
 
   if (output->type == NodeType::column || output->type == NodeType::row ||
       output->type == NodeType::adaptive_grid ||
-      output->type == NodeType::vertical_scroll || output->type == NodeType::card) {
+      output->type == NodeType::vertical_scroll || output->type == NodeType::card ||
+      output->type == NodeType::callout) {
     if (output->type == NodeType::card && object_has(value, "variant")) {
       const auto variant_path = std::string(path) + ".variant";
       std::string variant;
@@ -2535,6 +2554,20 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       else if (variant == "elevated") output->card_variant = PLAINROOT_UI_CARD_ELEVATED;
       else {
         *error = variant_path + " must be filled, outlined, or elevated";
+        return false;
+      }
+    }
+    if (output->type == NodeType::callout && object_has(value, "tone")) {
+      const auto tone_path = std::string(path) + ".tone";
+      std::string tone;
+      if (!read_string(field("tone"), &tone, tone_path, 16, error, false))
+        return false;
+      if (tone == "info") output->callout_color = PLAINROOT_UI_COLOR_INFO_V5;
+      else if (tone == "success") output->callout_color = PLAINROOT_UI_COLOR_SUCCESS_V5;
+      else if (tone == "warning") output->callout_color = PLAINROOT_UI_COLOR_WARNING_V5;
+      else if (tone == "error") output->callout_color = PLAINROOT_UI_COLOR_ERROR_V3;
+      else {
+        *error = tone_path + " must be info, success, warning, or error";
         return false;
       }
     }
@@ -2586,6 +2619,19 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
                         component_stack,
                         &output->children.back(), error))
           return false;
+      }
+    }
+  } else if (output->type == NodeType::divider) {
+    if (object_has(value, "orientation")) {
+      const auto orientation_path = std::string(path) + ".orientation";
+      std::string orientation;
+      if (!read_string(field("orientation"), &orientation, orientation_path, 16, error, false))
+        return false;
+      if (orientation == "horizontal") output->divider_axis = PLAINROOT_UI_AXIS_HORIZONTAL;
+      else if (orientation == "vertical") output->divider_axis = PLAINROOT_UI_AXIS_VERTICAL;
+      else {
+        *error = orientation_path + " must be horizontal or vertical";
+        return false;
       }
     }
   } else if (output->type == NodeType::padding) {
@@ -5176,6 +5222,14 @@ plainroot_ui_widget *build_node(
     case NodeType::card:
       guard.widget = plainroot_ui_card_create_v1(
           view->context, node.card_variant, node.flex);
+      break;
+    case NodeType::callout:
+      guard.widget = plainroot_ui_callout_create_v1(
+          view->context, node.callout_color, node.flex);
+      break;
+    case NodeType::divider:
+      guard.widget = plainroot_ui_divider_create_v1(
+          view->context, node.divider_axis, PLAINROOT_UI_COLOR_OUTLINE_VARIANT_V3, node.flex);
       break;
     case NodeType::label: {
       auto *binding = node.binding.empty()
