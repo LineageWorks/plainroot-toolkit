@@ -359,6 +359,10 @@ enum class NodeType {
   paragraph,
   code_block,
   progress_indicator,
+  icon_button,
+  toggle_icon_button,
+  fab,
+  extended_fab,
   form_field,
   text_field,
   search_field,
@@ -378,7 +382,12 @@ enum class NodeType {
 };
 
 bool is_boolean_control(NodeType type) {
-  return type == NodeType::switch_control || type == NodeType::checkbox;
+  return type == NodeType::switch_control || type == NodeType::checkbox || type == NodeType::toggle_icon_button;
+}
+
+bool is_action_button(NodeType type) {
+  return type == NodeType::button || type == NodeType::icon_button || type == NodeType::fab ||
+      type == NodeType::extended_fab;
 }
 
 bool is_field_variant(NodeType type) {
@@ -446,6 +455,8 @@ struct Node {
   std::string slot_id;
   uint32_t progress_shape = PLAINROOT_UI_PROGRESS_LINEAR;
   bool progress_indeterminate = false;
+  uint32_t icon = 0;
+  uint32_t fab_size = PLAINROOT_UI_FAB_SIZE_STANDARD;
   std::string placeholder;
   std::string accessible_name;
   std::string tooltip_text;
@@ -634,6 +645,8 @@ void append_node_signature(std::string *signature, const Node &node) {
   append_node_signature_number(signature, node.content_height);
   append_node_signature_number(signature, node.visible_lines);
   append_node_signature_number(signature, node.progress_shape);
+  append_node_signature_number(signature, node.icon);
+  append_node_signature_number(signature, node.fab_size);
   append_node_signature_number(signature, node.progress_indeterminate ? 1U : 0U);
   append_node_signature_number(signature, node.maximum_bytes);
   append_node_signature_number(signature, node.validation_rules.size());
@@ -1426,32 +1439,11 @@ bool navigation_icon(Value value, uint32_t *icon, std::string_view path,
   *icon = 0;
   std::string name;
   if (!read_string(value, &name, path, 32, error, false)) return false;
-  constexpr std::pair<std::string_view, uint32_t> icons[]{
-      {"add", PLAINROOT_UI_ICON_ADD},
-      {"arrow_back", PLAINROOT_UI_ICON_ARROW_BACK},
-      {"arrow_forward", PLAINROOT_UI_ICON_ARROW_FORWARD},
-      {"check", PLAINROOT_UI_ICON_CHECK},
-      {"chevron_left", PLAINROOT_UI_ICON_CHEVRON_LEFT},
-      {"chevron_right", PLAINROOT_UI_ICON_CHEVRON_RIGHT},
-      {"close", PLAINROOT_UI_ICON_CLOSE},
-      {"delete", PLAINROOT_UI_ICON_DELETE},
-      {"edit", PLAINROOT_UI_ICON_EDIT},
-      {"favorite", PLAINROOT_UI_ICON_FAVORITE},
-      {"home", PLAINROOT_UI_ICON_HOME},
-      {"info", PLAINROOT_UI_ICON_INFO},
-      {"menu", PLAINROOT_UI_ICON_MENU},
-      {"more", PLAINROOT_UI_ICON_MORE},
-      {"search", PLAINROOT_UI_ICON_SEARCH},
-      {"settings", PLAINROOT_UI_ICON_SETTINGS},
-  };
-  const auto found = std::find_if(
-      std::begin(icons), std::end(icons),
-      [&name](const auto &entry) { return entry.first == name; });
-  if (found == std::end(icons)) {
+  *icon = plainroot_ui_icon_from_name_v1(name.data(), static_cast<uint32_t>(name.size()));
+  if (*icon == 0) {
     *error = std::string(path) + " names an unsupported icon";
     return false;
   }
-  *icon = found->second;
   return true;
 }
 
@@ -2145,6 +2137,10 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   else if (type == "paragraph") output->type = NodeType::paragraph;
   else if (type == "code_block") output->type = NodeType::code_block;
   else if (type == "progress_indicator") output->type = NodeType::progress_indicator;
+  else if (type == "icon_button") output->type = NodeType::icon_button;
+  else if (type == "toggle_icon_button") output->type = NodeType::toggle_icon_button;
+  else if (type == "fab") output->type = NodeType::fab;
+  else if (type == "extended_fab") output->type = NodeType::extended_fab;
   else if (type == "form_field") output->type = NodeType::form_field;
   else if (type == "text_field") output->type = NodeType::text_field;
   else if (type == "search_field") output->type = NodeType::search_field;
@@ -2407,6 +2403,11 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
                            path, error))
         return false;
       break;
+    case NodeType::toggle_icon_button:
+      if (!object_keys_are(value, {"type", "text", "checked", "binding", "icon", "state_key",
+                                   "accessible_name", "tooltip", "badge", "flex", "classes"}, path, error))
+        return false;
+      break;
     case NodeType::slider_control:
     case NodeType::number_stepper:
       if (!object_keys_are(value,
@@ -2442,6 +2443,17 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
                             "binding", "accessible_name", "tooltip", "badge", "flex", "classes"},
                            path, error))
         return false;
+      break;
+    case NodeType::icon_button:
+    case NodeType::fab:
+    case NodeType::extended_fab:
+      if (!object_keys_are(value, {"type", "text", "action", "destination", "arguments", "icon", "size",
+                                   "accessible_name", "tooltip", "badge", "flex", "classes"}, path, error))
+        return false;
+      if (output->type != NodeType::fab && object_has(value, "size")) {
+        *error = std::string(path) + ".size applies to fab only";
+        return false;
+      }
       break;
     case NodeType::table:
       if (!object_keys_are(value,
@@ -3481,7 +3493,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
     output->minimum = minimum->value;
     output->maximum = maximum->value;
     output->step = 0.0;
-  } else if (output->type == NodeType::button) {
+  } else if (is_action_button(output->type)) {
     if (object_has(value, "children") || object_has(value, "spacing") ||
         object_has(value, "padding") || object_has(value, "typography") ||
         (object_has(value, "action") ==
@@ -3545,6 +3557,10 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
     if (output->accessible_name.empty() &&
         output->model_accessible_name_field.empty())
       output->accessible_name = output->text;
+    if (output->type != NodeType::button && output->text.empty() && output->model_text_field.empty()) {
+      *error = std::string(path) + ".text must not be empty";
+      return false;
+    }
     if (object_has(value, "arguments")) {
       const Value arguments = field("arguments");
       if (arguments.type() != PLAINROOT_CONFIG_VALUE_OBJECT &&
@@ -3672,6 +3688,19 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       }
     }
   }
+  const bool requires_icon = output->type == NodeType::icon_button || output->type == NodeType::toggle_icon_button ||
+      output->type == NodeType::fab;
+  if ((requires_icon || object_has(value, "icon")) &&
+      !navigation_icon(field("icon"), &output->icon, std::string(path) + ".icon", error)) return false;
+  if (output->type == NodeType::fab && object_has(value, "size")) {
+    std::string size;
+    if (!read_string(field("size"), &size, std::string(path) + ".size", 16, error, false)) return false;
+    if (size == "large") output->fab_size = PLAINROOT_UI_FAB_SIZE_LARGE;
+    else if (size != "standard") {
+      *error = std::string(path) + ".size must be standard or large";
+      return false;
+    }
+  }
   const auto attachment_text = [&](Value object, std::string_view field_name,
                                    std::string_view group, std::string* target, bool multiline = false) {
     const auto text_path = std::string(path) + "." + std::string(group) + "." + std::string(field_name);
@@ -3709,7 +3738,7 @@ bool validate_action_nodes(
     const std::vector<plainroot_toolkit_lua_action_definition> &definitions,
     const std::vector<plainroot_toolkit_lua_route_definition> &routes,
     bool has_action_event, bool has_route_callback, std::string *error) {
-  if (node->type == NodeType::button && !node->destination.empty()) {
+  if (is_action_button(node->type) && !node->destination.empty()) {
     if (find_route_definition(routes, node->destination) == nullptr) {
       *error = "button destination '" + node->destination +
                "' is not registered by the host";
@@ -3720,9 +3749,9 @@ bool validate_action_nodes(
       return false;
     }
   }
-  if ((node->type == NodeType::button && node->destination.empty()) ||
+  if ((is_action_button(node->type) && node->destination.empty()) ||
       (is_field_variant(node->type) && !node->action.empty())) {
-    const std::string source = node->type == NodeType::button ? "button action" : "field submit action";
+    const std::string source = is_action_button(node->type) ? "button action" : "field submit action";
     const auto *definition = find_action_definition(definitions, node->action);
     if (!definitions.empty() && definition == nullptr) {
       *error =
@@ -3923,7 +3952,7 @@ bool apply_model_item(Node *node, const ModelCollection &collection,
     argument.value = item.fields[index];
     argument.model_field.clear();
   }
-  if ((node->type == NodeType::button || node->type == NodeType::label) &&
+  if ((is_action_button(node->type) || node->type == NodeType::label) &&
       node->accessible_name.empty()) {
     if (!charge_expanded_model(expanded_model_bytes, node->text.size(), error))
       return false;
@@ -5960,22 +5989,25 @@ plainroot_ui_widget *build_node(
       break;
     }
     case NodeType::switch_control:
-    case NodeType::checkbox: {
+    case NodeType::checkbox:
+    case NodeType::toggle_icon_button: {
       auto *binding = find_boolean_binding(view, node.binding);
       if (binding == nullptr) {
         *error = std::string(path) + " refers to a missing boolean binding";
         return nullptr;
       }
       const bool checkbox = node.type == NodeType::checkbox;
+      const bool icon_toggle = node.type == NodeType::toggle_icon_button;
       const auto create = checkbox ? plainroot_ui_checkbox_create_v1
                                    : plainroot_ui_switch_create_v1;
       const auto changed = checkbox
           ? dispatch_boolean_changed<plainroot_ui_checkbox_get_checked_v1>
           : dispatch_boolean_changed<plainroot_ui_switch_get_checked_v1>;
-      guard.widget = create(
-          view->context, node.text.data(),
-          static_cast<uint32_t>(node.text.size()),
-          binding->value ? 1U : 0U, node.flex, changed, binding);
+      guard.widget = icon_toggle ? plainroot_ui_toggle_icon_button_create_v1(
+          view->context, node.icon, node.accessible_name.data(), static_cast<uint32_t>(node.accessible_name.size()),
+          binding->value ? 1U : 0U, node.flex, dispatch_boolean_changed<plainroot_ui_icon_button_get_checked_v1>, binding)
+          : create(view->context, node.text.data(), static_cast<uint32_t>(node.text.size()),
+                   binding->value ? 1U : 0U, node.flex, changed, binding);
       if (guard.widget != nullptr &&
           plainroot_ui_widget_set_accessible_name_v1(
               guard.widget, node.accessible_name.data(),
@@ -5986,8 +6018,8 @@ plainroot_ui_widget *build_node(
         return nullptr;
       }
       if (guard.widget != nullptr) {
-        const auto set_checked = checkbox ? plainroot_ui_checkbox_set_checked_v1
-                                          : plainroot_ui_switch_set_checked_v1;
+        const auto set_checked = icon_toggle ? plainroot_ui_icon_button_set_checked_v1
+            : checkbox ? plainroot_ui_checkbox_set_checked_v1 : plainroot_ui_switch_set_checked_v1;
         binding->widgets.push_back({guard.widget, set_checked});
       }
       break;
@@ -6086,7 +6118,10 @@ plainroot_ui_widget *build_node(
       binding->widgets.emplace_back(guard.widget, false);
       break;
     }
-    case NodeType::button: {
+    case NodeType::button:
+    case NodeType::icon_button:
+    case NodeType::fab:
+    case NodeType::extended_fab: {
       auto *text_binding = node.binding.empty()
           ? nullptr : find_binding(view, node.binding);
       if (!node.binding.empty() && text_binding == nullptr) {
@@ -6109,12 +6144,22 @@ plainroot_ui_widget *build_node(
       }
       auto *binding_pointer = binding.get();
       view->actions.push_back(std::move(binding));
-      guard.widget = plainroot_ui_button_create_v1(
-          view->context, text.data(), static_cast<uint32_t>(text.size()),
-          node.flex,
-          dispatch_action, binding_pointer);
+      const auto name_length = static_cast<uint32_t>(node.accessible_name.size());
+      if (node.type == NodeType::icon_button) {
+        guard.widget = plainroot_ui_icon_button_create_v1(view->context, node.icon,
+            node.accessible_name.data(), name_length, node.flex, dispatch_action, binding_pointer);
+      } else if (node.type == NodeType::fab) {
+        guard.widget = plainroot_ui_fab_create_v1(view->context, node.icon,
+            node.accessible_name.data(), name_length, node.fab_size, node.flex, dispatch_action, binding_pointer);
+      } else if (node.type == NodeType::extended_fab) {
+        guard.widget = plainroot_ui_extended_fab_create_v1(view->context, node.icon,
+            text.data(), static_cast<uint32_t>(text.size()), node.flex, dispatch_action, binding_pointer);
+      } else {
+        guard.widget = plainroot_ui_button_create_v1(view->context,
+            text.data(), static_cast<uint32_t>(text.size()), node.flex, dispatch_action, binding_pointer);
+      }
       binding_pointer->widget = guard.widget;
-      if (guard.widget != nullptr &&
+      if (guard.widget != nullptr && node.type == NodeType::button &&
           plainroot_ui_button_set_style_v1(guard.widget, node.style) !=
               PLAINROOT_UI_RESULT_OK) {
         *error = std::string(path) + " could not set button style";
@@ -7460,7 +7505,7 @@ plainroot_toolkit_lua_view_create_v1(
     bool has_submit = false;
     bool has_route = false;
     const auto inspect_actions = [&](const auto &self, const Node &node) -> void {
-      if (node.type == NodeType::button) {
+      if (is_action_button(node.type)) {
         has_action |= node.destination.empty();
         has_route |= !node.destination.empty();
       }

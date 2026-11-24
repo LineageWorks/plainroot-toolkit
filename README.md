@@ -301,6 +301,14 @@ dot. All four text fields can use localized message records. The native UI
 presents tooltips and uses the badge description for accessibility when both
 properties are present.
 
+Toolkit Lua 0.9.15 adds `icon_button`, `toggle_icon_button`, `fab`, and
+`extended_fab`. Use localized `text` for the accessible caption. On an
+extended FAB the caption is also the visible label. `icon` uses a stable
+bundled UI icon name and is optional on an extended FAB. `fab` accepts
+`size = "standard"` or `size = "large"`. Action buttons dispatch the usual
+named command or route. A toggle icon button uses a boolean `binding` and
+an initial `checked` state. All four accept tooltips and badges.
+
 Labels, text fields, and buttons can share a UTF-8 string binding. The native
 host can update it, and user edits can notify the host through a callback.
 Button `binding` updates its visible label in place while keeping its `action`

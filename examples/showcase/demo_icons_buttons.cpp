@@ -244,6 +244,10 @@ bool append_icons_buttons_view(plainroot_ui_context *context,
       context, PLAINROOT_UI_ICON_ADD, _("Create note"),
       static_cast<uint32_t>(std::string_view(_("Create note")).size()),
       0.0F, activate_fab, fab_status);
+  const std::string_view open = _("Open");
+  auto *text_fab = plainroot_ui_extended_fab_create_v1(
+      context, 0, open.data(), static_cast<uint32_t>(open.size()),
+      0.0F, activate_fab, fab_status);
   const std::array icons{
       std::pair{PLAINROOT_UI_ICON_HOME, _("Home")},
       std::pair{PLAINROOT_UI_ICON_SEARCH, _("Search")},
@@ -276,7 +280,7 @@ bool append_icons_buttons_view(plainroot_ui_context *context,
       fab_heading == nullptr || fab_detail == nullptr || fab_row == nullptr ||
       fab_status == nullptr || more_button == nullptr ||
       favorite_button == nullptr || raster_button == nullptr || standard_fab == nullptr ||
-      large_fab == nullptr || extended_fab == nullptr ||
+      large_fab == nullptr || extended_fab == nullptr || text_fab == nullptr ||
       std::any_of(icon_widgets.begin(), icon_widgets.end(),
                   [](const auto *widget) { return widget == nullptr; }) ||
       plainroot_ui_label_set_typography_v1(
@@ -343,6 +347,7 @@ bool append_icons_buttons_view(plainroot_ui_context *context,
       !add_child(fab_row, standard_fab, error) ||
       !add_child(fab_row, large_fab, error) ||
       !add_child(fab_row, extended_fab, error) ||
+      !add_child(fab_row, text_fab, error) ||
       !add_child(content, fab_status, error))
     return false;
 
