@@ -302,6 +302,13 @@ bool layout_direction(uint32_t direction) {
     if (!require(row != nullptr && child_count(row) == 4,
                  "bar row contains leading action, title, and two trailing actions"))
       return false;
+    if (!require(plainroot_toolkit_app_bar_get_action_v1(fixture.app_bar, 10) == child(row, 0) &&
+                 plainroot_toolkit_app_bar_get_action_v1(fixture.app_bar, 11) == child(row, 2) &&
+                 plainroot_toolkit_app_bar_get_action_v1(fixture.app_bar, 12) == child(row, 3) &&
+                 plainroot_toolkit_app_bar_get_action_v1(fixture.app_bar, 0) == nullptr &&
+                 plainroot_toolkit_app_bar_get_action_v1(fixture.app_bar, 42) == nullptr,
+                 "finds the borrowed action widgets by stable ID"))
+      return false;
     const auto bar_bounds = bounds(root);
     const auto row_bounds = bounds(row);
     const auto leading = bounds(child(row, 0));

@@ -101,36 +101,24 @@ plainroot_toolkit_result_v1 replace_actions(
 
 namespace plainroot::toolkit {
 void focus_app_bar_action_internal(plainroot_toolkit_app_bar* bar, uint32_t id) {
-  for (const auto& action : bar->actions)
-    if (action.id == id && action.widget != nullptr)
-      (void)plainroot_ui_widget_accessibility_perform_action_v1(
-          action.widget, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
+  if (auto* action = plainroot_toolkit_app_bar_get_action_v1(bar, id))
+    (void)plainroot_ui_widget_accessibility_perform_action_v1(action, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
 }
 
 bool app_bar_action_focused_internal(plainroot_toolkit_app_bar* bar,
                                      uint32_t id) {
-  if (bar == nullptr) return false;
-  for (const auto& action : bar->actions) {
-    if (action.id != id || action.widget == nullptr) continue;
-    plainroot_ui_accessibility_info_v1 info{};
-    info.struct_size = sizeof(info);
-    return plainroot_ui_widget_accessibility_v1(action.widget, &info) ==
-               PLAINROOT_UI_RESULT_OK &&
-           (info.state & PLAINROOT_UI_WIDGET_STATE_FOCUSED) != 0;
-  }
-  return false;
+  const auto* action = plainroot_toolkit_app_bar_get_action_v1(bar, id);
+  plainroot_ui_accessibility_info_v1 info{};
+  info.struct_size = sizeof(info);
+  return action != nullptr && plainroot_ui_widget_accessibility_v1(action, &info) == PLAINROOT_UI_RESULT_OK &&
+      (info.state & PLAINROOT_UI_WIDGET_STATE_FOCUSED) != 0;
 }
 
 bool set_app_bar_menu_anchor_internal(plainroot_toolkit_app_bar* bar,
                                       uint32_t id,
                                       plainroot_ui_widget* menu) {
-  if (bar == nullptr || menu == nullptr) return false;
-  for (const auto& action : bar->actions) {
-    if (action.id != id || action.widget == nullptr) continue;
-    return plainroot_ui_menu_set_anchor_v1(menu, action.widget) ==
-           PLAINROOT_UI_RESULT_OK;
-  }
-  return false;
+  auto* action = plainroot_toolkit_app_bar_get_action_v1(bar, id);
+  return action != nullptr && plainroot_ui_menu_set_anchor_v1(menu, action) == PLAINROOT_UI_RESULT_OK;
 }
 
 plainroot_toolkit_result_v1 configure_app_bar_internal(
@@ -200,6 +188,14 @@ extern "C" plainroot_toolkit_result_v1 plainroot_toolkit_app_bar_create_v1(
 extern "C" void plainroot_toolkit_app_bar_destroy(plainroot_toolkit_app_bar* bar) { delete bar; }
 extern "C" plainroot_ui_widget* plainroot_toolkit_app_bar_get_widget_v1(
     const plainroot_toolkit_app_bar* bar) { return bar == nullptr ? nullptr : bar->root; }
+
+extern "C" plainroot_ui_widget* plainroot_toolkit_app_bar_get_action_v1(
+    const plainroot_toolkit_app_bar* bar, uint32_t action_id) {
+  if (bar == nullptr || action_id == 0) return nullptr;
+  for (const auto& action : bar->actions)
+    if (action.id == action_id) return action.widget;
+  return nullptr;
+}
 
 extern "C" plainroot_toolkit_result_v1 plainroot_toolkit_app_bar_set_title_v1(
     plainroot_toolkit_app_bar* bar, const char* title, uint32_t length) {

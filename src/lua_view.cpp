@@ -397,7 +397,9 @@ enum class NodeType {
   table,
   repeat,
   row_selection,
-  navigation_drawer
+  navigation_drawer,
+  menu_button,
+  app_bar
 };
 
 bool is_boolean_control(NodeType type) {
@@ -459,6 +461,30 @@ struct SelectionOption {
   int32_t value = 0;
   uint32_t icon = 0;
   std::string action;
+};
+
+enum class MenuEntryType { command, separator, submenu };
+
+struct MenuEntry {
+  MenuEntryType type = MenuEntryType::command;
+  std::string label;
+  std::string action;
+  bool enabled = true;
+  std::vector<MenuEntry> children;
+};
+
+struct BarAction {
+  uint32_t id = 0;
+  uint32_t icon = 0;
+  std::string label;
+  std::string action;
+  std::optional<std::vector<MenuEntry>> menu;
+  bool enabled = true;
+};
+
+struct AppBar {
+  std::optional<BarAction> leading;
+  std::vector<BarAction> trailing;
 };
 
 struct TableColumn {
@@ -584,6 +610,7 @@ struct Node {
   double number_value = 0.0;
   std::vector<SelectionOption> options;
   bool compact_drawer = false;
+  std::variant<std::monostate, std::vector<MenuEntry>, AppBar> chrome;
   std::vector<TableColumn> table_columns;
   std::vector<ResponsiveRule> responsive_rules;
   uint32_t style = PLAINROOT_UI_BUTTON_STYLE_FILLED;
@@ -2060,6 +2087,109 @@ bool parse_button_style(std::string_view name, uint32_t *style) {
   return false;
 }
 
+struct ChromeParse {
+  const plainroot_toolkit_lua_view_options_v1* options;
+  uint32_t maximum_depth;
+  uint32_t maximum_nodes;
+  uint32_t& node_count;
+  std::string* error;
+
+  bool charge(uint32_t depth, const std::string& path) const {
+    if (depth > maximum_depth || ++node_count > maximum_nodes) {
+      *error = path + " exceeds a widget limit";
+      return false;
+    }
+    return true;
+  }
+};
+
+bool read_enabled(Value value, bool& enabled, const std::string& path, std::string* error) {
+  if (!object_has(value, "enabled") || value.get("enabled").boolean(&enabled)) return true;
+  *error = path + ".enabled must be Boolean";
+  return false;
+}
+
+bool read_menu(Value value, const std::string& path, const ChromeParse& parse, uint32_t depth,
+               uint32_t levels, std::vector<MenuEntry>& entries) {
+  if (levels == 0 || (value.type() != PLAINROOT_CONFIG_VALUE_ARRAY &&
+      value.type() != PLAINROOT_CONFIG_VALUE_EMPTY_TABLE) || value.size() > 32) {
+    *parse.error = path + " requires a menu list within the depth and entry limits";
+    return false;
+  }
+  if (!parse.charge(depth, path)) return false;
+  entries.reserve(value.size());
+  for (size_t index = 0; index < value.size(); ++index) {
+    const auto source = value.at(index);
+    const auto item_path = path + "[" + std::to_string(index + 1) + "]";
+    if (!parse.charge(depth + 1, item_path)) return false;
+    MenuEntry entry;
+    const auto type = source.get("type").string();
+    if (type == "separator") {
+      if (!object_keys_are(source, {"type"}, item_path, parse.error)) return false;
+      entry.type = MenuEntryType::separator;
+    } else if (type == "item" || type == "submenu") {
+      const bool submenu = type == "submenu";
+      if (!(submenu ? object_keys_are(source, {"type", "label", "items", "enabled"}, item_path, parse.error)
+                    : object_keys_are(source, {"type", "label", "action", "enabled"}, item_path, parse.error)) ||
+          !resolve_text(source.get("label"), parse.options, &entry.label, item_path + ".label", parse.error) ||
+          !read_enabled(source, entry.enabled, item_path, parse.error)) return false;
+      if (entry.label.empty()) {
+        *parse.error = item_path + ".label must not be empty";
+        return false;
+      }
+      if (submenu) {
+        entry.type = MenuEntryType::submenu;
+        if (!read_menu(source.get("items"), item_path + ".items", parse, depth + 2, levels - 1, entry.children))
+          return false;
+      } else if (!read_string(source.get("action"), &entry.action, item_path + ".action",
+                             kMaximumActionBytes, parse.error, false)) return false;
+    } else {
+      *parse.error = item_path + " requires item, separator, or submenu";
+      return false;
+    }
+    entries.push_back(std::move(entry));
+  }
+  return true;
+}
+
+bool read_bar_action(Value value, const std::string& path, const ChromeParse& parse, uint32_t depth,
+                     std::unordered_set<uint32_t>& ids, BarAction& action) {
+  int64_t id = 0;
+  if (!parse.charge(depth, path) ||
+      !object_keys_are(value, {"id", "label", "icon", "action", "menu", "enabled"}, path, parse.error) ||
+      !resolve_text(value.get("label"), parse.options, &action.label, path + ".label", parse.error) ||
+      !read_bundled_icon(value.get("icon"), &action.icon, path + ".icon", parse.error) ||
+      !read_enabled(value, action.enabled, path, parse.error)) return false;
+  if (!value.get("id").integer(&id) || id <= 0 || id > UINT32_MAX ||
+      !ids.insert(static_cast<uint32_t>(id)).second || action.label.empty() ||
+      object_has(value, "action") == object_has(value, "menu")) {
+    *parse.error = path + " requires a unique positive ID, label, and one action or menu";
+    return false;
+  }
+  action.id = static_cast<uint32_t>(id);
+  if (object_has(value, "menu"))
+    return read_menu(value.get("menu"), path + ".menu", parse, depth + 1, 3, action.menu.emplace());
+  return read_string(value.get("action"), &action.action, path + ".action", kMaximumActionBytes, parse.error, false);
+}
+
+bool read_app_bar(Value value, const std::string& path, const ChromeParse& parse, uint32_t depth, AppBar& bar) {
+  std::unordered_set<uint32_t> ids;
+  if (object_has(value, "leading") &&
+      !read_bar_action(value.get("leading"), path + ".leading", parse, depth, ids, bar.leading.emplace())) return false;
+  if (!object_has(value, "actions")) return true;
+  const auto actions = value.get("actions");
+  if ((actions.type() != PLAINROOT_CONFIG_VALUE_ARRAY && actions.type() != PLAINROOT_CONFIG_VALUE_EMPTY_TABLE) ||
+      actions.size() > 2) {
+    *parse.error = path + ".actions must contain up to two trailing actions";
+    return false;
+  }
+  bar.trailing.reserve(actions.size());
+  for (size_t index = 0; index < actions.size(); ++index)
+    if (!read_bar_action(actions.at(index), path + ".actions[" + std::to_string(index + 1) + "]",
+                         parse, depth, ids, bar.trailing.emplace_back())) return false;
+  return true;
+}
+
 bool parse_node(Value value, std::string_view path, uint32_t depth,
                 uint32_t maximum_depth, uint32_t maximum_nodes,
                 uint32_t *node_count,
@@ -2232,6 +2362,8 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   else if (type == "button") output->type = NodeType::button;
   else if (type == "row_selection") output->type = NodeType::row_selection;
   else if (type == "navigation_drawer") output->type = NodeType::navigation_drawer;
+  else if (type == "menu_button") output->type = NodeType::menu_button;
+  else if (type == "app_bar") output->type = NodeType::app_bar;
   else if (type == "table") output->type = NodeType::table;
   else if (type == "repeat") output->type = NodeType::repeat;
   else {
@@ -2577,6 +2709,32 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       if (!object_keys_are(value, {"type", "value", "options", "compact", "accessible_name", "flex", "classes"},
                            path, error)) return false;
       break;
+    case NodeType::menu_button:
+    case NodeType::app_bar: {
+      if (item_scope != nullptr) {
+        *error = std::string(path) + " cannot place an app bar or menu in a repeat template";
+        return false;
+      }
+      const ChromeParse parse{options, maximum_depth, maximum_nodes, *node_count, error};
+      const std::string node_path(path);
+      if (output->type == NodeType::app_bar) {
+        if (!object_keys_are(value, {"type", "title", "leading", "actions", "flex"}, path, error) ||
+            !resolve_text(field("title"), options, &output->text, node_path + ".title", error) ||
+            !read_app_bar(value, node_path, parse, depth + 1, output->chrome.emplace<AppBar>())) return false;
+      } else {
+        if (!object_keys_are(value, {"type", "text", "icon", "items", "flex", "classes"}, path, error) ||
+            !resolve_text(field("text"), options, &output->text, node_path + ".text", error) ||
+            (object_has(value, "icon") &&
+             !read_bundled_icon(field("icon"), &output->icon, node_path + ".icon", error)) ||
+            !read_menu(field("items"), node_path + ".items", parse, depth + 1, 3,
+                       output->chrome.emplace<std::vector<MenuEntry>>())) return false;
+      }
+      if (output->text.empty()) {
+        *error = node_path + " requires a nonempty title or label";
+        return false;
+      }
+      break;
+    }
     case NodeType::radio_group:
     case NodeType::list_box:
       if (!object_keys_are(value, {"type", "value", "options", "binding", "state_key",
@@ -4026,6 +4184,29 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   return true;
 }
 
+template<class Visit>
+bool visit_menu_actions(const std::vector<MenuEntry>& entries, const Visit& visit) {
+  for (const auto& entry : entries) {
+    if (entry.type == MenuEntryType::command && !visit(entry.action)) return false;
+    if (entry.type == MenuEntryType::submenu && !visit_menu_actions(entry.children, visit)) return false;
+  }
+  return true;
+}
+
+template<class Visit>
+bool visit_chrome_actions(const Node& node, const Visit& visit) {
+  if (const auto* menu = std::get_if<std::vector<MenuEntry>>(&node.chrome))
+    return visit_menu_actions(*menu, visit);
+  if (const auto* bar = std::get_if<AppBar>(&node.chrome)) {
+    const auto visit_bar_action = [&](const BarAction& entry) {
+      return entry.menu ? visit_menu_actions(*entry.menu, visit) : visit(entry.action);
+    };
+    return (!bar->leading || visit_bar_action(*bar->leading)) &&
+        std::ranges::all_of(bar->trailing, visit_bar_action);
+  }
+  return true;
+}
+
 bool validate_action_nodes(
     Node *node,
     const std::vector<plainroot_toolkit_lua_action_definition> &definitions,
@@ -4051,6 +4232,9 @@ bool validate_action_nodes(
   if (node->type == NodeType::navigation_drawer)
     for (const auto& option : node->options)
       if (!validate_plain_action(option.action, "navigation drawer")) return false;
+  if (!visit_chrome_actions(*node, [&](const auto& action) {
+        return validate_plain_action(action, "app bar or menu");
+      })) return false;
   if (is_action_button(node->type) && !node->destination.empty()) {
     if (find_route_definition(routes, node->destination) == nullptr) {
       *error = "button destination '" + node->destination +
@@ -4610,6 +4794,125 @@ plainroot_toolkit_lua_action_binding* register_link(
   auto* pointer = binding.get();
   view->actions.push_back(std::move(binding));
   return pointer;
+}
+
+bool menu_has_actions(const std::vector<MenuEntry>& entries) {
+  return std::ranges::any_of(entries, [](const MenuEntry& entry) {
+    return entry.enabled && (entry.type == MenuEntryType::command ||
+        (entry.type == MenuEntryType::submenu && menu_has_actions(entry.children)));
+  });
+}
+
+WidgetGuard build_action_menu(plainroot_toolkit_lua_view* view, const std::vector<MenuEntry>& entries) {
+  WidgetGuard menu{plainroot_ui_menu_create_v1(view->context, nullptr, 0)};
+  if (!menu.widget) return {};
+  for (const auto& entry : entries) {
+    auto* binding = entry.type == MenuEntryType::command ? register_link(view, entry.action) : nullptr;
+    WidgetGuard item{entry.type == MenuEntryType::separator
+        ? plainroot_ui_menu_separator_create_v1(view->context, 0)
+        : plainroot_ui_menu_item_create_v1(view->context, entry.label.data(), static_cast<uint32_t>(entry.label.size()),
+              0, binding ? dispatch_action : nullptr, binding)};
+    if (!item.widget || plainroot_ui_widget_add_child_v1(menu.widget, item.widget) != PLAINROOT_UI_RESULT_OK)
+      return {};
+    auto* widget = item.release();
+    if (binding) binding->widget = widget;
+    if (entry.type == MenuEntryType::separator) continue;
+    const bool enabled = entry.enabled &&
+        (entry.type != MenuEntryType::submenu || menu_has_actions(entry.children));
+    if (plainroot_ui_widget_set_enabled_v1(widget, enabled) != PLAINROOT_UI_RESULT_OK) return {};
+    if (entry.type == MenuEntryType::submenu) {
+      auto submenu = build_action_menu(view, entry.children);
+      if (!submenu.widget ||
+          plainroot_ui_menu_item_set_submenu_v1(widget, submenu.widget) != PLAINROOT_UI_RESULT_OK ||
+          plainroot_ui_menu_set_owner_v1(submenu.widget, menu.widget) != PLAINROOT_UI_RESULT_OK) return {};
+      (void)submenu.release();
+    }
+  }
+  return menu;
+}
+
+void toggle_action_menu(void* data, plainroot_ui_widget* trigger) {
+  auto* menu = static_cast<plainroot_ui_widget*>(data);
+  uint32_t open = 0;
+  if (plainroot_ui_menu_get_open_v1(menu, &open) == PLAINROOT_UI_RESULT_OK &&
+      plainroot_ui_menu_set_anchor_v1(menu, trigger) == PLAINROOT_UI_RESULT_OK)
+    (void)plainroot_ui_menu_set_open_v1(menu, open == 0);
+}
+
+bool attach_action_menu(WidgetGuard& menu, plainroot_ui_widget* anchor, std::string_view name) {
+  if (!anchor || !menu.widget ||
+      plainroot_ui_widget_set_accessible_name_v1(menu.widget, name.data(), static_cast<uint32_t>(name.size())) !=
+          PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_menu_set_anchor_v1(menu.widget, anchor) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_menu_set_owner_v1(menu.widget, anchor) != PLAINROOT_UI_RESULT_OK)
+    return false;
+  (void)menu.release();
+  return true;
+}
+
+WidgetGuard build_menu_button(plainroot_toolkit_lua_view* view, const Node& node) {
+  const auto& entries = std::get<std::vector<MenuEntry>>(node.chrome);
+  auto menu = build_action_menu(view, entries);
+  if (!menu.widget) return {};
+  const auto length = static_cast<uint32_t>(node.text.size());
+  WidgetGuard button{node.icon == 0
+      ? plainroot_ui_button_create_v1(view->context, node.text.data(), length, node.flex, toggle_action_menu, menu.widget)
+      : plainroot_ui_icon_button_create_v1(view->context, node.icon, node.text.data(), length,
+            node.flex, toggle_action_menu, menu.widget)};
+  if (!button.widget ||
+      plainroot_ui_widget_set_enabled_v1(button.widget, menu_has_actions(entries)) != PLAINROOT_UI_RESULT_OK ||
+      (node.icon != 0 && plainroot_ui_widget_set_tooltip_v1(button.widget, node.text.data(), length) !=
+          PLAINROOT_UI_RESULT_OK) || !attach_action_menu(menu, button.widget, node.text)) return {};
+  return button;
+}
+
+WidgetGuard build_app_bar(plainroot_toolkit_lua_view* view, const Node& node) {
+  const auto& bar = std::get<AppBar>(node.chrome);
+  const plainroot_toolkit_app_bar_options_v1 options{
+      sizeof(options), node.text.data(), static_cast<uint32_t>(node.text.size()), nullptr, 0};
+  plainroot_toolkit_app_bar* raw = nullptr;
+  if (plainroot_toolkit_app_bar_create_v1(view->context, &options, &raw) != PLAINROOT_TOOLKIT_RESULT_OK) return {};
+  const auto handle = std::unique_ptr<plainroot_toolkit_app_bar, decltype(&plainroot_toolkit_app_bar_destroy)>(
+      raw, plainroot_toolkit_app_bar_destroy);
+  WidgetGuard root{plainroot_toolkit_app_bar_get_widget_v1(raw)};
+  struct Action {
+    WidgetGuard menu;
+    plainroot_toolkit_lua_action_binding* binding = nullptr;
+  };
+  std::array<Action, 3> actions;
+  const auto describe = [&](const BarAction& source, Action& storage, plainroot_toolkit_app_bar_action_v2& result) {
+    result = {sizeof(result), source.id, source.icon, source.label.data(), static_cast<uint32_t>(source.label.size()),
+              source.enabled, dispatch_action, nullptr};
+    if (source.menu) {
+      storage.menu = build_action_menu(view, *source.menu);
+      if (!storage.menu.widget) return false;
+      result.enabled = source.enabled && menu_has_actions(*source.menu);
+      result.activated = toggle_action_menu;
+      result.user_data = storage.menu.widget;
+    } else {
+      storage.binding = register_link(view, source.action);
+      result.user_data = storage.binding;
+    }
+    return true;
+  };
+  plainroot_toolkit_app_bar_action_v2 leading{};
+  std::array<plainroot_toolkit_app_bar_action_v2, 2> trailing;
+  if (bar.leading && !describe(*bar.leading, actions[0], leading)) return {};
+  for (size_t index = 0; index < bar.trailing.size(); ++index)
+    if (!describe(bar.trailing[index], actions[index + 1], trailing[index])) return {};
+  if (plainroot_toolkit_app_bar_set_actions_v2(raw, bar.leading ? &leading : nullptr, trailing.data(),
+          static_cast<uint32_t>(bar.trailing.size())) != PLAINROOT_TOOLKIT_RESULT_OK ||
+      plainroot_ui_widget_set_flex_v1(root.widget, node.flex) != PLAINROOT_UI_RESULT_OK) return {};
+  const auto attach = [&](const BarAction& source, Action& storage) {
+    auto* anchor = plainroot_toolkit_app_bar_get_action_v1(raw, source.id);
+    if (!anchor) return false;
+    if (storage.binding) storage.binding->widget = anchor;
+    return !storage.menu.widget || attach_action_menu(storage.menu, anchor, source.label);
+  };
+  if (bar.leading && !attach(*bar.leading, actions[0])) return {};
+  for (size_t index = 0; index < bar.trailing.size(); ++index)
+    if (!attach(bar.trailing[index], actions[index + 1])) return {};
+  return root;
 }
 
 plainroot_toolkit_lua_binding *find_binding(
@@ -6109,6 +6412,12 @@ plainroot_ui_widget *build_node(
     std::string *error, plainroot_ui_widget* model_row = nullptr) {
   WidgetGuard guard;
   switch (node.type) {
+    case NodeType::menu_button:
+      guard = build_menu_button(view, node);
+      break;
+    case NodeType::app_bar:
+      guard = build_app_bar(view, node);
+      break;
     case NodeType::column:
     case NodeType::row:
     case NodeType::host_slot:
@@ -7939,6 +8248,7 @@ plainroot_toolkit_lua_view_create_v1(
       }
       has_action |= node.type == NodeType::link || node.type == NodeType::navigation_drawer ||
           std::ranges::any_of(node.spans, [](const auto& span) { return !span.action.empty(); });
+      has_action |= !visit_chrome_actions(node, [](const auto&) { return false; });
       if (is_field_variant(node.type) && !node.action.empty()) {
         has_action = true;
         has_submit = true;

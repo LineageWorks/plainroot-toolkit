@@ -505,6 +505,12 @@ plainroot_toolkit_app_bar_destroy(plainroot_toolkit_app_bar *app_bar);
 PLAINROOT_TOOLKIT_API plainroot_ui_widget *
 plainroot_toolkit_app_bar_get_widget_v1(
     const plainroot_toolkit_app_bar *app_bar);
+/* Returns the borrowed widget for a nonzero action ID, or NULL when absent.
+ * Use it to anchor a menu to an action after configuring the bar. A successful
+ * action replacement invalidates old action handles. */
+PLAINROOT_TOOLKIT_API plainroot_ui_widget *
+plainroot_toolkit_app_bar_get_action_v1(
+    const plainroot_toolkit_app_bar *app_bar, uint32_t action_id);
 /* Replaces the copied, non-empty UTF-8 title on the UI thread. */
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_app_bar_set_title_v1(

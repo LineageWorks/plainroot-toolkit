@@ -547,6 +547,23 @@ for the labeled rail presentation. Arrow keys, Home, and End move focus.
 Enter or Space selects the focused destination and dispatches its action.
 Setting the initial selection during creation does not dispatch an action.
 
+Toolkit Lua 0.9.28 adds native `app_bar` and `menu_button` nodes.
+An `app_bar` takes a localized `title`, an optional `leading` action,
+and up to two trailing `actions`. Each action has a unique positive
+integer `id`, a localized `label`, a bundled `icon`, an optional
+`enabled` Boolean, and either a named `action` or a `menu` list.
+A standalone `menu_button` takes localized `text`, an optional bundled
+`icon`, and its `items` list.
+
+Menu lists accept a command `{ type = "item", label = ..., action = ... }`,
+a `{ type = "separator" }`, or a `{ type = "submenu", label = ..., items = ... }`.
+Commands and submenus accept an optional `enabled` Boolean. Lists have
+up to 32 entries and up to three levels. Named command definitions take
+no arguments. Empty menus yield disabled triggers. The native popup
+handles focus and placement, and its trigger owns its lifetime. The
+fixture checks keyboard activation, submenu dismissal, RTL, and reload
+with an open popup. [Lua app bar and menus fixture](tests/lua_chrome.ui.lua)
+
 Text can be a literal string or a `{ message = "...", context = "..." }`
 record localized by a host callback. `classes` attaches CSS classes to the
 native widget. Layout, theme, focus, accessibility roles, RTL behavior, and
@@ -716,6 +733,10 @@ and borrowed user data. Invalid descriptors or widget construction failure
 leave the visible bar unchanged. Replacement keeps focus when the same enabled
 ID remains; removing or disabling the focused action clears its focus. Legacy
 v1 actions initially receive IDs 1 and 2 in their supplied order.
+
+Toolkit 0.22.20 exposes the borrowed action widget through
+`plainroot_toolkit_app_bar_get_action_v1`. Use its stable ID to anchor a
+menu. Fetch the widget again after replacing actions.
 
 For a navigation host, use:
 

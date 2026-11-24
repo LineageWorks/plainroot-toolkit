@@ -203,6 +203,11 @@ bool append_menus_view(plainroot_ui_context *context,
           PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_menu_set_anchor_v1(scroll_menu, scroll_trigger) !=
           PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_menu_set_owner_v1(menu, content) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_menu_set_owner_v1(positioned_menu, content) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_menu_set_owner_v1(nested_menu, content) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_menu_set_owner_v1(recent_menu, nested_menu) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_menu_set_owner_v1(scroll_menu, content) != PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_menu_set_max_height_v1(scroll_menu, 240.0F) !=
           PLAINROOT_UI_RESULT_OK ||
       !add_child(parent, content, error) || !add_child(content, title, error) ||
