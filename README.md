@@ -284,6 +284,15 @@ optional `visible_lines` accepts 1–100, `viewport_width` accepts 0–4096
 logical units (zero uses the native default), and `flex` participates in parent
 layout. The view copies the source text literally and exposes no binding.
 
+Toolkit Lua 0.9.13 adds `progress_indicator`. Set `binding` to a unique
+identifier, `accessible_name` to a localized caption, and `value` to a finite
+fraction from 0 through 1. Optional `shape` is `linear` (the default) or
+`circular`, and `indeterminate` starts the indicator in a busy state. The
+host retrieves the native widget with
+`plainroot_toolkit_lua_view_get_progress_indicator_v1` and publishes progress
+through the UI API. Reacquire the widget after reload, which restores the
+authored defaults.
+
 Labels, text fields, and buttons can share a UTF-8 string binding. The native
 host can update it, and user edits can notify the host through a callback.
 Button `binding` updates its visible label in place while keeping its `action`

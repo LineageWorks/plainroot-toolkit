@@ -716,6 +716,14 @@ plainroot_toolkit_lua_view_get_slot_v1(
     const plainroot_toolkit_lua_view *view, const char *slot_id_utf8,
     uint32_t slot_id_length);
 
+/* Returns the borrowed native progress indicator for its binding, or nullptr
+ * when unknown. Use UI progress APIs to publish task updates on the UI thread.
+ * Reacquire the widget after a successful view reload or replacement. */
+PLAINROOT_TOOLKIT_LUA_API plainroot_ui_widget *
+plainroot_toolkit_lua_view_get_progress_indicator_v1(
+    const plainroot_toolkit_lua_view *view, const char *binding_utf8,
+    uint32_t binding_length);
+
 /* Read or select the zero-based page of a declared view_switcher by its
  * page_binding. Selection uses the authored transition and UI motion policy.
  * Reload creates a fresh selection from the authored initial_index. */

@@ -211,6 +211,7 @@ struct plainroot_toolkit_lua_view {
     bool crossfade = false;
   };
   std::map<std::string, PageBinding, std::less<>> page_bindings;
+  std::map<std::string, plainroot_ui_widget *, std::less<>> progress_indicators;
   std::shared_ptr<LuaViewLifetime> lifetime;
   struct ModelField {
     std::string name;
@@ -357,6 +358,7 @@ enum class NodeType {
   label,
   paragraph,
   code_block,
+  progress_indicator,
   form_field,
   text_field,
   search_field,
@@ -442,6 +444,8 @@ struct Node {
   NodeType type = NodeType::column;
   std::string text;
   std::string slot_id;
+  uint32_t progress_shape = PLAINROOT_UI_PROGRESS_LINEAR;
+  bool progress_indeterminate = false;
   std::string placeholder;
   std::string accessible_name;
   std::string description;
@@ -621,6 +625,8 @@ void append_node_signature(std::string *signature, const Node &node) {
   append_node_signature_number(signature, node.content_width);
   append_node_signature_number(signature, node.content_height);
   append_node_signature_number(signature, node.visible_lines);
+  append_node_signature_number(signature, node.progress_shape);
+  append_node_signature_number(signature, node.progress_indeterminate ? 1U : 0U);
   append_node_signature_number(signature, node.maximum_bytes);
   append_node_signature_number(signature, node.validation_rules.size());
   for (const auto &rule : node.validation_rules) {
@@ -2130,6 +2136,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   else if (type == "label") output->type = NodeType::label;
   else if (type == "paragraph") output->type = NodeType::paragraph;
   else if (type == "code_block") output->type = NodeType::code_block;
+  else if (type == "progress_indicator") output->type = NodeType::progress_indicator;
   else if (type == "form_field") output->type = NodeType::form_field;
   else if (type == "text_field") output->type = NodeType::text_field;
   else if (type == "search_field") output->type = NodeType::search_field;
@@ -2344,6 +2351,11 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
     case NodeType::code_block:
       if (!object_keys_are(value, {"type", "text", "accessible_name", "visible_lines",
                                    "viewport_width", "flex", "classes"}, path, error))
+        return false;
+      break;
+    case NodeType::progress_indicator:
+      if (!object_keys_are(value, {"type", "accessible_name", "binding", "shape", "value",
+                                   "indeterminate", "flex", "classes"}, path, error))
         return false;
       break;
     case NodeType::form_field:
@@ -3190,6 +3202,39 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
          !read_bounded_integer(field("viewport_width"), &output->viewport_width,
                                std::string(path) + ".viewport_width", 0, 4096, error)))
       return false;
+  } else if (output->type == NodeType::progress_indicator) {
+    if (item_scope != nullptr) {
+      *error = std::string(path) + " cannot bind a progress indicator inside a repeat template";
+      return false;
+    }
+    if (!resolve_text(field("accessible_name"), options, &output->accessible_name,
+                      std::string(path) + ".accessible_name", error) ||
+        !read_string(field("binding"), &output->binding, std::string(path) + ".binding",
+                     kMaximumBindingBytes, error, false) ||
+        !read_finite_number(field("value"), &output->number_value, std::string(path) + ".value", error))
+      return false;
+    if (output->number_value < 0.0 || output->number_value > 1.0) {
+      *error = std::string(path) + ".value must be from 0 through 1";
+      return false;
+    }
+    if (output->accessible_name.empty() || !valid_identifier(output->binding)) {
+      *error = std::string(path) + " requires a nonempty accessible name and a binding identifier";
+      return false;
+    }
+    if (object_has(value, "shape")) {
+      std::string shape;
+      if (!read_string(field("shape"), &shape, std::string(path) + ".shape", 16, error, false)) return false;
+      if (shape == "circular") output->progress_shape = PLAINROOT_UI_PROGRESS_CIRCULAR;
+      else if (shape != "linear") {
+        *error = std::string(path) + ".shape must be linear or circular";
+        return false;
+      }
+    }
+    if (object_has(value, "indeterminate") &&
+        !field("indeterminate").boolean(&output->progress_indeterminate)) {
+      *error = std::string(path) + ".indeterminate must be a boolean";
+      return false;
+    }
   } else if (is_text_input(output->type)) {
     const bool password = output->type == NodeType::password_field;
     const bool variant = is_field_variant(output->type);
@@ -5793,6 +5838,16 @@ plainroot_ui_widget *build_node(
         return nullptr;
       }
       break;
+    case NodeType::progress_indicator:
+      guard.widget = plainroot_ui_progress_indicator_create_v1(view->context, node.progress_shape,
+          !node.progress_indeterminate, static_cast<float>(node.number_value), node.flex);
+      if (guard.widget && plainroot_ui_widget_set_accessible_name_v1(guard.widget,
+          node.accessible_name.data(), static_cast<uint32_t>(node.accessible_name.size())) !=
+              PLAINROOT_UI_RESULT_OK) {
+        *error = std::string(path) + " could not name the progress indicator";
+        return nullptr;
+      }
+      break;
     case NodeType::form_field:
       guard.widget = plainroot_ui_form_field_create_v1(
           view->context, node.text.data(),
@@ -6271,6 +6326,11 @@ plainroot_ui_widget *build_node(
       !view->page_bindings.try_emplace(node.page_binding, plainroot_toolkit_lua_view::PageBinding{
           guard.widget, node.page_crossfade}).second) {
     *error = std::string(path) + " has a duplicate page_binding";
+    return nullptr;
+  }
+  if (node.type == NodeType::progress_indicator &&
+      !view->progress_indicators.try_emplace(node.binding, guard.widget).second) {
+    *error = std::string(path) + " has a duplicate progress binding";
     return nullptr;
   }
   if (node.type == NodeType::form_field) {
@@ -7313,23 +7373,29 @@ plainroot_toolkit_lua_view_create_v1(
     }
 
     std::unordered_set<std::string> host_slot_ids;
-    const auto collect_host_slots = [&](const auto &self,
+    std::unordered_set<std::string> progress_binding_ids;
+    const auto collect_native_bindings = [&](const auto &self,
                                         const Node &node) -> bool {
       if (node.type == NodeType::host_slot &&
           !host_slot_ids.insert(node.slot_id).second) {
         error = "view contains duplicate host slot '" + node.slot_id + "'";
         return false;
       }
+      if (node.type == NodeType::progress_indicator &&
+          !progress_binding_ids.insert(node.binding).second) {
+        error = "view contains duplicate progress binding '" + node.binding + "'";
+        return false;
+      }
       for (const auto &child : node.children)
         if (!self(self, child)) return false;
       return true;
     };
-    if (!collect_host_slots(collect_host_slots, descriptor)) {
+    if (!collect_native_bindings(collect_native_bindings, descriptor)) {
       set_error(error_buffer, error_buffer_size, error);
       return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT;
     }
     for (const auto &[id, fragment] : dialog_descriptors) {
-      if (!collect_host_slots(collect_host_slots, fragment)) {
+      if (!collect_native_bindings(collect_native_bindings, fragment)) {
         set_error(error_buffer, error_buffer_size, error);
         return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT;
       }
@@ -7511,6 +7577,13 @@ extern "C" plainroot_ui_widget *plainroot_toolkit_lua_view_get_slot_v1(
   } catch (...) {
     return nullptr;
   }
+}
+
+extern "C" plainroot_ui_widget *plainroot_toolkit_lua_view_get_progress_indicator_v1(
+    const plainroot_toolkit_lua_view *view, const char *binding, uint32_t binding_length) {
+  if (!view || !binding || binding_length == 0 || binding_length > kMaximumBindingBytes) return nullptr;
+  const auto indicator = view->progress_indicators.find(std::string_view(binding, binding_length));
+  return indicator == view->progress_indicators.end() ? nullptr : indicator->second;
 }
 
 extern "C" plainroot_toolkit_lua_result_v1
