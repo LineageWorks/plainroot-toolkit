@@ -731,6 +731,14 @@ plainroot_toolkit_lua_view_get_paged_widget_v1(
     const plainroot_toolkit_lua_view *view, const char *binding_utf8,
     uint32_t binding_length);
 
+/* Borrow a date or time picker by binding. Use the native UI API to read,
+ * write or observe the selected value. Reacquire the pointer and register
+ * observers again after a successful view reload. */
+PLAINROOT_TOOLKIT_LUA_API plainroot_ui_widget *
+plainroot_toolkit_lua_view_get_date_time_picker_v1(
+    const plainroot_toolkit_lua_view *view, const char *binding_utf8,
+    uint32_t binding_length);
+
 /* Read or select the zero-based page of a declared view_switcher by its
  * page_binding. Selection uses the authored transition and UI motion policy.
  * Reload creates a fresh selection from the authored initial_index. */

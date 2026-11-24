@@ -2138,6 +2138,87 @@ bool test_host_slot_document() {
                  "rejects duplicate host slot IDs transactionally");
 }
 
+bool test_date_time_picker_document() {
+  const std::string document = R"lua(return {
+    api_version = 1,
+    root = { type = "column", children = {
+      { type = "date_picker", binding = "day", accessible_name = "Start date",
+        value = "2024-02-29", minimum = "2024-02-28", maximum = "2024-03-01",
+        today = "2024-02-28", calendar = "hebrew", first_weekday = 1 },
+      { type = "time_picker", binding = "clock", accessible_name = "Start time",
+        value = "13:45", minimum = "13:30", maximum = "14:15",
+        hour_cycle = 12, mode = "input", am_label = "a.m.", pm_label = "p.m.",
+        dial_label = "Clock", input_label = "Keyboard" },
+    } },
+  })lua";
+  Fixture fixture;
+  if (!require(fixture.initialize(document, nullptr, nullptr, 0, nullptr,
+                                  nullptr, 0, 0, false, 640.0F, 900.0F),
+               "loads native date and time pickers"))
+    return false;
+  const auto picker = [&](std::string_view binding) {
+    return plainroot_toolkit_lua_view_get_date_time_picker_v1(
+        fixture.view, binding.data(), static_cast<uint32_t>(binding.size()));
+  };
+  auto* date_picker = picker("day");
+  auto* time_picker = picker("clock");
+  plainroot_core_civil_date_v1 date{sizeof(date), 0, 0, 0};
+  const plainroot_core_civil_date_v1 outside_date{sizeof(date), 2024, 3, 2};
+  plainroot_core_time_of_day_v1 time{sizeof(time), 0, 0, 0, 0};
+  const plainroot_core_time_of_day_v1 outside_time{sizeof(time), 14, 16, 0, 0};
+  const plainroot_core_time_of_day_v1 maximum{sizeof(time), 14, 15, 0, 0};
+  uint32_t has_date = 0;
+  uint32_t calendar = 0;
+  uint32_t mode = 0;
+  if (!require(date_picker && time_picker && !picker("unknown") &&
+                   plainroot_ui_date_picker_get_date_v1(date_picker, &date, &has_date) ==
+                       PLAINROOT_UI_RESULT_OK &&
+                   has_date == 1 && date.year == 2024 && date.month == 2 && date.day == 29 &&
+                   plainroot_ui_date_picker_get_calendar_system_v1(date_picker, &calendar) ==
+                       PLAINROOT_UI_RESULT_OK && calendar == PLAINROOT_UI_CALENDAR_HEBREW &&
+                   plainroot_ui_date_picker_set_date_v1(date_picker, &outside_date) ==
+                       PLAINROOT_UI_RESULT_INVALID_ARGUMENT,
+               "binds the authored civil date and preserves its bounds in the alternate calendar") ||
+      !require(plainroot_ui_time_picker_get_time_v1(time_picker, &time) ==
+                   PLAINROOT_UI_RESULT_OK && time.hour == 13 && time.minute == 45 &&
+                   plainroot_ui_time_picker_get_mode_v1(time_picker, &mode) ==
+                       PLAINROOT_UI_RESULT_OK && mode == PLAINROOT_UI_TIME_PICKER_INPUT &&
+                   plainroot_ui_time_picker_set_time_v1(time_picker, &outside_time) ==
+                       PLAINROOT_UI_RESULT_INVALID_ARGUMENT &&
+                   plainroot_ui_time_picker_set_time_v1(time_picker, &maximum) ==
+                       PLAINROOT_UI_RESULT_OK,
+               "binds the authored wall-clock time, mode, and inclusive limits"))
+    return false;
+
+  std::array<char, 512> error{};
+  const auto rejects = [&](std::string_view from, std::string_view to,
+                           std::string_view diagnostic) {
+    auto invalid = document;
+    invalid.replace(invalid.find(from), from.size(), to);
+    return require(write_file(fixture.path, invalid) &&
+                       plainroot_toolkit_lua_view_reload_v1(
+                           fixture.view, error.data(), error.size()) ==
+                           PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT &&
+                       std::string_view(error.data()).contains(diagnostic) &&
+                       picker("clock") == time_picker &&
+                       plainroot_ui_time_picker_get_time_v1(time_picker, &time) ==
+                           PLAINROOT_UI_RESULT_OK && time.hour == 14 && time.minute == 15,
+                   "rejects an invalid picker document without changing the live view");
+  };
+  if (!rejects("2024-02-29", "2025-02-29", "YYYY-MM-DD") ||
+      !rejects("13:45", "13:65", "HH:MM") ||
+      !rejects("14:15", "13:29", "inclusive") ||
+      !rejects("binding = \"clock\"", "binding = \"day\"", "duplicate date/time picker binding"))
+    return false;
+  return require(write_file(fixture.path, document) &&
+                     plainroot_toolkit_lua_view_reload_v1(
+                         fixture.view, error.data(), error.size()) ==
+                         PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
+                     plainroot_ui_time_picker_get_time_v1(picker("clock"), &time) ==
+                         PLAINROOT_UI_RESULT_OK && time.hour == 13 && time.minute == 45,
+                 "reacquires a native picker with its authored selection after reload");
+}
+
 bool test_responsive_view_document() {
   const std::string document = R"lua(return {
     api_version = 1,
@@ -2655,6 +2736,7 @@ int main() {
       !test_repeat_expansion_byte_limit() ||
       !test_adaptive_grid_document() ||
       !test_host_slot_document() ||
+      !test_date_time_picker_document() ||
       !test_responsive_view_document() ||
       !test_scoped_form_validation() ||
       !test_manifest_view_validation() ||

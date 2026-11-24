@@ -14,6 +14,8 @@
 #include <array>
 #include <atomic>
 #include <bit>
+#include <charconv>
+#include <chrono>
 #include <cmath>
 #include <cstring>
 #include <exception>
@@ -214,6 +216,7 @@ struct plainroot_toolkit_lua_view {
   };
   std::map<std::string, PageBinding, std::less<>> page_bindings;
   std::map<std::string, plainroot_ui_widget *, std::less<>> progress_indicators;
+  std::map<std::string, plainroot_ui_widget *, std::less<>> date_time_pickers;
   std::shared_ptr<LuaViewLifetime> lifetime;
   struct ModelField {
     std::string name;
@@ -373,6 +376,8 @@ enum class NodeType {
   form_field,
   pagination,
   carousel,
+  date_picker,
+  time_picker,
   text_field,
   search_field,
   password_field,
@@ -403,6 +408,10 @@ bool is_action_button(NodeType type) {
 
 bool is_paged_widget(NodeType type) {
   return type == NodeType::pagination || type == NodeType::carousel;
+}
+
+bool is_date_time_picker(NodeType type) {
+  return type == NodeType::date_picker || type == NodeType::time_picker;
 }
 
 bool is_field_variant(NodeType type) {
@@ -463,6 +472,27 @@ struct ActionArgumentLiteral {
   std::variant<std::string, bool, int64_t, uint64_t, double> value;
   std::string model_field;
   bool model_key = false;
+};
+
+struct DatePicker {
+  plainroot_core_civil_date_v1 value{};
+  plainroot_core_civil_date_v1 minimum{};
+  plainroot_core_civil_date_v1 maximum{};
+  plainroot_core_civil_date_v1 today{};
+  uint32_t calendar = PLAINROOT_UI_CALENDAR_GREGORIAN;
+  uint32_t first_weekday = PLAINROOT_UI_DATE_PICKER_FIRST_WEEKDAY_LOCALE;
+};
+
+struct TimePicker {
+  plainroot_core_time_of_day_v1 value{};
+  plainroot_core_time_of_day_v1 minimum{};
+  plainroot_core_time_of_day_v1 maximum{};
+  uint32_t mode = PLAINROOT_UI_TIME_PICKER_DIAL;
+  bool use_24_hour_time = true;
+  std::string am_label;
+  std::string pm_label;
+  std::string dial_label;
+  std::string input_label;
 };
 
 struct Node {
@@ -544,6 +574,7 @@ struct Node {
   uint32_t maximum_bytes = static_cast<uint32_t>(kMaximumTextBytes);
   std::vector<TextRule> validation_rules;
   std::vector<ActionArgumentLiteral> action_arguments;
+  std::variant<std::monostate, DatePicker, TimePicker> picker;
   std::vector<Node> children;
 };
 
@@ -1781,6 +1812,140 @@ bool read_bounded_integer(Value value, uint32_t *output,
   return true;
 }
 
+bool read_picker_decimal(std::string_view text, unsigned& output) {
+  const auto end = text.data() + text.size();
+  const auto result = std::from_chars(text.data(), end, output);
+  return result.ec == std::errc{} && result.ptr == end;
+}
+
+bool parse_picker_date(std::string_view text, plainroot_core_civil_date_v1& output) {
+  unsigned year = 0, month = 0, day = 0;
+  if (text.size() != 10 || text[4] != '-' || text[7] != '-' ||
+      !read_picker_decimal(text.substr(0, 4), year) ||
+      !read_picker_decimal(text.substr(5, 2), month) ||
+      !read_picker_decimal(text.substr(8, 2), day) ||
+      year == 0 ||
+      !std::chrono::year_month_day(std::chrono::year(static_cast<int>(year)),
+          std::chrono::month(month), std::chrono::day(day)).ok())
+    return false;
+  output = {sizeof(output), static_cast<int32_t>(year), month, day};
+  return true;
+}
+
+bool parse_picker_time(std::string_view text, plainroot_core_time_of_day_v1& output) {
+  unsigned hour = 0, minute = 0;
+  if (text.size() != 5 || text[2] != ':' ||
+      !read_picker_decimal(text.substr(0, 2), hour) ||
+      !read_picker_decimal(text.substr(3, 2), minute) ||
+      hour >= 24 || minute >= 60)
+    return false;
+  output = {sizeof(output), hour, minute, 0, 0};
+  return true;
+}
+
+template<class Picker, class Parse>
+bool read_picker_range(Value value, const std::string& prefix,
+                       const char* format, Parse parse, Picker& picker,
+                       std::string* error) {
+  std::string initial;
+  std::string minimum;
+  std::string maximum;
+  const auto read_value = [&](const char* key, auto& output, std::string& text) {
+    if (!read_string(value.get(key), &text, prefix + key, 10, error, false))
+      return false;
+    if (parse(text, output)) return true;
+    *error = prefix + key + " must be a valid " + format;
+    return false;
+  };
+  if (!read_value("value", picker.value, initial) ||
+      (object_has(value, "minimum") && !read_value("minimum", picker.minimum, minimum)) ||
+      (object_has(value, "maximum") && !read_value("maximum", picker.maximum, maximum)))
+    return false;
+  if ((!minimum.empty() && initial < minimum) || (!maximum.empty() && initial > maximum)) {
+    *error = prefix + "value must be within its inclusive minimum and maximum";
+    return false;
+  }
+  return true;
+}
+
+bool parse_date_time_picker(Value value, std::string_view path,
+                          const plainroot_toolkit_lua_view_options_v1* options,
+                          Node& node, std::string* error) {
+  const auto prefix = std::string(path) + '.';
+  const auto read_label = [&](const char* key, std::string& text) {
+    if (!resolve_text(value.get(key), options, &text, prefix + key, error)) return false;
+    if (!text.empty()) return true;
+    *error = prefix + key + " must not be empty";
+    return false;
+  };
+  if (!read_label("accessible_name", node.accessible_name) ||
+      !read_string(value.get("binding"), &node.binding, prefix + "binding",
+                   kMaximumBindingBytes, error, false))
+    return false;
+  if (!valid_identifier(node.binding)) {
+    *error = prefix + "binding must be a valid identifier";
+    return false;
+  }
+  if (node.type == NodeType::date_picker) {
+    auto& picker = node.picker.emplace<DatePicker>();
+    if (!read_picker_range(value, prefix, "YYYY-MM-DD civil date",
+                           parse_picker_date, picker, error))
+      return false;
+    if (object_has(value, "today")) {
+      std::string text;
+      if (!read_string(value.get("today"), &text, prefix + "today", 10, error, false))
+        return false;
+      if (!parse_picker_date(text, picker.today)) {
+        *error = prefix + "today must be a valid YYYY-MM-DD civil date";
+        return false;
+      }
+    }
+    if (object_has(value, "calendar")) {
+      std::string calendar;
+      if (!read_string(value.get("calendar"), &calendar, prefix + "calendar", 16, error, false))
+        return false;
+      if (calendar == "hebrew") picker.calendar = PLAINROOT_UI_CALENDAR_HEBREW;
+      else if (calendar == "islamic_civil") picker.calendar = PLAINROOT_UI_CALENDAR_ISLAMIC_CIVIL;
+      else if (calendar != "gregorian") {
+        *error = prefix + "calendar must be gregorian, islamic_civil, or hebrew";
+        return false;
+      }
+    }
+    return !object_has(value, "first_weekday") ||
+           read_bounded_integer(value.get("first_weekday"), &picker.first_weekday,
+                                prefix + "first_weekday", 0, 6, error);
+  }
+
+  auto& picker = node.picker.emplace<TimePicker>();
+  if (!read_picker_range(value, prefix, "HH:MM wall-clock time",
+                         parse_picker_time, picker, error) ||
+      !read_label("dial_label", picker.dial_label) ||
+      !read_label("input_label", picker.input_label))
+    return false;
+  if (object_has(value, "hour_cycle")) {
+    int64_t cycle = 0;
+    if (!value.get("hour_cycle").integer(&cycle) || (cycle != 12 && cycle != 24)) {
+      *error = prefix + "hour_cycle must be 12 or 24";
+      return false;
+    }
+    picker.use_24_hour_time = cycle == 24;
+  }
+  if (object_has(value, "mode")) {
+    std::string mode;
+    if (!read_string(value.get("mode"), &mode, prefix + "mode", 8, error, false))
+      return false;
+    if (mode == "input") picker.mode = PLAINROOT_UI_TIME_PICKER_INPUT;
+    else if (mode != "dial") {
+      *error = prefix + "mode must be dial or input";
+      return false;
+    }
+  }
+  return ((picker.use_24_hour_time && !object_has(value, "am_label")) ||
+          read_label("am_label", picker.am_label)) &&
+         ((picker.use_24_hour_time && !object_has(value, "pm_label")) ||
+          read_label("pm_label", picker.pm_label));
+}
+
 bool parse_text_rule(Value value,
                      const plainroot_toolkit_lua_view_options_v1 *options,
                      std::string_view path, TextRule *output,
@@ -2178,6 +2343,8 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   else if (type == "form_field") output->type = NodeType::form_field;
   else if (type == "pagination") output->type = NodeType::pagination;
   else if (type == "carousel") output->type = NodeType::carousel;
+  else if (type == "date_picker") output->type = NodeType::date_picker;
+  else if (type == "time_picker") output->type = NodeType::time_picker;
   else if (type == "text_field") output->type = NodeType::text_field;
   else if (type == "search_field") output->type = NodeType::search_field;
   else if (type == "password_field") output->type = NodeType::password_field;
@@ -2226,6 +2393,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
        is_boolean_control(output->type) ||
        output->type == NodeType::slider_control ||
        output->type == NodeType::number_stepper ||
+       is_date_time_picker(output->type) ||
        is_selection_control(output->type))) {
     *error = std::string(path) +
              " cannot contain writable bindings inside a repeat template";
@@ -2406,6 +2574,19 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
     case NodeType::carousel:
       if (!object_keys_are(value, {"type", "accessible_name", "previous_label", "next_label",
                                   "page_binding", "children", "initial_index", "flex", "classes"}, path, error))
+        return false;
+      break;
+    case NodeType::date_picker:
+      if (!object_keys_are(value, {"type", "binding", "accessible_name",
+                                  "value", "minimum", "maximum", "today", "calendar",
+                                  "first_weekday", "flex", "classes"}, path, error))
+        return false;
+      break;
+    case NodeType::time_picker:
+      if (!object_keys_are(value, {"type", "binding", "accessible_name",
+                                  "value", "minimum", "maximum", "hour_cycle", "mode",
+                                  "am_label", "pm_label", "dial_label", "input_label",
+                                  "flex", "classes"}, path, error))
         return false;
       break;
     case NodeType::form_field:
@@ -3347,6 +3528,8 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       *error = std::string(path) + ".indeterminate must be a boolean";
       return false;
     }
+  } else if (is_date_time_picker(output->type)) {
+    if (!parse_date_time_picker(value, path, options, *output, error)) return false;
   } else if (is_text_input(output->type)) {
     const bool password = output->type == NodeType::password_field;
     const bool variant = is_field_variant(output->type);
@@ -5946,6 +6129,48 @@ plainroot_ui_widget *build_node(
       guard.widget = plainroot_ui_carousel_create_v1(view->context, &carousel, node.flex);
       break;
     }
+    case NodeType::date_picker: {
+      const auto& authored = std::get<DatePicker>(node.picker);
+      plainroot_ui_date_picker_options_v1 options{};
+      options.struct_size = sizeof(options);
+      options.has_selected_date = 1;
+      options.selected_date = authored.value;
+      options.has_today = authored.today.struct_size != 0;
+      options.today = authored.today;
+      options.has_minimum_date = authored.minimum.struct_size != 0;
+      options.minimum_date = authored.minimum;
+      options.has_maximum_date = authored.maximum.struct_size != 0;
+      options.maximum_date = authored.maximum;
+      options.first_day_of_week = authored.first_weekday;
+      options.accessible_name = {node.accessible_name.data(),
+                                 static_cast<uint32_t>(node.accessible_name.size())};
+      guard.widget = plainroot_ui_date_picker_create_v1(view->context, &options, node.flex);
+      if (guard.widget && plainroot_ui_date_picker_set_calendar_system_v1(
+              guard.widget, authored.calendar) != PLAINROOT_UI_RESULT_OK) {
+        *error = std::string(path) + " cannot display the selected date in the requested calendar";
+        return nullptr;
+      }
+      break;
+    }
+    case NodeType::time_picker: {
+      const auto& authored = std::get<TimePicker>(node.picker);
+      const auto label = [](const std::string& text) -> plainroot_ui_string_v1 {
+        return {text.data(), static_cast<uint32_t>(text.size())};
+      };
+      const plainroot_ui_time_picker_options_v1 options{
+          sizeof(options), authored.value, authored.use_24_hour_time, authored.mode,
+          label(authored.am_label), label(authored.pm_label), label(authored.dial_label),
+          label(authored.input_label), label(node.accessible_name), nullptr, nullptr};
+      guard.widget = plainroot_ui_time_picker_create_v1(view->context, &options, node.flex);
+      if (guard.widget && plainroot_ui_time_picker_set_bounds_v1(guard.widget,
+              authored.minimum.struct_size == 0 ? nullptr : &authored.minimum,
+              authored.maximum.struct_size == 0 ? nullptr : &authored.maximum)
+              != PLAINROOT_UI_RESULT_OK) {
+        *error = std::string(path) + " could not apply time picker limits";
+        return nullptr;
+      }
+      break;
+    }
     case NodeType::tabs:
     case NodeType::view_switcher:
       guard.widget = node.type == NodeType::tabs
@@ -6613,6 +6838,11 @@ plainroot_ui_widget *build_node(
   if (node.type == NodeType::progress_indicator &&
       !view->progress_indicators.try_emplace(node.binding, guard.widget).second) {
     *error = std::string(path) + " has a duplicate progress binding";
+    return nullptr;
+  }
+  if (is_date_time_picker(node.type) &&
+      !view->date_time_pickers.try_emplace(node.binding, guard.widget).second) {
+    *error = std::string(path) + " has a duplicate date/time picker binding";
     return nullptr;
   }
   if (node.type == NodeType::form_field) {
@@ -7656,6 +7886,7 @@ plainroot_toolkit_lua_view_create_v1(
 
     std::unordered_set<std::string> host_slot_ids;
     std::unordered_set<std::string> progress_binding_ids;
+    std::unordered_set<std::string> picker_binding_ids;
     const auto collect_native_bindings = [&](const auto &self,
                                         const Node &node) -> bool {
       if (node.type == NodeType::host_slot &&
@@ -7666,6 +7897,10 @@ plainroot_toolkit_lua_view_create_v1(
       if (node.type == NodeType::progress_indicator &&
           !progress_binding_ids.insert(node.binding).second) {
         error = "view contains duplicate progress binding '" + node.binding + "'";
+        return false;
+      }
+      if (is_date_time_picker(node.type) && !picker_binding_ids.insert(node.binding).second) {
+        error = "view contains duplicate date/time picker binding '" + node.binding + "'";
         return false;
       }
       for (const auto &child : node.children)
@@ -7873,6 +8108,14 @@ extern "C" plainroot_ui_widget *plainroot_toolkit_lua_view_get_paged_widget_v1(
   if (!view || !binding || binding_length == 0 || binding_length > kMaximumBindingBytes) return nullptr;
   const auto page = view->page_bindings.find(std::string_view(binding, binding_length));
   return page == view->page_bindings.end() || !page->second.native_paging ? nullptr : page->second.widget;
+}
+
+extern "C" plainroot_ui_widget *plainroot_toolkit_lua_view_get_date_time_picker_v1(
+    const plainroot_toolkit_lua_view *view, const char *binding, uint32_t binding_length) {
+  if (!view || !binding || binding_length == 0 || binding_length > kMaximumBindingBytes)
+    return nullptr;
+  const auto picker = view->date_time_pickers.find(std::string_view(binding, binding_length));
+  return picker == view->date_time_pickers.end() ? nullptr : picker->second;
 }
 
 extern "C" plainroot_toolkit_lua_result_v1

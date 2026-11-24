@@ -341,6 +341,23 @@ to hide their checkmark. The other chips use a named `action` or registered
 `destination`. Input-chip activation requests removal through that command.
 The host owns the model update.
 
+Toolkit Lua 0.9.21 adds `date_picker` and `time_picker`. Both require a
+unique `binding`, a localized `accessible_name`, and an initial `value`
+within optional inclusive `minimum` and `maximum` limits. A date picker
+uses Gregorian civil dates in `YYYY-MM-DD` form. It accepts an optional
+`today` marker, `calendar` (`gregorian`, `islamic_civil`, or `hebrew`),
+and `first_weekday` (Sunday 0 through Saturday 6). The UI locale supplies
+calendar labels and the default first weekday.
+
+A time picker uses `HH:MM` wall-clock values at minute precision.
+`hour_cycle` defaults to 24 and accepts 12 or 24. `mode` defaults to
+`dial` and also accepts `input`. Supply localized `dial_label` and
+`input_label`. A 12-hour clock also requires `am_label` and `pm_label`.
+The host owns timezone policy. Borrow either native control with
+`plainroot_toolkit_lua_view_get_date_time_picker_v1`, and attach an observer
+with `plainroot_ui_date_time_picker_set_changed_v1`. A successful reload
+creates fresh controls with their authored initial values.
+
 Labels, text fields, and buttons can share a UTF-8 string binding. The native
 host can update it, and user edits can notify the host through a callback.
 Button `binding` updates its visible label in place while keeping its `action`
