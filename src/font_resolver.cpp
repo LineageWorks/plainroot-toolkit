@@ -245,4 +245,23 @@ plainroot_ui_context* plainroot_toolkit_ui_context_create_with_fonts_v1(
   }
 }
 
+plainroot_toolkit_result_v1 plainroot_toolkit_ui_context_load_emphasis_v1(
+    plainroot_ui_context* context,
+    const plainroot_toolkit_font_resolver_options_v1* options, uint32_t style) {
+  if (context == nullptr || options == nullptr || options->struct_size != sizeof(*options) ||
+      std::ranges::find(emphasis_styles, style) == emphasis_styles.end())
+    return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  try {
+    const auto fonts = resolve_fonts(options, style);
+    if (!fonts) return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
+    const auto faces = ui_faces(fonts->faces);
+    return plainroot_ui_context_set_rich_text_faces_v1(context, style, faces.data(), faces.size()) ==
+            PLAINROOT_UI_RESULT_OK ? PLAINROOT_TOOLKIT_RESULT_OK : PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
+  } catch (const std::bad_alloc&) {
+    return PLAINROOT_TOOLKIT_RESULT_OUT_OF_MEMORY;
+  } catch (...) {
+    return PLAINROOT_TOOLKIT_RESULT_INTERNAL_ERROR;
+  }
+}
+
 }  // extern "C"

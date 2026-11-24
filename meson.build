@@ -1,7 +1,7 @@
 project(
   'plainroot-toolkit',
   ['c', 'cpp'],
-  version: '0.22.15',
+  version: '0.22.16',
   license: 'LGPL-3.0-or-later',
   license_files: ['LICENSE', 'COPYING'],
   meson_version: '>= 1.3.0',
@@ -12,7 +12,7 @@ project(
   ],
 )
 
-ui_dep = dependency('plainroot-ui', version: '>= 0.34.8')
+ui_dep = dependency('plainroot-ui', version: '>= 0.34.29')
 render_dep = dependency('plainroot-render', version: '>= 0.6.0')
 core_dep = dependency('plainroot-core', version: '>= 0.5.0')
 wayland_dep = dependency('plainroot-wayland', version: '>= 0.6.4')
@@ -89,7 +89,7 @@ pkg.generate(
   # Propagate Wayland at link time as toolkit's versioned Wayland references
   # must resolve for consumers using --no-undefined, including uninstalled
   # workspace builds.
-  requires: ['plainroot-ui >= 0.34.8', 'plainroot-wayland >= 0.6.3'],
+  requires: ['plainroot-ui >= 0.34.29', 'plainroot-wayland >= 0.6.3'],
   requires_private: [
     'plainroot-gfx-vulkan >= 0.5.1',
     'plainroot-core >= 0.5.0',
@@ -213,7 +213,7 @@ if not toolkit_lua_feature.disabled()
       link_with: toolkit_library,
       include_directories: include_directories('include'),
       cpp_args: ['-DPLAINROOT_TOOLKIT_LUA_BUILD', '-fvisibility-inlines-hidden'],
-      version: '0.9.21',
+      version: '0.9.22',
       soversion: '0',
       gnu_symbol_visibility: 'hidden',
       link_args: ['-Wl,--version-script=' +
@@ -231,7 +231,7 @@ if not toolkit_lua_feature.disabled()
       toolkit_lua_library,
       name: 'plainroot-toolkit-lua',
       description: 'Declarative Lua views for PlainrootDE toolkit applications',
-      version: '0.9.21',
+      version: '0.9.22',
       subdirs: '.',
       requires: [
         'plainroot-toolkit >= 0.17.0',

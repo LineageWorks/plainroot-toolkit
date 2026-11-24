@@ -173,6 +173,11 @@ coverage. Only TrueType and OpenType files (`.ttf`, `.ttc`, `.otf`, `.otc`)
 supported by HarfBuzz are passed through; other Fontconfig results are skipped.
 The font set can then be destroyed.
 
+Toolkit 0.22.16 can resolve one bold, italic, or bold-italic font set on
+demand with `plainroot_toolkit_ui_context_load_emphasis_v1`. An existing
+context can initialize an unused emphasis style. The UI reshapes spans
+using that style at the next layout.
+
 ## Optional declarative Lua views
 
 The optional `plainroot-toolkit-lua` library loads data-only Lua view documents
@@ -357,6 +362,18 @@ The host owns timezone policy. Borrow either native control with
 `plainroot_toolkit_lua_view_get_date_time_picker_v1`, and attach an observer
 with `plainroot_ui_date_time_picker_set_changed_v1`. A successful reload
 creates fresh controls with their authored initial values.
+
+Toolkit Lua 0.9.22 adds standalone `link` and wrapped `rich_text` nodes.
+A link takes localized `text` and an `action`. Rich text takes an ordered
+`spans` array and may have a localized `accessible_name`. Each span has a
+unique identifier `id`, localized `text`, and optional `style` and
+`action`. Styles include `plain`, `bold`, `italic`, `bold_italic`,
+`underline`, `strikethrough`, and `code`. A rich text control accepts up
+to 32 spans and 4096 bytes of resolved text.
+
+Each linked span is a keyboard stop. Enter dispatches its named host action
+without arguments. The host owns destinations and link policy. Configure
+emphasis fonts when the host uses bold or italic spans.
 
 Labels, text fields, and buttons can share a UTF-8 string binding. The native
 host can update it, and user edits can notify the host through a callback.

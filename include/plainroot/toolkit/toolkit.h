@@ -478,6 +478,13 @@ PLAINROOT_TOOLKIT_API plainroot_ui_context *
 plainroot_toolkit_ui_context_create_with_fonts_v1(
     const plainroot_toolkit_font_set *font_set,
     const plainroot_ui_context_options_v5 *options);
+/* Resolve and install one rich-text emphasis style on demand. The style is
+ * PLAINROOT_UI_RICH_TEXT_BOLD, PLAINROOT_UI_RICH_TEXT_ITALIC, or both.
+ * An unused style can be installed after a context has created widgets. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_ui_context_load_emphasis_v1(
+    plainroot_ui_context *context,
+    const plainroot_toolkit_font_resolver_options_v1 *options, uint32_t style);
 
 /* Creates the standardized Plainroot Toolkit small app bar. The UI context
  * owns its widget subtree; the returned handle controls the generated widgets

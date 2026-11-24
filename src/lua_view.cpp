@@ -362,6 +362,8 @@ enum class NodeType {
   divider,
   label,
   paragraph,
+  link,
+  rich_text,
   code_block,
   progress_indicator,
   icon_button,
@@ -495,6 +497,13 @@ struct TimePicker {
   std::string input_label;
 };
 
+struct RichTextSpan {
+  std::string id;
+  std::string text;
+  std::string action;
+  uint32_t decoration = 0;
+};
+
 struct Node {
   NodeType type = NodeType::column;
   std::string text;
@@ -574,6 +583,7 @@ struct Node {
   uint32_t maximum_bytes = static_cast<uint32_t>(kMaximumTextBytes);
   std::vector<TextRule> validation_rules;
   std::vector<ActionArgumentLiteral> action_arguments;
+  std::vector<RichTextSpan> spans;
   std::variant<std::monostate, DatePicker, TimePicker> picker;
   std::vector<Node> children;
 };
@@ -614,6 +624,13 @@ void append_node_signature(std::string *signature, const Node &node) {
   append_node_signature_part(signature, node.description);
   append_node_signature_part(signature, node.action);
   append_node_signature_part(signature, node.secondary_action);
+  append_node_signature_number(signature, node.spans.size());
+  for (const auto& span : node.spans) {
+    append_node_signature_part(signature, span.id);
+    append_node_signature_part(signature, span.text);
+    append_node_signature_part(signature, span.action);
+    append_node_signature_number(signature, span.decoration);
+  }
   append_node_signature_part(signature, node.destination);
   append_node_signature_part(signature, node.binding);
   append_node_signature_part(signature, node.state_key);
@@ -1812,6 +1829,75 @@ bool read_bounded_integer(Value value, uint32_t *output,
   return true;
 }
 
+bool read_link_action(Value value, std::string& action, std::string_view path,
+                      std::string* error) {
+  if (!read_string(value, &action, path, kMaximumActionBytes, error, false))
+    return false;
+  if (std::ranges::all_of(action, [](char c) {
+        return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') ||
+            c == '.' || c == '_' || c == '-';
+      }))
+    return true;
+  *error = std::string(path) + " must name a host action";
+  return false;
+}
+
+bool read_rich_text_spans(Value value, std::string_view path,
+                          const plainroot_toolkit_lua_view_options_v1* options,
+                          std::vector<RichTextSpan>& spans, std::string* error) {
+  constexpr std::array styles{
+      std::pair<std::string_view, uint32_t>{"plain", 0},
+      std::pair<std::string_view, uint32_t>{"bold", PLAINROOT_UI_RICH_TEXT_BOLD},
+      std::pair<std::string_view, uint32_t>{"italic", PLAINROOT_UI_RICH_TEXT_ITALIC},
+      std::pair<std::string_view, uint32_t>{"bold_italic", PLAINROOT_UI_RICH_TEXT_BOLD | PLAINROOT_UI_RICH_TEXT_ITALIC},
+      std::pair<std::string_view, uint32_t>{"underline", PLAINROOT_UI_RICH_TEXT_UNDERLINE},
+      std::pair<std::string_view, uint32_t>{"strikethrough", PLAINROOT_UI_RICH_TEXT_STRIKETHROUGH},
+      std::pair<std::string_view, uint32_t>{"code", PLAINROOT_UI_RICH_TEXT_CODE},
+  };
+  if (value.type() != PLAINROOT_CONFIG_VALUE_ARRAY || value.size() == 0 || value.size() > 32) {
+    *error = std::string(path) + " must contain 1 through 32 rich text spans";
+    return false;
+  }
+  std::unordered_set<std::string> ids;
+  size_t text_bytes = 0;
+  for (size_t index = 0; index < value.size(); ++index) {
+    const auto entry = value.at(index);
+    const auto entry_path = std::string(path) + "[" + std::to_string(index + 1) + "]";
+    RichTextSpan span;
+    if (!object_keys_are(entry, {"id", "text", "style", "action"}, entry_path, error) ||
+        !read_string(entry.get("id"), &span.id, entry_path + ".id", kMaximumBindingBytes, error, false) ||
+        !resolve_text(entry.get("text"), options, &span.text, entry_path + ".text", error))
+      return false;
+    if (!valid_identifier(span.id) || !ids.insert(span.id).second) {
+      *error = entry_path + ".id must be a unique span identifier";
+      return false;
+    }
+    text_bytes += span.text.size();
+    if (span.text.empty() || text_bytes > kMaximumTextBytes) {
+      *error = entry_path + ".text must be nonempty within the combined text limit";
+      return false;
+    }
+    if (object_has(entry, "style")) {
+      std::string style;
+      if (!read_string(entry.get("style"), &style, entry_path + ".style", 16, error, false))
+        return false;
+      const auto found = std::ranges::find_if(styles, [&](const auto& option) {
+        return option.first == style;
+      });
+      if (found == styles.end()) {
+        *error = entry_path + ".style is unsupported";
+        return false;
+      }
+      span.decoration = found->second;
+    }
+    if (object_has(entry, "action") &&
+        !read_link_action(entry.get("action"), span.action, entry_path + ".action", error))
+      return false;
+    spans.push_back(std::move(span));
+  }
+  return true;
+}
+
 bool read_picker_decimal(std::string_view text, unsigned& output) {
   const auto end = text.data() + text.size();
   const auto result = std::from_chars(text.data(), end, output);
@@ -2329,6 +2415,8 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   else if (type == "divider") output->type = NodeType::divider;
   else if (type == "label") output->type = NodeType::label;
   else if (type == "paragraph") output->type = NodeType::paragraph;
+  else if (type == "link") output->type = NodeType::link;
+  else if (type == "rich_text") output->type = NodeType::rich_text;
   else if (type == "code_block") output->type = NodeType::code_block;
   else if (type == "progress_indicator") output->type = NodeType::progress_indicator;
   else if (type == "icon_button") output->type = NodeType::icon_button;
@@ -2554,6 +2642,14 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
     case NodeType::paragraph:
       if (!object_keys_are(value, {"type", "text", "flex", "classes"},
                            path, error))
+        return false;
+      break;
+    case NodeType::link:
+      if (!object_keys_are(value, {"type", "text", "action", "flex", "classes"}, path, error))
+        return false;
+      break;
+    case NodeType::rich_text:
+      if (!object_keys_are(value, {"type", "spans", "accessible_name", "flex", "classes"}, path, error))
         return false;
       break;
     case NodeType::code_block:
@@ -3478,6 +3574,23 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
             field("text"), options, parameters, item_scope, &output->text,
             &output->model_text_field, std::string(path) + ".text", error))
       return false;
+  } else if (output->type == NodeType::link) {
+    const auto prefix = std::string(path) + ".";
+    if (!resolve_text(field("text"), options, &output->text, prefix + "text", error) ||
+        !read_link_action(field("action"), output->action, prefix + "action", error))
+      return false;
+    if (output->text.empty() || output->text.find_first_of("\n\r\t") != std::string::npos) {
+      *error = prefix + "text must be a nonempty single line";
+      return false;
+    }
+  } else if (output->type == NodeType::rich_text) {
+    if (object_has(value, "accessible_name") &&
+        !resolve_text(field("accessible_name"), options, &output->accessible_name,
+                      std::string(path) + ".accessible_name", error))
+      return false;
+    if (!read_rich_text_spans(field("spans"), std::string(path) + ".spans",
+                            options, output->spans, error))
+      return false;
   } else if (output->type == NodeType::code_block) {
     if (!read_string(field("text"), &output->text, std::string(path) + ".text",
                      kMaximumTextBytes, error, false) ||
@@ -4032,6 +4145,23 @@ bool validate_action_nodes(
     const std::vector<plainroot_toolkit_lua_action_definition> &definitions,
     const std::vector<plainroot_toolkit_lua_route_definition> &routes,
     bool has_action_event, bool has_route_callback, std::string *error) {
+  const auto validate_link_action = [&](const std::string& action) {
+    const auto* definition = find_action_definition(definitions, action);
+    if (definition == nullptr && (has_action_event || !definitions.empty())) {
+      *error = "link action '" + action + "' is not registered by the host";
+      return false;
+    }
+    if (definition != nullptr && !definition->arguments.empty()) {
+      *error = "link action '" + action + "' must take no arguments";
+      return false;
+    }
+    return true;
+  };
+  if (node->type == NodeType::link && !validate_link_action(node->action))
+    return false;
+  for (const auto& span : node->spans)
+    if (!span.action.empty() && !validate_link_action(span.action))
+      return false;
   if (is_action_button(node->type) && !node->destination.empty()) {
     if (find_route_definition(routes, node->destination) == nullptr) {
       *error = "button destination '" + node->destination +
@@ -4185,6 +4315,10 @@ bool validate_action_nodes(
 bool apply_model_item(Node *node, const ModelCollection &collection,
                       const ModelItem &item, size_t *expanded_model_bytes,
                       std::string *error) {
+  for (const auto& span : node->spans)
+    if (!charge_expanded_model(expanded_model_bytes,
+            span.id.size() + span.text.size() + span.action.size(), error))
+      return false;
   if (!node->model_text_field.empty()) {
     const auto field = std::find_if(
         collection.fields.begin(), collection.fields.end(),
@@ -4553,6 +4687,20 @@ void dispatch_action(void *user_data, plainroot_ui_widget *) {
 void dispatch_secondary_action(void *user_data, plainroot_ui_widget *widget) {
   auto *binding = static_cast<plainroot_toolkit_lua_action_binding *>(user_data);
   dispatch_action(binding->secondary, widget);
+}
+
+void dispatch_link(void* user_data, const char*, uint32_t) {
+  dispatch_action(user_data, nullptr);
+}
+
+plainroot_toolkit_lua_action_binding* register_link(
+    plainroot_toolkit_lua_view* view, const std::string& action) {
+  auto binding = std::make_unique<plainroot_toolkit_lua_action_binding>();
+  binding->view = view;
+  binding->action_id = action;
+  auto* pointer = binding.get();
+  view->actions.push_back(std::move(binding));
+  return pointer;
 }
 
 plainroot_toolkit_lua_binding *find_binding(
@@ -6266,6 +6414,37 @@ plainroot_ui_widget *build_node(
         return nullptr;
       }
       break;
+    case NodeType::link: {
+      auto* binding = register_link(view, node.action);
+      guard.widget = plainroot_ui_link_create_v1(view->context, node.text.data(),
+          static_cast<uint32_t>(node.text.size()), node.action.data(),
+          static_cast<uint32_t>(node.action.size()), node.flex, dispatch_link, binding);
+      binding->widget = guard.widget;
+      break;
+    }
+    case NodeType::rich_text: {
+      guard.widget = plainroot_ui_rich_text_create_v1(view->context, 0.0F, node.flex);
+      if (!guard.widget) break;
+      std::vector<plainroot_ui_rich_text_span_v1> spans;
+      spans.reserve(node.spans.size());
+      for (const auto& span : node.spans) {
+        auto* binding = span.action.empty() ? nullptr : register_link(view, span.action);
+        if (binding) binding->widget = guard.widget;
+        spans.push_back({sizeof(plainroot_ui_rich_text_span_v1), span.text.data(),
+            static_cast<uint32_t>(span.text.size()), PLAINROOT_UI_COLOR_ON_SURFACE_V3,
+            span.decoration, span.action.data(), static_cast<uint32_t>(span.action.size()),
+            binding ? dispatch_link : nullptr, binding});
+      }
+      if (plainroot_ui_rich_text_append_spans_v1(guard.widget, spans.data(), spans.size()) !=
+              PLAINROOT_UI_RESULT_OK ||
+          (!node.accessible_name.empty() &&
+           plainroot_ui_widget_set_accessible_name_v1(guard.widget, node.accessible_name.data(),
+               static_cast<uint32_t>(node.accessible_name.size())) != PLAINROOT_UI_RESULT_OK)) {
+        *error = std::string(path) + " could not create rich text";
+        return nullptr;
+      }
+      break;
+    }
     case NodeType::code_block:
       guard.widget = plainroot_ui_code_block_create_v1(
           view->context, node.text.data(), static_cast<uint32_t>(node.text.size()),
@@ -7926,6 +8105,8 @@ plainroot_toolkit_lua_view_create_v1(
         has_action |= node.destination.empty();
         has_route |= !node.destination.empty();
       }
+      has_action |= node.type == NodeType::link ||
+          std::ranges::any_of(node.spans, [](const auto& span) { return !span.action.empty(); });
       if (is_field_variant(node.type) && !node.action.empty()) {
         has_action = true;
         has_submit = true;
@@ -7942,7 +8123,7 @@ plainroot_toolkit_lua_view_create_v1(
     if (missing_action || (has_route && (options == nullptr || options->route == nullptr))) {
       set_error(error_buffer, error_buffer_size,
                 missing_action && has_submit ? "view contains named field submissions without a host callback"
-                                             : "view contains buttons without their required host callbacks");
+                                             : "view contains controls without their required host callbacks");
       return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
     }
 

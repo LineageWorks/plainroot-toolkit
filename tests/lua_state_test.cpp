@@ -2219,6 +2219,25 @@ bool test_date_time_picker_document() {
                  "reacquires a native picker with its authored selection after reload");
 }
 
+bool test_invalid_rich_text_documents() {
+  const std::string prefix = R"lua(return { api_version = 1,
+      root = { type = "rich_text", spans = {)lua";
+  const auto rejects = [&](std::string spans, std::string_view message) {
+    Fixture fixture;
+    return require(!fixture.initialize(prefix + spans + "} } }", nullptr, nullptr, 0,
+                                       nullptr, nullptr, 0, 0, true) &&
+                       fixture.create_result == PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT &&
+                       fixture.view == nullptr && std::string_view(fixture.create_error).contains(message),
+                   "invalid rich text descriptors are rejected before mounting");
+  };
+  return rejects(R"lua({id = "same", text = "One"}, {id = "same", text = "Two"})lua",
+                 "unique span identifier") &&
+         rejects(R"lua({id = "link", text = "Guide", action = "https://example.test/"})lua",
+                 "must name a host action") &&
+         rejects(R"lua({id = "span", text = "Sample", style = "unknown"})lua",
+                 "style is unsupported");
+}
+
 bool test_responsive_view_document() {
   const std::string document = R"lua(return {
     api_version = 1,
@@ -2737,6 +2756,7 @@ int main() {
       !test_adaptive_grid_document() ||
       !test_host_slot_document() ||
       !test_date_time_picker_document() ||
+      !test_invalid_rich_text_documents() ||
       !test_responsive_view_document() ||
       !test_scoped_form_validation() ||
       !test_manifest_view_validation() ||
