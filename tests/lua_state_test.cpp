@@ -148,7 +148,8 @@ std::string make_repeat_document(std::string_view button_text = "Remove") {
          "{ type = 'label', text = { item = 'title' } },"
          "{ type = 'button', text = '" + std::string(button_text) +
          "', accessible_name = { item = 'title' }, action = 'tasks.remove', "
-         "arguments = { task_id = { key = true } } }"
+         "arguments = { task_id = { key = true } } },"
+         "{ type = 'image', resource = 'task_art', width = 16, height = 16, decorative = true }"
          "} } } } } }";
 }
 
@@ -1812,6 +1813,11 @@ bool test_host_model_repeat_and_refresh() {
                "creates a repeated Lua view from a host model snapshot"))
     return false;
 
+  if (!require(plainroot_toolkit_lua_view_set_image_resource_v1(
+                   fixture.view, "task_art", 8, 42, 48, 32) == PLAINROOT_TOOLKIT_LUA_RESULT_OK,
+               "assigns a shared image resource to repeated decorative widgets"))
+    return false;
+
   if (!require(activate_model_row(fixture.view, 0) && capture.calls == 1 &&
                    capture.valid && capture.task_id == 11 &&
                    activate_model_row(fixture.view, 1) && capture.calls == 2 &&
@@ -1883,6 +1889,10 @@ bool test_host_model_repeat_and_refresh() {
       fixture.view, &collection, error.data(), error.size());
   if (!require(changed_result == PLAINROOT_TOOLKIT_LUA_RESULT_OK,
                "refreshes a changed model row"))
+    return false;
+  if (!require(plainroot_toolkit_lua_view_set_image_resource_v1(
+                   fixture.view, "task_art", 8, 43, 64, 32) == PLAINROOT_TOOLKIT_LUA_RESULT_OK,
+               "updates the images in both a retained row and a replacement row"))
     return false;
   uint64_t updated_row_twenty_two_id = 0;
   if (!require(widget_accessibility_id(model_row_widget(fixture.view, 0),

@@ -739,6 +739,15 @@ plainroot_toolkit_lua_view_get_date_time_picker_v1(
     const plainroot_toolkit_lua_view *view, const char *binding_utf8,
     uint32_t binding_length);
 
+/* Supply a renderer image to every current widget with the given resource ID.
+ * The host retains ownership and keeps the resource alive through submitted
+ * frames. Use zero with positive dimensions to clear the images. Call on the
+ * UI thread. Reapply resources after successful reload or model refresh. */
+PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_set_image_resource_v1(
+    plainroot_toolkit_lua_view *view, const char *resource_utf8, uint32_t resource_length,
+    plainroot_render_image_id image_id, uint32_t source_width, uint32_t source_height);
+
 /* Read or select the zero-based page of a declared view_switcher by its
  * page_binding. Selection uses the authored transition and UI motion policy.
  * Reload creates a fresh selection from the authored initial_index. */

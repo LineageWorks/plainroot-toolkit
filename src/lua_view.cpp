@@ -217,6 +217,12 @@ struct plainroot_toolkit_lua_view {
   std::map<std::string, PageBinding, std::less<>> page_bindings;
   std::map<std::string, plainroot_ui_widget *, std::less<>> progress_indicators;
   std::map<std::string, plainroot_ui_widget *, std::less<>> date_time_pickers;
+  struct ImageBinding {
+    std::string resource;
+    plainroot_ui_widget* widget;
+    plainroot_ui_widget* model_row;
+  };
+  std::vector<ImageBinding> images;
   std::shared_ptr<LuaViewLifetime> lifetime;
   struct ModelField {
     std::string name;
@@ -364,6 +370,8 @@ enum class NodeType {
   paragraph,
   link,
   rich_text,
+  image,
+  icon,
   code_block,
   progress_indicator,
   icon_button,
@@ -504,6 +512,16 @@ struct RichTextSpan {
   uint32_t decoration = 0;
 };
 
+struct Media {
+  std::string resource;
+  uint32_t width = 0;
+  uint32_t height = 0;
+  uint32_t size = 24;
+  uint32_t fit = PLAINROOT_UI_IMAGE_FIT_CONTAIN;
+  uint32_t color = PLAINROOT_UI_COLOR_ON_SURFACE_V3;
+  bool decorative = false;
+};
+
 struct Node {
   NodeType type = NodeType::column;
   std::string text;
@@ -584,6 +602,7 @@ struct Node {
   std::vector<TextRule> validation_rules;
   std::vector<ActionArgumentLiteral> action_arguments;
   std::vector<RichTextSpan> spans;
+  Media media;
   std::variant<std::monostate, DatePicker, TimePicker> picker;
   std::vector<Node> children;
 };
@@ -624,6 +643,13 @@ void append_node_signature(std::string *signature, const Node &node) {
   append_node_signature_part(signature, node.description);
   append_node_signature_part(signature, node.action);
   append_node_signature_part(signature, node.secondary_action);
+  append_node_signature_part(signature, node.media.resource);
+  append_node_signature_number(signature, node.media.width);
+  append_node_signature_number(signature, node.media.height);
+  append_node_signature_number(signature, node.media.size);
+  append_node_signature_number(signature, node.media.fit);
+  append_node_signature_number(signature, node.media.color);
+  append_node_signature_number(signature, node.media.decorative);
   append_node_signature_number(signature, node.spans.size());
   for (const auto& span : node.spans) {
     append_node_signature_part(signature, span.id);
@@ -1829,6 +1855,66 @@ bool read_bounded_integer(Value value, uint32_t *output,
   return true;
 }
 
+bool read_media(Value value, std::string_view path,
+    const plainroot_toolkit_lua_view_options_v1* options, Node& node, std::string* error) {
+  auto& media = node.media;
+  const auto prefix = std::string(path) + ".";
+  if (object_has(value, "decorative") && !value.get("decorative").boolean(&media.decorative)) {
+    *error = prefix + "decorative must be a boolean";
+    return false;
+  }
+  if (media.decorative) {
+    if (object_has(value, "accessible_name")) {
+      *error = prefix + "accessible_name must be omitted for decorative media";
+      return false;
+    }
+  } else {
+    if (!resolve_text(value.get("accessible_name"), options, &node.accessible_name,
+                      prefix + "accessible_name", error)) return false;
+    if (node.accessible_name.empty()) {
+      *error = prefix + "accessible_name must not be empty";
+      return false;
+    }
+  }
+  if (node.type == NodeType::image) {
+    if (!read_string(value.get("resource"), &media.resource, prefix + "resource",
+                     kMaximumBindingBytes, error, false) ||
+        !read_bounded_integer(value.get("width"), &media.width, prefix + "width", 1, 4096, error) ||
+        !read_bounded_integer(value.get("height"), &media.height, prefix + "height", 1, 4096, error))
+      return false;
+    if (!valid_identifier(media.resource)) {
+      *error = prefix + "resource must be a host resource identifier";
+      return false;
+    }
+    if (object_has(value, "fit")) {
+      std::string fit;
+      if (!read_string(value.get("fit"), &fit, prefix + "fit", 16, error, false)) return false;
+      if (fit == "cover") media.fit = PLAINROOT_UI_IMAGE_FIT_COVER;
+      else if (fit == "stretch") media.fit = PLAINROOT_UI_IMAGE_FIT_STRETCH;
+      else if (fit != "contain") {
+        *error = prefix + "fit must be contain, cover, or stretch";
+        return false;
+      }
+    }
+    return true;
+  }
+  if (object_has(value, "size") &&
+      !read_bounded_integer(value.get("size"), &media.size, prefix + "size", 1, 4096, error))
+    return false;
+  if (object_has(value, "color")) {
+    std::string color;
+    if (!read_string(value.get("color"), &color, prefix + "color", 16, error, false)) return false;
+    if (color == "primary") media.color = PLAINROOT_UI_COLOR_PRIMARY_V3;
+    else if (color == "secondary") media.color = PLAINROOT_UI_COLOR_SECONDARY_V3;
+    else if (color == "error") media.color = PLAINROOT_UI_COLOR_ERROR_V3;
+    else if (color != "on_surface") {
+      *error = prefix + "color must be on_surface, primary, secondary, or error";
+      return false;
+    }
+  }
+  return true;
+}
+
 bool read_link_action(Value value, std::string& action, std::string_view path,
                       std::string* error) {
   if (!read_string(value, &action, path, kMaximumActionBytes, error, false))
@@ -2417,6 +2503,8 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   else if (type == "paragraph") output->type = NodeType::paragraph;
   else if (type == "link") output->type = NodeType::link;
   else if (type == "rich_text") output->type = NodeType::rich_text;
+  else if (type == "image") output->type = NodeType::image;
+  else if (type == "icon") output->type = NodeType::icon;
   else if (type == "code_block") output->type = NodeType::code_block;
   else if (type == "progress_indicator") output->type = NodeType::progress_indicator;
   else if (type == "icon_button") output->type = NodeType::icon_button;
@@ -2650,6 +2738,16 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       break;
     case NodeType::rich_text:
       if (!object_keys_are(value, {"type", "spans", "accessible_name", "flex", "classes"}, path, error))
+        return false;
+      break;
+    case NodeType::image:
+      if (!object_keys_are(value, {"type", "resource", "width", "height", "fit", "accessible_name",
+                                  "decorative", "flex", "classes"}, path, error))
+        return false;
+      break;
+    case NodeType::icon:
+      if (!object_keys_are(value, {"type", "icon", "size", "color", "accessible_name",
+                                  "decorative", "flex", "classes"}, path, error))
         return false;
       break;
     case NodeType::code_block:
@@ -3591,6 +3689,8 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
     if (!read_rich_text_spans(field("spans"), std::string(path) + ".spans",
                             options, output->spans, error))
       return false;
+  } else if (output->type == NodeType::image || output->type == NodeType::icon) {
+    if (!read_media(value, path, options, *output, error)) return false;
   } else if (output->type == NodeType::code_block) {
     if (!read_string(field("text"), &output->text, std::string(path) + ".text",
                      kMaximumTextBytes, error, false) ||
@@ -4095,7 +4195,8 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       }
     }
   }
-  const bool requires_icon = output->type == NodeType::icon_button || output->type == NodeType::toggle_icon_button ||
+  const bool requires_icon = output->type == NodeType::icon || output->type == NodeType::icon_button ||
+      output->type == NodeType::toggle_icon_button ||
       output->type == NodeType::fab;
   if ((requires_icon || object_has(value, "icon")) &&
       !read_bundled_icon(field("icon"), &output->icon, std::string(path) + ".icon", error)) return false;
@@ -6197,7 +6298,7 @@ void dispatch_number_changed(void *user_data, plainroot_ui_widget *source) {
 
 plainroot_ui_widget *build_node(
     plainroot_toolkit_lua_view *view, const Node &node, std::string_view path,
-    std::string *error) {
+    std::string *error, plainroot_ui_widget* model_row = nullptr) {
   WidgetGuard guard;
   switch (node.type) {
     case NodeType::column:
@@ -6445,6 +6546,18 @@ plainroot_ui_widget *build_node(
       }
       break;
     }
+    case NodeType::image:
+      guard.widget = plainroot_ui_image_create_v2(view->context, 0, 1, 1,
+          node.media.width, node.media.height, node.media.fit,
+          node.media.decorative ? nullptr : node.accessible_name.data(),
+          static_cast<uint32_t>(node.accessible_name.size()), node.media.decorative, node.flex);
+      break;
+    case NodeType::icon:
+      guard.widget = plainroot_ui_icon_create_v2(view->context, node.icon,
+          node.media.size, node.media.color,
+          node.media.decorative ? nullptr : node.accessible_name.data(),
+          static_cast<uint32_t>(node.accessible_name.size()), node.media.decorative, node.flex);
+      break;
     case NodeType::code_block:
       guard.widget = plainroot_ui_code_block_create_v1(
           view->context, node.text.data(), static_cast<uint32_t>(node.text.size()),
@@ -6927,6 +7040,9 @@ plainroot_ui_widget *build_node(
         plainroot_toolkit_lua_view::ModelRepeatWidget{node.repeat_id,
                                                       guard.widget});
 
+  if (node.model_key.has_value()) model_row = guard.widget;
+  if (node.type == NodeType::image)
+    view->images.push_back({node.media.resource, guard.widget, model_row});
   for (size_t index = 0; index < node.children.size(); ++index) {
     std::string child_path;
     if (node.type == NodeType::responsive_view) {
@@ -6949,7 +7065,7 @@ plainroot_ui_widget *build_node(
       child_path = std::string(path) + ".children[" +
                    std::to_string(index + 1) + "]";
     }
-    WidgetGuard child{build_node(view, node.children[index], child_path, error)};
+    WidgetGuard child{build_node(view, node.children[index], child_path, error, model_row)};
     if (child.widget == nullptr) return nullptr;
     auto *child_widget = child.widget;
     const auto attach = node.type == NodeType::carousel ? plainroot_ui_carousel_add_slide_v1
@@ -7402,6 +7518,7 @@ struct ModelRowReconciliation {
       transferred_actions;
   bool rows_applied = false;
   bool actions_transferred = false;
+  std::vector<plainroot_toolkit_lua_view::ImageBinding> images;
 };
 
 bool prepare_model_row_reconciliation(
@@ -7466,6 +7583,16 @@ bool prepare_model_row_reconciliation(
   }
   replacement->actions.reserve(replacement->actions.size() +
                                 plan->transferred_actions.size());
+  plan->images.reserve(replacement->images.size() + current->images.size());
+  for (const auto& image : replacement->images) {
+    const bool discarded = std::ranges::any_of(plan->duplicate_candidate_indices,
+        [&](size_t index) { return plan->candidate_widgets[index] == image.model_row; });
+    if (!discarded) plan->images.push_back(image);
+  }
+  for (const auto& image : current->images)
+    if (image.model_row &&
+        std::ranges::find(plan->selected_widgets, image.model_row) != plan->selected_widgets.end())
+      plan->images.push_back(image);
   return true;
 }
 
@@ -7611,6 +7738,7 @@ bool apply_model_row_reconciliation(
                   plan->duplicate_candidate_actions.end(), action.get()) !=
             plan->duplicate_candidate_actions.end();
   });
+  replacement->images = std::move(plan->images);
   plan->rows_applied = true;
   return true;
 }
@@ -8297,6 +8425,24 @@ extern "C" plainroot_ui_widget *plainroot_toolkit_lua_view_get_date_time_picker_
     return nullptr;
   const auto picker = view->date_time_pickers.find(std::string_view(binding, binding_length));
   return picker == view->date_time_pickers.end() ? nullptr : picker->second;
+}
+
+extern "C" plainroot_toolkit_lua_result_v1 plainroot_toolkit_lua_view_set_image_resource_v1(
+    plainroot_toolkit_lua_view* view, const char* resource, uint32_t resource_length,
+    plainroot_render_image_id image_id, uint32_t source_width, uint32_t source_height) {
+  if (!view || !resource || resource_length == 0 || resource_length > kMaximumBindingBytes ||
+      source_width == 0 || source_height == 0)
+    return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
+  const std::string_view key(resource, resource_length);
+  bool found = false;
+  for (const auto& image : view->images) {
+    if (image.resource != key) continue;
+    if (plainroot_ui_image_set_resource_v1(image.widget, image_id, source_width, source_height) !=
+        PLAINROOT_UI_RESULT_OK)
+      return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
+    found = true;
+  }
+  return found ? PLAINROOT_TOOLKIT_LUA_RESULT_OK : PLAINROOT_TOOLKIT_LUA_RESULT_BINDING_NOT_FOUND;
 }
 
 extern "C" plainroot_toolkit_lua_result_v1

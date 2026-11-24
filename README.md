@@ -375,6 +375,21 @@ Each linked span is a keyboard stop. Enter dispatches its named host action
 without arguments. The host owns destinations and link policy. Configure
 emphasis fonts when the host uses bold or italic spans.
 
+Toolkit Lua 0.9.23 adds `image` and standalone `icon` nodes. An image takes a
+`resource` identifier, logical `width` and `height`, and an optional `fit`
+of `contain` (default), `cover`, or `stretch`. An icon takes a bundled
+`icon` name, optional logical `size` (default 24), and semantic `color`
+(`on_surface`, `primary`, `secondary`, or `error`). Both take
+`accessible_name` for informative artwork or `decorative = true` for
+artwork that should be omitted from the accessibility tree.
+
+Once the view is mounted, `plainroot_toolkit_lua_view_set_image_resource_v1`
+updates all images with a given resource ID. Pass a renderer image handle
+and positive source pixel dimensions. Pass handle zero to clear the artwork
+while preserving its geometry. Keep borrowed handles available for every
+frame that references them. Reapply values after reloading the view or
+refreshing its collection rows so newly mounted images receive the artwork.
+
 Labels, text fields, and buttons can share a UTF-8 string binding. The native
 host can update it, and user edits can notify the host through a callback.
 Button `binding` updates its visible label in place while keeping its `action`
