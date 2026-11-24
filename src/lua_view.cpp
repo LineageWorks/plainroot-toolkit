@@ -334,6 +334,8 @@ enum class NodeType {
   overlay,
   toolbar,
   split_pane,
+  tabs,
+  tab_page,
   responsive_view,
   vertical_scroll,
   horizontal_scroll,
@@ -442,6 +444,7 @@ struct Node {
   uint32_t second_minimum = 0;
   uint32_t divider_size = 8;
   uint32_t toolbar_end = 0;
+  std::optional<uint32_t> initial_tab_index;
   float min_column_width = 0.0F;
   uint32_t max_columns = 1;
   std::optional<uint32_t> responsive_default_index;
@@ -538,6 +541,7 @@ void append_node_signature(std::string *signature, const Node &node) {
   append_node_signature_number(signature, node.second_minimum);
   append_node_signature_number(signature, node.divider_size);
   append_node_signature_number(signature, node.toolbar_end);
+  append_node_signature_number(signature, node.initial_tab_index.value_or(UINT32_MAX));
   append_node_signature_number(signature,
                                std::bit_cast<uint32_t>(node.min_column_width));
   append_node_signature_number(signature, node.max_columns);
@@ -2074,6 +2078,8 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   else if (type == "overlay") output->type = NodeType::overlay;
   else if (type == "toolbar") output->type = NodeType::toolbar;
   else if (type == "split_pane") output->type = NodeType::split_pane;
+  else if (type == "tabs") output->type = NodeType::tabs;
+  else if (type == "tab") output->type = NodeType::tab_page;
   else if (type == "responsive_view") output->type = NodeType::responsive_view;
   else if (type == "scroll") output->type = NodeType::vertical_scroll;
   else if (type == "horizontal_scroll") output->type = NodeType::horizontal_scroll;
@@ -2205,6 +2211,16 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
                            {"type", "children", "flex", "classes", "accessible_name", "axis",
                             "first_percent", "first_minimum", "second_minimum", "divider_size"},
                            path, error))
+        return false;
+      break;
+    case NodeType::tabs:
+      if (!object_keys_are(value,
+                           {"type", "children", "flex", "classes", "accessible_name", "initial_index"},
+                           path, error))
+        return false;
+      break;
+    case NodeType::tab_page:
+      if (!object_keys_are(value, {"type", "children", "label", "classes"}, path, error))
         return false;
       break;
     case NodeType::responsive_view:
@@ -2660,7 +2676,8 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       output->type == NodeType::wrap || output->type == NodeType::adaptive_box ||
       output->type == NodeType::alignment || output->type == NodeType::centered_row ||
       output->type == NodeType::overlay || output->type == NodeType::toolbar ||
-      output->type == NodeType::split_pane ||
+      output->type == NodeType::split_pane || output->type == NodeType::tabs ||
+      output->type == NodeType::tab_page ||
       is_scroll_area(output->type) || output->type == NodeType::card ||
       output->type == NodeType::callout) {
     if (output->type == NodeType::card && object_has(value, "variant")) {
@@ -2799,13 +2816,27 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
         return false;
       }
     }
-    if ((output->type == NodeType::split_pane || output->type == NodeType::toolbar) &&
+    if ((output->type == NodeType::split_pane || output->type == NodeType::toolbar ||
+         output->type == NodeType::tabs) &&
         object_has(value, "accessible_name")) {
       const auto name_path = std::string(path) + ".accessible_name";
       if (!resolve_text(field("accessible_name"), options, &output->accessible_name, name_path, error))
         return false;
       if (output->accessible_name.empty()) {
         *error = name_path + " must not be empty";
+        return false;
+      }
+    }
+    if (output->type == NodeType::tab_page) {
+      const Value children = field("children");
+      if (children.type() != PLAINROOT_CONFIG_VALUE_ARRAY || children.size() != 1) {
+        *error = std::string(path) + " tab requires exactly one child";
+        return false;
+      }
+      const auto label_path = std::string(path) + ".label";
+      if (!resolve_text(field("label"), options, &output->text, label_path, error)) return false;
+      if (output->text.empty()) {
+        *error = label_path + " must not be empty";
         return false;
       }
     }
@@ -2846,6 +2877,24 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
                         component_stack,
                         &output->children.back(), error))
           return false;
+      }
+    }
+    if (output->type == NodeType::tabs) {
+      if (std::ranges::any_of(output->children, [](const Node& child) { return child.type != NodeType::tab_page; })) {
+        *error = std::string(path) + ".children must contain tab pages";
+        return false;
+      }
+      if (object_has(value, "initial_index")) {
+        uint32_t index = 0;
+        const auto field_path = std::string(path) + ".initial_index";
+        if (output->children.empty()) {
+          *error = field_path + " requires at least one tab";
+          return false;
+        }
+        if (!read_bounded_integer(field("initial_index"), &index, field_path, 0,
+                                  static_cast<uint32_t>(output->children.size() - 1), error))
+          return false;
+        output->initial_tab_index = index;
       }
     }
   } else if (output->type == NodeType::divider) {
@@ -5475,6 +5524,18 @@ plainroot_ui_widget *build_node(
         return nullptr;
       }
       break;
+    case NodeType::tabs:
+      guard.widget = plainroot_ui_tabs_create_v1(view->context, node.flex);
+      if (guard.widget && !node.accessible_name.empty() &&
+          plainroot_ui_widget_set_accessible_name_v1(
+              guard.widget, node.accessible_name.data(), node.accessible_name.size()) != PLAINROOT_UI_RESULT_OK) {
+        *error = std::string(path) + " could not name the tabs";
+        return nullptr;
+      }
+      break;
+    case NodeType::tab_page:
+      guard.widget = plainroot_ui_tab_create_v1(view->context, node.text.data(), node.text.size());
+      break;
     case NodeType::responsive_view:
       guard.widget = plainroot_ui_responsive_view_create_v1(
           view->context, node.flex);
@@ -5978,6 +6039,11 @@ plainroot_ui_widget *build_node(
           });
       if (repeat != view->model_repeats.end()) repeat->parent = guard.widget;
     }
+  }
+  if (node.type == NodeType::tabs && node.initial_tab_index &&
+      plainroot_ui_tabs_set_active_v1(guard.widget, *node.initial_tab_index) != PLAINROOT_UI_RESULT_OK) {
+    *error = std::string(path) + " could not select the initial tab";
+    return nullptr;
   }
   if (node.type == NodeType::form_field) {
     auto *field = find_form_field(view, node.binding);

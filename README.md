@@ -244,6 +244,11 @@ to 50. The two minimums, `first_minimum` and `second_minimum`, default
 to zero and accept up to 4096 logical units. The `divider_size` accepts
 1–64 logical units and defaults to 8.
 
+Toolkit Lua 0.9.7 adds `tabs` and `tab`. A tab group takes ordered tab
+children, an optional localized `accessible_name`, and a zero-based
+`initial_index` that defaults to the first page. Each tab takes a localized
+`label` and one content child. Inactive pages retain their widget state.
+
 Labels, text fields, and buttons can share a UTF-8 string binding. The native
 host can update it, and user edits can notify the host through a callback.
 Button `binding` updates its visible label in place while keeping its `action`
