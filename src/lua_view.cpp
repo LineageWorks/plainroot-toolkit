@@ -210,6 +210,7 @@ struct plainroot_toolkit_lua_view {
   struct PageBinding {
     plainroot_ui_widget *widget = nullptr;
     bool crossfade = false;
+    bool native_paging = false;
   };
   std::map<std::string, PageBinding, std::less<>> page_bindings;
   std::map<std::string, plainroot_ui_widget *, std::less<>> progress_indicators;
@@ -366,6 +367,8 @@ enum class NodeType {
   extended_fab,
   split_button,
   form_field,
+  pagination,
+  carousel,
   text_field,
   search_field,
   password_field,
@@ -390,6 +393,10 @@ bool is_boolean_control(NodeType type) {
 bool is_action_button(NodeType type) {
   return type == NodeType::button || type == NodeType::icon_button || type == NodeType::fab ||
       type == NodeType::extended_fab || type == NodeType::split_button;
+}
+
+bool is_paged_widget(NodeType type) {
+  return type == NodeType::pagination || type == NodeType::carousel;
 }
 
 bool is_field_variant(NodeType type) {
@@ -498,6 +505,10 @@ struct Node {
   uint32_t toolbar_end = 0;
   std::optional<uint32_t> initial_tab_index;
   std::string page_binding;
+  std::string previous_label;
+  std::string next_label;
+  uint32_t page_count = 0;
+  uint32_t page_index = 0;
   bool page_crossfade = false;
   std::optional<uint32_t> header_action_index;
   bool expanded = false;
@@ -600,6 +611,10 @@ void append_node_signature(std::string *signature, const Node &node) {
   append_node_signature_number(signature, node.toolbar_end);
   append_node_signature_number(signature, node.initial_tab_index.value_or(UINT32_MAX));
   append_node_signature_part(signature, node.page_binding);
+  append_node_signature_part(signature, node.previous_label);
+  append_node_signature_part(signature, node.next_label);
+  append_node_signature_number(signature, node.page_count);
+  append_node_signature_number(signature, node.page_index);
   append_node_signature_part(signature, node.tooltip_text);
   append_node_signature_part(signature, node.tooltip_details);
   append_node_signature_part(signature, node.badge_label);
@@ -941,7 +956,7 @@ bool charge_expanded_node_copy(const Node &node, size_t *aggregate_bytes,
       node.accessible_name.size() + node.description.size() +
       node.action.size() + node.secondary_action.size() + node.binding.size() + node.state_key.size() +
       node.classes.size() + node.model_collection.size() +
-      node.model_text_field.size();
+      node.model_text_field.size() + node.previous_label.size() + node.next_label.size() + node.page_binding.size();
   node_bytes += node.responsive_rules.size() * sizeof(ResponsiveRule);
   if (!charge_expanded_model(aggregate_bytes, node_bytes, error)) return false;
   for (const auto &argument : node.action_arguments) {
@@ -2149,6 +2164,8 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   else if (type == "extended_fab") output->type = NodeType::extended_fab;
   else if (type == "split_button") output->type = NodeType::split_button;
   else if (type == "form_field") output->type = NodeType::form_field;
+  else if (type == "pagination") output->type = NodeType::pagination;
+  else if (type == "carousel") output->type = NodeType::carousel;
   else if (type == "text_field") output->type = NodeType::text_field;
   else if (type == "search_field") output->type = NodeType::search_field;
   else if (type == "password_field") output->type = NodeType::password_field;
@@ -2185,8 +2202,8 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       return false;
     }
   }
-  if (output->type == NodeType::view_switcher && item_scope != nullptr) {
-    *error = std::string(path) + " cannot place a named view switcher in a repeat template";
+  if ((output->type == NodeType::view_switcher || is_paged_widget(output->type)) && item_scope != nullptr) {
+    *error = std::string(path) + " cannot place a named page control in a repeat template";
     return false;
   }
   if (output->type == NodeType::repeat)
@@ -2367,6 +2384,16 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
     case NodeType::progress_indicator:
       if (!object_keys_are(value, {"type", "accessible_name", "binding", "shape", "value",
                                    "indeterminate", "flex", "classes"}, path, error))
+        return false;
+      break;
+    case NodeType::pagination:
+      if (!object_keys_are(value, {"type", "accessible_name", "previous_label", "next_label",
+                                  "page_binding", "page_count", "page_index", "flex", "classes"}, path, error))
+        return false;
+      break;
+    case NodeType::carousel:
+      if (!object_keys_are(value, {"type", "accessible_name", "previous_label", "next_label",
+                                  "page_binding", "children", "initial_index", "flex", "classes"}, path, error))
         return false;
       break;
     case NodeType::form_field:
@@ -2799,6 +2826,29 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
     return true;
   }
 
+  if (is_paged_widget(output->type)) {
+    const auto prefix = std::string(path) + ".";
+    for (const auto& [name, label] : {std::pair{"accessible_name", &output->accessible_name},
+           std::pair{"previous_label", &output->previous_label}, std::pair{"next_label", &output->next_label}}) {
+      if (!resolve_text(field(name), options, label, prefix + name, error)) return false;
+      if (label->empty()) {
+        *error = prefix + name + " must not be empty";
+        return false;
+      }
+    }
+    if (!read_string(field("page_binding"), &output->page_binding, prefix + "page_binding",
+                     kMaximumBindingBytes, error, false)) return false;
+    if (!valid_identifier(output->page_binding)) {
+      *error = prefix + "page_binding must be a valid binding identifier";
+      return false;
+    }
+    if (output->type == NodeType::pagination &&
+        (!read_bounded_integer(field("page_count"), &output->page_count, prefix + "page_count", 0, UINT32_MAX, error) ||
+         (object_has(value, "page_index") &&
+          !read_bounded_integer(field("page_index"), &output->page_index, prefix + "page_index",
+                                0, output->page_count == 0 ? 0 : output->page_count - 1, error))))
+      return false;
+  }
   if (output->type == NodeType::column || output->type == NodeType::row ||
       output->type == NodeType::adaptive_grid || output->type == NodeType::grid ||
       output->type == NodeType::wrap || output->type == NodeType::adaptive_box ||
@@ -2806,7 +2856,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       output->type == NodeType::overlay || output->type == NodeType::toolbar ||
       output->type == NodeType::split_pane || output->type == NodeType::tabs ||
       output->type == NodeType::tab_page || output->type == NodeType::view_switcher ||
-      output->type == NodeType::disclosure ||
+      output->type == NodeType::disclosure || output->type == NodeType::carousel ||
       is_scroll_area(output->type) || output->type == NodeType::card ||
       output->type == NodeType::callout) {
     if (output->type == NodeType::card && object_has(value, "variant")) {
@@ -3024,7 +3074,13 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
           return false;
       }
     }
-    if (output->type == NodeType::tabs || output->type == NodeType::view_switcher) {
+    if (output->type == NodeType::carousel &&
+        std::ranges::any_of(output->children, [](const Node& child) { return child.type == NodeType::repeat; })) {
+      *error = std::string(path) + ".children must contain individual slides";
+      return false;
+    }
+    if (output->type == NodeType::tabs || output->type == NodeType::view_switcher ||
+        output->type == NodeType::carousel) {
       if (output->type == NodeType::tabs &&
           std::ranges::any_of(output->children, [](const Node& child) { return child.type != NodeType::tab_page; })) {
         *error = std::string(path) + ".children must contain tab pages";
@@ -5840,6 +5896,27 @@ plainroot_ui_widget *build_node(
         return nullptr;
       }
       break;
+    case NodeType::pagination:
+      guard.widget = plainroot_ui_pagination_create_v1(view->context,
+          node.previous_label.data(), static_cast<uint32_t>(node.previous_label.size()),
+          node.next_label.data(), static_cast<uint32_t>(node.next_label.size()),
+          node.accessible_name.data(), static_cast<uint32_t>(node.accessible_name.size()),
+          node.flex, nullptr, nullptr);
+      if (guard.widget &&
+          (plainroot_ui_pagination_set_page_count_v1(guard.widget, node.page_count) != PLAINROOT_UI_RESULT_OK ||
+           plainroot_ui_pagination_set_page_v1(guard.widget, node.page_index) != PLAINROOT_UI_RESULT_OK)) {
+        *error = std::string(path) + " could not initialize pagination";
+        return nullptr;
+      }
+      break;
+    case NodeType::carousel: {
+      const plainroot_ui_carousel_options_v1 carousel{
+          sizeof(carousel), node.previous_label.data(), static_cast<uint32_t>(node.previous_label.size()),
+          node.next_label.data(), static_cast<uint32_t>(node.next_label.size()),
+          node.accessible_name.data(), static_cast<uint32_t>(node.accessible_name.size())};
+      guard.widget = plainroot_ui_carousel_create_v1(view->context, &carousel, node.flex);
+      break;
+    }
     case NodeType::tabs:
     case NodeType::view_switcher:
       guard.widget = node.type == NodeType::tabs
@@ -6423,9 +6500,10 @@ plainroot_ui_widget *build_node(
     WidgetGuard child{build_node(view, node.children[index], child_path, error)};
     if (child.widget == nullptr) return nullptr;
     auto *child_widget = child.widget;
-    const auto attach_result = node.header_action_index == index
-        ? plainroot_ui_disclosure_set_header_action_v1(guard.widget, child.widget)
-        : plainroot_ui_widget_add_child_v1(guard.widget, child.widget);
+    const auto attach = node.type == NodeType::carousel ? plainroot_ui_carousel_add_slide_v1
+        : node.header_action_index == index ? plainroot_ui_disclosure_set_header_action_v1
+                                           : plainroot_ui_widget_add_child_v1;
+    const auto attach_result = attach(guard.widget, child.widget);
     if (attach_result != PLAINROOT_UI_RESULT_OK) {
       *error = child_path + " cannot be attached to its parent";
       return nullptr;
@@ -6469,17 +6547,18 @@ plainroot_ui_widget *build_node(
       if (repeat != view->model_repeats.end()) repeat->parent = guard.widget;
     }
   }
-  if ((node.type == NodeType::tabs || node.type == NodeType::view_switcher) && node.initial_tab_index) {
-    const auto select = node.type == NodeType::tabs
-        ? plainroot_ui_tabs_set_active_v1 : plainroot_ui_view_switcher_set_active_v1;
+  if (node.initial_tab_index) {
+    const auto select = node.type == NodeType::tabs ? plainroot_ui_tabs_set_active_v1
+        : node.type == NodeType::carousel ? plainroot_ui_carousel_set_active_v1
+                                          : plainroot_ui_view_switcher_set_active_v1;
     if (select(guard.widget, *node.initial_tab_index) != PLAINROOT_UI_RESULT_OK) {
       *error = std::string(path) + " could not select the initial page";
       return nullptr;
     }
   }
-  if (node.type == NodeType::view_switcher &&
+  if (!node.page_binding.empty() &&
       !view->page_bindings.try_emplace(node.page_binding, plainroot_toolkit_lua_view::PageBinding{
-          guard.widget, node.page_crossfade}).second) {
+          guard.widget, node.page_crossfade, is_paged_widget(node.type)}).second) {
     *error = std::string(path) + " has a duplicate page_binding";
     return nullptr;
   }
@@ -7741,6 +7820,13 @@ extern "C" plainroot_ui_widget *plainroot_toolkit_lua_view_get_progress_indicato
   return indicator == view->progress_indicators.end() ? nullptr : indicator->second;
 }
 
+extern "C" plainroot_ui_widget *plainroot_toolkit_lua_view_get_paged_widget_v1(
+    const plainroot_toolkit_lua_view *view, const char *binding, uint32_t binding_length) {
+  if (!view || !binding || binding_length == 0 || binding_length > kMaximumBindingBytes) return nullptr;
+  const auto page = view->page_bindings.find(std::string_view(binding, binding_length));
+  return page == view->page_bindings.end() || !page->second.native_paging ? nullptr : page->second.widget;
+}
+
 extern "C" plainroot_toolkit_lua_result_v1
 plainroot_toolkit_lua_view_get_active_page_v1(
     const plainroot_toolkit_lua_view *view, const char *binding,
@@ -7748,7 +7834,8 @@ plainroot_toolkit_lua_view_get_active_page_v1(
   if (!view || !binding || binding_length == 0 || binding_length > kMaximumBindingBytes || !index)
     return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
   const auto page = view->page_bindings.find(std::string_view(binding, binding_length));
-  if (page == view->page_bindings.end()) return PLAINROOT_TOOLKIT_LUA_RESULT_BINDING_NOT_FOUND;
+  if (page == view->page_bindings.end() || page->second.native_paging)
+    return PLAINROOT_TOOLKIT_LUA_RESULT_BINDING_NOT_FOUND;
   return plainroot_ui_view_switcher_get_active_v1(page->second.widget, index) == PLAINROOT_UI_RESULT_OK
       ? PLAINROOT_TOOLKIT_LUA_RESULT_OK : PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
 }
@@ -7760,7 +7847,8 @@ plainroot_toolkit_lua_view_select_page_v1(
   if (!view || !binding || binding_length == 0 || binding_length > kMaximumBindingBytes)
     return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
   const auto page = view->page_bindings.find(std::string_view(binding, binding_length));
-  if (page == view->page_bindings.end()) return PLAINROOT_TOOLKIT_LUA_RESULT_BINDING_NOT_FOUND;
+  if (page == view->page_bindings.end() || page->second.native_paging)
+    return PLAINROOT_TOOLKIT_LUA_RESULT_BINDING_NOT_FOUND;
   const plainroot_ui_transition_options_v1 motion{sizeof(motion),
       PLAINROOT_UI_TRANSITION_CROSSFADE, PLAINROOT_UI_TRANSITION_AXIS_NONE,
       PLAINROOT_UI_TRANSITION_FORWARD, 1, PLAINROOT_UI_TRANSITION_EASING_STANDARD, 0.2F};

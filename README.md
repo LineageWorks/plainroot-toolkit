@@ -324,6 +324,15 @@ Toolkit Lua 0.9.18 accepts `max_bytes` on a single-line `text_field`.
 This uses the same native input limit as `text_area`, including when the
 control is the local string input in a `form_field`.
 
+Toolkit Lua 0.9.19 adds `pagination` and `carousel`. Supply a unique
+`page_binding`, localized `accessible_name`, `previous_label`, and
+`next_label`. Pagination accepts `page_count` and an optional zero-based
+`page_index`. Carousel uses the ordered `children` as slides and accepts
+an optional `initial_index`. Retrieve a borrowed native widget with
+`plainroot_toolkit_lua_view_get_paged_widget_v1` and register an observer
+with `plainroot_ui_paged_widget_set_changed_v1`. Reacquire the widget and
+register again after reload.
+
 Labels, text fields, and buttons can share a UTF-8 string binding. The native
 host can update it, and user edits can notify the host through a callback.
 Button `binding` updates its visible label in place while keeping its `action`
