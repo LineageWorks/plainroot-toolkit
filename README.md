@@ -263,6 +263,13 @@ false. The optional zero-based `header_action_index` selects one button
 child. The button stays visible at the trailing end of the header when
 the body is collapsed.
 
+Toolkit Lua 0.9.10 adds `radio_group`, `list_box`, and `button_group`.
+Each takes a localized `accessible_name`, a numeric `binding`, an
+initial `value`, and 1–64 ordered `options` with localized labels and
+unique signed 32-bit values. Radio groups and list boxes also accept
+`spacing`. The numeric binding API selects options by value, and native
+keyboard changes notify the host through the existing numeric callback.
+
 Labels, text fields, and buttons can share a UTF-8 string binding. The native
 host can update it, and user edits can notify the host through a callback.
 Button `binding` updates its visible label in place while keeping its `action`

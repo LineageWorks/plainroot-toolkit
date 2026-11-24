@@ -886,7 +886,7 @@ plainroot_toolkit_lua_view_set_boolean_changed_v1(
     plainroot_toolkit_lua_boolean_changed_fn changed, void *user_data,
     char *error_buffer, size_t error_buffer_size);
 
-/* Sets the optional notification for bound slider and number-stepper edits.
+/* Sets the optional notification for bound range and selection edits.
  * The binding ID bytes are borrowed for the callback. It runs synchronously on
  * the UI thread. Do not destroy the view or context from it. Its user_data
  * must remain valid until cleared or view destruction. */
@@ -937,11 +937,11 @@ plainroot_toolkit_lua_view_get_number_v1(
     uint32_t binding_id_length, double *value, char *error_buffer,
     size_t error_buffer_size);
 
-/* Updates every slider and number stepper using this binding. For an external
- * binding, the value is committed to its state key. This does not invoke the
- * number-changed callback. The native widgets clamp and snap the value
- * according to the binding's range and step. Calls must be made on the UI
- * thread. */
+/* Updates every numeric control using this binding. For an external binding,
+ * the value is committed to its state key. This does not invoke the
+ * number-changed callback. Range controls clamp and snap to their range and
+ * step. Selection controls require an integer that matches an option value.
+ * Calls must be made on the UI thread. */
 PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
 plainroot_toolkit_lua_view_set_number_v1(
     plainroot_toolkit_lua_view *view, const char *binding_id_utf8,

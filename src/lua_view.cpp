@@ -363,6 +363,9 @@ enum class NodeType {
   slider_control,
   number_stepper,
   dropdown,
+  radio_group,
+  list_box,
+  button_group,
   button,
   table,
   repeat
@@ -370,6 +373,11 @@ enum class NodeType {
 
 bool is_boolean_control(NodeType type) {
   return type == NodeType::switch_control || type == NodeType::checkbox;
+}
+
+bool is_selection_control(NodeType type) {
+  return type == NodeType::dropdown || type == NodeType::radio_group ||
+      type == NodeType::list_box || type == NodeType::button_group;
 }
 
 bool is_scroll_area(NodeType type) {
@@ -394,7 +402,7 @@ struct TextRule {
   plainroot::validation::CompiledPattern pattern;
 };
 
-struct DropdownOption {
+struct SelectionOption {
   std::string label;
   int32_t value = 0;
 };
@@ -467,7 +475,7 @@ struct Node {
   double maximum = 0.0;
   double step = 0.0;
   double number_value = 0.0;
-  std::vector<DropdownOption> options;
+  std::vector<SelectionOption> options;
   std::vector<TableColumn> table_columns;
   std::vector<ResponsiveRule> responsive_rules;
   uint32_t style = PLAINROOT_UI_BUTTON_STYLE_FILLED;
@@ -2117,6 +2125,9 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   else if (type == "slider") output->type = NodeType::slider_control;
   else if (type == "number_stepper") output->type = NodeType::number_stepper;
   else if (type == "dropdown") output->type = NodeType::dropdown;
+  else if (type == "radio_group") output->type = NodeType::radio_group;
+  else if (type == "list_box") output->type = NodeType::list_box;
+  else if (type == "button_group") output->type = NodeType::button_group;
   else if (type == "button") output->type = NodeType::button;
   else if (type == "table") output->type = NodeType::table;
   else if (type == "repeat") output->type = NodeType::repeat;
@@ -2154,7 +2165,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
        is_boolean_control(output->type) ||
        output->type == NodeType::slider_control ||
        output->type == NodeType::number_stepper ||
-       output->type == NodeType::dropdown)) {
+       is_selection_control(output->type))) {
     *error = std::string(path) +
              " cannot contain writable bindings inside a repeat template";
     return false;
@@ -2362,6 +2373,17 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
                             "binding", "state_key", "accessible_name",
                             "flex", "classes"},
                            path, error))
+        return false;
+      break;
+    case NodeType::button_group:
+      if (!object_keys_are(value, {"type", "value", "options", "binding",
+                                  "state_key", "accessible_name", "flex", "classes"}, path, error))
+        return false;
+      break;
+    case NodeType::radio_group:
+    case NodeType::list_box:
+      if (!object_keys_are(value, {"type", "value", "options", "binding", "state_key",
+                                  "accessible_name", "spacing", "flex", "classes"}, path, error))
         return false;
       break;
     case NodeType::button:
@@ -3271,20 +3293,24 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       return false;
     if (output->accessible_name.empty())
       output->accessible_name = output->text;
-  } else if (output->type == NodeType::dropdown) {
-    if (object_has(value, "children") || object_has(value, "spacing") ||
-        object_has(value, "padding") || !object_has(value, "placeholder") ||
+  } else if (is_selection_control(output->type)) {
+    const bool dropdown = output->type == NodeType::dropdown;
+    if ((dropdown && !object_has(value, "placeholder")) ||
         !object_has(value, "value") || !object_has(value, "options") ||
         !object_has(value, "binding") ||
         !object_has(value, "accessible_name")) {
-      *error = std::string(path) +
-               " dropdown requires placeholder, value, options, binding, "
-               "and accessible_name";
+      *error = std::string(path) + (dropdown
+          ? " dropdown requires placeholder, value, options, binding, and accessible_name"
+          : " selection control requires value, options, binding, and accessible_name");
       return false;
     }
+    if (object_has(value, "spacing") &&
+        !read_number(field("spacing"), &output->spacing,
+                     std::string(path) + ".spacing", 0.0F, 256.0F, error))
+      return false;
     double selected_value = 0.0;
-    if (!resolve_text(field("placeholder"), options, &output->placeholder,
-                      std::string(path) + ".placeholder", error) ||
+    if ((dropdown && !resolve_text(field("placeholder"), options, &output->placeholder,
+                                  std::string(path) + ".placeholder", error)) ||
         !read_finite_number(field("value"), &selected_value,
                             std::string(path) + ".value", error) ||
         !read_string(field("binding"), &output->binding,
@@ -3294,6 +3320,10 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
                       &output->accessible_name,
                       std::string(path) + ".accessible_name", error))
       return false;
+    if (!dropdown && output->accessible_name.empty()) {
+      *error = std::string(path) + ".accessible_name must not be empty";
+      return false;
+    }
     if (std::floor(selected_value) != selected_value ||
         selected_value < std::numeric_limits<int32_t>::min() ||
         selected_value > std::numeric_limits<int32_t>::max()) {
@@ -3321,7 +3351,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
           *error = option_path + " requires label and value";
         return false;
       }
-      DropdownOption option;
+      SelectionOption option;
       double numeric_value = 0.0;
       if (!resolve_text(option_value.get("label"), options, &option.label,
                         option_path + ".label", error) ||
@@ -3336,7 +3366,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       }
       option.value = static_cast<int32_t>(numeric_value);
       if (std::any_of(output->options.begin(), output->options.end(),
-                      [&option](const DropdownOption &existing) {
+                      [&option](const SelectionOption &existing) {
                         return existing.value == option.value;
                       })) {
         *error = option_path + ".value duplicates an earlier option";
@@ -3353,7 +3383,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
     output->number_value = selected_value;
     const auto [minimum, maximum] = std::minmax_element(
         output->options.begin(), output->options.end(),
-        [](const DropdownOption &left, const DropdownOption &right) {
+        [](const SelectionOption &left, const SelectionOption &right) {
           return left.value < right.value;
         });
     output->minimum = minimum->value;
@@ -4667,21 +4697,41 @@ void refresh_form_field_validation(plainroot_toolkit_lua_view *view,
   (void)evaluate_form_field(view, field, &valid, &error);
 }
 
-plainroot_ui_result_v1 set_number_widget(plainroot_ui_widget *widget,
-                                         bool stepper, double value) {
-  if (widget == nullptr) return PLAINROOT_UI_RESULT_INVALID_ARGUMENT;
+struct SelectionAccessors {
+  uint32_t role;
+  decltype(&plainroot_ui_dropdown_set_value_v1) set;
+  decltype(&plainroot_ui_dropdown_get_value_v1) get;
+};
+
+const SelectionAccessors *selection_accessors(const plainroot_ui_widget *widget) {
+  static constexpr std::array accessors{
+      SelectionAccessors{PLAINROOT_UI_WIDGET_DROPDOWN,
+          plainroot_ui_dropdown_set_value_v1, plainroot_ui_dropdown_get_value_v1},
+      SelectionAccessors{PLAINROOT_UI_WIDGET_RADIO_GROUP,
+          plainroot_ui_radio_group_set_value_v1, plainroot_ui_radio_group_get_value_v1},
+      SelectionAccessors{PLAINROOT_UI_WIDGET_LIST_BOX,
+          plainroot_ui_list_box_set_value_v1, plainroot_ui_list_box_get_value_v1},
+      SelectionAccessors{PLAINROOT_UI_WIDGET_BUTTON_GROUP,
+          plainroot_ui_button_group_set_value_v1, plainroot_ui_button_group_get_value_v1},
+  };
   plainroot_ui_accessibility_info_v1 information{};
   information.struct_size = sizeof(information);
   if (plainroot_ui_widget_accessibility_v1(widget, &information) !=
       PLAINROOT_UI_RESULT_OK)
-    return PLAINROOT_UI_RESULT_INVALID_ARGUMENT;
-  if (information.role == PLAINROOT_UI_WIDGET_DROPDOWN) {
+    return nullptr;
+  const auto found = std::ranges::find(accessors, information.role, &SelectionAccessors::role);
+  return found == accessors.end() ? nullptr : &*found;
+}
+
+plainroot_ui_result_v1 set_number_widget(plainroot_ui_widget *widget,
+                                         bool stepper, double value) {
+  if (widget == nullptr) return PLAINROOT_UI_RESULT_INVALID_ARGUMENT;
+  if (const auto *accessors = selection_accessors(widget)) {
     if (!std::isfinite(value) || std::floor(value) != value ||
         value < std::numeric_limits<int32_t>::min() ||
         value > std::numeric_limits<int32_t>::max())
       return PLAINROOT_UI_RESULT_INVALID_ARGUMENT;
-    return plainroot_ui_dropdown_set_value_v1(
-        widget, static_cast<int32_t>(value));
+    return accessors->set(widget, static_cast<int32_t>(value));
   }
   return stepper ? plainroot_ui_number_stepper_set_value_v1(widget, value)
                  : plainroot_ui_slider_set_value_v1(widget, value);
@@ -4690,16 +4740,11 @@ plainroot_ui_result_v1 set_number_widget(plainroot_ui_widget *widget,
 plainroot_ui_result_v1 get_number_widget(const plainroot_ui_widget *widget,
                                          bool stepper, double *value) {
   if (widget == nullptr) return PLAINROOT_UI_RESULT_INVALID_ARGUMENT;
-  plainroot_ui_accessibility_info_v1 information{};
-  information.struct_size = sizeof(information);
-  if (plainroot_ui_widget_accessibility_v1(widget, &information) !=
-      PLAINROOT_UI_RESULT_OK)
-    return PLAINROOT_UI_RESULT_INVALID_ARGUMENT;
-  if (information.role == PLAINROOT_UI_WIDGET_DROPDOWN) {
+  if (const auto *accessors = selection_accessors(widget)) {
     int32_t selected = 0;
     uint32_t has_value = 0;
     const auto result =
-        plainroot_ui_dropdown_get_value_v1(widget, &selected, &has_value);
+        accessors->get(widget, &selected, &has_value);
     if (result != PLAINROOT_UI_RESULT_OK || has_value == 0)
       return result == PLAINROOT_UI_RESULT_OK
                  ? PLAINROOT_UI_RESULT_INVALID_ARGUMENT
@@ -4834,9 +4879,10 @@ bool collect_boolean_bindings(plainroot_toolkit_lua_view *view,
 bool collect_number_bindings(plainroot_toolkit_lua_view *view,
                              const Node &node, std::string_view path,
                              std::string *error) {
+  const bool selection = is_selection_control(node.type);
   if (node.type == NodeType::slider_control ||
       node.type == NodeType::number_stepper ||
-      node.type == NodeType::dropdown) {
+      selection) {
     if (view->bindings.contains(node.binding) ||
         view->boolean_bindings.contains(node.binding)) {
       *error = std::string(path) +
@@ -4853,7 +4899,7 @@ bool collect_number_bindings(plainroot_toolkit_lua_view *view,
       binding->minimum = node.minimum;
       binding->maximum = node.maximum;
       binding->step = node.step;
-      binding->selection = node.type == NodeType::dropdown;
+      binding->selection = selection;
       if (binding->selection) {
         binding->selection_values.reserve(node.options.size());
         for (const auto &option : node.options)
@@ -4865,9 +4911,8 @@ bool collect_number_bindings(plainroot_toolkit_lua_view *view,
                found->second->minimum != node.minimum ||
                found->second->maximum != node.maximum ||
                found->second->step != node.step ||
-               found->second->selection !=
-                   (node.type == NodeType::dropdown) ||
-               (node.type == NodeType::dropdown &&
+               found->second->selection != selection ||
+               (selection &&
                 found->second->selection_values != [&node] {
                   std::vector<int32_t> values;
                   values.reserve(node.options.size());
@@ -5810,43 +5855,62 @@ plainroot_ui_widget *build_node(
         binding->widgets.emplace_back(guard.widget, stepper);
       break;
     }
-    case NodeType::dropdown: {
+    case NodeType::dropdown:
+    case NodeType::radio_group:
+    case NodeType::list_box:
+    case NodeType::button_group: {
       auto *binding = find_number_binding(view, node.binding);
       if (binding == nullptr) {
         *error = std::string(path) + " refers to a missing numeric binding";
         return nullptr;
       }
-      guard.widget = plainroot_ui_dropdown_create_v1(
-          view->context, node.placeholder.data(),
-          static_cast<uint32_t>(node.placeholder.size()), node.flex,
-          dispatch_number_changed, binding);
+      auto create_option = plainroot_ui_list_box_option_create_v1;
+      switch (node.type) {
+        case NodeType::radio_group:
+          guard.widget = plainroot_ui_radio_group_create_v1(
+              view->context, node.spacing, node.flex, dispatch_number_changed, binding);
+          create_option = plainroot_ui_radio_button_create_v1;
+          break;
+        case NodeType::list_box:
+          guard.widget = plainroot_ui_list_box_create_v1(
+              view->context, node.spacing, node.flex, dispatch_number_changed, binding);
+          break;
+        case NodeType::button_group:
+          guard.widget = plainroot_ui_button_group_create_v1(
+              view->context, node.flex, dispatch_number_changed, binding);
+          create_option = plainroot_ui_button_group_option_create_v1;
+          break;
+        default:
+          guard.widget = plainroot_ui_dropdown_create_v1(
+              view->context, node.placeholder.data(), static_cast<uint32_t>(node.placeholder.size()),
+              node.flex, dispatch_number_changed, binding);
+          break;
+      }
       if (guard.widget != nullptr &&
           plainroot_ui_widget_set_accessible_name_v1(
               guard.widget, node.accessible_name.data(),
               static_cast<uint32_t>(node.accessible_name.size())) !=
               PLAINROOT_UI_RESULT_OK) {
         *error = std::string(path) +
-                 " could not set dropdown accessible name";
+                 " could not set selection control accessible name";
         return nullptr;
       }
       if (guard.widget == nullptr)
         break;
       for (const auto &option : node.options) {
-        WidgetGuard option_widget{plainroot_ui_list_box_option_create_v1(
+        WidgetGuard option_widget{create_option(
             view->context, option.label.data(),
             static_cast<uint32_t>(option.label.size()), option.value, 0.0F)};
         if (option_widget.widget == nullptr ||
             plainroot_ui_widget_add_child_v1(guard.widget,
                                              option_widget.widget) !=
                 PLAINROOT_UI_RESULT_OK) {
-          *error = std::string(path) + " could not create dropdown options";
+          *error = std::string(path) + " could not create selection options";
           return nullptr;
         }
         (void)option_widget.release();
       }
-      if (plainroot_ui_dropdown_set_value_v1(
-              guard.widget, static_cast<int32_t>(binding->value)) !=
-          PLAINROOT_UI_RESULT_OK) {
+      if (set_number_widget(guard.widget, false, binding->value) != PLAINROOT_UI_RESULT_OK) {
         *error = std::string(path) + " could not select its initial option";
         return nullptr;
       }
