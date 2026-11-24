@@ -278,6 +278,12 @@ binding. Search takes an authored `value`. Passwords start empty and use an
 exclusive local binding. The view rejects password defaults, external state
 keys, and aliasing a password binding to a visible text widget.
 
+Toolkit Lua 0.9.12 adds `code_block` for selectable, unwrapped source. Set
+`text` to a UTF-8 string and `accessible_name` to a localized caption. The
+optional `visible_lines` accepts 1–100, `viewport_width` accepts 0–4096
+logical units (zero uses the native default), and `flex` participates in parent
+layout. The view copies the source text literally and exposes no binding.
+
 Labels, text fields, and buttons can share a UTF-8 string binding. The native
 host can update it, and user edits can notify the host through a callback.
 Button `binding` updates its visible label in place while keeping its `action`

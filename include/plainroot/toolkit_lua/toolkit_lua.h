@@ -559,7 +559,9 @@ PLAINROOT_TOOLKIT_LUA_API uint32_t plainroot_toolkit_lua_abi_version(void);
  * callback. Destination changes remain host-owned. Lua functions are not
  * retained or called. Text may be a UTF-8 string or
  * { message = "...", context = "..." } for host localization. CSS classes
- * are passed to plainroot-ui's stylesheet system. Labels, text inputs, and
+ * are passed to plainroot-ui's stylesheet system. A `code_block` uses literal
+ * source `text`, a localized `accessible_name`, and optional `visible_lines`
+ * and `viewport_width`. Labels, text inputs, and
  * buttons may share a string `binding`; a text input's `value` is its initial
  * value and bound labels or buttons display that value (a bound label may
  * omit `text`). A label-only or button-only binding can use its `text` as the

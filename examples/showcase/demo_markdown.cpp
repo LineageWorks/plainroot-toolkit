@@ -127,9 +127,12 @@ bool append_markdown_document(plainroot_ui_context *context,
   }
 
   const uint32_t text_direction = markdown_text_direction(path);
+  const std::string_view source_caption = _("Source");
   if (document_tab == nullptr || source_preview_tabs == nullptr ||
       source_tab == nullptr || preview_tab == nullptr || source_page == nullptr ||
       preview_page == nullptr || code == nullptr || preview == nullptr ||
+      plainroot_ui_widget_set_accessible_name_v1(code, source_caption.data(),
+          static_cast<uint32_t>(source_caption.size())) != PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_text_direction_v1(code, text_direction) !=
           PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_text_direction_v1(preview, text_direction) !=

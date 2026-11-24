@@ -356,6 +356,7 @@ enum class NodeType {
   divider,
   label,
   paragraph,
+  code_block,
   form_field,
   text_field,
   search_field,
@@ -2128,6 +2129,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   else if (type == "divider") output->type = NodeType::divider;
   else if (type == "label") output->type = NodeType::label;
   else if (type == "paragraph") output->type = NodeType::paragraph;
+  else if (type == "code_block") output->type = NodeType::code_block;
   else if (type == "form_field") output->type = NodeType::form_field;
   else if (type == "text_field") output->type = NodeType::text_field;
   else if (type == "search_field") output->type = NodeType::search_field;
@@ -2337,6 +2339,11 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
     case NodeType::paragraph:
       if (!object_keys_are(value, {"type", "text", "flex", "classes"},
                            path, error))
+        return false;
+      break;
+    case NodeType::code_block:
+      if (!object_keys_are(value, {"type", "text", "accessible_name", "visible_lines",
+                                   "viewport_width", "flex", "classes"}, path, error))
         return false;
       break;
     case NodeType::form_field:
@@ -3165,6 +3172,23 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
     if (!resolve_text_or_model_field(
             field("text"), options, parameters, item_scope, &output->text,
             &output->model_text_field, std::string(path) + ".text", error))
+      return false;
+  } else if (output->type == NodeType::code_block) {
+    if (!read_string(field("text"), &output->text, std::string(path) + ".text",
+                     kMaximumTextBytes, error, false) ||
+        !resolve_text(field("accessible_name"), options, &output->accessible_name,
+                      std::string(path) + ".accessible_name", error))
+      return false;
+    if (output->accessible_name.empty()) {
+      *error = std::string(path) + ".accessible_name must be nonempty";
+      return false;
+    }
+    if ((object_has(value, "visible_lines") &&
+         !read_bounded_integer(field("visible_lines"), &output->visible_lines,
+                               std::string(path) + ".visible_lines", 1, 100, error)) ||
+        (object_has(value, "viewport_width") &&
+         !read_bounded_integer(field("viewport_width"), &output->viewport_width,
+                               std::string(path) + ".viewport_width", 0, 4096, error)))
       return false;
   } else if (is_text_input(output->type)) {
     const bool password = output->type == NodeType::password_field;
@@ -5755,6 +5779,17 @@ plainroot_ui_widget *build_node(
               PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0, nullptr, 0, nullptr,
               nullptr) != PLAINROOT_UI_RESULT_OK) {
         *error = std::string(path) + " could not create wrapped text";
+        return nullptr;
+      }
+      break;
+    case NodeType::code_block:
+      guard.widget = plainroot_ui_code_block_create_v1(
+          view->context, node.text.data(), static_cast<uint32_t>(node.text.size()),
+          node.viewport_width, node.visible_lines, node.flex);
+      if (guard.widget && plainroot_ui_widget_set_accessible_name_v1(guard.widget,
+          node.accessible_name.data(), static_cast<uint32_t>(node.accessible_name.size())) !=
+              PLAINROOT_UI_RESULT_OK) {
+        *error = std::string(path) + " could not name the code block";
         return nullptr;
       }
       break;
