@@ -257,6 +257,12 @@ Toolkit Lua 0.9.8 adds a `view_switcher` with ordered pages, a unique
 `instant` by default. Choose `crossfade` for a 200 ms transition that
 honors the theme's reduced-motion setting.
 
+Toolkit Lua 0.9.9 adds a `disclosure` with a localized `label`, ordered
+`children`, a `flex` weight, and a boolean `expanded` that defaults to
+false. The optional zero-based `header_action_index` selects one button
+child. The button stays visible at the trailing end of the header when
+the body is collapsed.
+
 Labels, text fields, and buttons can share a UTF-8 string binding. The native
 host can update it, and user edits can notify the host through a callback.
 Button `binding` updates its visible label in place while keeping its `action`

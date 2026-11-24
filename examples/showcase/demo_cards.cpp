@@ -2,6 +2,8 @@
 #include "demo_text.hpp"
 #include "i18n.hpp"
 
+#include <plainroot/ui/content.h>
+
 #include <initializer_list>
 #include <string_view>
 
@@ -126,8 +128,10 @@ bool append_cards_view(plainroot_ui_context *context,
       context, introduction_text, PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
   auto *examples = plainroot_ui_adaptive_grid_create_v1(
       context, 240.0F, 3, 16.0F, 16.0F, 0.0F);
-  auto *list_heading =
-      label(context, _("List rows"), PLAINROOT_UI_COLOR_ON_SURFACE_V3);
+  const std::string_view list_title = _("List rows");
+  auto *list_section = plainroot_ui_disclosure_create_v1(
+      context, list_title.data(), static_cast<uint32_t>(list_title.size()),
+      1, 0.0F, nullptr, nullptr);
   const char *list_introduction_text = _(
       "List row variants use 56, 72, and 88 logical-unit minimum heights. "
       "One- and two-line content is centered; three-line content is top aligned.");
@@ -169,7 +173,7 @@ bool append_cards_view(plainroot_ui_context *context,
       static_cast<uint32_t>(std::string_view(initial_feedback).size()),
       PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0.0F);
   if (heading == nullptr || introduction == nullptr || examples == nullptr ||
-      list_heading == nullptr || list_introduction == nullptr ||
+      list_section == nullptr || list_introduction == nullptr ||
       list_rows == nullptr ||
       chips_heading == nullptr || chips_introduction == nullptr ||
       assist_heading == nullptr || assist_chips == nullptr ||
@@ -188,9 +192,9 @@ bool append_cards_view(plainroot_ui_context *context,
       !append_card(context, examples, PLAINROOT_UI_CARD_OUTLINED, _("Outlined"),
                    _("Uses the surface with an outline variant boundary."),
                    error) ||
-      !add_child(parent, list_heading, error) ||
-      !add_child(parent, list_introduction, error) ||
-      !add_child(parent, list_rows, error) ||
+      !add_child(parent, list_section, error) ||
+      !add_child(list_section, list_introduction, error) ||
+      !add_child(list_section, list_rows, error) ||
       !append_list_row(context, list_rows, PLAINROOT_UI_LIST_ITEM_ONE_LINE,
                        {_("Recent files")}, error) ||
       !append_list_row(context, list_rows, PLAINROOT_UI_LIST_ITEM_TWO_LINE,

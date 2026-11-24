@@ -344,6 +344,7 @@ enum class NodeType {
   tabs,
   tab_page,
   view_switcher,
+  disclosure,
   responsive_view,
   vertical_scroll,
   horizontal_scroll,
@@ -455,6 +456,8 @@ struct Node {
   std::optional<uint32_t> initial_tab_index;
   std::string page_binding;
   bool page_crossfade = false;
+  std::optional<uint32_t> header_action_index;
+  bool expanded = false;
   float min_column_width = 0.0F;
   uint32_t max_columns = 1;
   std::optional<uint32_t> responsive_default_index;
@@ -554,6 +557,8 @@ void append_node_signature(std::string *signature, const Node &node) {
   append_node_signature_number(signature, node.initial_tab_index.value_or(UINT32_MAX));
   append_node_signature_part(signature, node.page_binding);
   append_node_signature_number(signature, node.page_crossfade);
+  append_node_signature_number(signature, node.header_action_index.value_or(UINT32_MAX));
+  append_node_signature_number(signature, node.expanded);
   append_node_signature_number(signature,
                                std::bit_cast<uint32_t>(node.min_column_width));
   append_node_signature_number(signature, node.max_columns);
@@ -2093,6 +2098,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   else if (type == "tabs") output->type = NodeType::tabs;
   else if (type == "tab") output->type = NodeType::tab_page;
   else if (type == "view_switcher") output->type = NodeType::view_switcher;
+  else if (type == "disclosure") output->type = NodeType::disclosure;
   else if (type == "responsive_view") output->type = NodeType::responsive_view;
   else if (type == "scroll") output->type = NodeType::vertical_scroll;
   else if (type == "horizontal_scroll") output->type = NodeType::horizontal_scroll;
@@ -2243,6 +2249,11 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
     case NodeType::view_switcher:
       if (!object_keys_are(value, {"type", "children", "flex", "classes", "accessible_name",
                                   "page_binding", "initial_index", "transition"}, path, error))
+        return false;
+      break;
+    case NodeType::disclosure:
+      if (!object_keys_are(value, {"type", "children", "flex", "classes", "label",
+                                  "expanded", "header_action_index"}, path, error))
         return false;
       break;
     case NodeType::responsive_view:
@@ -2700,6 +2711,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       output->type == NodeType::overlay || output->type == NodeType::toolbar ||
       output->type == NodeType::split_pane || output->type == NodeType::tabs ||
       output->type == NodeType::tab_page || output->type == NodeType::view_switcher ||
+      output->type == NodeType::disclosure ||
       is_scroll_area(output->type) || output->type == NodeType::card ||
       output->type == NodeType::callout) {
     if (output->type == NodeType::card && object_has(value, "variant")) {
@@ -2855,6 +2867,8 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
         *error = std::string(path) + " tab requires exactly one child";
         return false;
       }
+    }
+    if (output->type == NodeType::tab_page || output->type == NodeType::disclosure) {
       const auto label_path = std::string(path) + ".label";
       if (!resolve_text(field("label"), options, &output->text, label_path, error)) return false;
       if (output->text.empty()) {
@@ -2932,6 +2946,24 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
                                   static_cast<uint32_t>(output->children.size() - 1), error))
           return false;
         output->initial_tab_index = index;
+      }
+    }
+    if (output->type == NodeType::disclosure) {
+      if (object_has(value, "expanded") && !field("expanded").boolean(&output->expanded)) {
+        *error = std::string(path) + ".expanded must be a boolean";
+        return false;
+      }
+      if (object_has(value, "header_action_index")) {
+        uint32_t index = 0;
+        const auto field_path = std::string(path) + ".header_action_index";
+        if (!read_bounded_integer(field("header_action_index"), &index, field_path, 0,
+                                  maximum_nodes, error))
+          return false;
+        if (index >= output->children.size() || output->children[index].type != NodeType::button) {
+          *error = field_path + " must identify a button child";
+          return false;
+        }
+        output->header_action_index = index;
       }
     }
   } else if (output->type == NodeType::divider) {
@@ -5576,6 +5608,10 @@ plainroot_ui_widget *build_node(
     case NodeType::tab_page:
       guard.widget = plainroot_ui_tab_create_v1(view->context, node.text.data(), node.text.size());
       break;
+    case NodeType::disclosure:
+      guard.widget = plainroot_ui_disclosure_create_v1(
+          view->context, node.text.data(), node.text.size(), node.expanded, node.flex, nullptr, nullptr);
+      break;
     case NodeType::responsive_view:
       guard.widget = plainroot_ui_responsive_view_create_v1(
           view->context, node.flex);
@@ -6036,8 +6072,10 @@ plainroot_ui_widget *build_node(
     WidgetGuard child{build_node(view, node.children[index], child_path, error)};
     if (child.widget == nullptr) return nullptr;
     auto *child_widget = child.widget;
-    if (plainroot_ui_widget_add_child_v1(guard.widget, child.widget) !=
-        PLAINROOT_UI_RESULT_OK) {
+    const auto attach_result = node.header_action_index == index
+        ? plainroot_ui_disclosure_set_header_action_v1(guard.widget, child.widget)
+        : plainroot_ui_widget_add_child_v1(guard.widget, child.widget);
+    if (attach_result != PLAINROOT_UI_RESULT_OK) {
       *error = child_path + " cannot be attached to its parent";
       return nullptr;
     }
