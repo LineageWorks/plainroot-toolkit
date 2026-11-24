@@ -309,6 +309,10 @@ bundled UI icon name and is optional on an extended FAB. `fab` accepts
 named command or route. A toggle icon button uses a boolean `binding` and
 an initial `checked` state. All four accept tooltips and badges.
 
+Toolkit Lua 0.9.16 accepts an optional bundled `icon` on each
+`button_group` option. The icon appears before the localized label in
+reading order. Selection still uses the signed integer option value.
+
 Labels, text fields, and buttons can share a UTF-8 string binding. The native
 host can update it, and user edits can notify the host through a callback.
 Button `binding` updates its visible label in place while keeping its `action`

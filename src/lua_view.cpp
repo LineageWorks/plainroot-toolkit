@@ -428,6 +428,7 @@ struct TextRule {
 struct SelectionOption {
   std::string label;
   int32_t value = 0;
+  uint32_t icon = 0;
 };
 
 struct TableColumn {
@@ -670,6 +671,7 @@ void append_node_signature(std::string *signature, const Node &node) {
     append_node_signature_number(signature,
                                  static_cast<uint64_t>(
                                      static_cast<int64_t>(option.value)));
+    append_node_signature_number(signature, option.icon);
   }
   append_node_signature_number(signature, node.table_columns.size());
   for (const auto &column : node.table_columns) {
@@ -1434,7 +1436,7 @@ bool resolve_text(Value value, const plainroot_toolkit_lua_view_options_v1 *opti
   return true;
 }
 
-bool navigation_icon(Value value, uint32_t *icon, std::string_view path,
+bool read_bundled_icon(Value value, uint32_t *icon, std::string_view path,
                      std::string *error) {
   *icon = 0;
   std::string name;
@@ -1525,7 +1527,7 @@ bool parse_navigation_manifest(
         !resolve_text(source.get("label"), options, &destination.label,
                       path + ".label", error) ||
         (object_has(source, "icon") &&
-         !navigation_icon(source.get("icon"), &destination.icon,
+         !read_bundled_icon(source.get("icon"), &destination.icon,
                           path + ".icon", error))) {
       if (error->empty()) *error = path + ".route_id must be a route ID";
       return false;
@@ -1615,7 +1617,7 @@ bool parse_navigation_manifest(
           !valid_identifier(action.action_id) ||
           !resolve_text(source.get("label"), options, &action.label,
                         path + ".label", error) ||
-          !navigation_icon(source.get("icon"), &action.icon, path + ".icon",
+          !read_bundled_icon(source.get("icon"), &action.icon, path + ".icon",
                            error) ||
           action.icon == 0 || action.label.empty()) {
         if (error->empty())
@@ -3447,8 +3449,9 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       const Value option_value = option_values.at(index);
       const std::string option_path = std::string(path) + ".options[" +
                                       std::to_string(index + 1) + "]";
-      if (!object_keys_are(option_value, {"label", "value"}, option_path,
-                           error) ||
+      const bool button_group = output->type == NodeType::button_group;
+      if (!(button_group ? object_keys_are(option_value, {"label", "value", "icon"}, option_path, error)
+                        : object_keys_are(option_value, {"label", "value"}, option_path, error)) ||
           !object_has(option_value, "label") ||
           !object_has(option_value, "value")) {
         if (error->empty())
@@ -3468,6 +3471,9 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
         *error = option_path + " has an invalid label or integer value";
         return false;
       }
+      if (object_has(option_value, "icon") &&
+          !read_bundled_icon(option_value.get("icon"), &option.icon, option_path + ".icon", error))
+        return false;
       option.value = static_cast<int32_t>(numeric_value);
       if (std::any_of(output->options.begin(), output->options.end(),
                       [&option](const SelectionOption &existing) {
@@ -3691,7 +3697,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   const bool requires_icon = output->type == NodeType::icon_button || output->type == NodeType::toggle_icon_button ||
       output->type == NodeType::fab;
   if ((requires_icon || object_has(value, "icon")) &&
-      !navigation_icon(field("icon"), &output->icon, std::string(path) + ".icon", error)) return false;
+      !read_bundled_icon(field("icon"), &output->icon, std::string(path) + ".icon", error)) return false;
   if (output->type == NodeType::fab && object_has(value, "size")) {
     std::string size;
     if (!read_string(field("size"), &size, std::string(path) + ".size", 16, error, false)) return false;
@@ -6099,9 +6105,11 @@ plainroot_ui_widget *build_node(
       if (guard.widget == nullptr)
         break;
       for (const auto &option : node.options) {
-        WidgetGuard option_widget{create_option(
-            view->context, option.label.data(),
-            static_cast<uint32_t>(option.label.size()), option.value, 0.0F)};
+        const auto label_length = static_cast<uint32_t>(option.label.size());
+        WidgetGuard option_widget{option.icon == 0 ?
+            create_option(view->context, option.label.data(), label_length, option.value, 0.0F) :
+            plainroot_ui_button_group_option_create_v2(view->context, option.label.data(), label_length,
+                                                       option.value, option.icon, 0.0F)};
         if (option_widget.widget == nullptr ||
             plainroot_ui_widget_add_child_v1(guard.widget,
                                              option_widget.widget) !=
