@@ -293,6 +293,14 @@ host retrieves the native widget with
 through the UI API. Reacquire the widget after reload, which restores the
 authored defaults.
 
+Toolkit Lua 0.9.14 accepts an optional `tooltip` on buttons, switches, and
+checkboxes. Its `text` can stand alone or serve as a title when
+`supporting_text` is supplied. Buttons also accept a `badge` with a required
+`description` and an optional short `label`. A description alone creates a
+dot. All four text fields can use localized message records. The native UI
+presents tooltips and uses the badge description for accessibility when both
+properties are present.
+
 Labels, text fields, and buttons can share a UTF-8 string binding. The native
 host can update it, and user edits can notify the host through a callback.
 Button `binding` updates its visible label in place while keeping its `action`

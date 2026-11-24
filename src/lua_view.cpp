@@ -448,6 +448,10 @@ struct Node {
   bool progress_indeterminate = false;
   std::string placeholder;
   std::string accessible_name;
+  std::string tooltip_text;
+  std::string tooltip_details;
+  std::string badge_label;
+  std::string badge_description;
   std::string description;
   std::string action;
   std::string destination;
@@ -580,6 +584,10 @@ void append_node_signature(std::string *signature, const Node &node) {
   append_node_signature_number(signature, node.toolbar_end);
   append_node_signature_number(signature, node.initial_tab_index.value_or(UINT32_MAX));
   append_node_signature_part(signature, node.page_binding);
+  append_node_signature_part(signature, node.tooltip_text);
+  append_node_signature_part(signature, node.tooltip_details);
+  append_node_signature_part(signature, node.badge_label);
+  append_node_signature_part(signature, node.badge_description);
   append_node_signature_number(signature, node.page_crossfade);
   append_node_signature_number(signature, node.header_action_index.value_or(UINT32_MAX));
   append_node_signature_number(signature, node.expanded);
@@ -2395,7 +2403,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
     case NodeType::checkbox:
       if (!object_keys_are(value,
                            {"type", "text", "checked", "binding",
-                            "state_key", "accessible_name", "flex", "classes"},
+                            "state_key", "accessible_name", "tooltip", "flex", "classes"},
                            path, error))
         return false;
       break;
@@ -2431,7 +2439,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       if (!object_keys_are(value,
                            {"type", "text", "action", "destination",
                             "arguments", "style",
-                            "binding", "accessible_name", "flex", "classes"},
+                            "binding", "accessible_name", "tooltip", "badge", "flex", "classes"},
                            path, error))
         return false;
       break;
@@ -3663,6 +3671,35 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
         }
       }
     }
+  }
+  const auto attachment_text = [&](Value object, std::string_view field_name,
+                                   std::string_view group, std::string* target, bool multiline = false) {
+    const auto text_path = std::string(path) + "." + std::string(group) + "." + std::string(field_name);
+    if (!resolve_text(object.get(field_name), options, target, text_path, error)) return false;
+    if (target->find_first_not_of(" \n") == std::string::npos ||
+        std::ranges::any_of(*target, [multiline](unsigned char byte) {
+          return (byte < 0x20 && !(multiline && byte == '\n')) || byte == 0x7f;
+        })) {
+      *error = text_path + (multiline ? " must contain text and may include line breaks"
+                                    : " must contain a single line of text");
+      return false;
+    }
+    return true;
+  };
+  if (object_has(value, "tooltip")) {
+    const Value tooltip = field("tooltip");
+    if (!object_keys_are(tooltip, {"text", "supporting_text"}, std::string(path) + ".tooltip", error) ||
+        !attachment_text(tooltip, "text", "tooltip", &output->tooltip_text) ||
+        (object_has(tooltip, "supporting_text") &&
+         !attachment_text(tooltip, "supporting_text", "tooltip", &output->tooltip_details, true)))
+      return false;
+  }
+  if (object_has(value, "badge")) {
+    const Value badge = field("badge");
+    if (!object_keys_are(badge, {"label", "description"}, std::string(path) + ".badge", error) ||
+        !attachment_text(badge, "description", "badge", &output->badge_description) ||
+        (object_has(badge, "label") && !attachment_text(badge, "label", "badge", &output->badge_label)))
+      return false;
   }
   return true;
 }
@@ -6194,6 +6231,24 @@ plainroot_ui_widget *build_node(
 
   if (guard.widget == nullptr) {
     *error = std::string(path) + " could not create its UI widget";
+    return nullptr;
+  }
+  if (!node.tooltip_text.empty()) {
+    const auto length = static_cast<uint32_t>(node.tooltip_text.size());
+    const auto result = node.tooltip_details.empty()
+        ? plainroot_ui_widget_set_tooltip_v1(guard.widget, node.tooltip_text.data(), length)
+        : plainroot_ui_widget_set_rich_tooltip_v1(guard.widget, node.tooltip_text.data(), length,
+              node.tooltip_details.data(), static_cast<uint32_t>(node.tooltip_details.size()));
+    if (result != PLAINROOT_UI_RESULT_OK) {
+      *error = std::string(path) + " could not set the tooltip";
+      return nullptr;
+    }
+  }
+  if (!node.badge_description.empty() && plainroot_ui_widget_set_badge_v1(guard.widget,
+      node.badge_label.empty() ? PLAINROOT_UI_BADGE_DOT : PLAINROOT_UI_BADGE_LABEL,
+      node.badge_label.data(), static_cast<uint32_t>(node.badge_label.size()), node.badge_description.data(),
+      static_cast<uint32_t>(node.badge_description.size())) != PLAINROOT_UI_RESULT_OK) {
+    *error = std::string(path) + " could not set the badge";
     return nullptr;
   }
   if (node.type == NodeType::host_slot) {
