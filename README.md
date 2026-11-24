@@ -509,6 +509,27 @@ previous rows. Model values remain owned by the caller. Keyboard users can
 focus an overflowing table's viewport and scroll across its columns with
 Shift+Page Up or Shift+Page Down.
 
+Toolkit 0.22.18 also exposes a native repeat controller in
+`plainroot/toolkit/model.h`. Create it with a collection name, key type,
+required fields, and row builder. Attach its detached box to the intended
+parent. Publish a snapshot with
+`plainroot_toolkit_model_repeat_set_collection_v1` after event dispatch
+returns. The first successful snapshot establishes the full schema.
+
+The row builder receives a decoded item and a detached box for the template
+content. It can hand Toolkit an event-data lease that the controller releases
+after destroying the row. Unchanged keys and fields retain their row widgets
+across reorder. Focus follows the same row key after a content update. On
+removal, focus moves to the next surviving row in the old order, then the
+previous row, then a focusable sibling of the repeat. A rejected snapshot or
+builder failure preserves the current tree and focus.
+
+The UI context owns the repeat's widget subtree. Destroy the subtree or
+its context before releasing the repeat controller. Keep the host callback
+data live throughout that sequence. The native model fixture checks
+reorder, checked state, keyed actions, rollback, focus fallback, and
+row lease cleanup. [Native repeat test](tests/model_repeat_test.cpp)
+
 Text can be a literal string or a `{ message = "...", context = "..." }`
 record localized by a host callback. `classes` attaches CSS classes to the
 native widget. Layout, theme, focus, accessibility roles, RTL behavior, and

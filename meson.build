@@ -1,7 +1,7 @@
 project(
   'plainroot-toolkit',
   ['c', 'cpp'],
-  version: '0.22.17',
+  version: '0.22.18',
   license: 'LGPL-3.0-or-later',
   license_files: ['LICENSE', 'COPYING'],
   meson_version: '>= 1.3.0',
@@ -28,7 +28,7 @@ systemd_dep = dependency('libsystemd')
 
 toolkit_model_internal = static_library(
   'plainroot-toolkit-model-internal',
-  'src/model_collection.cpp',
+  ['src/model_collection.cpp', 'src/model_focus.cpp'],
   dependencies: ui_dep,
   include_directories: include_directories('include'),
   gnu_symbol_visibility: 'hidden',
@@ -47,6 +47,7 @@ toolkit_library = library(
     'src/tray_item.cpp',
     'src/app_bar.cpp',
     'src/model_table.cpp',
+    'src/model_repeat.cpp',
     'src/navigation_host.cpp',
     'src/navigation_host_adaptive.cpp',
     'src/font_resolver.cpp',
@@ -469,6 +470,15 @@ app_bar_tests = executable(
   link_with: toolkit_library,
 )
 test('Toolkit app bar', app_bar_tests)
+
+model_repeat_tests = executable(
+  'plainroot-toolkit-model-repeat-tests',
+  'tests/model_repeat_test.cpp',
+  dependencies: ui_dep,
+  include_directories: include_directories('include'),
+  link_with: toolkit_library,
+)
+test('Toolkit native repeat collection lifecycle', model_repeat_tests)
 
 navigation_host_tests = executable(
   'plainroot-toolkit-navigation-host-tests',

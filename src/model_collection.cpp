@@ -2,8 +2,16 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 
 namespace plainroot::toolkit::model {
+
+void copy_error(char *buffer, size_t capacity, std::string_view error) noexcept {
+  if (buffer == nullptr || capacity == 0) return;
+  const auto size = std::min(error.size(), capacity - 1);
+  if (size > 0) std::memcpy(buffer, error.data(), size);
+  buffer[size] = '\0';
+}
 
 namespace {
 
@@ -283,6 +291,52 @@ const ModelField *find_model_field(const ModelCollection *collection,
       collection->fields.begin(), collection->fields.end(),
       [name](const auto &candidate) { return candidate.name == name; });
   return found == collection->fields.end() ? nullptr : &*found;
+}
+
+bool same_model_schema(const ModelCollection &left, const ModelCollection &right) {
+  return left.name == right.name && left.key_type == right.key_type && left.fields == right.fields;
+}
+
+static uint32_t model_type_for_scalar(const ModelScalar &value) noexcept {
+  if (std::holds_alternative<std::string>(value))
+    return PLAINROOT_TOOLKIT_MODEL_VALUE_TEXT;
+  if (std::holds_alternative<bool>(value))
+    return PLAINROOT_TOOLKIT_MODEL_VALUE_BOOL;
+  if (std::holds_alternative<int64_t>(value))
+    return PLAINROOT_TOOLKIT_MODEL_VALUE_I64;
+  if (std::holds_alternative<uint64_t>(value))
+    return PLAINROOT_TOOLKIT_MODEL_VALUE_U64;
+  return PLAINROOT_TOOLKIT_MODEL_VALUE_F64;
+}
+
+plainroot_toolkit_model_value_v1 model_value_view(
+    const ModelScalar &value) noexcept {
+  plainroot_toolkit_model_value_v1 result{};
+  result.struct_size = sizeof(result);
+  result.value_type = model_type_for_scalar(value);
+  switch (result.value_type) {
+    case PLAINROOT_TOOLKIT_MODEL_VALUE_TEXT: {
+      const auto &text = std::get<std::string>(value);
+      result.value.text.data = text.data();
+      result.value.text.size = static_cast<uint32_t>(text.size());
+      break;
+    }
+    case PLAINROOT_TOOLKIT_MODEL_VALUE_BOOL:
+      result.value.boolean = std::get<bool>(value) ? 1U : 0U;
+      break;
+    case PLAINROOT_TOOLKIT_MODEL_VALUE_I64:
+      result.value.i64 = std::get<int64_t>(value);
+      break;
+    case PLAINROOT_TOOLKIT_MODEL_VALUE_U64:
+      result.value.u64 = std::get<uint64_t>(value);
+      break;
+    case PLAINROOT_TOOLKIT_MODEL_VALUE_F64:
+      result.value.f64 = std::get<double>(value);
+      break;
+    default:
+      break;
+  }
+  return result;
 }
 
 plainroot_ui_result_v1 set_table_rows(plainroot_ui_widget *table, const ModelCollection &collection,

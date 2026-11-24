@@ -1,19 +1,6 @@
 #include "model_collection_internal.hpp"
 
-#include <algorithm>
-#include <cstring>
 #include <new>
-
-namespace {
-
-void copy_error(char *buffer, size_t capacity, std::string_view error) noexcept {
-  if (buffer == nullptr || capacity == 0) return;
-  const auto size = std::min(error.size(), capacity - 1);
-  if (size > 0) std::memcpy(buffer, error.data(), size);
-  buffer[size] = '\0';
-}
-
-}  // namespace
 
 extern "C" plainroot_ui_widget *plainroot_toolkit_model_table_create_v1(
     plainroot_ui_context *context, const plainroot_ui_table_column_v1 *columns,

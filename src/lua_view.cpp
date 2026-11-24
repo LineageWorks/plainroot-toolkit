@@ -319,6 +319,12 @@ constexpr uint32_t kMaximumRulePatternBytes = 2048;
 using Value = plainroot::config::ValueView;
 using plainroot::toolkit::model::copy_model_collections;
 using plainroot::toolkit::model::find_model_field;
+using plainroot::toolkit::model::focused_widget_in_subtree;
+using plainroot::toolkit::model::focus_adjacent_widget;
+using plainroot::toolkit::model::model_value_view;
+using plainroot::toolkit::model::same_model_schema;
+using plainroot::toolkit::model::try_focus_subtree;
+using plainroot::toolkit::model::widget_in_subtree;
 using plainroot::toolkit::model::valid_identifier;
 using plainroot::toolkit::model::valid_utf8;
 
@@ -909,48 +915,6 @@ bool charge_expanded_node_copy(const Node &node, size_t *aggregate_bytes,
     if (!charge_expanded_node_copy(child, aggregate_bytes, error))
       return false;
   return true;
-}
-
-uint32_t model_type_for_scalar(const ModelScalar &value) noexcept {
-  if (std::holds_alternative<std::string>(value))
-    return PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_TEXT;
-  if (std::holds_alternative<bool>(value))
-    return PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_BOOL;
-  if (std::holds_alternative<int64_t>(value))
-    return PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_I64;
-  if (std::holds_alternative<uint64_t>(value))
-    return PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_U64;
-  return PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_F64;
-}
-
-plainroot_toolkit_lua_model_value_v1 model_value_view(
-    const ModelScalar &value) noexcept {
-  plainroot_toolkit_lua_model_value_v1 result{};
-  result.struct_size = sizeof(result);
-  result.value_type = model_type_for_scalar(value);
-  switch (result.value_type) {
-    case PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_TEXT: {
-      const auto &text = std::get<std::string>(value);
-      result.value.text.data = text.data();
-      result.value.text.size = static_cast<uint32_t>(text.size());
-      break;
-    }
-    case PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_BOOL:
-      result.value.boolean = std::get<bool>(value) ? 1U : 0U;
-      break;
-    case PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_I64:
-      result.value.i64 = std::get<int64_t>(value);
-      break;
-    case PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_U64:
-      result.value.u64 = std::get<uint64_t>(value);
-      break;
-    case PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_F64:
-      result.value.f64 = std::get<double>(value);
-      break;
-    default:
-      break;
-  }
-  return result;
 }
 
 struct PublicModelStorage {
@@ -7036,74 +7000,6 @@ bool model_row_content_equal(const plainroot_toolkit_lua_view *left_view,
       left_item->fields == right_item->fields;
 }
 
-bool widget_in_subtree(const plainroot_ui_widget *root,
-                       const plainroot_ui_widget *target) {
-  if (root == nullptr || target == nullptr) return false;
-  if (root == target) return true;
-  size_t child_count = 0;
-  if (plainroot_ui_widget_accessibility_child_count_v1(root, &child_count) !=
-      PLAINROOT_UI_RESULT_OK)
-    return false;
-  for (size_t index = 0; index < child_count; ++index) {
-    const plainroot_ui_widget *child = nullptr;
-    if (plainroot_ui_widget_accessibility_child_at_v1(root, index, &child) ==
-            PLAINROOT_UI_RESULT_OK &&
-        widget_in_subtree(child, target))
-      return true;
-  }
-  return false;
-}
-
-plainroot_ui_widget *focused_widget_in_subtree(plainroot_ui_widget *root) {
-  if (root == nullptr) return nullptr;
-  plainroot_ui_accessibility_info_v1 information{};
-  information.struct_size = sizeof(information);
-  if (plainroot_ui_widget_accessibility_v1(root, &information) ==
-          PLAINROOT_UI_RESULT_OK &&
-      (information.state & PLAINROOT_UI_WIDGET_STATE_FOCUSED) != 0)
-    return root;
-  size_t child_count = 0;
-  if (plainroot_ui_widget_accessibility_child_count_v1(root, &child_count) !=
-      PLAINROOT_UI_RESULT_OK)
-    return nullptr;
-  for (size_t index = 0; index < child_count; ++index) {
-    const plainroot_ui_widget *child = nullptr;
-    if (plainroot_ui_widget_accessibility_child_at_v1(root, index, &child) !=
-        PLAINROOT_UI_RESULT_OK)
-      continue;
-    if (auto *focused = focused_widget_in_subtree(
-            const_cast<plainroot_ui_widget *>(child));
-        focused != nullptr)
-      return focused;
-  }
-  return nullptr;
-}
-
-bool try_focus_subtree(plainroot_ui_widget *root, bool reverse) {
-  if (root == nullptr) return false;
-  if (!reverse &&
-      plainroot_ui_widget_accessibility_perform_action_v1(
-          root, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS) ==
-          PLAINROOT_UI_RESULT_OK)
-    return true;
-  size_t child_count = 0;
-  if (plainroot_ui_widget_accessibility_child_count_v1(root, &child_count) ==
-      PLAINROOT_UI_RESULT_OK) {
-    for (size_t step = 0; step < child_count; ++step) {
-      const size_t index = reverse ? child_count - step - 1 : step;
-      const plainroot_ui_widget *child = nullptr;
-      if (plainroot_ui_widget_accessibility_child_at_v1(root, index, &child) ==
-          PLAINROOT_UI_RESULT_OK &&
-          try_focus_subtree(const_cast<plainroot_ui_widget *>(child), reverse))
-        return true;
-    }
-  }
-  return reverse &&
-      plainroot_ui_widget_accessibility_perform_action_v1(
-          root, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS) ==
-          PLAINROOT_UI_RESULT_OK;
-}
-
 struct ModelFocusSnapshot {
   bool valid = false;
   std::string repeat_id;
@@ -7186,39 +7082,7 @@ void restore_model_focus(const plainroot_toolkit_lua_view *view,
   if (repeat == nullptr || repeat->parent == nullptr ||
       repeat->widget == view->root)
     return;
-  size_t sibling_count = 0;
-  if (plainroot_ui_widget_accessibility_child_count_v1(repeat->parent,
-                                                       &sibling_count) !=
-      PLAINROOT_UI_RESULT_OK)
-    return;
-  size_t repeat_index = sibling_count;
-  for (size_t index = 0; index < sibling_count; ++index) {
-    const plainroot_ui_widget *sibling = nullptr;
-    if (plainroot_ui_widget_accessibility_child_at_v1(repeat->parent, index,
-                                                      &sibling) ==
-            PLAINROOT_UI_RESULT_OK &&
-        sibling == repeat->widget) {
-      repeat_index = index;
-      break;
-    }
-  }
-  if (repeat_index == sibling_count) return;
-  for (size_t index = repeat_index + 1; index < sibling_count; ++index) {
-    const plainroot_ui_widget *sibling = nullptr;
-    if (plainroot_ui_widget_accessibility_child_at_v1(repeat->parent, index,
-                                                      &sibling) ==
-            PLAINROOT_UI_RESULT_OK &&
-        try_focus_subtree(const_cast<plainroot_ui_widget *>(sibling), false))
-      return;
-  }
-  for (size_t index = repeat_index; index > 0; --index) {
-    const plainroot_ui_widget *sibling = nullptr;
-    if (plainroot_ui_widget_accessibility_child_at_v1(repeat->parent,
-                                                      index - 1, &sibling) ==
-            PLAINROOT_UI_RESULT_OK &&
-        try_focus_subtree(const_cast<plainroot_ui_widget *>(sibling), true))
-      return;
-  }
+  focus_adjacent_widget(repeat->parent, repeat->widget);
 }
 
 struct ModelRowReconciliation {
@@ -8742,26 +8606,13 @@ plainroot_toolkit_lua_view_set_collection_v1(
                          PLAINROOT_TOOLKIT_LUA_RESULT_MODEL_ERROR);
       return PLAINROOT_TOOLKIT_LUA_RESULT_MODEL_ERROR;
     }
-    if (current->key_type != incoming.front().key_type ||
-        current->fields.size() != incoming.front().fields.size()) {
+    if (!same_model_schema(*current, incoming.front())) {
       set_error(error_buffer, error_buffer_size,
                 "model collection updates must preserve the declared schema");
       log_lua_diagnostic(PLAINROOT_LOG_LEVEL_WARN,
                          "Lua model update was rejected.", "result",
                          PLAINROOT_TOOLKIT_LUA_RESULT_MODEL_ERROR);
       return PLAINROOT_TOOLKIT_LUA_RESULT_MODEL_ERROR;
-    }
-    for (size_t index = 0; index < current->fields.size(); ++index) {
-      if (current->fields[index].name != incoming.front().fields[index].name ||
-          current->fields[index].value_type !=
-              incoming.front().fields[index].value_type) {
-        set_error(error_buffer, error_buffer_size,
-                  "model collection updates must preserve the declared schema");
-        log_lua_diagnostic(PLAINROOT_LOG_LEVEL_WARN,
-                           "Lua model update was rejected.", "result",
-                           PLAINROOT_TOOLKIT_LUA_RESULT_MODEL_ERROR);
-        return PLAINROOT_TOOLKIT_LUA_RESULT_MODEL_ERROR;
-      }
     }
     const auto item_count = incoming.front().items.size();
     auto replacement_models = view->model_collections;
