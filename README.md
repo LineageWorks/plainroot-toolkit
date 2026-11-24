@@ -249,6 +249,14 @@ children, an optional localized `accessible_name`, and a zero-based
 `initial_index` that defaults to the first page. Each tab takes a localized
 `label` and one content child. Inactive pages retain their widget state.
 
+Toolkit Lua 0.9.8 adds a `view_switcher` with ordered pages, a unique
+`page_binding`, an optional `accessible_name`, and a zero-based
+`initial_index`. Native hosts read or select its index through
+`plainroot_toolkit_lua_view_get_active_page_v1` and
+`plainroot_toolkit_lua_view_select_page_v1`. The `transition` field is
+`instant` by default. Choose `crossfade` for a 200 ms transition that
+honors the theme's reduced-motion setting.
+
 Labels, text fields, and buttons can share a UTF-8 string binding. The native
 host can update it, and user edits can notify the host through a callback.
 Button `binding` updates its visible label in place while keeping its `action`

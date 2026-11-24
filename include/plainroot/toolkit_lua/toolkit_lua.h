@@ -714,6 +714,18 @@ plainroot_toolkit_lua_view_get_slot_v1(
     const plainroot_toolkit_lua_view *view, const char *slot_id_utf8,
     uint32_t slot_id_length);
 
+/* Read or select the zero-based page of a declared view_switcher by its
+ * page_binding. Selection uses the authored transition and UI motion policy.
+ * Reload creates a fresh selection from the authored initial_index. */
+PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_get_active_page_v1(
+    const plainroot_toolkit_lua_view *view, const char *binding_utf8,
+    uint32_t binding_length, uint32_t *index);
+PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_select_page_v1(
+    plainroot_toolkit_lua_view *view, const char *binding_utf8,
+    uint32_t binding_length, uint32_t index);
+
 /* Navigation strings are localized during view creation. Returned text
  * pointers are borrowed until the view is reloaded or destroyed. A document
  * without navigation metadata returns a valid manifest with zero destinations. */

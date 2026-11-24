@@ -7,6 +7,7 @@
 #include <plainroot/toolkit/toolkit.h>
 #include <plainroot/validation/validation.hpp>
 #include <plainroot/ui/content.h>
+#include <plainroot/ui/motion.h>
 #include <plainroot/ui/style.h>
 
 #include <algorithm>
@@ -19,6 +20,7 @@
 #include <initializer_list>
 #include <iterator>
 #include <limits>
+#include <map>
 #include <memory>
 #include <new>
 #include <optional>
@@ -203,6 +205,11 @@ struct plainroot_toolkit_lua_view {
   LuaNavigationManifest navigation;
   std::vector<LuaDialogFragment> dialogs;
   std::unordered_map<std::string, plainroot_ui_widget *> host_slots;
+  struct PageBinding {
+    plainroot_ui_widget *widget = nullptr;
+    bool crossfade = false;
+  };
+  std::map<std::string, PageBinding, std::less<>> page_bindings;
   std::shared_ptr<LuaViewLifetime> lifetime;
   struct ModelField {
     std::string name;
@@ -336,6 +343,7 @@ enum class NodeType {
   split_pane,
   tabs,
   tab_page,
+  view_switcher,
   responsive_view,
   vertical_scroll,
   horizontal_scroll,
@@ -445,6 +453,8 @@ struct Node {
   uint32_t divider_size = 8;
   uint32_t toolbar_end = 0;
   std::optional<uint32_t> initial_tab_index;
+  std::string page_binding;
+  bool page_crossfade = false;
   float min_column_width = 0.0F;
   uint32_t max_columns = 1;
   std::optional<uint32_t> responsive_default_index;
@@ -542,6 +552,8 @@ void append_node_signature(std::string *signature, const Node &node) {
   append_node_signature_number(signature, node.divider_size);
   append_node_signature_number(signature, node.toolbar_end);
   append_node_signature_number(signature, node.initial_tab_index.value_or(UINT32_MAX));
+  append_node_signature_part(signature, node.page_binding);
+  append_node_signature_number(signature, node.page_crossfade);
   append_node_signature_number(signature,
                                std::bit_cast<uint32_t>(node.min_column_width));
   append_node_signature_number(signature, node.max_columns);
@@ -2080,6 +2092,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   else if (type == "split_pane") output->type = NodeType::split_pane;
   else if (type == "tabs") output->type = NodeType::tabs;
   else if (type == "tab") output->type = NodeType::tab_page;
+  else if (type == "view_switcher") output->type = NodeType::view_switcher;
   else if (type == "responsive_view") output->type = NodeType::responsive_view;
   else if (type == "scroll") output->type = NodeType::vertical_scroll;
   else if (type == "horizontal_scroll") output->type = NodeType::horizontal_scroll;
@@ -2121,6 +2134,10 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
         *error = std::string(path) + ".id must be a valid host slot identifier";
       return false;
     }
+  }
+  if (output->type == NodeType::view_switcher && item_scope != nullptr) {
+    *error = std::string(path) + " cannot place a named view switcher in a repeat template";
+    return false;
   }
   if (output->type == NodeType::repeat)
     output->repeat_id.assign(path);
@@ -2221,6 +2238,11 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       break;
     case NodeType::tab_page:
       if (!object_keys_are(value, {"type", "children", "label", "classes"}, path, error))
+        return false;
+      break;
+    case NodeType::view_switcher:
+      if (!object_keys_are(value, {"type", "children", "flex", "classes", "accessible_name",
+                                  "page_binding", "initial_index", "transition"}, path, error))
         return false;
       break;
     case NodeType::responsive_view:
@@ -2677,7 +2699,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       output->type == NodeType::alignment || output->type == NodeType::centered_row ||
       output->type == NodeType::overlay || output->type == NodeType::toolbar ||
       output->type == NodeType::split_pane || output->type == NodeType::tabs ||
-      output->type == NodeType::tab_page ||
+      output->type == NodeType::tab_page || output->type == NodeType::view_switcher ||
       is_scroll_area(output->type) || output->type == NodeType::card ||
       output->type == NodeType::callout) {
     if (output->type == NodeType::card && object_has(value, "variant")) {
@@ -2817,7 +2839,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       }
     }
     if ((output->type == NodeType::split_pane || output->type == NodeType::toolbar ||
-         output->type == NodeType::tabs) &&
+         output->type == NodeType::tabs || output->type == NodeType::view_switcher) &&
         object_has(value, "accessible_name")) {
       const auto name_path = std::string(path) + ".accessible_name";
       if (!resolve_text(field("accessible_name"), options, &output->accessible_name, name_path, error))
@@ -2839,6 +2861,20 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
         *error = label_path + " must not be empty";
         return false;
       }
+    }
+    if (output->type == NodeType::view_switcher) {
+      const auto binding_path = std::string(path) + ".page_binding";
+      if (!read_string(field("page_binding"), &output->page_binding,
+                      binding_path, kMaximumBindingBytes, error, false))
+        return false;
+      if (!valid_identifier(output->page_binding)) {
+        *error = binding_path + " must be a valid binding identifier";
+        return false;
+      }
+      uint32_t crossfade = 0;
+      constexpr std::array transitions{LayoutOption{"instant", 0}, LayoutOption{"crossfade", 1}};
+      if (!layout_option("transition", &crossfade, transitions)) return false;
+      output->page_crossfade = crossfade != 0;
     }
     if (output->type == NodeType::grid) {
       output->max_columns = 3;
@@ -2879,8 +2915,9 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
           return false;
       }
     }
-    if (output->type == NodeType::tabs) {
-      if (std::ranges::any_of(output->children, [](const Node& child) { return child.type != NodeType::tab_page; })) {
+    if (output->type == NodeType::tabs || output->type == NodeType::view_switcher) {
+      if (output->type == NodeType::tabs &&
+          std::ranges::any_of(output->children, [](const Node& child) { return child.type != NodeType::tab_page; })) {
         *error = std::string(path) + ".children must contain tab pages";
         return false;
       }
@@ -2888,7 +2925,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
         uint32_t index = 0;
         const auto field_path = std::string(path) + ".initial_index";
         if (output->children.empty()) {
-          *error = field_path + " requires at least one tab";
+          *error = field_path + " requires at least one page";
           return false;
         }
         if (!read_bounded_integer(field("initial_index"), &index, field_path, 0,
@@ -5525,11 +5562,14 @@ plainroot_ui_widget *build_node(
       }
       break;
     case NodeType::tabs:
-      guard.widget = plainroot_ui_tabs_create_v1(view->context, node.flex);
+    case NodeType::view_switcher:
+      guard.widget = node.type == NodeType::tabs
+          ? plainroot_ui_tabs_create_v1(view->context, node.flex)
+          : plainroot_ui_view_switcher_create_v1(view->context, node.flex);
       if (guard.widget && !node.accessible_name.empty() &&
           plainroot_ui_widget_set_accessible_name_v1(
               guard.widget, node.accessible_name.data(), node.accessible_name.size()) != PLAINROOT_UI_RESULT_OK) {
-        *error = std::string(path) + " could not name the tabs";
+        *error = std::string(path) + " could not name the page selector";
         return nullptr;
       }
       break;
@@ -6040,9 +6080,18 @@ plainroot_ui_widget *build_node(
       if (repeat != view->model_repeats.end()) repeat->parent = guard.widget;
     }
   }
-  if (node.type == NodeType::tabs && node.initial_tab_index &&
-      plainroot_ui_tabs_set_active_v1(guard.widget, *node.initial_tab_index) != PLAINROOT_UI_RESULT_OK) {
-    *error = std::string(path) + " could not select the initial tab";
+  if ((node.type == NodeType::tabs || node.type == NodeType::view_switcher) && node.initial_tab_index) {
+    const auto select = node.type == NodeType::tabs
+        ? plainroot_ui_tabs_set_active_v1 : plainroot_ui_view_switcher_set_active_v1;
+    if (select(guard.widget, *node.initial_tab_index) != PLAINROOT_UI_RESULT_OK) {
+      *error = std::string(path) + " could not select the initial page";
+      return nullptr;
+    }
+  }
+  if (node.type == NodeType::view_switcher &&
+      !view->page_bindings.try_emplace(node.page_binding, plainroot_toolkit_lua_view::PageBinding{
+          guard.widget, node.page_crossfade}).second) {
+    *error = std::string(path) + " has a duplicate page_binding";
     return nullptr;
   }
   if (node.type == NodeType::form_field) {
@@ -7277,6 +7326,37 @@ extern "C" plainroot_ui_widget *plainroot_toolkit_lua_view_get_slot_v1(
   } catch (...) {
     return nullptr;
   }
+}
+
+extern "C" plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_get_active_page_v1(
+    const plainroot_toolkit_lua_view *view, const char *binding,
+    uint32_t binding_length, uint32_t *index) {
+  if (!view || !binding || binding_length == 0 || binding_length > kMaximumBindingBytes || !index)
+    return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
+  const auto page = view->page_bindings.find(std::string_view(binding, binding_length));
+  if (page == view->page_bindings.end()) return PLAINROOT_TOOLKIT_LUA_RESULT_BINDING_NOT_FOUND;
+  return plainroot_ui_view_switcher_get_active_v1(page->second.widget, index) == PLAINROOT_UI_RESULT_OK
+      ? PLAINROOT_TOOLKIT_LUA_RESULT_OK : PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
+}
+
+extern "C" plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_view_select_page_v1(
+    plainroot_toolkit_lua_view *view, const char *binding,
+    uint32_t binding_length, uint32_t index) {
+  if (!view || !binding || binding_length == 0 || binding_length > kMaximumBindingBytes)
+    return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
+  const auto page = view->page_bindings.find(std::string_view(binding, binding_length));
+  if (page == view->page_bindings.end()) return PLAINROOT_TOOLKIT_LUA_RESULT_BINDING_NOT_FOUND;
+  const plainroot_ui_transition_options_v1 motion{sizeof(motion),
+      PLAINROOT_UI_TRANSITION_CROSSFADE, PLAINROOT_UI_TRANSITION_AXIS_NONE,
+      PLAINROOT_UI_TRANSITION_FORWARD, 1, PLAINROOT_UI_TRANSITION_EASING_STANDARD, 0.2F};
+  const auto result = page->second.crossfade
+      ? plainroot_ui_view_switcher_set_active_transition_v1(page->second.widget, index, &motion)
+      : plainroot_ui_view_switcher_set_active_v1(page->second.widget, index);
+  if (result == PLAINROOT_UI_RESULT_OK) return PLAINROOT_TOOLKIT_LUA_RESULT_OK;
+  if (result == PLAINROOT_UI_RESULT_INVALID_ARGUMENT) return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
+  return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
 }
 
 extern "C" plainroot_toolkit_lua_result_v1
