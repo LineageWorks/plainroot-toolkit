@@ -245,7 +245,7 @@ struct Fixture {
             record_activation, &activations},
         plainroot_toolkit_app_bar_action_v2{
             sizeof(plainroot_toolkit_app_bar_action_v2), 12,
-            PLAINROOT_UI_ICON_SETTINGS, settings_name, sizeof(settings_name) - 1,
+            PLAINROOT_UI_ICON_FOLDER, settings_name, sizeof(settings_name) - 1,
             1, record_activation, &activations},
     };
     plainroot_toolkit_app_bar_action_v2 leading{

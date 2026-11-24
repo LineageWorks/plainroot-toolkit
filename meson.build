@@ -1,7 +1,7 @@
 project(
   'plainroot-toolkit',
   ['c', 'cpp'],
-  version: '0.22.20',
+  version: '0.22.21',
   license: 'LGPL-3.0-or-later',
   license_files: ['LICENSE', 'COPYING'],
   meson_version: '>= 1.3.0',
@@ -246,7 +246,7 @@ if not toolkit_lua_feature.disabled()
       version: '0.9.28',
       subdirs: '.',
       requires: [
-        'plainroot-toolkit >= 0.22.20',
+        'plainroot-toolkit >= 0.22.21',
         'plainroot-ui >= 0.34.31',
         'plainroot-state >= 0.1.0',
       ],

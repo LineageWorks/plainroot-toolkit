@@ -737,6 +737,8 @@ v1 actions initially receive IDs 1 and 2 in their supplied order.
 Toolkit 0.22.20 exposes the borrowed action widget through
 `plainroot_toolkit_app_bar_get_action_v1`. Use its stable ID to anchor a
 menu. Fetch the widget again after replacing actions.
+Toolkit 0.22.21 accepts the complete bundled UI icon catalog for app bar
+actions and navigation host menus.
 
 For a navigation host, use:
 

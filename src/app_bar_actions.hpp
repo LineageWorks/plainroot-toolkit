@@ -24,7 +24,7 @@ plainroot_toolkit_result_v1 configure_app_bar_internal(
 
 inline bool valid_app_bar_action(const plainroot_toolkit_app_bar_action_v2& action) {
   return action.struct_size >= sizeof(action) && action.action_id != 0 &&
-      action.icon >= PLAINROOT_UI_ICON_ADD && action.icon <= PLAINROOT_UI_ICON_SETTINGS &&
+      action.icon != 0 && plainroot_ui_icon_name_v1(action.icon) != nullptr &&
       action.accessible_name_utf8 != nullptr && action.accessible_name_length != 0 &&
       action.enabled <= 1 && action.activated != nullptr;
 }
@@ -47,8 +47,7 @@ inline bool valid_navigation_menu(
     const plainroot_toolkit_navigation_menu_v1& menu) {
   return menu.struct_size >= sizeof(menu) && menu.action_id != 0 &&
       menu.action_id != UINT32_MAX &&
-      menu.icon >= PLAINROOT_UI_ICON_ADD &&
-      menu.icon <= PLAINROOT_UI_ICON_SETTINGS &&
+      menu.icon != 0 && plainroot_ui_icon_name_v1(menu.icon) != nullptr &&
       menu.accessible_name_utf8 != nullptr &&
       menu.accessible_name_length != 0 && menu.enabled <= 1 &&
       menu.menu != nullptr;
