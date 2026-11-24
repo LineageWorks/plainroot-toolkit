@@ -1,6 +1,7 @@
 #ifndef PLAINROOT_TOOLKIT_LUA_TOOLKIT_LUA_H
 #define PLAINROOT_TOOLKIT_LUA_TOOLKIT_LUA_H
 
+#include <plainroot/toolkit/model.h>
 #include <plainroot/ui/widgets.h>
 
 #include <stddef.h>
@@ -299,55 +300,6 @@ typedef void (*plainroot_toolkit_lua_action_result_fn)(
     void *user_data, const char *action_id_utf8, uint32_t action_id_length,
     uint64_t request_id, uint32_t status, const char *message_utf8,
     uint32_t message_length);
-
-typedef enum plainroot_toolkit_lua_model_value_type_v1 {
-  PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_TEXT = 1,
-  PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_BOOL = 2,
-  PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_I64 = 3,
-  PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_U64 = 4,
-  PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_F64 = 5,
-} plainroot_toolkit_lua_model_value_type_v1;
-
-typedef struct plainroot_toolkit_lua_model_value_v1 {
-  uint32_t struct_size;
-  uint32_t value_type;
-  union {
-    struct {
-      const char *data;
-      uint32_t size;
-    } text;
-    uint32_t boolean;
-    int64_t i64;
-    uint64_t u64;
-    double f64;
-  } value;
-} plainroot_toolkit_lua_model_value_v1;
-
-typedef struct plainroot_toolkit_lua_model_field_definition_v1 {
-  uint32_t struct_size;
-  const char *name_utf8;
-  uint32_t name_length;
-  uint32_t value_type;
-} plainroot_toolkit_lua_model_field_definition_v1;
-
-typedef struct plainroot_toolkit_lua_model_item_v1 {
-  uint32_t struct_size;
-  plainroot_toolkit_lua_model_value_v1 key;
-  const plainroot_toolkit_lua_model_value_v1 *fields;
-  uint32_t field_count;
-} plainroot_toolkit_lua_model_item_v1;
-
-typedef struct plainroot_toolkit_lua_model_collection_v1 {
-  uint32_t struct_size;
-  const char *name_utf8;
-  uint32_t name_length;
-  /* Every item key has this type; only text, i64, and u64 are supported. */
-  uint32_t key_type;
-  const plainroot_toolkit_lua_model_field_definition_v1 *fields;
-  uint32_t field_count;
-  const plainroot_toolkit_lua_model_item_v1 *items;
-  uint32_t item_count;
-} plainroot_toolkit_lua_model_collection_v1;
 
 /* Invoked on the UI thread for an allowlisted action. Event data and text
  * arguments are borrowed only for the callback. Do not throw across this C

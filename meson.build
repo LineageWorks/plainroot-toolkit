@@ -1,7 +1,7 @@
 project(
   'plainroot-toolkit',
   ['c', 'cpp'],
-  version: '0.22.16',
+  version: '0.22.17',
   license: 'LGPL-3.0-or-later',
   license_files: ['LICENSE', 'COPYING'],
   meson_version: '>= 1.3.0',
@@ -26,6 +26,14 @@ glib_dep = dependency('glib-2.0', version: '>= 2.66')
 gio_dep = dependency('gio-2.0', version: '>= 2.66')
 systemd_dep = dependency('libsystemd')
 
+toolkit_model_internal = static_library(
+  'plainroot-toolkit-model-internal',
+  'src/model_collection.cpp',
+  dependencies: ui_dep,
+  include_directories: include_directories('include'),
+  gnu_symbol_visibility: 'hidden',
+)
+
 toolkit_library = library(
   'plainroot-toolkit',
   [
@@ -38,6 +46,7 @@ toolkit_library = library(
     'src/application_clipboard.cpp',
     'src/tray_item.cpp',
     'src/app_bar.cpp',
+    'src/model_table.cpp',
     'src/navigation_host.cpp',
     'src/navigation_host_adaptive.cpp',
     'src/font_resolver.cpp',
@@ -63,6 +72,7 @@ toolkit_library = library(
   dependencies: [ui_dep, render_dep, core_dep, wayland_dep, gfx_vulkan_dep,
                  vulkan_dep, settings_client_dep, state_dep, glib_dep, gio_dep,
                  xkbcommon_dep, fontconfig_dep],
+  link_with: toolkit_model_internal,
   include_directories: include_directories('include'),
   cpp_args: ['-DPLAINROOT_TOOLKIT_BUILD', '-fvisibility-inlines-hidden'],
   version: meson.project_version(),
@@ -76,6 +86,7 @@ toolkit_library = library(
 
 install_headers(
   'include/plainroot/toolkit/toolkit.h',
+  'include/plainroot/toolkit/model.h',
   subdir: 'plainroot/toolkit',
 )
 
@@ -210,10 +221,10 @@ if not toolkit_lua_feature.disabled()
       ['src/lua_view.cpp', 'src/application_manifest.cpp',
        'src/application_manifest_views.cpp'],
       dependencies: [lua_ui_dep, config_dep, core_dep, state_dep, validation_dep],
-      link_with: toolkit_library,
+      link_with: [toolkit_library, toolkit_model_internal],
       include_directories: include_directories('include'),
       cpp_args: ['-DPLAINROOT_TOOLKIT_LUA_BUILD', '-fvisibility-inlines-hidden'],
-      version: '0.9.24',
+      version: '0.9.25',
       soversion: '0',
       gnu_symbol_visibility: 'hidden',
       link_args: ['-Wl,--version-script=' +
@@ -231,10 +242,10 @@ if not toolkit_lua_feature.disabled()
       toolkit_lua_library,
       name: 'plainroot-toolkit-lua',
       description: 'Declarative Lua views for PlainrootDE toolkit applications',
-      version: '0.9.24',
+      version: '0.9.25',
       subdirs: '.',
       requires: [
-        'plainroot-toolkit >= 0.17.0',
+        'plainroot-toolkit >= 0.22.17',
         'plainroot-ui >= 0.34.30',
         'plainroot-state >= 0.1.0',
       ],

@@ -496,7 +496,18 @@ then the previous sibling; if neither exists, focus is cleared.
 A `table` renders selected text fields from one registered model collection
 with localized headers and an accessible name. It updates along with that
 collection and uses a horizontal scroll viewport when the columns exceed the
-available window width.
+available window width. Toolkit Lua 0.9.25 accepts an optional `key_type` on
+a table to require the collection's `text`, `i64`, or `u64` key type.
+
+Toolkit 0.22.17 publishes the shared collection descriptors in
+`plainroot/toolkit/model.h` for native views. Create a viewport with
+`plainroot_toolkit_model_table_create_v1` and keep its borrowed table
+pointer. Pass an ordered projection of text fields and a snapshot to
+`plainroot_toolkit_model_table_set_collection_v1`. Both adapters use the
+same snapshot and projection validation. Rejected snapshots preserve the
+previous rows. Model values remain owned by the caller. Keyboard users can
+focus an overflowing table's viewport and scroll across its columns with
+Shift+Page Up or Shift+Page Down.
 
 Text can be a literal string or a `{ message = "...", context = "..." }`
 record localized by a host callback. `classes` attaches CSS classes to the

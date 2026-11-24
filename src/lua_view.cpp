@@ -1,5 +1,7 @@
 #include <plainroot/toolkit_lua/toolkit_lua.h>
 
+#include "model_collection_internal.hpp"
+
 #include <plainroot/config/config.hpp>
 #include <plainroot/core/log.h>
 #include <plainroot/state/form.h>
@@ -184,6 +186,10 @@ struct FormControllerDeleter {
   }
 };
 
+using plainroot::toolkit::model::ModelCollection;
+using plainroot::toolkit::model::ModelItem;
+using plainroot::toolkit::model::ModelScalar;
+
 struct plainroot_toolkit_lua_view {
   plainroot_toolkit_lua_view() = default;
   plainroot_toolkit_lua_view(const plainroot_toolkit_lua_view &) = delete;
@@ -224,22 +230,6 @@ struct plainroot_toolkit_lua_view {
   };
   std::vector<ImageBinding> images;
   std::shared_ptr<LuaViewLifetime> lifetime;
-  struct ModelField {
-    std::string name;
-    uint32_t value_type = 0;
-  };
-  using ModelScalar =
-      std::variant<std::string, bool, int64_t, uint64_t, double>;
-  struct ModelItem {
-    ModelScalar key;
-    std::vector<ModelScalar> fields;
-  };
-  struct ModelCollection {
-    std::string name;
-    uint32_t key_type = 0;
-    std::vector<ModelField> fields;
-    std::vector<ModelItem> items;
-  };
   struct ModelRowWidget {
     std::string collection;
     std::string repeat_id;
@@ -317,12 +307,6 @@ constexpr uint32_t kMaximumRouteDefinitions = 128;
 constexpr uint32_t kMaximumActionArguments = 16;
 constexpr size_t kMaximumActionArgumentNameBytes = 64;
 constexpr size_t kMaximumActionArgumentTextBytes = 4096;
-constexpr uint32_t kMaximumModelCollections = 16;
-constexpr uint32_t kMaximumModelFields = 32;
-constexpr uint32_t kMaximumModelItems = 256;
-constexpr size_t kMaximumModelKeyTextBytes = 128;
-constexpr size_t kMaximumModelFieldTextBytes = 4096;
-constexpr size_t kMaximumModelSnapshotBytes = 1024 * 1024;
 constexpr size_t kMaximumExpandedModelBytes = 4 * 1024 * 1024;
 constexpr size_t kMaximumBindingBytes = 128;
 constexpr size_t kMaximumComponentNameBytes = 64;
@@ -333,13 +317,13 @@ constexpr uint32_t kMaximumRuleLength = 4096;
 constexpr uint32_t kMaximumRulePatternBytes = 2048;
 
 using Value = plainroot::config::ValueView;
+using plainroot::toolkit::model::copy_model_collections;
+using plainroot::toolkit::model::find_model_field;
+using plainroot::toolkit::model::valid_identifier;
+using plainroot::toolkit::model::valid_utf8;
 
-using ModelScalar = plainroot_toolkit_lua_view::ModelScalar;
-using ModelItem = plainroot_toolkit_lua_view::ModelItem;
 using ModelRowWidget = plainroot_toolkit_lua_view::ModelRowWidget;
 using ModelRepeatWidget = plainroot_toolkit_lua_view::ModelRepeatWidget;
-using ModelCollection = plainroot_toolkit_lua_view::ModelCollection;
-using ModelField = plainroot_toolkit_lua_view::ModelField;
 
 enum class NodeType {
   column,
@@ -823,46 +807,6 @@ void set_error(char *buffer, size_t capacity, std::string_view message) noexcept
   buffer[count] = '\0';
 }
 
-bool valid_utf8(std::string_view text) noexcept {
-  size_t index = 0;
-  while (index < text.size()) {
-    const auto first = static_cast<unsigned char>(text[index]);
-    if (first <= 0x7f) {
-      if (first == 0) return false;
-      ++index;
-      continue;
-    }
-    uint32_t codepoint = 0;
-    size_t continuation_count = 0;
-    if (first >= 0xc2 && first <= 0xdf) {
-      codepoint = first & 0x1fU;
-      continuation_count = 1;
-    } else if (first >= 0xe0 && first <= 0xef) {
-      codepoint = first & 0x0fU;
-      continuation_count = 2;
-    } else if (first >= 0xf0 && first <= 0xf4) {
-      codepoint = first & 0x07U;
-      continuation_count = 3;
-    } else {
-      return false;
-    }
-    if (continuation_count > text.size() - index - 1) return false;
-    for (size_t offset = 1; offset <= continuation_count; ++offset) {
-      const auto next = static_cast<unsigned char>(text[index + offset]);
-      if ((next & 0xc0U) != 0x80U) return false;
-      codepoint = (codepoint << 6U) | (next & 0x3fU);
-    }
-    if ((continuation_count == 1 && codepoint < 0x80U) ||
-        (continuation_count == 2 && codepoint < 0x800U) ||
-        (continuation_count == 3 && codepoint < 0x10000U) ||
-        (codepoint >= 0xd800U && codepoint <= 0xdfffU) ||
-        codepoint > 0x10ffffU)
-      return false;
-    index += continuation_count + 1;
-  }
-  return true;
-}
-
 bool object_has(Value object, std::string_view key) noexcept {
   if (object.type() != PLAINROOT_CONFIG_VALUE_OBJECT) return false;
   for (size_t index = 0; index < object.size(); ++index)
@@ -908,35 +852,12 @@ bool read_string(Value value, std::string *output, std::string_view path,
   return true;
 }
 
-bool valid_identifier(std::string_view value) noexcept {
-  if (value.empty() ||
-      !(value.front() == '_' ||
-        (value.front() >= 'A' && value.front() <= 'Z') ||
-        (value.front() >= 'a' && value.front() <= 'z')))
-    return false;
-  for (const char character : value) {
-    if (!(character == '_' || (character >= 'A' && character <= 'Z') ||
-          (character >= 'a' && character <= 'z') ||
-          (character >= '0' && character <= '9')))
-      return false;
-  }
-  return true;
-}
-
 bool valid_action_value_type(uint32_t value_type) noexcept {
   return value_type == PLAINROOT_TOOLKIT_LUA_ACTION_VALUE_TEXT ||
          value_type == PLAINROOT_TOOLKIT_LUA_ACTION_VALUE_BOOL ||
          value_type == PLAINROOT_TOOLKIT_LUA_ACTION_VALUE_I64 ||
          value_type == PLAINROOT_TOOLKIT_LUA_ACTION_VALUE_U64 ||
          value_type == PLAINROOT_TOOLKIT_LUA_ACTION_VALUE_F64;
-}
-
-bool valid_model_value_type(uint32_t value_type) noexcept {
-  return value_type == PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_TEXT ||
-         value_type == PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_BOOL ||
-         value_type == PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_I64 ||
-         value_type == PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_U64 ||
-         value_type == PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_F64;
 }
 
 uint32_t action_type_for_model_type(uint32_t value_type) noexcept {
@@ -954,75 +875,6 @@ uint32_t action_type_for_model_type(uint32_t value_type) noexcept {
     default:
       return 0;
   }
-}
-
-bool charge_model_snapshot(size_t *aggregate_bytes, size_t bytes,
-                           std::string *error) {
-  if (bytes > kMaximumModelSnapshotBytes ||
-      *aggregate_bytes > kMaximumModelSnapshotBytes - bytes) {
-    *error = "model snapshot exceeds its aggregate byte limit";
-    return false;
-  }
-  *aggregate_bytes += bytes;
-  return true;
-}
-
-bool copy_model_value(const plainroot_toolkit_lua_model_value_v1 &source,
-                      uint32_t expected_type, size_t maximum_text_bytes,
-                      ModelScalar *output, size_t *aggregate_bytes,
-                      std::string *error) {
-  if (source.struct_size < sizeof(source) ||
-      source.value_type != expected_type || !valid_model_value_type(expected_type)) {
-    *error = "model value has an invalid size or does not match its field type";
-    return false;
-  }
-  switch (expected_type) {
-    case PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_TEXT: {
-      const auto &text = source.value.text;
-      if ((text.size != 0 && text.data == nullptr) ||
-          text.size > maximum_text_bytes ||
-          !charge_model_snapshot(aggregate_bytes, text.size, error)) {
-        *error = "model text is missing or exceeds its byte limit";
-        return false;
-      }
-      const std::string_view value(text.data == nullptr ? "" : text.data,
-                                   text.size);
-      if (!valid_utf8(value)) {
-        *error = "model text must be valid UTF-8";
-        return false;
-      }
-      *output = std::string(value);
-      return true;
-    }
-    case PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_BOOL:
-      if (source.value.boolean > 1) {
-        *error = "model boolean values must be zero or one";
-        return false;
-      }
-      *output = source.value.boolean != 0;
-      return true;
-    case PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_I64:
-      *output = source.value.i64;
-      return true;
-    case PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_U64:
-      *output = source.value.u64;
-      return true;
-    case PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_F64:
-      if (!std::isfinite(source.value.f64)) {
-        *error = "model floating-point values must be finite";
-        return false;
-      }
-      *output = source.value.f64;
-      return true;
-    default:
-      *error = "model value uses an unsupported type";
-      return false;
-  }
-}
-
-bool same_model_key(const ModelScalar &left,
-                    const ModelScalar &right) noexcept {
-  return left == right;
 }
 
 bool charge_expanded_model(size_t *aggregate_bytes, size_t bytes,
@@ -1056,132 +908,6 @@ bool charge_expanded_node_copy(const Node &node, size_t *aggregate_bytes,
   for (const auto &child : node.children)
     if (!charge_expanded_node_copy(child, aggregate_bytes, error))
       return false;
-  return true;
-}
-
-bool copy_model_collections(
-    const plainroot_toolkit_lua_model_collection_v1 *sources,
-    uint32_t source_count, std::vector<ModelCollection> *output,
-    std::string *error) {
-  output->clear();
-  if (source_count == 0) return true;
-  if (sources == nullptr || source_count > kMaximumModelCollections) {
-    *error = "model collections are missing or exceed their count limit";
-    return false;
-  }
-
-  size_t aggregate_bytes = 0;
-  output->reserve(source_count);
-  for (uint32_t collection_index = 0; collection_index < source_count;
-       ++collection_index) {
-    const auto &source = sources[collection_index];
-    constexpr size_t minimum_collection_size =
-        offsetof(plainroot_toolkit_lua_model_collection_v1, item_count) +
-        sizeof(source.item_count);
-    if (source.struct_size < minimum_collection_size ||
-        source.name_utf8 == nullptr || source.name_length == 0 ||
-        source.name_length > kMaximumBindingBytes ||
-        (source.key_type != PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_TEXT &&
-         source.key_type != PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_I64 &&
-         source.key_type != PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_U64) ||
-        source.field_count == 0 || source.field_count > kMaximumModelFields ||
-        source.fields == nullptr || source.item_count > kMaximumModelItems ||
-        (source.item_count != 0 && source.items == nullptr)) {
-      *error = "model collection has invalid fields or exceeds its limits";
-      return false;
-    }
-    const std::string_view name(source.name_utf8, source.name_length);
-    if (!valid_identifier(name) || !valid_utf8(name) ||
-        !charge_model_snapshot(&aggregate_bytes,
-                               sizeof(ModelCollection) + name.size(), error) ||
-        std::any_of(output->begin(), output->end(), [name](const auto &item) {
-          return item.name == name;
-        })) {
-      *error = "model collection name is invalid, duplicated, or too large";
-      return false;
-    }
-    output->emplace_back();
-    auto &collection = output->back();
-    collection.name.assign(name);
-    collection.key_type = source.key_type;
-    collection.fields.reserve(source.field_count);
-    for (uint32_t field_index = 0; field_index < source.field_count;
-         ++field_index) {
-      const auto &source_field = source.fields[field_index];
-      constexpr size_t minimum_field_size =
-          offsetof(plainroot_toolkit_lua_model_field_definition_v1,
-                   value_type) + sizeof(source_field.value_type);
-      if (source_field.struct_size < minimum_field_size ||
-          source_field.name_utf8 == nullptr ||
-          source_field.name_length == 0 ||
-          source_field.name_length > kMaximumActionArgumentNameBytes ||
-          !valid_model_value_type(source_field.value_type)) {
-        *error = "model field definition has invalid fields";
-        return false;
-      }
-      const std::string_view field_name(source_field.name_utf8,
-                                        source_field.name_length);
-      if (!valid_identifier(field_name) || !valid_utf8(field_name) ||
-          !charge_model_snapshot(&aggregate_bytes,
-                                 sizeof(ModelField) + field_name.size(), error) ||
-          std::any_of(collection.fields.begin(), collection.fields.end(),
-                      [field_name](const auto &field) {
-                        return field.name == field_name;
-                      })) {
-        *error = "model field name is invalid, duplicated, or too large";
-        return false;
-      }
-      collection.fields.push_back(
-          ModelField{std::string(field_name), source_field.value_type});
-    }
-
-    collection.items.reserve(source.item_count);
-    for (uint32_t item_index = 0; item_index < source.item_count;
-         ++item_index) {
-      const auto &source_item = source.items[item_index];
-      if (source_item.struct_size < sizeof(source_item) ||
-          source_item.field_count != source.field_count ||
-          source_item.fields == nullptr) {
-        *error = "model item does not match its collection schema";
-        return false;
-      }
-      if (!charge_model_snapshot(
-              &aggregate_bytes,
-              sizeof(ModelItem) +
-                  sizeof(ModelScalar) * source_item.field_count,
-              error))
-        return false;
-      ModelItem item;
-      if (!copy_model_value(source_item.key, source.key_type,
-                            kMaximumModelKeyTextBytes, &item.key,
-                            &aggregate_bytes, error))
-        return false;
-      if (const auto *text_key = std::get_if<std::string>(&item.key);
-          text_key != nullptr && text_key->empty()) {
-        *error = "model item text keys must not be empty";
-        return false;
-      }
-      if (std::any_of(collection.items.begin(), collection.items.end(),
-                      [&item](const auto &existing) {
-                        return same_model_key(existing.key, item.key);
-                      })) {
-        *error = "model collection contains a duplicate stable item key";
-        return false;
-      }
-      item.fields.reserve(source.field_count);
-      for (uint32_t field_index = 0; field_index < source.field_count;
-           ++field_index) {
-        ModelScalar value;
-        if (!copy_model_value(source_item.fields[field_index],
-                              collection.fields[field_index].value_type,
-                              kMaximumModelFieldTextBytes, &value,
-                              &aggregate_bytes, error))
-          return false;
-        item.fields.push_back(std::move(value));
-      }
-      collection.items.push_back(std::move(item));
-    }
-  }
   return true;
 }
 
@@ -1764,15 +1490,6 @@ const ModelCollection *find_model_collection(
         return candidate.name == name;
       });
   return found == collections.end() ? nullptr : &*found;
-}
-
-const ModelField *find_model_field(const ModelCollection *collection,
-                                   std::string_view name) noexcept {
-  if (collection == nullptr) return nullptr;
-  const auto found = std::find_if(
-      collection->fields.begin(), collection->fields.end(),
-      [name](const auto &candidate) { return candidate.name == name; });
-  return found == collection->fields.end() ? nullptr : &*found;
 }
 
 bool resolve_text_or_model_field(
@@ -2909,7 +2626,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       break;
     case NodeType::table:
       if (!object_keys_are(value,
-                           {"type", "collection", "columns",
+                           {"type", "collection", "columns", "key_type",
                             "accessible_name", "flex", "classes"},
                            path, error))
         return false;
@@ -3018,6 +2735,20 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
     if (collection == nullptr) {
       *error = std::string(path) + " refers to an unavailable model collection";
       return false;
+    }
+    if (object_has(value, "key_type")) {
+      constexpr std::array keys{
+          std::pair{"text", PLAINROOT_TOOLKIT_MODEL_VALUE_TEXT},
+          std::pair{"i64", PLAINROOT_TOOLKIT_MODEL_VALUE_I64},
+          std::pair{"u64", PLAINROOT_TOOLKIT_MODEL_VALUE_U64}};
+      std::string name;
+      const auto key_path = std::string(path) + ".key_type";
+      if (!read_string(field("key_type"), &name, key_path, 8, error, false)) return false;
+      const auto type = std::ranges::find_if(keys, [&](const auto &option) { return option.first == name; });
+      if (type == keys.end() || type->second != collection->key_type) {
+        *error = key_path + " must match the collection's text, i64, or u64 key type";
+        return false;
+      }
     }
     const Value columns = field("columns");
     if ((columns.type() != PLAINROOT_CONFIG_VALUE_ARRAY &&
@@ -6917,95 +6648,36 @@ plainroot_ui_widget *build_node(
       break;
     }
     case NodeType::table: {
-      const auto *collection = find_model_collection(
-          view->model_collections, node.model_collection);
+      const auto *collection = find_model_collection(view->model_collections, node.model_collection);
       if (collection == nullptr) {
         *error = std::string(path) + " lost its model collection";
         return nullptr;
       }
       std::vector<plainroot_ui_table_column_v1> columns;
+      std::vector<std::string_view> fields;
       columns.reserve(node.table_columns.size());
-      std::vector<size_t> field_indexes;
-      field_indexes.reserve(node.table_columns.size());
-      for (const auto &source : node.table_columns) {
-        const auto *field = find_model_field(collection, source.field);
-        if (field == nullptr ||
-            field->value_type != PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_TEXT) {
-          *error = std::string(path) + " refers to an unavailable text field";
-          return nullptr;
-        }
-        field_indexes.push_back(static_cast<size_t>(
-            std::distance(collection->fields.data(), field)));
-        plainroot_ui_table_column_v1 column{};
-        column.struct_size = sizeof(column);
-        column.header_utf8 = source.header.data();
-        column.header_length = static_cast<uint32_t>(source.header.size());
-        column.width_weight = source.width_weight;
-        columns.push_back(column);
+      fields.reserve(node.table_columns.size());
+      for (const auto &column : node.table_columns) {
+        columns.push_back({sizeof(plainroot_ui_table_column_v1), column.header.data(),
+            static_cast<uint32_t>(column.header.size()), column.width_weight});
+        fields.push_back(column.field);
       }
-      if (field_indexes.empty()) {
-        *error = std::string(path) + " has no table columns";
-        return nullptr;
-      }
-      WidgetGuard table{plainroot_ui_table_create_v1(
-          view->context, columns.data(),
+      plainroot_ui_widget *table = nullptr;
+      guard.widget = plainroot_toolkit_model_table_create_v1(view->context, columns.data(),
           static_cast<uint32_t>(columns.size()), node.accessible_name.data(),
-          static_cast<uint32_t>(node.accessible_name.size()), 0.0F)};
-      if (table.widget == nullptr) {
-        *error = std::string(path) + " could not create its table widget";
-        return nullptr;
-      }
-      if (!node.classes.empty() &&
-          plainroot_ui_widget_set_style_classes_v1(
-              table.widget, node.classes.data(),
-              static_cast<uint32_t>(node.classes.size())) !=
-              PLAINROOT_UI_RESULT_OK) {
+          static_cast<uint32_t>(node.accessible_name.size()), node.flex, &table);
+      if (guard.widget == nullptr) break;
+      if (!node.classes.empty() && plainroot_ui_widget_set_style_classes_v1(
+              table, node.classes.data(), static_cast<uint32_t>(node.classes.size())) != PLAINROOT_UI_RESULT_OK) {
         *error = std::string(path) + " has invalid table CSS classes";
         return nullptr;
       }
-      if (collection->items.size() >
-          std::numeric_limits<size_t>::max() / field_indexes.size()) {
-        *error = std::string(path) + " table has too many cells";
-        return nullptr;
-      }
-      std::vector<plainroot_ui_table_cell_v1> cells;
-      cells.reserve(collection->items.size() * field_indexes.size());
-      for (const auto &item : collection->items) {
-        for (const size_t field_index : field_indexes) {
-          if (field_index >= item.fields.size()) {
-            *error = std::string(path) + " has an invalid model row";
-            return nullptr;
-          }
-          const auto *text =
-              std::get_if<std::string>(&item.fields[field_index]);
-          if (text == nullptr) {
-            *error = std::string(path) + " table cells must be text values";
-            return nullptr;
-          }
-          plainroot_ui_table_cell_v1 cell{};
-          cell.struct_size = sizeof(cell);
-          cell.utf8 = text->data();
-          cell.utf8_length = static_cast<uint32_t>(text->size());
-          cells.push_back(cell);
-        }
-      }
-      const auto set_rows = plainroot_ui_table_set_rows_v1(
-          table.widget, cells.empty() ? nullptr : cells.data(),
-          static_cast<uint32_t>(collection->items.size()),
-          static_cast<uint32_t>(field_indexes.size()));
-      if (set_rows != PLAINROOT_UI_RESULT_OK) {
-        *error = std::string(path) + " could not populate its table rows";
-        return nullptr;
-      }
-      guard.widget = plainroot_ui_horizontal_scroll_area_create_v1(
-          view->context, 0.0F, node.flex);
-      if (guard.widget == nullptr ||
-          plainroot_ui_widget_add_child_v1(guard.widget, table.widget) !=
+      std::string projection_error;
+      if (plainroot::toolkit::model::set_table_rows(table, *collection, fields, &projection_error) !=
               PLAINROOT_UI_RESULT_OK) {
-        *error = std::string(path) + " could not create the table viewport";
+        *error = std::string(path) + " " + projection_error;
         return nullptr;
       }
-      (void)table.release();
       break;
     }
     case NodeType::repeat:
