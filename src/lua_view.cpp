@@ -74,6 +74,7 @@ struct plainroot_toolkit_lua_binding {
   std::string state_key_name;
   plainroot_state_key_v1 state_key{};
   bool value_from_field = false;
+  bool password = false;
   bool dirty = false;
   std::vector<plainroot_ui_widget *> widgets;
 };
@@ -357,6 +358,8 @@ enum class NodeType {
   paragraph,
   form_field,
   text_field,
+  search_field,
+  password_field,
   text_area,
   switch_control,
   checkbox,
@@ -373,6 +376,14 @@ enum class NodeType {
 
 bool is_boolean_control(NodeType type) {
   return type == NodeType::switch_control || type == NodeType::checkbox;
+}
+
+bool is_field_variant(NodeType type) {
+  return type == NodeType::search_field || type == NodeType::password_field;
+}
+
+bool is_text_input(NodeType type) {
+  return type == NodeType::text_field || type == NodeType::text_area || is_field_variant(type);
 }
 
 bool is_selection_control(NodeType type) {
@@ -2119,6 +2130,8 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   else if (type == "paragraph") output->type = NodeType::paragraph;
   else if (type == "form_field") output->type = NodeType::form_field;
   else if (type == "text_field") output->type = NodeType::text_field;
+  else if (type == "search_field") output->type = NodeType::search_field;
+  else if (type == "password_field") output->type = NodeType::password_field;
   else if (type == "text_area") output->type = NodeType::text_area;
   else if (type == "switch") output->type = NodeType::switch_control;
   else if (type == "checkbox") output->type = NodeType::checkbox;
@@ -2160,8 +2173,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
     output->repeat_id.assign(path);
   if (item_scope != nullptr &&
       (output->type == NodeType::form_field ||
-       output->type == NodeType::text_field ||
-       output->type == NodeType::text_area ||
+       is_text_input(output->type) ||
        is_boolean_control(output->type) ||
        output->type == NodeType::slider_control ||
        output->type == NodeType::number_stepper ||
@@ -2340,6 +2352,16 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
                            {"type", "value", "placeholder", "binding",
                             "state_key", "accessible_name", "flex", "classes"},
                            path, error))
+        return false;
+      break;
+    case NodeType::search_field:
+      if (!object_keys_are(value, {"type", "value", "placeholder", "binding", "state_key",
+                                  "accessible_name", "max_bytes", "submit_action", "flex", "classes"}, path, error))
+        return false;
+      break;
+    case NodeType::password_field:
+      if (!object_keys_are(value, {"type", "placeholder", "binding", "accessible_name",
+                                  "max_bytes", "submit_action", "flex", "classes"}, path, error))
         return false;
       break;
     case NodeType::text_area:
@@ -3144,16 +3166,18 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
             field("text"), options, parameters, item_scope, &output->text,
             &output->model_text_field, std::string(path) + ".text", error))
       return false;
-  } else if (output->type == NodeType::text_field) {
-    if (object_has(value, "children") || object_has(value, "spacing") ||
-        object_has(value, "padding") || !object_has(value, "value") ||
+  } else if (is_text_input(output->type)) {
+    const bool password = output->type == NodeType::password_field;
+    const bool variant = is_field_variant(output->type);
+    if ((!password && !object_has(value, "value")) ||
         !object_has(value, "binding") || !object_has(value, "accessible_name")) {
       *error = std::string(path) +
-               " text_field requires value, binding, and accessible_name";
+               " " + type + (password ? " requires binding and accessible_name"
+                                      : " requires value, binding, and accessible_name");
       return false;
     }
-    if (!read_string(field("value"), &output->text,
-                     std::string(path) + ".value", kMaximumTextBytes, error) ||
+    if ((!password && !read_string(field("value"), &output->text,
+                                   std::string(path) + ".value", kMaximumTextBytes, error)) ||
         !read_string(field("binding"), &output->binding,
                      std::string(path) + ".binding", kMaximumBindingBytes,
                      error, false) ||
@@ -3161,33 +3185,24 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
                       &output->accessible_name,
                       std::string(path) + ".accessible_name", error))
       return false;
-    if (object_has(value, "placeholder") &&
-        !resolve_text(field("placeholder"), options,
-                      &output->placeholder,
-                      std::string(path) + ".placeholder", error))
-      return false;
-  } else if (output->type == NodeType::text_area) {
-    if (object_has(value, "children") || object_has(value, "spacing") ||
-        object_has(value, "padding") || !object_has(value, "value") ||
-        !object_has(value, "binding") || !object_has(value, "accessible_name")) {
-      *error = std::string(path) +
-               " text_area requires value, binding, and accessible_name";
+    if (variant && output->accessible_name.empty()) {
+      *error = std::string(path) + ".accessible_name must not be empty";
       return false;
     }
-    if (!read_string(field("value"), &output->text,
-                     std::string(path) + ".value", kMaximumTextBytes, error) ||
-        !read_string(field("binding"), &output->binding,
-                     std::string(path) + ".binding", kMaximumBindingBytes,
-                     error, false) ||
-        !resolve_text(field("accessible_name"), options,
-                      &output->accessible_name,
-                      std::string(path) + ".accessible_name", error))
-      return false;
     if (object_has(value, "placeholder") &&
         !resolve_text(field("placeholder"), options,
                       &output->placeholder,
                       std::string(path) + ".placeholder", error))
       return false;
+    if (variant && object_has(value, "submit_action") &&
+        !read_string(field("submit_action"), &output->action,
+                     std::string(path) + ".submit_action", kMaximumActionBytes, error, false))
+      return false;
+    if (variant && (output->text.find_first_of("\r\n\t") != std::string::npos ||
+                    output->placeholder.find_first_of("\r\n\t") != std::string::npos)) {
+      *error = std::string(path) + " requires single-line value and placeholder text";
+      return false;
+    }
     if (object_has(value, "visible_lines")) {
       float lines = 0.0F;
       if (!read_number(field("visible_lines"), &lines,
@@ -3599,16 +3614,18 @@ bool validate_action_nodes(
       return false;
     }
   }
-  if (node->type == NodeType::button && node->destination.empty()) {
+  if ((node->type == NodeType::button && node->destination.empty()) ||
+      (is_field_variant(node->type) && !node->action.empty())) {
+    const std::string source = node->type == NodeType::button ? "button action" : "field submit action";
     const auto *definition = find_action_definition(definitions, node->action);
     if (!definitions.empty() && definition == nullptr) {
       *error =
-          "button action '" + node->action + "' is not registered by the host";
+          source + " '" + node->action + "' is not registered by the host";
       return false;
     }
     if (has_action_event && definition == nullptr) {
       *error =
-          "button action '" + node->action + "' has no typed host definition";
+          source + " '" + node->action + "' has no typed host definition";
       return false;
     }
     if (definition == nullptr) {
@@ -3618,7 +3635,7 @@ bool validate_action_nodes(
       }
     } else {
       if (definition->arguments.size() != node->action_arguments.size()) {
-        *error = "button action '" + node->action +
+        *error = source + " '" + node->action +
                  "' does not provide exactly its registered arguments";
         return false;
       }
@@ -4770,7 +4787,8 @@ void rollback_number_widgets(
 
 bool collect_field_bindings(plainroot_toolkit_lua_view *view, const Node &node,
                             std::string_view path, std::string *error) {
-  if (node.type == NodeType::text_field || node.type == NodeType::text_area) {
+  if (is_text_input(node.type)) {
+    const bool password = node.type == NodeType::password_field;
     auto found = view->bindings.find(node.binding);
     if (found == view->bindings.end()) {
       auto binding = std::make_unique<plainroot_toolkit_lua_binding>();
@@ -4779,8 +4797,12 @@ bool collect_field_bindings(plainroot_toolkit_lua_view *view, const Node &node,
       binding->value = node.text;
       binding->initial_value = node.text;
       binding->value_from_field = true;
+      binding->password = password;
       const std::string binding_id = binding->id;
       view->bindings.emplace(binding_id, std::move(binding));
+    } else if (password || found->second->password) {
+      *error = std::string(path) + " cannot share a password binding";
+      return false;
     } else if (found->second->value != node.text) {
       *error = std::string(path) +
                " has a text field whose initial value conflicts with its binding";
@@ -4817,6 +4839,9 @@ bool collect_text_bindings(plainroot_toolkit_lua_view *view, const Node &node,
       binding->initial_value = node.text;
       const std::string binding_id = binding->id;
       view->bindings.emplace(binding_id, std::move(binding));
+    } else if (found->second->password) {
+      *error = std::string(path) + " cannot display a password binding";
+      return false;
     } else if (!found->second->value_from_field && node.has_text &&
                found->second->value != node.text) {
       *error = std::string(path) +
@@ -5740,18 +5765,23 @@ plainroot_ui_widget *build_node(
           static_cast<uint32_t>(node.description.size()),
           node.spacing, node.flex);
       break;
-    case NodeType::text_field: {
+    case NodeType::text_field:
+    case NodeType::search_field:
+    case NodeType::password_field: {
       auto *binding = find_binding(view, node.binding);
       if (binding == nullptr) {
         *error = std::string(path) + " refers to a missing string binding";
         return nullptr;
       }
-      guard.widget = plainroot_ui_text_field_create_v1(
+      const auto create = node.type == NodeType::search_field ? plainroot_ui_search_field_create_v1
+          : node.type == NodeType::password_field ? plainroot_ui_password_field_create_v1
+          : plainroot_ui_text_field_create_v1;
+      guard.widget = create(
           view->context, binding->value.data(),
           static_cast<uint32_t>(binding->value.size()),
           node.placeholder.data(),
           static_cast<uint32_t>(node.placeholder.size()),
-          static_cast<uint32_t>(kMaximumTextBytes), node.flex,
+          node.maximum_bytes, node.flex,
           dispatch_string_changed, binding);
       if (guard.widget != nullptr && !node.accessible_name.empty() &&
           plainroot_ui_widget_set_accessible_name_v1(
@@ -5761,6 +5791,18 @@ plainroot_ui_widget *build_node(
         *error = std::string(path) +
                  " could not set text field accessible name";
         return nullptr;
+      }
+      if (guard.widget != nullptr && !node.action.empty()) {
+        auto submit = std::make_unique<plainroot_toolkit_lua_action_binding>();
+        submit->view = view;
+        submit->action_id = node.action;
+        submit->widget = guard.widget;
+        if (plainroot_ui_text_field_set_submit_callback_v1(
+                guard.widget, dispatch_action, submit.get()) != PLAINROOT_UI_RESULT_OK) {
+          *error = std::string(path) + " could not bind the field submit action";
+          return nullptr;
+        }
+        view->actions.push_back(std::move(submit));
       }
       if (guard.widget != nullptr) binding->widgets.push_back(guard.widget);
       break;
@@ -7259,24 +7301,30 @@ plainroot_toolkit_lua_view_create_v1(
     }
 
     bool has_action = false;
+    bool has_submit = false;
     bool has_route = false;
     const auto inspect_actions = [&](const auto &self, const Node &node) -> void {
       if (node.type == NodeType::button) {
         has_action |= node.destination.empty();
         has_route |= !node.destination.empty();
       }
+      if (is_field_variant(node.type) && !node.action.empty()) {
+        has_action = true;
+        has_submit = true;
+      }
       for (const auto &child : node.children) self(self, child);
     };
     inspect_actions(inspect_actions, descriptor);
     for (const auto &[id, fragment] : dialog_descriptors)
       inspect_actions(inspect_actions, fragment);
-    if ((has_action &&
+    const bool missing_action = has_action &&
         (options == nullptr ||
          (options->action == nullptr && options->action_event == nullptr &&
-          options->action_event_v2 == nullptr))) ||
-        (has_route && (options == nullptr || options->route == nullptr))) {
+          options->action_event_v2 == nullptr));
+    if (missing_action || (has_route && (options == nullptr || options->route == nullptr))) {
       set_error(error_buffer, error_buffer_size,
-                "view contains buttons without their required host callbacks");
+                missing_action && has_submit ? "view contains named field submissions without a host callback"
+                                             : "view contains buttons without their required host callbacks");
       return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
     }
 

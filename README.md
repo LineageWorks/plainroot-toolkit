@@ -270,6 +270,14 @@ unique signed 32-bit values. Radio groups and list boxes also accept
 `spacing`. The numeric binding API selects options by value, and native
 keyboard changes notify the host through the existing numeric callback.
 
+Toolkit Lua 0.9.11 adds `search_field` and `password_field`. Both take a
+localized `accessible_name`, optional `placeholder`, a string `binding`,
+an optional `max_bytes`, and a named `submit_action` for Enter. The submit
+callback receives the command ID. The host can read the current text via the
+binding. Search takes an authored `value`. Passwords start empty and use an
+exclusive local binding. The view rejects password defaults, external state
+keys, and aliasing a password binding to a visible text widget.
+
 Labels, text fields, and buttons can share a UTF-8 string binding. The native
 host can update it, and user edits can notify the host through a callback.
 Button `binding` updates its visible label in place while keeping its `action`
