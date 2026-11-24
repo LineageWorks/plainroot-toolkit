@@ -320,6 +320,10 @@ Enter or Space. Down and the trailing segment invoke the secondary command.
 The host can use that command to open an options menu. The control accepts
 the button styles, tooltips and badges.
 
+Toolkit Lua 0.9.18 accepts `max_bytes` on a single-line `text_field`.
+This uses the same native input limit as `text_area`, including when the
+control is the local string input in a `form_field`.
+
 Labels, text fields, and buttons can share a UTF-8 string binding. The native
 host can update it, and user edits can notify the host through a callback.
 Button `binding` updates its visible label in place while keeping its `action`

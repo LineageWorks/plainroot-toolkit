@@ -2379,7 +2379,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       break;
     case NodeType::text_field:
       if (!object_keys_are(value,
-                           {"type", "value", "placeholder", "binding",
+                           {"type", "value", "placeholder", "binding", "max_bytes",
                             "state_key", "accessible_name", "flex", "classes"},
                            path, error))
         return false;
