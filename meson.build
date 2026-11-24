@@ -225,7 +225,7 @@ if not toolkit_lua_feature.disabled()
       link_with: [toolkit_library, toolkit_model_internal],
       include_directories: include_directories('include'),
       cpp_args: ['-DPLAINROOT_TOOLKIT_LUA_BUILD', '-fvisibility-inlines-hidden'],
-      version: '0.9.26',
+      version: '0.9.27',
       soversion: '0',
       gnu_symbol_visibility: 'hidden',
       link_args: ['-Wl,--version-script=' +
@@ -243,7 +243,7 @@ if not toolkit_lua_feature.disabled()
       toolkit_lua_library,
       name: 'plainroot-toolkit-lua',
       description: 'Declarative Lua views for PlainrootDE toolkit applications',
-      version: '0.9.26',
+      version: '0.9.27',
       subdirs: '.',
       requires: [
         'plainroot-toolkit >= 0.22.19',

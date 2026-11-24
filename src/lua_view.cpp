@@ -128,6 +128,7 @@ struct plainroot_toolkit_lua_action_binding {
   };
   std::vector<Argument> arguments;
   plainroot_toolkit_lua_action_binding *secondary = nullptr;
+  std::vector<std::pair<int32_t, plainroot_toolkit_lua_action_binding *>> drawer_actions;
 };
 
 struct plainroot_toolkit_lua_action_definition {
@@ -395,7 +396,8 @@ enum class NodeType {
   button,
   table,
   repeat,
-  row_selection
+  row_selection,
+  navigation_drawer
 };
 
 bool is_boolean_control(NodeType type) {
@@ -456,6 +458,7 @@ struct SelectionOption {
   std::string label;
   int32_t value = 0;
   uint32_t icon = 0;
+  std::string action;
 };
 
 struct TableColumn {
@@ -580,6 +583,7 @@ struct Node {
   double step = 0.0;
   double number_value = 0.0;
   std::vector<SelectionOption> options;
+  bool compact_drawer = false;
   std::vector<TableColumn> table_columns;
   std::vector<ResponsiveRule> responsive_rules;
   uint32_t style = PLAINROOT_UI_BUTTON_STYLE_FILLED;
@@ -764,12 +768,14 @@ void append_node_signature(std::string *signature, const Node &node) {
     append_node_signature_number(signature, argument.model_key ? 1U : 0U);
   }
   append_node_signature_number(signature, node.options.size());
+  append_node_signature_number(signature, node.compact_drawer ? 1U : 0U);
   for (const auto &option : node.options) {
     append_node_signature_part(signature, option.label);
     append_node_signature_number(signature,
                                  static_cast<uint64_t>(
                                      static_cast<int64_t>(option.value)));
     append_node_signature_number(signature, option.icon);
+    append_node_signature_part(signature, option.action);
   }
   append_node_signature_number(signature, node.table_columns.size());
   for (const auto &column : node.table_columns) {
@@ -2225,6 +2231,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   else if (type == "button_group") output->type = NodeType::button_group;
   else if (type == "button") output->type = NodeType::button;
   else if (type == "row_selection") output->type = NodeType::row_selection;
+  else if (type == "navigation_drawer") output->type = NodeType::navigation_drawer;
   else if (type == "table") output->type = NodeType::table;
   else if (type == "repeat") output->type = NodeType::repeat;
   else {
@@ -2561,6 +2568,14 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       if (!object_keys_are(value, {"type", "value", "options", "binding",
                                   "state_key", "accessible_name", "flex", "classes"}, path, error))
         return false;
+      break;
+    case NodeType::navigation_drawer:
+      if (item_scope != nullptr) {
+        *error = std::string(path) + " cannot place a navigation drawer in a repeat template";
+        return false;
+      }
+      if (!object_keys_are(value, {"type", "value", "options", "compact", "accessible_name", "flex", "classes"},
+                           path, error)) return false;
       break;
     case NodeType::radio_group:
     case NodeType::list_box:
@@ -3629,15 +3644,20 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       return false;
     if (output->accessible_name.empty())
       output->accessible_name = output->text;
-  } else if (is_selection_control(output->type)) {
+  } else if (is_selection_control(output->type) || output->type == NodeType::navigation_drawer) {
     const bool dropdown = output->type == NodeType::dropdown;
+    const bool drawer = output->type == NodeType::navigation_drawer;
     if ((dropdown && !object_has(value, "placeholder")) ||
         !object_has(value, "value") || !object_has(value, "options") ||
-        !object_has(value, "binding") ||
+        (!drawer && !object_has(value, "binding")) ||
         !object_has(value, "accessible_name")) {
-      *error = std::string(path) + (dropdown
-          ? " dropdown requires placeholder, value, options, binding, and accessible_name"
-          : " selection control requires value, options, binding, and accessible_name");
+      *error = std::string(path) + (drawer ? " navigation drawer requires value, options, and accessible_name"
+          : dropdown ? " dropdown requires placeholder, value, options, binding, and accessible_name"
+                     : " selection control requires value, options, binding, and accessible_name");
+      return false;
+    }
+    if (drawer && object_has(value, "compact") && !field("compact").boolean(&output->compact_drawer)) {
+      *error = std::string(path) + ".compact must be Boolean";
       return false;
     }
     if (object_has(value, "spacing") &&
@@ -3649,9 +3669,9 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
                                   std::string(path) + ".placeholder", error)) ||
         !read_finite_number(field("value"), &selected_value,
                             std::string(path) + ".value", error) ||
-        !read_string(field("binding"), &output->binding,
+        (!drawer && !read_string(field("binding"), &output->binding,
                      std::string(path) + ".binding", kMaximumBindingBytes,
-                     error, false) ||
+                     error, false)) ||
         !resolve_text(field("accessible_name"), options,
                       &output->accessible_name,
                       std::string(path) + ".accessible_name", error))
@@ -3674,14 +3694,18 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       return false;
     }
     bool selected_found = false;
+    std::unordered_set<std::string> drawer_actions;
     output->options.reserve(option_values.size());
     for (size_t index = 0; index < option_values.size(); ++index) {
       const Value option_value = option_values.at(index);
       const std::string option_path = std::string(path) + ".options[" +
                                       std::to_string(index + 1) + "]";
       const bool button_group = output->type == NodeType::button_group;
-      if (!(button_group ? object_keys_are(option_value, {"label", "value", "icon"}, option_path, error)
-                        : object_keys_are(option_value, {"label", "value"}, option_path, error)) ||
+      const bool keys_valid = drawer
+          ? object_keys_are(option_value, {"label", "value", "icon", "action"}, option_path, error)
+          : button_group ? object_keys_are(option_value, {"label", "value", "icon"}, option_path, error)
+                         : object_keys_are(option_value, {"label", "value"}, option_path, error);
+      if (!keys_valid ||
           !object_has(option_value, "label") ||
           !object_has(option_value, "value")) {
         if (error->empty())
@@ -3704,6 +3728,14 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       if (object_has(option_value, "icon") &&
           !read_bundled_icon(option_value.get("icon"), &option.icon, option_path + ".icon", error))
         return false;
+      if (drawer) {
+        if (!read_string(option_value.get("action"), &option.action, option_path + ".action",
+                         kMaximumActionBytes, error, false)) return false;
+        if (!drawer_actions.insert(option.action).second) {
+          *error = option_path + ".action duplicates an earlier destination";
+          return false;
+        }
+      }
       option.value = static_cast<int32_t>(numeric_value);
       if (std::any_of(output->options.begin(), output->options.end(),
                       [&option](const SelectionOption &existing) {
@@ -3999,23 +4031,26 @@ bool validate_action_nodes(
     const std::vector<plainroot_toolkit_lua_action_definition> &definitions,
     const std::vector<plainroot_toolkit_lua_route_definition> &routes,
     bool has_action_event, bool has_route_callback, std::string *error) {
-  const auto validate_link_action = [&](const std::string& action) {
+  const auto validate_plain_action = [&](const std::string& action, std::string_view source) {
     const auto* definition = find_action_definition(definitions, action);
     if (definition == nullptr && (has_action_event || !definitions.empty())) {
-      *error = "link action '" + action + "' is not registered by the host";
+      *error = std::string(source) + " action '" + action + "' is not registered by the host";
       return false;
     }
     if (definition != nullptr && !definition->arguments.empty()) {
-      *error = "link action '" + action + "' must take no arguments";
+      *error = std::string(source) + " action '" + action + "' must take no arguments";
       return false;
     }
     return true;
   };
-  if (node->type == NodeType::link && !validate_link_action(node->action))
+  if (node->type == NodeType::link && !validate_plain_action(node->action, "link"))
     return false;
   for (const auto& span : node->spans)
-    if (!span.action.empty() && !validate_link_action(span.action))
+    if (!span.action.empty() && !validate_plain_action(span.action, "link"))
       return false;
+  if (node->type == NodeType::navigation_drawer)
+    for (const auto& option : node->options)
+      if (!validate_plain_action(option.action, "navigation drawer")) return false;
   if (is_action_button(node->type) && !node->destination.empty()) {
     if (find_route_definition(routes, node->destination) == nullptr) {
       *error = "button destination '" + node->destination +
@@ -4553,6 +4588,18 @@ void dispatch_secondary_action(void *user_data, plainroot_ui_widget *widget) {
 
 void dispatch_link(void* user_data, const char*, uint32_t) {
   dispatch_action(user_data, nullptr);
+}
+
+void dispatch_drawer(void* user_data, plainroot_ui_widget* widget) {
+  const auto& binding = *static_cast<plainroot_toolkit_lua_action_binding*>(user_data);
+  int32_t value = 0;
+  uint32_t selected = 0;
+  if (binding.widget != widget ||
+      plainroot_ui_navigation_drawer_get_value_v1(widget, &value, &selected) != PLAINROOT_UI_RESULT_OK ||
+      !selected) return;
+  const auto action = std::ranges::find_if(binding.drawer_actions,
+      [value](const auto& choice) { return choice.first == value; });
+  if (action != binding.drawer_actions.end()) dispatch_action(action->second, widget);
 }
 
 plainroot_toolkit_lua_action_binding* register_link(
@@ -6570,6 +6617,42 @@ plainroot_ui_widget *build_node(
       binding->widgets.emplace_back(guard.widget, false);
       break;
     }
+    case NodeType::navigation_drawer: {
+      auto binding = std::make_unique<plainroot_toolkit_lua_action_binding>();
+      binding->view = view;
+      guard.widget = plainroot_ui_navigation_drawer_create_v1(
+          view->context, node.flex, dispatch_drawer, binding.get());
+      if (!guard.widget ||
+          plainroot_ui_widget_set_accessible_name_v1(guard.widget, node.accessible_name.data(),
+              static_cast<uint32_t>(node.accessible_name.size())) != PLAINROOT_UI_RESULT_OK ||
+          plainroot_ui_navigation_drawer_set_compact_v1(guard.widget, node.compact_drawer) != PLAINROOT_UI_RESULT_OK) {
+        *error = std::string(path) + " could not create the navigation drawer";
+        return nullptr;
+      }
+      for (const auto& option : node.options) {
+        WidgetGuard item{plainroot_ui_navigation_drawer_item_create_v2(view->context, option.label.data(),
+            static_cast<uint32_t>(option.label.size()), option.value, option.icon, 0)};
+        if (!item.widget || plainroot_ui_widget_add_child_v1(guard.widget, item.widget) != PLAINROOT_UI_RESULT_OK) {
+          *error = std::string(path) + " could not create a drawer destination";
+          return nullptr;
+        }
+        (void)item.release();
+      }
+      if (plainroot_ui_navigation_drawer_set_value_v1(guard.widget, static_cast<int32_t>(node.number_value)) !=
+          PLAINROOT_UI_RESULT_OK) {
+        *error = std::string(path) + " could not set its initial destination";
+        return nullptr;
+      }
+      binding->drawer_actions.reserve(node.options.size());
+      for (const auto& option : node.options) {
+        auto* action = register_link(view, option.action);
+        action->widget = guard.widget;
+        binding->drawer_actions.emplace_back(option.value, action);
+      }
+      binding->widget = guard.widget;
+      view->actions.push_back(std::move(binding));
+      break;
+    }
     case NodeType::row_selection:
     case NodeType::button:
     case NodeType::split_button:
@@ -7854,7 +7937,7 @@ plainroot_toolkit_lua_view_create_v1(
         has_action |= node.destination.empty();
         has_route |= !node.destination.empty();
       }
-      has_action |= node.type == NodeType::link ||
+      has_action |= node.type == NodeType::link || node.type == NodeType::navigation_drawer ||
           std::ranges::any_of(node.spans, [](const auto& span) { return !span.action.empty(); });
       if (is_field_variant(node.type) && !node.action.empty()) {
         has_action = true;

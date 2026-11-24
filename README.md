@@ -539,6 +539,14 @@ and a named action with typed arguments. Activate its checkbox to dispatch
 the row action. A key argument uses `{ key = true }`. Selection changes
 from the host arrive through the next collection snapshot.
 
+Toolkit Lua 0.9.27 supports native `navigation_drawer` nodes. Set an
+`accessible_name`, an initial integer `value`, and ordered `options`
+with a localized `label`, a unique integer `value`, a named `action`
+with no arguments, and an optional bundled `icon`. Set `compact = true`
+for the labeled rail presentation. Arrow keys, Home, and End move focus.
+Enter or Space selects the focused destination and dispatches its action.
+Setting the initial selection during creation does not dispatch an action.
+
 Text can be a literal string or a `{ message = "...", context = "..." }`
 record localized by a host callback. `classes` attaches CSS classes to the
 native widget. Layout, theme, focus, accessibility roles, RTL behavior, and
