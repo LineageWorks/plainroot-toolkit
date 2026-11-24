@@ -530,6 +530,15 @@ data live throughout that sequence. The native model fixture checks
 reorder, checked state, keyed actions, rollback, focus fallback, and
 row lease cleanup. [Native repeat test](tests/model_repeat_test.cpp)
 
+Toolkit 0.22.19 accepts model collections with zero fields, so a repeat can
+use the stable key as its only item data. Toolkit Lua 0.9.26 allows
+`key_type` on `repeat` to match the declared collection key. It also adds
+`row_selection` inside repeat templates. This node accepts localized
+`text`, a Boolean `checked` value or `checked = { item = "selected" }`,
+and a named action with typed arguments. Activate its checkbox to dispatch
+the row action. A key argument uses `{ key = true }`. Selection changes
+from the host arrive through the next collection snapshot.
+
 Text can be a literal string or a `{ message = "...", context = "..." }`
 record localized by a host callback. `classes` attaches CSS classes to the
 native widget. Layout, theme, focus, accessibility roles, RTL behavior, and

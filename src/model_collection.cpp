@@ -183,8 +183,8 @@ bool copy_model_collections(
         (source.key_type != PLAINROOT_TOOLKIT_MODEL_VALUE_TEXT &&
          source.key_type != PLAINROOT_TOOLKIT_MODEL_VALUE_I64 &&
          source.key_type != PLAINROOT_TOOLKIT_MODEL_VALUE_U64) ||
-        source.field_count == 0 || source.field_count > kMaximumModelFields ||
-        source.fields == nullptr || source.item_count > kMaximumModelItems ||
+        source.field_count > kMaximumModelFields ||
+        (source.field_count != 0 && source.fields == nullptr) || source.item_count > kMaximumModelItems ||
         (source.item_count != 0 && source.items == nullptr)) {
       *error = "model collection has invalid fields or exceeds its limits";
       return false;
@@ -240,7 +240,7 @@ bool copy_model_collections(
       const auto &source_item = source.items[item_index];
       if (source_item.struct_size < sizeof(source_item) ||
           source_item.field_count != source.field_count ||
-          source_item.fields == nullptr) {
+          (source_item.field_count != 0 && source_item.fields == nullptr)) {
         *error = "model item does not match its collection schema";
         return false;
       }

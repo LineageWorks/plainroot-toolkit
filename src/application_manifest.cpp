@@ -496,9 +496,8 @@ bool parse_models(Value value,
     }
     model.maximum_items = static_cast<uint32_t>(maximum_items);
     const Value fields = source.get("fields");
-    if (!array(fields) || fields.size() == 0 ||
-        fields.size() > kMaxModelFields) {
-      *error = path + ".fields must be a nonempty bounded array";
+    if (!array(fields) || fields.size() > kMaxModelFields) {
+      *error = path + ".fields must be a bounded array";
       return false;
     }
     std::unordered_set<std::string> field_ids;

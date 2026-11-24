@@ -394,7 +394,8 @@ enum class NodeType {
   button_group,
   button,
   table,
-  repeat
+  repeat,
+  row_selection
 };
 
 bool is_boolean_control(NodeType type) {
@@ -403,7 +404,7 @@ bool is_boolean_control(NodeType type) {
 }
 
 bool is_action_button(NodeType type) {
-  return type == NodeType::button || type == NodeType::icon_button || type == NodeType::fab ||
+  return type == NodeType::button || type == NodeType::row_selection || type == NodeType::icon_button || type == NodeType::fab ||
       type == NodeType::extended_fab || type == NodeType::split_button ||
       type == NodeType::assist_chip || type == NodeType::suggestion_chip || type == NodeType::input_chip;
 }
@@ -542,6 +543,7 @@ struct Node {
   std::string model_repeat_id;
   std::string model_text_field;
   std::string model_accessible_name_field;
+  std::string model_checked_field;
   std::optional<ModelScalar> model_key;
   std::optional<size_t> model_item_index;
   float flex = 0.0F;
@@ -661,6 +663,7 @@ void append_node_signature(std::string *signature, const Node &node) {
   append_node_signature_part(signature, node.model_repeat_id);
   append_node_signature_part(signature, node.model_text_field);
   append_node_signature_part(signature, node.model_accessible_name_field);
+  append_node_signature_part(signature, node.model_checked_field);
   append_node_signature_number(signature, node.model_key.has_value() ? 1U : 0U);
   if (node.model_key.has_value())
     append_node_signature_scalar(signature, *node.model_key);
@@ -900,7 +903,7 @@ bool charge_expanded_node_copy(const Node &node, size_t *aggregate_bytes,
       node.accessible_name.size() + node.description.size() +
       node.action.size() + node.secondary_action.size() + node.binding.size() + node.state_key.size() +
       node.classes.size() + node.model_collection.size() +
-      node.model_text_field.size() + node.previous_label.size() + node.next_label.size() + node.page_binding.size();
+      node.model_text_field.size() + node.model_checked_field.size() + node.previous_label.size() + node.next_label.size() + node.page_binding.size();
   node_bytes += node.responsive_rules.size() * sizeof(ResponsiveRule);
   if (!charge_expanded_model(aggregate_bytes, node_bytes, error)) return false;
   for (const auto &argument : node.action_arguments) {
@@ -2221,6 +2224,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   else if (type == "list_item") output->type = NodeType::list_item;
   else if (type == "button_group") output->type = NodeType::button_group;
   else if (type == "button") output->type = NodeType::button;
+  else if (type == "row_selection") output->type = NodeType::row_selection;
   else if (type == "table") output->type = NodeType::table;
   else if (type == "repeat") output->type = NodeType::repeat;
   else {
@@ -2595,13 +2599,21 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
                            path, error))
         return false;
       break;
+    case NodeType::row_selection:
+      if (!item_scope) {
+        *error = std::string(path) + " row selection requires a repeat template";
+        return false;
+      }
+      if (!object_keys_are(value, {"type", "text", "checked", "action", "arguments", "accessible_name", "flex", "classes"},
+                           path, error)) return false;
+      break;
     case NodeType::repeat:
       if (item_scope != nullptr) {
         *error = std::string(path) + " cannot nest repeat nodes";
         return false;
       }
       if (!object_keys_are(value,
-                           {"type", "collection", "template", "spacing",
+                           {"type", "collection", "template", "spacing", "key_type",
                             "flex", "classes"},
                            path, error))
         return false;
@@ -2637,6 +2649,23 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       return false;
   }
 
+  const auto check_model_key_type = [&](const ModelCollection &collection) {
+    if (!object_has(value, "key_type")) return true;
+    constexpr std::array keys{
+        std::pair{"text", PLAINROOT_TOOLKIT_MODEL_VALUE_TEXT},
+        std::pair{"i64", PLAINROOT_TOOLKIT_MODEL_VALUE_I64},
+        std::pair{"u64", PLAINROOT_TOOLKIT_MODEL_VALUE_U64}};
+    std::string name;
+    const auto key_path = std::string(path) + ".key_type";
+    if (!read_string(field("key_type"), &name, key_path, 8, error, false)) return false;
+    const auto type = std::ranges::find_if(keys, [&](const auto &option) { return option.first == name; });
+    if (type == keys.end() || type->second != collection.key_type) {
+      *error = key_path + " must match the collection's text, i64, or u64 key type";
+      return false;
+    }
+    return true;
+  };
+
   if (output->type == NodeType::repeat) {
     if (!object_has(value, "collection") || !object_has(value, "template")) {
       *error = std::string(path) +
@@ -2657,6 +2686,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       *error = std::string(path) + " refers to an unavailable model collection";
       return false;
     }
+    if (!check_model_key_type(*collection)) return false;
     if (object_has(value, "spacing") &&
         !read_number(field("spacing"), &output->spacing,
                      std::string(path) + ".spacing", 0.0F, 256.0F, error))
@@ -2700,20 +2730,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       *error = std::string(path) + " refers to an unavailable model collection";
       return false;
     }
-    if (object_has(value, "key_type")) {
-      constexpr std::array keys{
-          std::pair{"text", PLAINROOT_TOOLKIT_MODEL_VALUE_TEXT},
-          std::pair{"i64", PLAINROOT_TOOLKIT_MODEL_VALUE_I64},
-          std::pair{"u64", PLAINROOT_TOOLKIT_MODEL_VALUE_U64}};
-      std::string name;
-      const auto key_path = std::string(path) + ".key_type";
-      if (!read_string(field("key_type"), &name, key_path, 8, error, false)) return false;
-      const auto type = std::ranges::find_if(keys, [&](const auto &option) { return option.first == name; });
-      if (type == keys.end() || type->second != collection->key_type) {
-        *error = key_path + " must match the collection's text, i64, or u64 key type";
-        return false;
-      }
-    }
+    if (!check_model_key_type(*collection)) return false;
     const Value columns = field("columns");
     if ((columns.type() != PLAINROOT_CONFIG_VALUE_ARRAY &&
          columns.type() != PLAINROOT_CONFIG_VALUE_EMPTY_TABLE) ||
@@ -3721,6 +3738,20 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
                " button requires exactly one action or destination";
       return false;
     }
+    if (output->type == NodeType::row_selection) {
+      const Value checked = field("checked");
+      const auto checked_path = std::string(path) + ".checked";
+      if (!checked.boolean(&output->checked)) {
+        if (!object_keys_are(checked, {"item"}, checked_path, error) ||
+            !read_string(checked.get("item"), &output->model_checked_field, checked_path + ".item",
+                         kMaximumActionArgumentNameBytes, error, false)) return false;
+        const auto *field_value = find_model_field(item_scope, output->model_checked_field);
+        if (field_value == nullptr || field_value->value_type != PLAINROOT_TOOLKIT_MODEL_VALUE_BOOL) {
+          *error = checked_path + " requires a Boolean model field";
+          return false;
+        }
+      }
+    }
     if (!resolve_text_or_model_field(
             field("text"), options, parameters, item_scope, &output->text,
             &output->model_text_field, std::string(path) + ".text", error))
@@ -4183,6 +4214,14 @@ bool apply_model_item(Node *node, const ModelCollection &collection,
       return false;
     node->accessible_name = *name;
     node->model_accessible_name_field.clear();
+  }
+  if (!node->model_checked_field.empty()) {
+    const auto *field = find_model_field(&collection, node->model_checked_field);
+    if (field == nullptr) return false;
+    const auto *checked = std::get_if<bool>(&item.fields[static_cast<size_t>(field - collection.fields.data())]);
+    if (checked == nullptr) return false;
+    node->checked = *checked;
+    node->model_checked_field.clear();
   }
   for (auto &argument : node->action_arguments) {
     if (argument.model_key) {
@@ -6531,6 +6570,7 @@ plainroot_ui_widget *build_node(
       binding->widgets.emplace_back(guard.widget, false);
       break;
     }
+    case NodeType::row_selection:
     case NodeType::button:
     case NodeType::split_button:
     case NodeType::assist_chip:
@@ -6562,7 +6602,10 @@ plainroot_ui_widget *build_node(
       auto *binding_pointer = binding.get();
       view->actions.push_back(std::move(binding));
       const auto name_length = static_cast<uint32_t>(node.accessible_name.size());
-      if (node.type == NodeType::split_button) {
+      if (node.type == NodeType::row_selection) {
+        guard.widget = plainroot_ui_checkbox_create_v1(view->context,
+            text.data(), static_cast<uint32_t>(text.size()), node.checked, node.flex, dispatch_action, binding_pointer);
+      } else if (node.type == NodeType::split_button) {
         guard.widget = plainroot_ui_split_button_create_v1(view->context,
             text.data(), static_cast<uint32_t>(text.size()), node.flex,
             dispatch_action, dispatch_secondary_action, binding_pointer);
