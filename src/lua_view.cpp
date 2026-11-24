@@ -363,6 +363,10 @@ enum class NodeType {
   progress_indicator,
   icon_button,
   toggle_icon_button,
+  assist_chip,
+  filter_chip,
+  suggestion_chip,
+  input_chip,
   fab,
   extended_fab,
   split_button,
@@ -387,12 +391,14 @@ enum class NodeType {
 };
 
 bool is_boolean_control(NodeType type) {
-  return type == NodeType::switch_control || type == NodeType::checkbox || type == NodeType::toggle_icon_button;
+  return type == NodeType::switch_control || type == NodeType::checkbox ||
+      type == NodeType::toggle_icon_button || type == NodeType::filter_chip;
 }
 
 bool is_action_button(NodeType type) {
   return type == NodeType::button || type == NodeType::icon_button || type == NodeType::fab ||
-      type == NodeType::extended_fab || type == NodeType::split_button;
+      type == NodeType::extended_fab || type == NodeType::split_button ||
+      type == NodeType::assist_chip || type == NodeType::suggestion_chip || type == NodeType::input_chip;
 }
 
 bool is_paged_widget(NodeType type) {
@@ -517,6 +523,7 @@ struct Node {
   std::optional<uint32_t> responsive_default_index;
   bool has_text = false;
   bool checked = false;
+  bool show_selection_indicator = true;
   double minimum = 0.0;
   double maximum = 0.0;
   double step = 0.0;
@@ -646,6 +653,7 @@ void append_node_signature(std::string *signature, const Node &node) {
   }
   append_node_signature_number(signature, node.has_text ? 1U : 0U);
   append_node_signature_number(signature, node.checked ? 1U : 0U);
+  append_node_signature_number(signature, node.show_selection_indicator);
   append_node_signature_number(signature,
                                std::bit_cast<uint64_t>(node.minimum));
   append_node_signature_number(signature,
@@ -2160,6 +2168,10 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   else if (type == "progress_indicator") output->type = NodeType::progress_indicator;
   else if (type == "icon_button") output->type = NodeType::icon_button;
   else if (type == "toggle_icon_button") output->type = NodeType::toggle_icon_button;
+  else if (type == "assist_chip") output->type = NodeType::assist_chip;
+  else if (type == "filter_chip") output->type = NodeType::filter_chip;
+  else if (type == "suggestion_chip") output->type = NodeType::suggestion_chip;
+  else if (type == "input_chip") output->type = NodeType::input_chip;
   else if (type == "fab") output->type = NodeType::fab;
   else if (type == "extended_fab") output->type = NodeType::extended_fab;
   else if (type == "split_button") output->type = NodeType::split_button;
@@ -2435,6 +2447,18 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
                            {"type", "text", "checked", "binding",
                             "state_key", "accessible_name", "tooltip", "flex", "classes"},
                            path, error))
+        return false;
+      break;
+    case NodeType::filter_chip:
+      if (!object_keys_are(value, {"type", "text", "checked", "binding", "state_key", "show_selection_indicator",
+                                   "accessible_name", "tooltip", "badge", "flex", "classes"}, path, error))
+        return false;
+      break;
+    case NodeType::assist_chip:
+    case NodeType::suggestion_chip:
+    case NodeType::input_chip:
+      if (!object_keys_are(value, {"type", "text", "action", "destination", "arguments",
+                                   "accessible_name", "tooltip", "badge", "flex", "classes"}, path, error))
         return false;
       break;
     case NodeType::toggle_icon_button:
@@ -3417,6 +3441,11 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       return false;
     if (output->accessible_name.empty())
       output->accessible_name = output->text;
+    if (object_has(value, "show_selection_indicator") &&
+        !field("show_selection_indicator").boolean(&output->show_selection_indicator)) {
+      *error = std::string(path) + ".show_selection_indicator must be a boolean";
+      return false;
+    }
   } else if (output->type == NodeType::slider_control ||
              output->type == NodeType::number_stepper) {
     if (object_has(value, "children") || object_has(value, "spacing") ||
@@ -6109,7 +6138,8 @@ plainroot_ui_widget *build_node(
     }
     case NodeType::switch_control:
     case NodeType::checkbox:
-    case NodeType::toggle_icon_button: {
+    case NodeType::toggle_icon_button:
+    case NodeType::filter_chip: {
       auto *binding = find_boolean_binding(view, node.binding);
       if (binding == nullptr) {
         *error = std::string(path) + " refers to a missing boolean binding";
@@ -6122,11 +6152,18 @@ plainroot_ui_widget *build_node(
       const auto changed = checkbox
           ? dispatch_boolean_changed<plainroot_ui_checkbox_get_checked_v1>
           : dispatch_boolean_changed<plainroot_ui_switch_get_checked_v1>;
-      guard.widget = icon_toggle ? plainroot_ui_toggle_icon_button_create_v1(
-          view->context, node.icon, node.accessible_name.data(), static_cast<uint32_t>(node.accessible_name.size()),
-          binding->value ? 1U : 0U, node.flex, dispatch_boolean_changed<plainroot_ui_icon_button_get_checked_v1>, binding)
-          : create(view->context, node.text.data(), static_cast<uint32_t>(node.text.size()),
-                   binding->value ? 1U : 0U, node.flex, changed, binding);
+      if (node.type == NodeType::filter_chip) {
+        guard.widget = plainroot_ui_chip_create_v2(view->context, PLAINROOT_UI_CHIP_FILTER, node.text.data(),
+            static_cast<uint32_t>(node.text.size()), binding->value, node.show_selection_indicator,
+            node.flex, dispatch_boolean_changed<plainroot_ui_chip_get_selected_v1>, binding);
+      } else if (icon_toggle) {
+        guard.widget = plainroot_ui_toggle_icon_button_create_v1(view->context, node.icon,
+            node.accessible_name.data(), static_cast<uint32_t>(node.accessible_name.size()), binding->value,
+            node.flex, dispatch_boolean_changed<plainroot_ui_icon_button_get_checked_v1>, binding);
+      } else {
+        guard.widget = create(view->context, node.text.data(), static_cast<uint32_t>(node.text.size()),
+                              binding->value, node.flex, changed, binding);
+      }
       if (guard.widget != nullptr &&
           plainroot_ui_widget_set_accessible_name_v1(
               guard.widget, node.accessible_name.data(),
@@ -6137,8 +6174,9 @@ plainroot_ui_widget *build_node(
         return nullptr;
       }
       if (guard.widget != nullptr) {
-        const auto set_checked = icon_toggle ? plainroot_ui_icon_button_set_checked_v1
-            : checkbox ? plainroot_ui_checkbox_set_checked_v1 : plainroot_ui_switch_set_checked_v1;
+        const auto set_checked = node.type == NodeType::filter_chip ? plainroot_ui_chip_set_selected_v1
+            : icon_toggle ? plainroot_ui_icon_button_set_checked_v1
+                          : checkbox ? plainroot_ui_checkbox_set_checked_v1 : plainroot_ui_switch_set_checked_v1;
         binding->widgets.push_back({guard.widget, set_checked});
       }
       break;
@@ -6241,6 +6279,9 @@ plainroot_ui_widget *build_node(
     }
     case NodeType::button:
     case NodeType::split_button:
+    case NodeType::assist_chip:
+    case NodeType::suggestion_chip:
+    case NodeType::input_chip:
     case NodeType::icon_button:
     case NodeType::fab:
     case NodeType::extended_fab: {
@@ -6277,6 +6318,13 @@ plainroot_ui_widget *build_node(
         secondary->action_id = node.secondary_action;
         binding_pointer->secondary = secondary.get();
         view->actions.push_back(std::move(secondary));
+      } else if (node.type == NodeType::assist_chip || node.type == NodeType::suggestion_chip) {
+        const auto type = node.type == NodeType::assist_chip ? PLAINROOT_UI_CHIP_ASSIST : PLAINROOT_UI_CHIP_SUGGESTION;
+        guard.widget = plainroot_ui_chip_create_v2(view->context, type, text.data(), static_cast<uint32_t>(text.size()),
+            0, 0, node.flex, dispatch_action, binding_pointer);
+      } else if (node.type == NodeType::input_chip) {
+        guard.widget = plainroot_ui_input_chip_create_v1(view->context,
+            text.data(), static_cast<uint32_t>(text.size()), node.flex, dispatch_action, binding_pointer);
       } else if (node.type == NodeType::icon_button) {
         guard.widget = plainroot_ui_icon_button_create_v1(view->context, node.icon,
             node.accessible_name.data(), name_length, node.flex, dispatch_action, binding_pointer);

@@ -333,6 +333,14 @@ an optional `initial_index`. Retrieve a borrowed native widget with
 with `plainroot_ui_paged_widget_set_changed_v1`. Reacquire the widget and
 register again after reload.
 
+Toolkit Lua 0.9.20 adds `assist_chip`, `filter_chip`, `suggestion_chip`,
+and `input_chip`. All four accept localized `text`, optional
+`accessible_name`, `tooltip`, `badge`, and `flex`. Filters use `binding`
+and an initial boolean `checked`. Set `show_selection_indicator = false`
+to hide their checkmark. The other chips use a named `action` or registered
+`destination`. Input-chip activation requests removal through that command.
+The host owns the model update.
+
 Labels, text fields, and buttons can share a UTF-8 string binding. The native
 host can update it, and user edits can notify the host through a callback.
 Button `binding` updates its visible label in place while keeping its `action`
