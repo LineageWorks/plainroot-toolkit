@@ -390,6 +390,14 @@ while preserving its geometry. Keep borrowed handles available for every
 frame that references them. Reapply values after reloading the view or
 refreshing its collection rows so newly mounted images receive the artwork.
 
+Toolkit Lua 0.9.24 adds native `list` and `list_item` nodes. A list accepts
+only list items as direct children. An item accepts ordered content,
+such as a label, an embedded column, and a trailing checkbox or button.
+Set its `variant` to `one_line` (default), `two_line`, or `three_line` for
+a minimum height of 56, 72, or 88 logical units. Both nodes accept a
+localized `accessible_name`, `flex`, and style `classes`.
+Embedded controls keep their regular keyboard and binding behavior.
+
 Labels, text fields, and buttons can share a UTF-8 string binding. The native
 host can update it, and user edits can notify the host through a callback.
 Button `binding` updates its visible label in place while keeping its `action`

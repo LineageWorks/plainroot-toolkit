@@ -386,6 +386,8 @@ enum class NodeType {
   form_field,
   pagination,
   carousel,
+  list,
+  list_item,
   date_picker,
   time_picker,
   text_field,
@@ -591,6 +593,7 @@ struct Node {
   uint32_t style = PLAINROOT_UI_BUTTON_STYLE_FILLED;
   uint32_t typography = PLAINROOT_UI_LABEL_BODY;
   uint32_t card_variant = PLAINROOT_UI_CARD_FILLED;
+  uint32_t list_item_variant = PLAINROOT_UI_LIST_ITEM_ONE_LINE;
   uint32_t callout_color = PLAINROOT_UI_COLOR_INFO_V5;
   uint32_t divider_axis = PLAINROOT_UI_AXIS_HORIZONTAL;
   uint32_t viewport_width = 0;
@@ -748,6 +751,7 @@ void append_node_signature(std::string *signature, const Node &node) {
   append_node_signature_number(signature, node.visible_lines);
   append_node_signature_number(signature, node.progress_shape);
   append_node_signature_number(signature, node.icon);
+  append_node_signature_number(signature, node.list_item_variant);
   append_node_signature_number(signature, node.fab_size);
   append_node_signature_number(signature, node.progress_indeterminate ? 1U : 0U);
   append_node_signature_number(signature, node.maximum_bytes);
@@ -2532,6 +2536,8 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   else if (type == "dropdown") output->type = NodeType::dropdown;
   else if (type == "radio_group") output->type = NodeType::radio_group;
   else if (type == "list_box") output->type = NodeType::list_box;
+  else if (type == "list") output->type = NodeType::list;
+  else if (type == "list_item") output->type = NodeType::list_item;
   else if (type == "button_group") output->type = NodeType::button_group;
   else if (type == "button") output->type = NodeType::button;
   else if (type == "table") output->type = NodeType::table;
@@ -2660,6 +2666,14 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       break;
     case NodeType::tab_page:
       if (!object_keys_are(value, {"type", "children", "label", "classes"}, path, error))
+        return false;
+      break;
+    case NodeType::list:
+      if (!object_keys_are(value, {"type", "children", "flex", "classes", "accessible_name"}, path, error))
+        return false;
+      break;
+    case NodeType::list_item:
+      if (!object_keys_are(value, {"type", "children", "flex", "classes", "accessible_name", "variant"}, path, error))
         return false;
       break;
     case NodeType::view_switcher:
@@ -3256,6 +3270,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       output->type == NodeType::split_pane || output->type == NodeType::tabs ||
       output->type == NodeType::tab_page || output->type == NodeType::view_switcher ||
       output->type == NodeType::disclosure || output->type == NodeType::carousel ||
+      output->type == NodeType::list || output->type == NodeType::list_item ||
       is_scroll_area(output->type) || output->type == NodeType::card ||
       output->type == NodeType::callout) {
     if (output->type == NodeType::card && object_has(value, "variant")) {
@@ -3395,7 +3410,8 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       }
     }
     if ((output->type == NodeType::split_pane || output->type == NodeType::toolbar ||
-         output->type == NodeType::tabs || output->type == NodeType::view_switcher) &&
+         output->type == NodeType::tabs || output->type == NodeType::view_switcher ||
+         output->type == NodeType::list || output->type == NodeType::list_item) &&
         object_has(value, "accessible_name")) {
       const auto name_path = std::string(path) + ".accessible_name";
       if (!resolve_text(field("accessible_name"), options, &output->accessible_name, name_path, error))
@@ -3404,6 +3420,13 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
         *error = name_path + " must not be empty";
         return false;
       }
+    }
+    if (output->type == NodeType::list_item) {
+      constexpr std::array variants{
+          LayoutOption{"one_line", PLAINROOT_UI_LIST_ITEM_ONE_LINE},
+          LayoutOption{"two_line", PLAINROOT_UI_LIST_ITEM_TWO_LINE},
+          LayoutOption{"three_line", PLAINROOT_UI_LIST_ITEM_THREE_LINE}};
+      if (!layout_option("variant", &output->list_item_variant, variants)) return false;
     }
     if (output->type == NodeType::tab_page) {
       const Value children = field("children");
@@ -3471,6 +3494,10 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
                         component_stack,
                         &output->children.back(), error))
           return false;
+        if ((output->type == NodeType::list) != (output->children.back().type == NodeType::list_item)) {
+          *error = child_path + " must be a list_item inside a list";
+          return false;
+        }
       }
     }
     if (output->type == NodeType::carousel &&
@@ -6435,6 +6462,21 @@ plainroot_ui_widget *build_node(
     case NodeType::tab_page:
       guard.widget = plainroot_ui_tab_create_v1(view->context, node.text.data(), node.text.size());
       break;
+    case NodeType::list:
+    case NodeType::list_item: {
+      const bool item = node.type == NodeType::list_item;
+      guard.widget = item ? plainroot_ui_list_item_create_v1(view->context, node.flex)
+                          : plainroot_ui_list_create_v1(view->context, node.flex);
+      if (!guard.widget) break;
+      if ((item && plainroot_ui_list_item_set_variant_v1(guard.widget, node.list_item_variant) !=
+                       PLAINROOT_UI_RESULT_OK) ||
+          (!node.accessible_name.empty() && plainroot_ui_widget_set_accessible_name_v1(
+               guard.widget, node.accessible_name.data(), node.accessible_name.size()) != PLAINROOT_UI_RESULT_OK)) {
+        *error = std::string(path) + " could not configure the list widget";
+        return nullptr;
+      }
+      break;
+    }
     case NodeType::disclosure:
       guard.widget = plainroot_ui_disclosure_create_v1(
           view->context, node.text.data(), node.text.size(), node.expanded, node.flex, nullptr, nullptr);
