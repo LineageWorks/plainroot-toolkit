@@ -328,6 +328,8 @@ enum class NodeType {
   adaptive_grid,
   responsive_view,
   vertical_scroll,
+  horizontal_scroll,
+  scroll_area,
   padding,
   card,
   callout,
@@ -349,6 +351,11 @@ enum class NodeType {
 
 bool is_boolean_control(NodeType type) {
   return type == NodeType::switch_control || type == NodeType::checkbox;
+}
+
+bool is_scroll_area(NodeType type) {
+  return type == NodeType::vertical_scroll || type == NodeType::horizontal_scroll ||
+      type == NodeType::scroll_area;
 }
 
 enum class TextRuleType {
@@ -432,6 +439,10 @@ struct Node {
   uint32_t card_variant = PLAINROOT_UI_CARD_FILLED;
   uint32_t callout_color = PLAINROOT_UI_COLOR_INFO_V5;
   uint32_t divider_axis = PLAINROOT_UI_AXIS_HORIZONTAL;
+  uint32_t viewport_width = 0;
+  uint32_t viewport_height = 0;
+  uint32_t content_width = 0;
+  uint32_t content_height = 0;
   uint32_t visible_lines = 3;
   uint32_t maximum_bytes = static_cast<uint32_t>(kMaximumTextBytes);
   std::vector<TextRule> validation_rules;
@@ -532,6 +543,10 @@ void append_node_signature(std::string *signature, const Node &node) {
   append_node_signature_number(signature, node.card_variant);
   append_node_signature_number(signature, node.callout_color);
   append_node_signature_number(signature, node.divider_axis);
+  append_node_signature_number(signature, node.viewport_width);
+  append_node_signature_number(signature, node.viewport_height);
+  append_node_signature_number(signature, node.content_width);
+  append_node_signature_number(signature, node.content_height);
   append_node_signature_number(signature, node.visible_lines);
   append_node_signature_number(signature, node.maximum_bytes);
   append_node_signature_number(signature, node.validation_rules.size());
@@ -2021,6 +2036,8 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   else if (type == "adaptive_grid") output->type = NodeType::adaptive_grid;
   else if (type == "responsive_view") output->type = NodeType::responsive_view;
   else if (type == "scroll") output->type = NodeType::vertical_scroll;
+  else if (type == "horizontal_scroll") output->type = NodeType::horizontal_scroll;
+  else if (type == "scroll_area") output->type = NodeType::scroll_area;
   else if (type == "padding") output->type = NodeType::padding;
   else if (type == "card") output->type = NodeType::card;
   else if (type == "callout") output->type = NodeType::callout;
@@ -2114,7 +2131,20 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       break;
     case NodeType::vertical_scroll:
       if (!object_keys_are(value,
-                           {"type", "children", "flex", "classes"},
+                           {"type", "children", "flex", "classes", "viewport_width", "viewport_height"},
+                           path, error))
+        return false;
+      break;
+    case NodeType::horizontal_scroll:
+      if (!object_keys_are(value,
+                           {"type", "children", "flex", "classes", "viewport_width", "accessible_name"},
+                           path, error))
+        return false;
+      break;
+    case NodeType::scroll_area:
+      if (!object_keys_are(value,
+                           {"type", "children", "flex", "classes", "viewport_width", "viewport_height",
+                            "content_width", "content_height", "accessible_name"},
                            path, error))
         return false;
       break;
@@ -2542,7 +2572,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
 
   if (output->type == NodeType::column || output->type == NodeType::row ||
       output->type == NodeType::adaptive_grid ||
-      output->type == NodeType::vertical_scroll || output->type == NodeType::card ||
+      is_scroll_area(output->type) || output->type == NodeType::card ||
       output->type == NodeType::callout) {
     if (output->type == NodeType::card && object_has(value, "variant")) {
       const auto variant_path = std::string(path) + ".variant";
@@ -2571,16 +2601,33 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
         return false;
       }
     }
-    if (output->type == NodeType::vertical_scroll) {
+    if (is_scroll_area(output->type)) {
       const Value children = value.get("children");
       if (!object_has(value, "children") ||
           (children.type() != PLAINROOT_CONFIG_VALUE_ARRAY &&
            children.type() != PLAINROOT_CONFIG_VALUE_EMPTY_TABLE) ||
           children.size() != 1) {
         *error = std::string(path) +
-                 " scroll requires exactly one child";
+                 " " + type + " requires exactly one child";
         return false;
       }
+      const auto extent = [&](std::string_view key, uint32_t* dimension) {
+        return !object_has(value, key) || read_bounded_integer(
+            field(key), dimension, std::string(path) + "." + std::string(key), 0, 4096, error);
+      };
+      if (!extent("viewport_width", &output->viewport_width) ||
+          !extent("viewport_height", &output->viewport_height) ||
+          !extent("content_width", &output->content_width) ||
+          !extent("content_height", &output->content_height))
+        return false;
+      if ((output->content_width == 0) != (output->content_height == 0)) {
+        *error = std::string(path) + " requires both content dimensions or two zeros";
+        return false;
+      }
+      if (object_has(value, "accessible_name") &&
+          !resolve_text(field("accessible_name"), options, &output->accessible_name,
+                        std::string(path) + ".accessible_name", error))
+        return false;
     }
     if (output->type == NodeType::adaptive_grid &&
         (!object_has(value, "children") ||
@@ -5212,8 +5259,24 @@ plainroot_ui_widget *build_node(
       break;
     case NodeType::vertical_scroll:
       guard.widget = plainroot_ui_vertical_scroll_area_create_v1(
-          view->context, 0.0F, 0.0F, node.flex);
+          view->context, node.viewport_width, node.viewport_height, node.flex);
       break;
+    case NodeType::horizontal_scroll:
+    case NodeType::scroll_area: {
+      guard.widget = node.type == NodeType::horizontal_scroll
+          ? plainroot_ui_horizontal_scroll_area_create_v1(view->context, node.viewport_width, node.flex)
+          : plainroot_ui_scroll_area_create_v1(view->context, node.viewport_width, node.viewport_height, node.flex);
+      if (!guard.widget) break;
+      if (plainroot_ui_scroll_area_set_keyboard_navigation_v1(guard.widget, 1) != PLAINROOT_UI_RESULT_OK ||
+          (!node.accessible_name.empty() && plainroot_ui_widget_set_accessible_name_v1(
+               guard.widget, node.accessible_name.data(), node.accessible_name.size()) != PLAINROOT_UI_RESULT_OK) ||
+          (node.content_width > 0 && plainroot_ui_scroll_area_set_content_size_v1(
+               guard.widget, node.content_width, node.content_height) != PLAINROOT_UI_RESULT_OK)) {
+        *error = std::string(path) + " could not configure the scroll area";
+        return nullptr;
+      }
+      break;
+    }
     case NodeType::padding:
       guard.widget = plainroot_ui_padding_create_v1(
           view->context, node.spacing, node.spacing, node.spacing,

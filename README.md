@@ -183,7 +183,8 @@ or leave the default `auto` setting to build it when `plainroot-config` and
 `plainroot-validation` are available.
 
 The view format supports `column`, `row`, `slot`, `adaptive_grid`, `responsive_view`,
-`padding`, `card`, `callout`, `divider`, `label`, `paragraph`, `form_field`,
+`padding`, `scroll`, `horizontal_scroll`, `scroll_area`, `card`, `callout`,
+`divider`, `label`, `paragraph`, `form_field`,
 `text_field`, `switch`, `checkbox`, `slider`,
 `number_stepper`, `button`, model-backed `table`, and `repeat` nodes. A view
 can define named, parameterized components under `components` and use them as
@@ -206,6 +207,15 @@ Toolkit Lua 0.9.2 adds `callout` and `divider`. A callout takes ordered
 children and a semantic `tone` of `info`, `success`, `warning`, or `error`.
 The default is `info`. A divider takes a horizontal or vertical
 `orientation`, with horizontal as the default.
+
+Toolkit Lua 0.9.3 adds `horizontal_scroll` and the two-axis `scroll_area`.
+Each scroll area takes a single child. The scroll types accept a preferred
+`viewport_width`, and `scroll` and `scroll_area` also accept
+`viewport_height`. Set both `content_width` and `content_height` to give
+a two-axis area an exact child size. Dimensions are whole logical units in
+the range 0–4096. Zero uses automatic sizing. Horizontal and two-axis
+areas accept a localized `accessible_name` and expose keyboard navigation
+when content overflows.
 
 Labels, text fields, and buttons can share a UTF-8 string binding. The native
 host can update it, and user edits can notify the host through a callback.
