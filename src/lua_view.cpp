@@ -332,6 +332,8 @@ enum class NodeType {
   alignment,
   centered_row,
   overlay,
+  toolbar,
+  split_pane,
   responsive_view,
   vertical_scroll,
   horizontal_scroll,
@@ -434,6 +436,12 @@ struct Node {
   uint32_t expanded_axis = PLAINROOT_UI_AXIS_HORIZONTAL;
   uint32_t horizontal_alignment = PLAINROOT_UI_ALIGN_STRETCH;
   uint32_t vertical_alignment = PLAINROOT_UI_ALIGN_STRETCH;
+  uint32_t split_axis = PLAINROOT_UI_AXIS_HORIZONTAL;
+  uint32_t first_percent = 50;
+  uint32_t first_minimum = 0;
+  uint32_t second_minimum = 0;
+  uint32_t divider_size = 8;
+  uint32_t toolbar_end = 0;
   float min_column_width = 0.0F;
   uint32_t max_columns = 1;
   std::optional<uint32_t> responsive_default_index;
@@ -524,6 +532,12 @@ void append_node_signature(std::string *signature, const Node &node) {
   append_node_signature_number(signature, node.expanded_axis);
   append_node_signature_number(signature, node.horizontal_alignment);
   append_node_signature_number(signature, node.vertical_alignment);
+  append_node_signature_number(signature, node.split_axis);
+  append_node_signature_number(signature, node.first_percent);
+  append_node_signature_number(signature, node.first_minimum);
+  append_node_signature_number(signature, node.second_minimum);
+  append_node_signature_number(signature, node.divider_size);
+  append_node_signature_number(signature, node.toolbar_end);
   append_node_signature_number(signature,
                                std::bit_cast<uint32_t>(node.min_column_width));
   append_node_signature_number(signature, node.max_columns);
@@ -2058,6 +2072,8 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   else if (type == "alignment") output->type = NodeType::alignment;
   else if (type == "centered_row") output->type = NodeType::centered_row;
   else if (type == "overlay") output->type = NodeType::overlay;
+  else if (type == "toolbar") output->type = NodeType::toolbar;
+  else if (type == "split_pane") output->type = NodeType::split_pane;
   else if (type == "responsive_view") output->type = NodeType::responsive_view;
   else if (type == "scroll") output->type = NodeType::vertical_scroll;
   else if (type == "horizontal_scroll") output->type = NodeType::horizontal_scroll;
@@ -2175,6 +2191,19 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
     case NodeType::overlay:
       if (!object_keys_are(value,
                            {"type", "children", "flex", "classes"},
+                           path, error))
+        return false;
+      break;
+    case NodeType::toolbar:
+      if (!object_keys_are(value,
+                           {"type", "children", "flex", "classes", "accessible_name", "last_item"},
+                           path, error))
+        return false;
+      break;
+    case NodeType::split_pane:
+      if (!object_keys_are(value,
+                           {"type", "children", "flex", "classes", "accessible_name", "axis",
+                            "first_percent", "first_minimum", "second_minimum", "divider_size"},
                            path, error))
         return false;
       break;
@@ -2630,7 +2659,8 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       output->type == NodeType::adaptive_grid || output->type == NodeType::grid ||
       output->type == NodeType::wrap || output->type == NodeType::adaptive_box ||
       output->type == NodeType::alignment || output->type == NodeType::centered_row ||
-      output->type == NodeType::overlay ||
+      output->type == NodeType::overlay || output->type == NodeType::toolbar ||
+      output->type == NodeType::split_pane ||
       is_scroll_area(output->type) || output->type == NodeType::card ||
       output->type == NodeType::callout) {
     if (output->type == NodeType::card && object_has(value, "variant")) {
@@ -2737,12 +2767,47 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       *error = std::string(path) + " centered_row accepts at most three children";
       return false;
     }
+    constexpr std::array axis_options{
+        LayoutOption{"vertical", PLAINROOT_UI_AXIS_VERTICAL}, LayoutOption{"horizontal", PLAINROOT_UI_AXIS_HORIZONTAL}};
     if (output->type == NodeType::adaptive_box) {
-      constexpr std::array axis_options{
-          LayoutOption{"vertical", PLAINROOT_UI_AXIS_VERTICAL}, LayoutOption{"horizontal", PLAINROOT_UI_AXIS_HORIZONTAL}};
       if (!layout_option("compact_axis", &output->compact_axis, axis_options) ||
           !layout_option("expanded_axis", &output->expanded_axis, axis_options))
         return false;
+    }
+    if (output->type == NodeType::split_pane) {
+      const Value children = field("children");
+      if (children.type() != PLAINROOT_CONFIG_VALUE_ARRAY || children.size() != 2) {
+        *error = std::string(path) + " split_pane requires exactly two children";
+        return false;
+      }
+      const auto integer = [&](std::string_view key, uint32_t* target, uint32_t low, uint32_t high) {
+        return !object_has(value, key) || read_bounded_integer(
+            field(key), target, std::string(path) + "." + std::string(key), low, high, error);
+      };
+      if (!layout_option("axis", &output->split_axis, axis_options) ||
+          !integer("first_percent", &output->first_percent, 0, 100) ||
+          !integer("first_minimum", &output->first_minimum, 0, 4096) ||
+          !integer("second_minimum", &output->second_minimum, 0, 4096) ||
+          !integer("divider_size", &output->divider_size, 1, 64))
+        return false;
+    }
+    if (output->type == NodeType::toolbar) {
+      constexpr std::array positions{LayoutOption{"flow", 0}, LayoutOption{"end", 1}};
+      if (!layout_option("last_item", &output->toolbar_end, positions)) return false;
+      if (!object_has(value, "accessible_name")) {
+        *error = std::string(path) + " toolbar requires an accessible_name";
+        return false;
+      }
+    }
+    if ((output->type == NodeType::split_pane || output->type == NodeType::toolbar) &&
+        object_has(value, "accessible_name")) {
+      const auto name_path = std::string(path) + ".accessible_name";
+      if (!resolve_text(field("accessible_name"), options, &output->accessible_name, name_path, error))
+        return false;
+      if (output->accessible_name.empty()) {
+        *error = name_path + " must not be empty";
+        return false;
+      }
     }
     if (output->type == NodeType::grid) {
       output->max_columns = 3;
@@ -5390,6 +5455,25 @@ plainroot_ui_widget *build_node(
       break;
     case NodeType::overlay:
       guard.widget = plainroot_ui_overlay_create_v1(view->context, node.flex);
+      break;
+    case NodeType::toolbar:
+      guard.widget = plainroot_ui_toolbar_create_v1(view->context,
+          node.accessible_name.data(), node.accessible_name.size(), node.flex);
+      if (guard.widget && plainroot_ui_toolbar_set_end_slot_v1(
+            guard.widget, node.toolbar_end) != PLAINROOT_UI_RESULT_OK) {
+        *error = std::string(path) + " could not configure the toolbar";
+        return nullptr;
+      }
+      break;
+    case NodeType::split_pane:
+      guard.widget = plainroot_ui_split_pane_create_v1(view->context, node.split_axis,
+          node.first_percent / 100.0F, node.first_minimum, node.second_minimum, node.divider_size, node.flex);
+      if (guard.widget && !node.accessible_name.empty() &&
+          plainroot_ui_widget_set_accessible_name_v1(
+              guard.widget, node.accessible_name.data(), node.accessible_name.size()) != PLAINROOT_UI_RESULT_OK) {
+        *error = std::string(path) + " could not name the split pane";
+        return nullptr;
+      }
       break;
     case NodeType::responsive_view:
       guard.widget = plainroot_ui_responsive_view_create_v1(

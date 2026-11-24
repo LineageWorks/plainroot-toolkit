@@ -235,6 +235,15 @@ center, and end order. Use an empty column for an unused position before a
 populated one. An `overlay` shares the same bounds among its children and
 paints them in order, with the last child in front.
 
+Toolkit Lua 0.9.6 adds `toolbar` and `split_pane`. The toolbar takes a
+localized `accessible_name` and ordered children. Its `last_item` is
+`flow` by default. Choose `end` to align the last child to the logical
+end. A split pane takes two children in order. Its optional `axis` is
+`horizontal` by default. The `first_percent` accepts 0–100 and defaults
+to 50. The two minimums, `first_minimum` and `second_minimum`, default
+to zero and accept up to 4096 logical units. The `divider_size` accepts
+1–64 logical units and defaults to 8.
+
 Labels, text fields, and buttons can share a UTF-8 string binding. The native
 host can update it, and user edits can notify the host through a callback.
 Button `binding` updates its visible label in place while keeping its `action`
