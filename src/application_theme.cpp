@@ -132,6 +132,11 @@ bool parse_current_theme(plainroot_toolkit_application *application,
   return parse_theme(id, theme);
 }
 
+void update_window_theme(plainroot_toolkit_window &window, const float surface[4]) {
+  if (!window.transparent_layer) std::copy_n(surface, 4, window.clear_color);
+  window.ui_refresh_pending = true;
+}
+
 bool apply_snapshot(plainroot_toolkit_application *application,
                     const plainroot_ui_theme_v5 &theme, std::string *error) {
   for (auto *context : application->active_theme_contexts) {
@@ -150,6 +155,7 @@ bool apply_snapshot(plainroot_toolkit_application *application,
     return false;
   }
   std::copy_n(surface, 4, application->active_theme_surface);
+  application->active_theme_snapshot = theme;
   application->active_theme_loaded = true;
   for (const auto &window : application->windows) {
     if (window->ui_context == nullptr || window->closed ||
@@ -158,9 +164,7 @@ bool apply_snapshot(plainroot_toolkit_application *application,
                   window->ui_context) ==
             application->active_theme_contexts.end())
       continue;
-    if (!window->transparent_layer)
-      std::copy_n(surface, 4, window->clear_color);
-    window->ui_refresh_pending = true;
+    update_window_theme(*window, surface);
   }
   return true;
 }
@@ -234,6 +238,20 @@ plainroot_toolkit_application_follow_active_theme_v1(
       application->active_theme_contexts.push_back(context);
       return true;
     };
+    if (application->active_theme_loaded && application->desktop_theme_observed) {
+      const bool registered = register_context();
+      if (plainroot_ui_context_set_theme_v5(context, &application->active_theme_snapshot) ==
+          PLAINROOT_UI_RESULT_OK) {
+        for (const auto &window : application->windows)
+          if (window->ui_context == context && !window->closed)
+            update_window_theme(*window, application->active_theme_surface);
+        return PLAINROOT_TOOLKIT_RESULT_OK;
+      }
+      if (registered) std::erase(application->active_theme_contexts, context);
+      set_error(error_buffer, error_buffer_size,
+                "the UI context rejected the selected appearance theme");
+      return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
+    }
     const auto apply_local_selection = [&] {
       if (application->theme_override_id.empty() &&
           application->active_theme_variant == PLAINROOT_TOOLKIT_THEME_VARIANT_FOLLOW_ACTIVE)
@@ -288,6 +306,7 @@ plainroot_toolkit_application_follow_active_theme_v1(
       set_error(error_buffer, error_buffer_size, theme_error.c_str());
       return PLAINROOT_TOOLKIT_RESULT_BACKEND_ERROR;
     }
+    application->desktop_theme_observed = true;
     return PLAINROOT_TOOLKIT_RESULT_OK;
   } catch (const std::bad_alloc &) {
     set_error(error_buffer, error_buffer_size,

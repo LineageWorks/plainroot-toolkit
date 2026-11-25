@@ -16,6 +16,12 @@ plainroot_wayland_layer_popup_options_v1 wayland_options(const Position &positio
       position.width, position.height, position.align_right, serial};
 }
 
+bool same_position(const Position &a, const Position &b) {
+  return a.anchor_x == b.anchor_x && a.anchor_y == b.anchor_y &&
+      a.anchor_width == b.anchor_width && a.anchor_height == b.anchor_height &&
+      a.width == b.width && a.height == b.height && a.align_right == b.align_right;
+}
+
 } // namespace
 
 extern "C" plainroot_toolkit_result_v1 plainroot_toolkit_window_create_layer_popup_v1(
@@ -54,6 +60,7 @@ extern "C" plainroot_toolkit_result_v1 plainroot_toolkit_window_create_layer_pop
     popup->application = application;
     popup->ui_context = options->ui_context;
     popup->popup_menu = options->menu;
+    popup->popup_position = options->position;
     popup->transparent_layer = true;
     popup->close_requested = dismissed;
     popup->user_data = user_data;
@@ -91,8 +98,12 @@ extern "C" plainroot_toolkit_result_v1 plainroot_toolkit_layer_popup_reposition_
       window->popup_parent == nullptr || position == nullptr ||
       position->struct_size < sizeof(*position))
     return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  if (same_position(*position, window->popup_position))
+    return PLAINROOT_TOOLKIT_RESULT_OK;
   const auto native = wayland_options(*position, 0);
   std::lock_guard lock(window->renderer_api_mutex);
-  return plainroot_wayland_layer_popup_reposition_v1(window->wayland_window, &native)
-      ? PLAINROOT_TOOLKIT_RESULT_OK : PLAINROOT_TOOLKIT_RESULT_STATE_ERROR;
+  if (!plainroot_wayland_layer_popup_reposition_v1(window->wayland_window, &native))
+    return PLAINROOT_TOOLKIT_RESULT_STATE_ERROR;
+  window->popup_position = *position;
+  return PLAINROOT_TOOLKIT_RESULT_OK;
 }

@@ -13,3 +13,8 @@ PLAINROOT_TOOLKIT_0.22.13 {
   global:
     plainroot_toolkit_application_set_theme_selection_v1;
 } PLAINROOT_TOOLKIT_0.22.12;
+
+PLAINROOT_TOOLKIT_0.22.22 {
+  global:
+    plainroot_toolkit_font_set_create_for_emphasis_v1;
+} PLAINROOT_TOOLKIT_0.22.13;

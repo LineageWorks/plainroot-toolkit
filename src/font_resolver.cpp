@@ -194,6 +194,12 @@ plainroot_toolkit_font_set* plainroot_toolkit_font_set_create_with_emphasis_v1(
   return fonts.release();
 }
 
+plainroot_toolkit_font_set* plainroot_toolkit_font_set_create_for_emphasis_v1(
+    const plainroot_toolkit_font_resolver_options_v1* options, uint32_t style) {
+  if (std::ranges::find(emphasis_styles, style) == emphasis_styles.end()) return nullptr;
+  return resolve_fonts(options, style).release();
+}
+
 void plainroot_toolkit_font_set_destroy(
     plainroot_toolkit_font_set* font_set) {
   delete font_set;

@@ -206,6 +206,7 @@ struct plainroot_toolkit_window {
   plainroot_toolkit_window_ready_fn ready_callback = nullptr;
   plainroot_toolkit_window *popup_parent = nullptr;
   plainroot_toolkit_window *popup_child = nullptr;
+  plainroot_toolkit_layer_popup_position_v1 popup_position{};
   bool popup_has_layout = false;
   plainroot_ui_widget *popup_menu = nullptr;
   plainroot_toolkit_window_resize_fn resize_callback = nullptr;
@@ -323,8 +324,10 @@ struct plainroot_toolkit_application {
   std::string active_theme_id;
   std::string theme_override_id;
   std::string active_color_scheme;
+  plainroot_ui_theme_v5 active_theme_snapshot{};
   float active_theme_surface[4]{};
   bool active_theme_loaded = false;
+  bool desktop_theme_observed = false;
   int32_t active_theme_variant = 0; // 0 follows bundle, 1 light, 2 dark
   bool follows_active_theme = true;
   bool keep_alive = false;

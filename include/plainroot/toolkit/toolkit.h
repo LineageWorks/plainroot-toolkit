@@ -465,6 +465,12 @@ plainroot_toolkit_font_set_create_v1(
 PLAINROOT_TOOLKIT_API plainroot_toolkit_font_set *
 plainroot_toolkit_font_set_create_with_emphasis_v1(
     const plainroot_toolkit_font_resolver_options_v1 *options);
+/* Resolve one bold, italic, or bold italic face set without a UI context.
+ * Call from a worker and install the returned faces on the UI thread with
+ * plainroot_ui_context_set_rich_text_faces_v1. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_font_set *
+plainroot_toolkit_font_set_create_for_emphasis_v1(
+    const plainroot_toolkit_font_resolver_options_v1 *options, uint32_t style);
 PLAINROOT_TOOLKIT_API void plainroot_toolkit_font_set_destroy(
     plainroot_toolkit_font_set *font_set);
 PLAINROOT_TOOLKIT_API size_t plainroot_toolkit_font_set_face_count(
