@@ -28,3 +28,6 @@ option(
   value: 'auto',
   description: 'Build the optional reusable graph widget for Toolkit consumers',
 )
+
+option('build_tests', type: 'boolean', value: false,
+       description: 'Include test binaries in the default build')

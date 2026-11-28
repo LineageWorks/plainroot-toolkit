@@ -197,6 +197,7 @@ if not toolkit_graph_view_feature.disabled()
       include_directories: include_directories('include'),
       cpp_args: ['-DPLAINROOT_TOOLKIT_SOURCE_DIR="' +
                  meson.current_source_dir() + '"'],
+      build_by_default: get_option('build_tests'),
     )
     test('Toolkit graph view contract', toolkit_graph_view_tests,
          timeout: 20)
@@ -294,6 +295,7 @@ if not toolkit_lua_feature.disabled()
       include_directories: [include_directories('include'),
                             include_directories('src')],
       link_with: [toolkit_library, toolkit_lua_library],
+      build_by_default: get_option('build_tests'),
     )
     test('Toolkit Lua state bindings', toolkit_lua_state_tests)
     toolkit_lua_chrome_tests = executable(
@@ -302,6 +304,7 @@ if not toolkit_lua_feature.disabled()
       dependencies: [ui_dep],
       include_directories: include_directories('include'),
       link_with: toolkit_lua_library,
+      build_by_default: get_option('build_tests'),
     )
     test('Toolkit Lua app bar and action menus', toolkit_lua_chrome_tests,
       args: files('tests/lua_chrome.ui.lua'))
@@ -351,6 +354,7 @@ if not toolkit_lua_canvas_feature.disabled()
       dependencies: [ui_dep, render_dep, canvas_lua_dep],
       link_with: toolkit_lua_canvas_library,
       include_directories: include_directories('include'),
+      build_by_default: get_option('build_tests'),
     )
     test('Toolkit Lua Canvas adapter', toolkit_lua_canvas_tests)
 
@@ -434,6 +438,7 @@ if get_option('build_showcase')
     include_directories: [include_directories('include'),
                           include_directories('src')],
     link_with: toolkit_library,
+    build_by_default: get_option('build_tests'),
   )
   test('Toolkit adaptive content Showcase', adaptive_content_tests)
   showcase_status_tests = executable(
@@ -441,6 +446,7 @@ if get_option('build_showcase')
     ['tests/showcase_status_test.cpp',
      'examples/showcase/demo_status.cpp'],
     dependencies: [ui_dep, i18n_dep],
+    build_by_default: get_option('build_tests'),
   )
   test('Toolkit Showcase feedback status', showcase_status_tests)
   install_data(
@@ -457,6 +463,7 @@ shortcut_tests = executable(
                  xkbcommon_dep, fontconfig_dep],
   include_directories: [include_directories('include'),
                         include_directories('src')],
+  build_by_default: get_option('build_tests'),
 )
 test('Toolkit shortcuts', shortcut_tests)
 
@@ -468,6 +475,7 @@ task_tests = executable(
                  xkbcommon_dep, fontconfig_dep, state_dep],
   include_directories: [include_directories('include'),
                         include_directories('src')],
+  build_by_default: get_option('build_tests'),
 )
 test('Toolkit posted tasks', task_tests)
 
@@ -477,6 +485,7 @@ app_bar_tests = executable(
   dependencies: [ui_dep, render_dep],
   include_directories: include_directories('include'),
   link_with: toolkit_library,
+  build_by_default: get_option('build_tests'),
 )
 test('Toolkit app bar', app_bar_tests)
 
@@ -486,6 +495,7 @@ model_repeat_tests = executable(
   dependencies: ui_dep,
   include_directories: include_directories('include'),
   link_with: toolkit_library,
+  build_by_default: get_option('build_tests'),
 )
 test('Toolkit native repeat collection lifecycle', model_repeat_tests)
 
@@ -498,6 +508,7 @@ navigation_host_tests = executable(
                  xkbcommon_dep, fontconfig_dep],
   include_directories: [include_directories('include'),
                         include_directories('src')],
+  build_by_default: get_option('build_tests'),
 )
 test('Toolkit navigation host', navigation_host_tests)
 
@@ -507,6 +518,7 @@ navigation_host_consumer_tests = executable(
   dependencies: [ui_dep, render_dep],
   include_directories: include_directories('include'),
   link_with: toolkit_library,
+  build_by_default: get_option('build_tests'),
 )
 test('Toolkit navigation host public consumer',
      navigation_host_consumer_tests)
@@ -518,6 +530,7 @@ window_metrics_tests = executable(
   include_directories: [include_directories('include'),
                         include_directories('src')],
   link_with: toolkit_library,
+  build_by_default: get_option('build_tests'),
 )
 test('Toolkit adaptive content bounds', window_metrics_tests)
 
@@ -527,6 +540,7 @@ window_clear_color_tests = executable(
   dependencies: [render_dep],
   include_directories: [include_directories('include'),
                         include_directories('src')],
+  build_by_default: get_option('build_tests'),
 )
 test('Toolkit themed window clear color', window_clear_color_tests)
 
@@ -539,6 +553,7 @@ window_event_tests = executable(
                  glib_dep],
   include_directories: [include_directories('include'),
                         include_directories('src')],
+  build_by_default: get_option('build_tests'),
 )
 test('Toolkit window events and shortcut dispatch', window_event_tests)
 
@@ -550,6 +565,7 @@ window_animation_tests = executable(
                  xkbcommon_dep, fontconfig_dep],
   include_directories: [include_directories('include'),
                         include_directories('src')],
+  build_by_default: get_option('build_tests'),
 )
 test('Toolkit external animation scheduling', window_animation_tests)
 
@@ -561,6 +577,7 @@ window_snackbar_tests = executable(
                  systemd_dep, xkbcommon_dep, fontconfig_dep],
   include_directories: [include_directories('include'),
                         include_directories('src')],
+  build_by_default: get_option('build_tests'),
 )
 test('Toolkit snackbar lifecycle', window_snackbar_tests)
 
@@ -574,6 +591,7 @@ file_chooser_portal_tests = executable(
                  systemd_dep, xkbcommon_dep, fontconfig_dep],
   include_directories: [include_directories('include'),
                         include_directories('src')],
+  build_by_default: get_option('build_tests'),
 )
 dbus_run_session = find_program('dbus-run-session')
 toolkit_tray_item_test = executable(
@@ -582,6 +600,7 @@ toolkit_tray_item_test = executable(
   dependencies: [gio_dep, ui_dep],
   link_with: toolkit_library,
   include_directories: include_directories('include'),
+  build_by_default: get_option('build_tests'),
 )
 test('Toolkit tray item publication', dbus_run_session,
      args: ['--', toolkit_tray_item_test])
