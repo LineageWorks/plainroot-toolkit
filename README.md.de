@@ -47,9 +47,11 @@ die Fensterzerstörung abgelehnt. Worker-Threads können Ergebnisse über
 im Anwendungsthread. Die Anwendung muss so lange bestehen bleiben, wie Threads Aufgaben
 an sie einstellen können.
 
-Die Ausgänge werden einmal beim Verbindungsaufbau aufgelistet. Ihre IDs bleiben für
-diese Verbindung stabil; Hotplug-Benachrichtigungen und aktualisierte Schnappschüsse
-sind noch nicht Teil der API. Das Erstellen eines Toplevel- oder Layer-Fensters kehrt
+Mit `plainroot_toolkit_application_set_outputs_changed_callback_v1` meldet der Anwendungsthread
+Änderungen an den Ausgängen einmal pro Ereignisstapel. Die aktuelle Liste ist über
+`plainroot_toolkit_application_output_count_v1` und `plainroot_toolkit_application_get_output_v1`
+abrufbar. Die IDs bleiben während der Verbindung stabil.
+Das Erstellen eines Toplevel- oder Layer-Fensters kehrt
 zurück, bevor der Compositor die Oberfläche konfiguriert. Die Ereignisschleife
 initialisiert das Rendering nach der ersten Konfiguration. Gewöhnliche Toplevels können
 logische Minimal- und Maximalgrößen anfordern; der Wert null bedeutet unbegrenzt, und

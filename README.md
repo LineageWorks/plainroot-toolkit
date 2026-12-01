@@ -654,9 +654,10 @@ pauses layout, animation ticks and drawing until the compositor resumes it.
 Posted application work, input handling and snackbar expiration keep their
 normal lifecycle. With no pending work or deadline the loop sleeps until the
 next event.
-Output enumeration is a connection-time snapshot. Output IDs are stable for
-that connection; hotplug notifications and refreshed snapshots are not yet
-part of the API.
+Register `plainroot_toolkit_application_set_outputs_changed_callback_v1` to track monitor changes.
+The application thread calls it once after a display-event batch that changed the outputs.
+Read the refreshed list with `plainroot_toolkit_application_output_count_v1` and
+`plainroot_toolkit_application_get_output_v1`. Output IDs are stable for the connection.
 Toplevel and layer-window creation returns before the compositor configures the
 surface. A toplevel starts Vulkan instance initialization asynchronously at
 creation; its first configure prepares Wayland surfaces on the application
