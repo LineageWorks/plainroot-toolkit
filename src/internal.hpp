@@ -19,6 +19,7 @@
 #include <utility>
 #include <vector>
 
+struct xkb_compose_state;
 struct plainroot_settings_client;
 struct _GMainContext;
 struct _GDBusConnection;
@@ -237,6 +238,9 @@ struct plainroot_toolkit_window {
   plainroot_wayland_event_v1 repeating_key{};
   std::chrono::steady_clock::time_point key_repeat_deadline{};
   bool key_repeat_active = false;
+  bool compose_initialized = false, ime_entered = false;
+  uint64_t compose_field = 0;
+  std::shared_ptr<xkb_compose_state> compose;
   uint64_t id = 0;
   uint64_t generation = 0;
   uint32_t width = 0;
@@ -379,6 +383,7 @@ void detach_application_state_stores(
     plainroot_toolkit_application *application) noexcept;
 void dispatch_settings(plainroot_toolkit_application *application);
 bool profile_enabled();
+void sync_text_input(plainroot_toolkit_window* window, bool from_ime = false);
 void record_profile_loop(double milliseconds);
 void record_profile_render(double milliseconds);
 void record_profile_frame_submitted(plainroot_toolkit_window *window,

@@ -12,12 +12,42 @@
 #include <vector>
 
 #include <glib.h>
+#include <plainroot/ui/text_input.h>
+#include <xkbcommon/xkbcommon-compose.h>
+#include <clocale>
 #include <linux/input-event-codes.h>
 #include <xkbcommon/xkbcommon.h>
 
 namespace {
 
 constexpr uint32_t kSyntheticKeyRepeat = 1u << 31;
+
+void reset_compose(plainroot_toolkit_window *window) {
+  if (window->compose) xkb_compose_state_reset(window->compose.get());
+  window->compose_field = 0;
+}
+
+xkb_compose_state *compose_state(plainroot_toolkit_window *window) {
+  if (window->compose_initialized) return window->compose.get();
+  window->compose_initialized = true;
+  auto *ctx = xkb_context_new(XKB_CONTEXT_NO_FLAGS);
+  if (!ctx) return nullptr;
+  const char *locale = std::setlocale(LC_CTYPE, nullptr);
+  if (!locale || std::string_view(locale) == "C") {
+    for (const char *name : {"LC_ALL", "LC_CTYPE", "LANG"}) {
+      const char *value = std::getenv(name);
+      if (value && *value) { locale = value; break; }
+    }
+  }
+  auto *table = xkb_compose_table_new_from_locale(ctx, locale ? locale : "C",
+                                                   XKB_COMPOSE_COMPILE_NO_FLAGS);
+  xkb_context_unref(ctx);
+  if (!table) return nullptr;
+  auto *state = xkb_compose_state_new(table, XKB_COMPOSE_STATE_NO_FLAGS);
+  xkb_compose_table_unref(table);
+  if (state) window->compose.reset(state, xkb_compose_state_unref);
+  return state;
+}
 
 bool suppresses_ui_defaults(uint8_t handling) {
   return handling == PLAINROOT_UI_EVENT_HANDLED_NO_DEFAULT ||
@@ -209,6 +239,31 @@ bool input_profile_enabled() {
 
 namespace plainroot::toolkit {
 
+void sync_text_input(plainroot_toolkit_window *window, bool from_ime) {
+  if (window->closed || !window->ui_context || (!window->ime_entered && !window->compose_field)) return;
+  plainroot_ui_text_input_state_v1 field{};
+  field.struct_size = sizeof(field);
+  if (plainroot_ui_context_get_text_input_v1(window->ui_context, &field) != PLAINROOT_UI_RESULT_OK)
+    return;
+  if (window->compose_field && field.field_id != window->compose_field) reset_compose(window);
+  if (!window->ime_entered || !window->wayland_window) return;
+  plainroot_wayland_text_input_state_v1 state{};
+  state.struct_size = sizeof(state);
+  state.field_id = field.field_id;
+  state.surrounding = field.has_surrounding ? field.surrounding : nullptr;
+  state.cursor = field.cursor;
+  state.anchor = field.anchor;
+  state.x = std::floor(field.caret.x);
+  state.y = std::floor(field.caret.y);
+  state.width = std::max(1.0F, std::ceil(field.caret.width));
+  state.height = std::max(1.0F, std::ceil(field.caret.height));
+  state.password = field.password;
+  state.multiline = field.multiline;
+  state.input_method_change = from_ime;
+  plainroot_wayland_window_set_text_input_v1(window->wayland_window, field.field_id ? &state : nullptr);
+}
+
+
 void record_profile_frame_ready(plainroot_toolkit_window *window) {
   if (window == nullptr) return;
   const char *profile = std::getenv("PLAINROOT_PROFILE_RENDER");
@@ -284,11 +339,14 @@ process_event(plainroot_toolkit_application *application,
 
   struct InputScope {
     plainroot_toolkit_application *application;
+    plainroot_toolkit_window *window;
+    bool from_ime;
     ~InputScope() {
+      sync_text_input(window, from_ime);
       application->input_serial = 0;
       application->input_window = nullptr;
     }
-  } input_scope{application};
+  } input_scope{application, window, event.type == PLAINROOT_WAYLAND_EVENT_TEXT_INPUT_DONE};
   if (event.input_serial != 0 && (event.flags & kSyntheticKeyRepeat) == 0 &&
       (event.type == PLAINROOT_WAYLAND_EVENT_KEY ||
        event.type == PLAINROOT_WAYLAND_EVENT_POINTER_BUTTON)) {
@@ -391,6 +449,29 @@ process_event(plainroot_toolkit_application *application,
     window->frame_pending = false;
     notify_first_frame(window);
     return PLAINROOT_TOOLKIT_RESULT_OK;
+  case PLAINROOT_WAYLAND_EVENT_TEXT_INPUT_ENTER:
+    window->ime_entered = true;
+    return PLAINROOT_TOOLKIT_RESULT_OK;
+  case PLAINROOT_WAYLAND_EVENT_TEXT_INPUT_LEAVE:
+    window->ime_entered = false;
+    if (!window->ui_context) return PLAINROOT_TOOLKIT_RESULT_OK;
+    plainroot_ui_context_clear_preedit_v1(window->ui_context);
+    return request_window_ui_refresh(window, error_buffer, error_buffer_size);
+  case PLAINROOT_WAYLAND_EVENT_TEXT_INPUT_DONE: {
+    if (!window->ime_entered || !window->ui_context) return PLAINROOT_TOOLKIT_RESULT_OK;
+    plainroot_wayland_text_edit_v1 edit{};
+    edit.struct_size = sizeof(edit);
+    if (!plainroot_wayland_display_get_text_edit_v1(application->display, &edit))
+      return PLAINROOT_TOOLKIT_RESULT_OK;
+    plainroot_ui_text_edit_v1 ui_edit{sizeof(ui_edit), edit.field_id, edit.preedit, edit.commit,
+        edit.cursor_begin, edit.cursor_end, edit.delete_before, edit.delete_after};
+    if (plainroot_ui_context_apply_text_edit_v1(window->ui_context, &ui_edit) != PLAINROOT_UI_RESULT_OK) {
+      set_error(error_buffer, error_buffer_size, "the focused control rejected an input method edit");
+      return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
+    }
+    if (window->closed) return PLAINROOT_TOOLKIT_RESULT_OK;
+    return request_window_ui_refresh(window, error_buffer, error_buffer_size);
+  }
   case PLAINROOT_WAYLAND_EVENT_KEYBOARD_FOCUS_IN:
     window->keyboard_focused = true;
     if (window->keyboard_focus_callback != nullptr)
@@ -398,6 +479,8 @@ process_event(plainroot_toolkit_application *application,
     return PLAINROOT_TOOLKIT_RESULT_OK;
   case PLAINROOT_WAYLAND_EVENT_KEYBOARD_FOCUS_OUT: {
     window->keyboard_focused = false;
+    reset_compose(window);
+    if (window->ime_entered && window->ui_context) plainroot_ui_context_clear_preedit_v1(window->ui_context);
     window->held_key_codes.clear();
     window->key_repeat_active = false;
     const auto result = send_ui_event(window, PLAINROOT_UI_EVENT_FOCUS_LOST,
@@ -451,6 +534,7 @@ process_event(plainroot_toolkit_application *application,
         (event.modifiers & (PLAINROOT_WAYLAND_MODIFIER_CONTROL |
                             PLAINROOT_WAYLAND_MODIFIER_ALT |
                             PLAINROOT_WAYLAND_MODIFIER_SUPER)) != 0;
+    if (has_shortcut_modifier && window->compose_field) reset_compose(window);
     const bool printable = shortcut_key >= 0x20 && shortcut_key <= 0x10ffff;
     const bool clipboard_key =
         ui_key == PLAINROOT_UI_KEY_COPY || ui_key == PLAINROOT_UI_KEY_CUT ||
@@ -518,6 +602,41 @@ process_event(plainroot_toolkit_application *application,
       }
     }
 
+    if (window->ui_context && !has_shortcut_modifier) {
+      auto *state = compose_state(window);
+      if (state && xkb_compose_state_feed(state, event.keysym) == XKB_COMPOSE_FEED_ACCEPTED) {
+        const auto status = xkb_compose_state_get_status(state);
+        if (status != XKB_COMPOSE_NOTHING) {
+          plainroot_ui_text_input_state_v1 field{};
+          field.struct_size = sizeof(field);
+          plainroot_ui_context_get_text_input_v1(window->ui_context, &field);
+          const bool active = field.field_id &&
+              (!window->compose_field || window->compose_field == field.field_id);
+          if (active && status == XKB_COMPOSE_COMPOSING) {
+            window->compose_field = field.field_id;
+            window->key_repeat_active = false;
+            return PLAINROOT_TOOLKIT_RESULT_OK;
+          }
+          if (active && status == XKB_COMPOSE_COMPOSED) {
+            const int length = xkb_compose_state_get_utf8(state, nullptr, 0);
+            if (length > 0) {
+              std::string text(static_cast<size_t>(length) + 1, '\0');
+              xkb_compose_state_get_utf8(state, text.data(), text.size());
+              reset_compose(window);
+              window->key_repeat_active = false;
+              if (plainroot_ui_context_insert_text_v1(window->ui_context, text.data(), length) !=
+                  PLAINROOT_UI_RESULT_OK) {
+                set_error(error_buffer, error_buffer_size, "the focused control rejected composed text");
+                return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
+              }
+              return request_window_ui_refresh(window, error_buffer, error_buffer_size);
+            }
+          }
+          reset_compose(window);
+          if (active && status == XKB_COMPOSE_CANCELLED) return PLAINROOT_TOOLKIT_RESULT_OK;
+        }
+      }
+    }
     if (printable && !has_shortcut_modifier &&
         invoke_shortcut(
             application, window, shortcut_key, shortcut_modifiers, repeated,

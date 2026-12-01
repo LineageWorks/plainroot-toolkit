@@ -1,4 +1,6 @@
 #include "internal.hpp"
+#include <plainroot/ui/text_input.h>
+#include <xkbcommon/xkbcommon-keysyms.h>
 
 #include <array>
 #include <cstdio>
@@ -85,6 +87,8 @@ uint32_t ui_event_dispatches = 0;
 uint32_t clipboard_selection_reads = 0;
 uint32_t clipboard_writes = 0;
 uint32_t clipboard_cut_insertions = 0;
+std::string inserted_text;
+uint64_t focused_field = 1;
 }  // namespace
 
 extern "C" plainroot_ui_result_v1 plainroot_ui_context_handle_event_v2(
@@ -102,8 +106,14 @@ extern "C" plainroot_ui_result_v1 plainroot_ui_context_get_selection_v1(
   return PLAINROOT_UI_RESULT_OK;
 }
 
+extern "C" plainroot_ui_result_v1 plainroot_ui_context_get_text_input_v1(
+    plainroot_ui_context *, plainroot_ui_text_input_state_v1 *out) {
+  out->field_id = focused_field;
+  return PLAINROOT_UI_RESULT_OK;
+}
 extern "C" plainroot_ui_result_v1 plainroot_ui_context_insert_text_v1(
-    plainroot_ui_context *, const char *, uint32_t) {
+    plainroot_ui_context *, const char *text, uint32_t length) {
+  inserted_text.assign(text, length);
   ++clipboard_cut_insertions;
   return PLAINROOT_UI_RESULT_OK;
 }
@@ -268,6 +278,36 @@ bool test_alt_shortcut_wayland_event() {
                      state.calls == 1U &&
                      state.action_id == "filechooser.accept-mnemonic",
                  "dispatches a Wayland Alt+S event to the registered action");
+}
+
+bool test_compose() {
+  plainroot_toolkit_application app;
+  auto window = std::make_unique<plainroot_toolkit_window>();
+  window->application = &app;
+  window->id = 29;
+  window->ui_context = reinterpret_cast<plainroot_ui_context *>(window.get());
+  app.windows.push_back(std::move(window));
+  plainroot_wayland_event_v1 key{};
+  key.struct_size = sizeof(key);
+  key.window_id = 29;
+  key.flags = PLAINROOT_WAYLAND_EVENT_FLAG_PRESSED;
+  key.type = PLAINROOT_WAYLAND_EVENT_KEY;
+  auto press = [&](uint32_t code, uint32_t symbol) {
+    key.code = code;
+    key.keysym = symbol;
+    char message[128]{};
+    return plainroot::toolkit::process_event(&app, key, message, sizeof(message)) ==
+           PLAINROOT_TOOLKIT_RESULT_OK;
+  };
+  inserted_text.clear();
+  if (!require(press(KEY_APOSTROPHE, XKB_KEY_dead_acute) && inserted_text.empty() &&
+               press(KEY_E, XKB_KEY_e) && inserted_text == "é",
+               "dead acute and e commit one composed character")) return false;
+  if (!press(KEY_APOSTROPHE, XKB_KEY_dead_acute)) return false;
+  ++focused_field;
+  plainroot::toolkit::sync_text_input(app.windows.front().get());
+  return require(press(KEY_E, XKB_KEY_e) && inserted_text == "e",
+                 "moving focus cancels the pending compose sequence");
 }
 
 bool test_virtual_selection_suppresses_partial_clipboard() {
@@ -501,7 +541,7 @@ bool test_first_frame_observer() {
 }  // namespace
 
 int main() {
-  if (!test_close_request_veto_and_accept() ||
+  if (!test_compose() || !test_close_request_veto_and_accept() ||
       !test_alt_shortcut_wayland_event() ||
       !test_virtual_selection_suppresses_partial_clipboard() ||
       !test_deferred_ui_handling_skips_stale_refresh() ||

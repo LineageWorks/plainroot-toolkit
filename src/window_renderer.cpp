@@ -498,6 +498,7 @@ plainroot_toolkit_result_v1 refresh_window_ui(plainroot_toolkit_window *window,
     set_error(error_buffer, error_buffer_size, message);
     return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
   }
+  sync_text_input(window);
   record_profile(ProfileStage::emit, elapsed_ms(stage_started));
   record_profile_commands(
       plainroot_render_command_list_v2_count(next_commands));
