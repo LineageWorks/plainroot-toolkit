@@ -626,6 +626,75 @@ bool test_keyboard_focus_observer() {
                  "focus observer sees updated window state and the UI focus reset");
 }
 
+bool test_window_gestures() {
+  plainroot_toolkit_application app;
+  for (uint64_t id : {1, 2}) {
+    auto window = std::make_unique<plainroot_toolkit_window>();
+    window->id = id;
+    window->application = &app;
+    app.windows.push_back(std::move(window));
+  }
+  struct Observed {
+    std::vector<plainroot_toolkit_pointer_gesture_v1> gestures;
+    uint64_t window_id = 0;
+  } first, replacement, second;
+  const auto callback = [](void *data, plainroot_toolkit_window *window,
+                           const plainroot_toolkit_pointer_gesture_v1 *gesture) {
+    auto &seen = *static_cast<Observed *>(data);
+    seen.window_id = window->id;
+    seen.gestures.push_back(*gesture);
+  };
+  auto *one = app.windows.front().get();
+  auto *two = app.windows.back().get();
+  auto watch = [&](plainroot_toolkit_window *window, Observed &seen) {
+    return plainroot_toolkit_window_set_pointer_gesture_callback_v1(window, callback, &seen) ==
+        PLAINROOT_TOOLKIT_RESULT_OK;
+  };
+  if (!watch(one, first) || !watch(two, second)) return false;
+  plainroot_wayland_event_v1 event{};
+  event.window_id = one->id;
+  event.type = PLAINROOT_WAYLAND_EVENT_POINTER_PINCH;
+  event.gesture_fingers = 2;
+  event.time_milliseconds = 104;
+  event.scale = 1;
+  const auto dispatch = [&](uint32_t phase) {
+    event.gesture_phase = phase;
+    return plainroot::toolkit::process_event(&app, event, nullptr, 0) == PLAINROOT_TOOLKIT_RESULT_OK;
+  };
+  if (!dispatch(PLAINROOT_WAYLAND_GESTURE_BEGIN)) return false;
+  event.delta_x = 4.25f;
+  event.delta_y = -2;
+  event.scale = 1.5f;
+  event.gesture_rotation_degrees = -11.5f;
+  if (!dispatch(PLAINROOT_WAYLAND_GESTURE_UPDATE) || !dispatch(PLAINROOT_WAYLAND_GESTURE_CANCEL) ||
+      !require(first.window_id == one->id && first.gestures.size() == 3 && second.gestures.empty(),
+               "pinch remains on its originating window")) return false;
+  const auto &update = first.gestures[1];
+  if (!require(first.gestures.front().phase == PLAINROOT_TOOLKIT_GESTURE_BEGIN &&
+               update.kind == PLAINROOT_TOOLKIT_GESTURE_PINCH && update.phase == PLAINROOT_TOOLKIT_GESTURE_UPDATE &&
+               update.fingers == 2 && update.time_milliseconds == 104 && update.delta_x == 4.25f &&
+               update.delta_y == -2 && update.scale == 1.5f && update.rotation_degrees == -11.5f &&
+               first.gestures.back().phase == PLAINROOT_TOOLKIT_GESTURE_CANCEL,
+               "gesture callback exposes pinch motion and cancellation")) return false;
+
+  event.type = PLAINROOT_WAYLAND_EVENT_POINTER_SWIPE;
+  if (!dispatch(PLAINROOT_WAYLAND_GESTURE_BEGIN) || !watch(one, replacement) ||
+      !dispatch(PLAINROOT_WAYLAND_GESTURE_UPDATE) || !dispatch(PLAINROOT_WAYLAND_GESTURE_END) ||
+      !require(replacement.gestures.empty() && first.gestures.size() == 4,
+               "replacement observer waits until the next gesture begins")) return false;
+  if (!dispatch(PLAINROOT_WAYLAND_GESTURE_BEGIN) || !dispatch(PLAINROOT_WAYLAND_GESTURE_END) ||
+      !require(replacement.gestures.size() == 2 && replacement.gestures.back().phase == PLAINROOT_TOOLKIT_GESTURE_END &&
+               replacement.gestures.back().kind == PLAINROOT_TOOLKIT_GESTURE_SWIPE, "swipe reaches replacement"))
+    return false;
+  event.window_id = two->id;
+  if (!dispatch(PLAINROOT_WAYLAND_GESTURE_BEGIN) ||
+      plainroot_toolkit_window_set_pointer_gesture_callback_v1(two, nullptr, nullptr) != PLAINROOT_TOOLKIT_RESULT_OK ||
+      !dispatch(PLAINROOT_WAYLAND_GESTURE_CANCEL)) return false;
+  two->closed = true;
+  return require(second.window_id == two->id && second.gestures.size() == 1 && !watch(two, second),
+                 "cleared observers stay silent and closed windows reject registration");
+}
+
 bool test_first_frame_observer() {
   plainroot_toolkit_application application;
   auto window = std::make_unique<plainroot_toolkit_window>();
@@ -675,7 +744,7 @@ int main() {
       !test_deferred_ui_handling_skips_stale_refresh() ||
       !test_output_events_invalidate_snapshot() ||
       !test_keyboard_focus_observer() ||
-      !test_first_frame_observer() ||
+      !test_first_frame_observer() || !test_window_gestures() ||
       !test_snackbar_deadline_limits_event_wait())
     return 1;
   std::cout << "Toolkit window event and shortcut tests passed\n";

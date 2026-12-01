@@ -1156,6 +1156,39 @@ PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_window_set_pointer_presence_callback_v1(
     plainroot_toolkit_window *window,
     plainroot_toolkit_window_pointer_presence_fn callback, void *user_data);
+enum plainroot_toolkit_pointer_gesture_kind_v1 {
+  PLAINROOT_TOOLKIT_GESTURE_SWIPE = 1,
+  PLAINROOT_TOOLKIT_GESTURE_PINCH = 2,
+};
+enum plainroot_toolkit_pointer_gesture_phase_v1 {
+  PLAINROOT_TOOLKIT_GESTURE_BEGIN = 1,
+  PLAINROOT_TOOLKIT_GESTURE_UPDATE = 2,
+  PLAINROOT_TOOLKIT_GESTURE_END = 3,
+  PLAINROOT_TOOLKIT_GESTURE_CANCEL = 4,
+};
+typedef struct plainroot_toolkit_pointer_gesture_v1 {
+  uint32_t struct_size;
+  uint32_t kind, phase, fingers, time_milliseconds;
+  /* Translation from the previous update, in window-local logical units.
+   * Scale is relative to begin. Rotation is clockwise degrees relative to
+   * the previous update. End/cancel retain the last scale and finger count. */
+  float delta_x, delta_y, scale, rotation_degrees;
+} plainroot_toolkit_pointer_gesture_v1;
+typedef void (*plainroot_toolkit_window_pointer_gesture_fn)(
+    void *user_data, plainroot_toolkit_window *window,
+    const plainroot_toolkit_pointer_gesture_v1 *gesture);
+/* Current seat capability, queried on the application thread. Compositor
+ * gesture recognition and compositor-reserved shortcuts determine delivery. */
+PLAINROOT_TOOLKIT_API int plainroot_toolkit_application_has_pointer_gestures_v1(
+    const plainroot_toolkit_application *application);
+/* Receives gestures beginning on this window. The event is borrowed for the
+ * callback. Cancel rolls back an unfinished sequence, including on pointer
+ * focus or seat loss. Replacing the observer starts delivery at the next
+ * begin. A null callback clears it. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_window_set_pointer_gesture_callback_v1(
+    plainroot_toolkit_window *window,
+    plainroot_toolkit_window_pointer_gesture_fn callback, void *user_data);
 /* Requests a context menu on a secondary pointer press, Menu, or Shift+F10.
  * Coordinates are window-local for pointer requests. Keyboard requests use
  * the focused control and ignore the coordinates. Return 1 to consume the

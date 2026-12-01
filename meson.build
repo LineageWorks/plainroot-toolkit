@@ -15,7 +15,7 @@ project(
 ui_dep = dependency('plainroot-ui', version: '>= 0.37.0')
 render_dep = dependency('plainroot-render', version: '>= 0.6.0')
 core_dep = dependency('plainroot-core', version: '>= 0.5.0')
-wayland_dep = dependency('plainroot-wayland', version: '>= 0.9.0')
+wayland_dep = dependency('plainroot-wayland', version: '>= 0.10.0')
 gfx_vulkan_dep = dependency('plainroot-gfx-vulkan', version: '>= 0.5.1')
 vulkan_dep = dependency('vulkan', version: '>= 1.2')
 xkbcommon_dep = dependency('xkbcommon')
@@ -56,6 +56,7 @@ toolkit_library = library(
     'src/navigation_host_adaptive.cpp',
     'src/font_resolver.cpp',
     'src/events.cpp',
+    'src/pointer_gestures.cpp',
     'src/shortcuts.cpp',
     'src/shortcut_keys.cpp',
     'src/window_api.cpp',
@@ -105,7 +106,7 @@ pkg.generate(
   # Propagate Wayland at link time as toolkit's versioned Wayland references
   # must resolve for consumers using --no-undefined, including uninstalled
   # workspace builds.
-  requires: ['plainroot-ui >= 0.36.1', 'plainroot-wayland >= 0.9.0'],
+  requires: ['plainroot-ui >= 0.36.1', 'plainroot-wayland >= 0.10.0'],
   requires_private: [
     'plainroot-gfx-vulkan >= 0.5.1',
     'plainroot-core >= 0.5.0',
@@ -562,7 +563,7 @@ test('Toolkit explicit and window-owned theme contexts', theme_context_tests)
 
 window_event_tests = executable(
   'plainroot-toolkit-window-event-tests',
-  ['tests/window_event_test.cpp', 'src/events.cpp', 'src/shortcut_keys.cpp',
+  ['tests/window_event_test.cpp', 'src/events.cpp', 'src/pointer_gestures.cpp', 'src/shortcut_keys.cpp',
    'src/shortcuts.cpp', 'src/window_render_worker.cpp'],
   dependencies: [ui_dep, render_dep, core_dep, wayland_dep, gfx_vulkan_dep, vulkan_dep,
                  xkbcommon_dep, fontconfig_dep, settings_client_dep, state_dep,
@@ -600,7 +601,7 @@ test('Toolkit snackbar lifecycle', window_snackbar_tests)
 file_chooser_portal_tests = executable(
   'plainroot-toolkit-file-chooser-portal-tests',
   ['tests/file_chooser_portal_test.cpp', 'src/window_file_chooser.cpp',
-   'src/window_file_chooser_portal.cpp', 'src/events.cpp',
+   'src/window_file_chooser_portal.cpp', 'src/events.cpp', 'src/pointer_gestures.cpp',
    'src/shortcut_keys.cpp'],
   dependencies: [ui_dep, render_dep, core_dep, wayland_dep, gfx_vulkan_dep,
                  vulkan_dep, settings_client_dep, state_dep, glib_dep, gio_dep,

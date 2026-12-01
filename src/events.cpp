@@ -690,6 +690,10 @@ process_event(plainroot_toolkit_application *application,
     }
     return PLAINROOT_TOOLKIT_RESULT_OK;
   }
+  case PLAINROOT_WAYLAND_EVENT_POINTER_SWIPE:
+  case PLAINROOT_WAYLAND_EVENT_POINTER_PINCH:
+    dispatch_pointer_gesture(window, event);
+    return PLAINROOT_TOOLKIT_RESULT_OK;
   case PLAINROOT_WAYLAND_EVENT_POINTER_ENTER:
     window->pointer_x = event.x;
     window->pointer_y = event.y;

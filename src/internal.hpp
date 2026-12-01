@@ -218,6 +218,9 @@ struct plainroot_toolkit_window {
   void *keyboard_focus_user_data = nullptr;
   plainroot_toolkit_window_pointer_presence_fn pointer_presence_callback = nullptr;
   void *pointer_presence_user_data = nullptr;
+  plainroot_toolkit_window_pointer_gesture_fn gesture_callback = nullptr;
+  void *gesture_user_data = nullptr;
+  bool delivering_gesture = false;
   plainroot_toolkit_window_context_menu_fn context_menu_callback = nullptr;
   void *context_menu_user_data = nullptr;
   plainroot_toolkit_window_presentation_fn presentation_callback = nullptr;
@@ -402,6 +405,7 @@ plainroot_toolkit_result_v1
 dispatch_events(plainroot_toolkit_application *application,
                 int timeout_milliseconds, char *error_buffer,
                 size_t error_buffer_size);
+void dispatch_pointer_gesture(plainroot_toolkit_window *window, const plainroot_wayland_event_v1 &event);
 plainroot_toolkit_result_v1
 process_event(plainroot_toolkit_application *application,
               const plainroot_wayland_event_v1 &event, char *error_buffer,
