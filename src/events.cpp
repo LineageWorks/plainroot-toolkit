@@ -741,6 +741,8 @@ dispatch_events(plainroot_toolkit_application *application,
     include_timeout(milliseconds_until(application->animation_deadline, now));
   for (const auto &window : application->windows) {
     if (window->closed) continue;
+    if (window->configured && window->dirty && window->reconcile_retry_at)
+      include_timeout(milliseconds_until(*window->reconcile_retry_at, now));
     if (window->key_repeat_active)
       include_timeout(milliseconds_until(window->key_repeat_deadline, now));
     if (window->snackbar_deadline_active)

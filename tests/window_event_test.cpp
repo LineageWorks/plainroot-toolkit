@@ -407,6 +407,34 @@ bool test_snackbar_deadline_limits_event_wait() {
                  "event dispatch sleeps only until the snackbar deadline");
 }
 
+bool test_deferred_reconcile_wakes_idle_loop() {
+  plainroot_toolkit_application application;
+  application.owner_thread = std::this_thread::get_id();
+  application.main_context = g_main_context_new();
+  int sentinel = 0;
+  application.display = reinterpret_cast<plainroot_wayland_display *>(&sentinel);
+  auto &window = application.windows.emplace_back(
+      std::make_unique<plainroot_toolkit_window>());
+  window->application = &application;
+  window->configured = true;
+  window->dirty = true;
+  const auto poll = [&](int timeout) {
+    return plainroot::toolkit::dispatch_events(&application, timeout, nullptr, 0) ==
+           PLAINROOT_TOOLKIT_RESULT_OK;
+  };
+  window->reconcile_retry_at = std::chrono::steady_clock::now() +
+                               std::chrono::milliseconds(8);
+  const bool scheduled = poll(-1) && captured_dispatch_timeout >= 0 &&
+                         captured_dispatch_timeout <= 8;
+  window->reconcile_retry_at = std::chrono::steady_clock::now();
+  const bool due = poll(-1) && captured_dispatch_timeout == 0;
+  window->reconcile_retry_at.reset();
+  const bool idle = poll(-1) && captured_dispatch_timeout == -1;
+  g_main_context_unref(application.main_context);
+  return require(scheduled && due && idle,
+                 "deferred GPU reconciliation wakes an idle window until retried");
+}
+
 bool test_output_events_invalidate_snapshot() {
   plainroot_toolkit_application application;
   plainroot_wayland_event_v1 event{};
@@ -508,6 +536,7 @@ int main() {
       !test_output_events_invalidate_snapshot() ||
       !test_keyboard_focus_observer() ||
       !test_first_frame_observer() ||
+      !test_deferred_reconcile_wakes_idle_loop() ||
       !test_snackbar_deadline_limits_event_wait())
     return 1;
   std::cout << "Toolkit window event and shortcut tests passed\n";
