@@ -260,9 +260,11 @@ bool DateTimeShowcase::append(plainroot_ui_context* context,
       context, 0.0F, 468.0F, 1.0F);
   time_scroll_ = plainroot_ui_scroll_area_create_v1(
       context, 0.0F, 408.0F, 1.0F);
-  auto* date_title = label(context, _("Select date"),
+  const char *date_caption = _("Select date");
+  const char *time_caption = _("Select time");
+  auto* date_title = label(context, date_caption,
                            PLAINROOT_UI_COLOR_ON_SURFACE_V3);
-  auto* time_title = label(context, _("Select time"),
+  auto* time_title = label(context, time_caption,
                            PLAINROOT_UI_COLOR_ON_SURFACE_V3);
   const char* calendar_label = _("Calendar system");
   auto* calendar_heading = label(context, calendar_label,
@@ -301,6 +303,10 @@ bool DateTimeShowcase::append(plainroot_ui_context* context,
       calendar_heading == nullptr || calendar_dropdown_ == nullptr ||
       date_content == nullptr || time_content == nullptr ||
       date_scroll_ == nullptr || time_scroll_ == nullptr ||
+      plainroot_ui_widget_set_accessible_name_v1(date_dialog_, date_caption,
+          std::string_view(date_caption).size()) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_set_accessible_name_v1(time_dialog_, time_caption,
+          std::string_view(time_caption).size()) != PLAINROOT_UI_RESULT_OK ||
       !add_child(date_content, calendar_heading, error) ||
       !add_child(date_content, calendar_dropdown_, error) ||
       !add_child(date_content, date_picker_, error) ||

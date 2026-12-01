@@ -23,6 +23,7 @@ struct Payload {
   unsigned columns = 0, rows = 0;
   std::vector<AtkObject *> children; // Window cache holds each child's reference.
   States states;
+  bool published = false;
   plainroot_ui_rect_v1 bounds{};
   std::vector<uint32_t> actions;
   std::string text, value_text;
@@ -41,7 +42,7 @@ plainroot_ui_widget *resolve(Payload &p) {
 gboolean perform(AtkObject *object, uint32_t action) {
   auto &p = data(object);
   auto *widget = resolve(p);
-  if (!widget) return false;
+  if (!widget || (p.part && action == PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS)) return false;
   const auto result = p.part ? plainroot_ui_widget_activate_accessible_part_v1(widget, p.part)
                              : plainroot_ui_widget_accessibility_perform_action_v1(widget, action);
   if (result != PLAINROOT_UI_RESULT_OK) return false;
@@ -321,9 +322,15 @@ std::vector<uint32_t> actions_for(AtkRole role, bool expandable) {
 void set_states(AtkObject *node, const States &states) {
   auto previous = data(node).states;
   data(node).states = states;
+  if (!data(node).published) return;
   auto changed = previous ^ states;
   for (size_t i = 1; i < changed.size(); ++i)
     if (changed[i]) atk_object_notify_state_change(node, i, states[i]);
+}
+void publish_subtree(AtkObject *node) {
+  if (data(node).published) return;
+  data(node).published = true;
+  for (auto *child : data(node).children) publish_subtree(child);
 }
 void set_children(AtkObject *parent, std::vector<AtkObject *> children) {
   auto &previous = data(parent).children;
@@ -334,13 +341,16 @@ void set_children(AtkObject *parent, std::vector<AtkObject *> children) {
     auto *old = previous[i];
     previous.erase(previous.begin() + i);
     if (atk_object_get_parent(old) == parent) atk_object_set_parent(old, nullptr);
-    g_signal_emit_by_name(parent, "children-changed::remove", static_cast<guint>(i), old);
+    if (data(parent).published) g_signal_emit_by_name(parent, "children-changed::remove", static_cast<guint>(i), old);
   }
   for (size_t i = 0; i < children.size(); ++i) {
     if (i < previous.size() && previous[i] == children[i]) continue;
     previous.insert(previous.begin() + i, children[i]);
     atk_object_set_parent(children[i], parent);
-    g_signal_emit_by_name(parent, "children-changed::add", static_cast<guint>(i), children[i]);
+    if (data(parent).published) {
+      publish_subtree(children[i]);
+      g_signal_emit_by_name(parent, "children-changed::add", static_cast<guint>(i), children[i]);
+    }
   }
 }
 void detach(AtkObject *node) {
@@ -362,6 +372,7 @@ struct WindowTree {
 struct Bridge {
   AtkObject *root = nullptr;
   std::unordered_map<plainroot_toolkit_window *, WindowTree> windows;
+  bool enabled = false;
   GDBusProxy *status = nullptr;
   bool watching = false;
   AtkUtilClass *util = nullptr;
@@ -430,9 +441,9 @@ void refresh_node(AtkObject *node, const plainroot_ui_widget *widget,
       const int offset = g_utf8_strlen(old.data(), prefix);
       const int removed = g_utf8_strlen(old.data() + prefix, old_end - prefix);
       const int added = g_utf8_strlen(next.data() + prefix, new_end - prefix);
-      if (removed) g_signal_emit_by_name(node, "text-changed::delete", offset, removed);
+      if (p.published && removed) g_signal_emit_by_name(node, "text-changed::delete", offset, removed);
       old.assign(next);
-      if (added) g_signal_emit_by_name(node, "text-changed::insert", offset, added);
+      if (p.published && added) g_signal_emit_by_name(node, "text-changed::insert", offset, added);
     }
     const auto caret = static_cast<int>(g_utf8_strlen(d.text_utf8, d.caret_byte));
     const auto anchor = static_cast<int>(g_utf8_strlen(d.text_utf8, d.anchor_byte));
@@ -441,14 +452,14 @@ void refresh_node(AtkObject *node, const plainroot_ui_widget *widget,
     const bool moved = caret != p.caret;
     p.caret = caret;
     p.anchor = anchor;
-    if (moved) g_signal_emit_by_name(node, "text-caret-moved", caret);
-    if (selection_changed) g_signal_emit_by_name(node, "text-selection-changed");
+    if (p.published && moved) g_signal_emit_by_name(node, "text-caret-moved", caret);
+    if (p.published && selection_changed) g_signal_emit_by_name(node, "text-selection-changed");
   }
   const char *value_text = info.value_utf8 ? info.value_utf8 : "";
   if (p.value != info.value || p.value_text != value_text) {
     p.value = info.value;
     p.value_text = value_text;
-    if (ATK_IS_VALUE(node)) g_signal_emit_by_name(node, "value-changed", p.value, p.value_text.c_str());
+    if (p.published && ATK_IS_VALUE(node)) g_signal_emit_by_name(node, "value-changed", p.value, p.value_text.c_str());
   }
   p.minimum = d.minimum;
   p.maximum = d.maximum;
@@ -470,7 +481,7 @@ void refresh_parts(AtkObject *owner, const plainroot_ui_widget *widget,
     auto &parent = data(parts.owner);
     auto &node = parent.parts[part->key];
     const bool interactive = part->role == PLAINROOT_UI_ACCESSIBLE_LINK ||
-        part->role == PLAINROOT_UI_ACCESSIBLE_DATE || part->actionable;
+        part->role == PLAINROOT_UI_ACCESSIBLE_DATE || part->role == PLAINROOT_UI_ACCESSIBLE_TABLE_HEADER;
     if (!node) {
       AtkRole role = ATK_ROLE_TABLE_CELL;
       if (part->role == PLAINROOT_UI_ACCESSIBLE_TABLE_HEADER) role = ATK_ROLE_TABLE_COLUMN_HEADER;
@@ -632,6 +643,7 @@ void enable() {
   b.previous_name = util->get_toolkit_name;
   b.previous_version = util->get_toolkit_version;
   b.root = make_node(0, ATK_ROLE_APPLICATION);
+  data(b.root).published = true;
   const auto *window = b.windows.begin()->first;
   auto name = window->app_id.empty() ? window->title : window->app_id;
   if (!g_get_prgname()) g_set_prgname(name.c_str());
@@ -642,14 +654,37 @@ void enable() {
   for (auto &[w, tree] : b.windows) attach(w, tree);
   atk_bridge_adaptor_init(nullptr, nullptr);
 }
+void disable() {
+  auto &b = bridge();
+  if (!b.root) return;
+  atk_bridge_adaptor_cleanup();
+  set_children(b.root, {});
+  for (auto &[window, tree] : b.windows) {
+    for (auto &[id, node] : tree.nodes) detach(node);
+    if (tree.frame) detach(tree.frame);
+    tree = {};
+  }
+  b.util->get_root = b.previous_root;
+  b.util->get_toolkit_name = b.previous_name;
+  b.util->get_toolkit_version = b.previous_version;
+  g_type_class_unref(b.util);
+  b.util = nullptr;
+  g_clear_object(&b.root);
+}
 void check_status(GDBusProxy *proxy) {
   for (const char *key : {"IsEnabled", "ScreenReaderEnabled"}) {
     auto *value = g_dbus_proxy_get_cached_property(proxy, key);
     if (!value) continue;
     bool enabled = g_variant_get_boolean(value);
     g_variant_unref(value);
-    if (enabled) { enable(); return; }
+    if (enabled) {
+      bridge().enabled = true;
+      enable();
+      return;
+    }
   }
+  bridge().enabled = false;
+  disable();
 }
 } // namespace
 
@@ -657,7 +692,7 @@ void plainroot::toolkit::sync_accessible_window(plainroot_toolkit_window *window
   auto &b = bridge();
   auto &tree = b.windows[window];
   if (b.root) { attach(window, tree); return; }
-  if (b.status) { check_status(b.status); return; }
+  if (b.status) { if (b.enabled) enable(); return; }
   if (b.watching) return;
   b.watching = true;
   g_dbus_proxy_new_for_bus(G_BUS_TYPE_SESSION, G_DBUS_PROXY_FLAGS_NONE, nullptr, "org.a11y.Bus",
@@ -690,13 +725,7 @@ void plainroot::toolkit::forget_accessible_window(plainroot_toolkit_window *wind
     g_idle_add(+[](gpointer) -> gboolean {
       auto &b = bridge();
       if (!b.windows.empty() || !b.root) return G_SOURCE_REMOVE;
-      atk_bridge_adaptor_cleanup();
-      b.util->get_root = b.previous_root;
-      b.util->get_toolkit_name = b.previous_name;
-      b.util->get_toolkit_version = b.previous_version;
-      g_type_class_unref(b.util);
-      b.util = nullptr;
-      g_clear_object(&b.root);
+      disable();
       return G_SOURCE_REMOVE;
     }, nullptr);
   }
