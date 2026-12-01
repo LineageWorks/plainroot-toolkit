@@ -136,6 +136,18 @@ extern "C" int plainroot_wayland_display_get_clipboard_text_v1(
   return clipboard_available;
 }
 
+namespace {
+uint32_t repeat_symbol = XKB_KEY_NoSymbol;
+uint32_t repeat_modifiers = 0;
+}
+extern "C" int plainroot_wayland_window_resolve_key_repeat_v1(
+    const plainroot_wayland_window *, uint32_t code, uint32_t *symbol, uint32_t *modifiers) {
+  if (code != KEY_Q || repeat_symbol == XKB_KEY_NoSymbol) return 0;
+  *symbol = repeat_symbol;
+  *modifiers = repeat_modifiers;
+  return 1;
+}
+
 extern "C" int plainroot_wayland_display_dispatch_with_fds_v1(
     plainroot_wayland_display *, plainroot_wayland_poll_fd_v1 *additional_fds,
     size_t additional_fd_count, int timeout_milliseconds, char *message,
@@ -290,6 +302,51 @@ bool test_alt_shortcut_wayland_event() {
                      state.calls == 1U &&
                      state.action_id == "filechooser.accept-mnemonic",
                  "dispatches a Wayland Alt+S event to the registered action");
+}
+
+bool test_live_key_repeat() {
+  plainroot_toolkit_application app;
+  app.key_repeat_rate = 25;
+  std::unique_ptr<GMainContext, decltype(&g_main_context_unref)> context{
+      g_main_context_new(), g_main_context_unref};
+  app.main_context = context.get();
+  auto window = std::make_unique<plainroot_toolkit_window>();
+  window->application = &app;
+  window->id = 18;
+  window->ui_context = reinterpret_cast<plainroot_ui_context *>(window.get());
+  auto *live = window.get();
+  app.windows.push_back(std::move(window));
+  auto press = [&](uint32_t code, uint32_t symbol, uint32_t flags) {
+    plainroot_wayland_event_v1 event{};
+    event.struct_size = sizeof(event);
+    event.type = PLAINROOT_WAYLAND_EVENT_KEY;
+    event.window_id = live->id;
+    event.code = code;
+    event.keysym = symbol;
+    event.flags = flags;
+    return plainroot::toolkit::process_event(&app, event, nullptr, 0) == PLAINROOT_TOOLKIT_RESULT_OK;
+  };
+  auto tick = [&] {
+    live->key_repeat_deadline = std::chrono::steady_clock::now();
+    return plainroot::toolkit::dispatch_events(&app, 0, nullptr, 0) == PLAINROOT_TOOLKIT_RESULT_OK;
+  };
+  const auto down = PLAINROOT_WAYLAND_EVENT_FLAG_PRESSED;
+  if (!press(KEY_Q, XKB_KEY_q, down | PLAINROOT_WAYLAND_EVENT_FLAG_REPEATABLE) ||
+      !require(live->key_repeat_active && inserted_text == "q", "repeatable press starts repeat") ||
+      !press(KEY_LEFTSHIFT, XKB_KEY_Shift_L, down) ||
+      !require(live->key_repeat_active && live->repeating_key.code == KEY_Q,
+               "a nonrepeatable modifier leaves the held key's repeat active")) return false;
+  repeat_symbol = XKB_KEY_Q;
+  repeat_modifiers = PLAINROOT_WAYLAND_MODIFIER_SHIFT;
+  if (!require(tick() && inserted_text == "Q", "repeats use the shifted symbol")) return false;
+  repeat_symbol = XKB_KEY_a;
+  repeat_modifiers = PLAINROOT_WAYLAND_MODIFIER_CONTROL;
+  inserted_text.clear();
+  if (!require(tick() && inserted_text.empty(), "current Control mask suppresses text")) return false;
+  repeat_modifiers = 0;
+  if (!require(tick() && inserted_text == "a", "repeat follows revised key mapping")) return false;
+  repeat_symbol = XKB_KEY_NoSymbol;
+  return require(tick() && !live->key_repeat_active, "focus or repeatability loss cancels the timer");
 }
 
 bool test_compose() {
@@ -610,7 +667,7 @@ bool test_first_frame_observer() {
 }  // namespace
 
 int main() {
-  if (!test_compose() || !test_close_request_veto_and_accept() ||
+  if (!test_live_key_repeat() || !test_compose() || !test_close_request_veto_and_accept() ||
       !test_alt_shortcut_wayland_event() ||
       !test_virtual_selection_suppresses_partial_clipboard() ||
       !test_clipboard_transfer() ||

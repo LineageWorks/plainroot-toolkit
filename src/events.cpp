@@ -21,8 +21,6 @@
 
 namespace {
 
-constexpr uint32_t kSyntheticKeyRepeat = 1u << 31;
-
 void reset_compose(plainroot_toolkit_window *window) {
   if (window->compose) xkb_compose_state_reset(window->compose.get());
   window->compose_field = 0;
@@ -336,11 +334,11 @@ process_event(plainroot_toolkit_application *application,
     std::fprintf(stderr,
                  "plainroot-toolkit-input event=key-down steady_ns=%llu "
                  "target=%llu keycode=%u keysym=0x%x modifiers=%u "
-                 "time_ms=%u synthetic_repeat=%u\n",
+                 "time_ms=%u repeat=%u\n",
                  static_cast<unsigned long long>(steady_ns),
                  static_cast<unsigned long long>(window->id), event.code,
                  event.keysym, event.modifiers, event.time_milliseconds,
-                 (event.flags & kSyntheticKeyRepeat) != 0 ? 1U : 0U);
+                 (event.flags & PLAINROOT_WAYLAND_EVENT_FLAG_REPEATED) != 0 ? 1U : 0U);
   }
 
   struct InputScope {
@@ -353,7 +351,7 @@ process_event(plainroot_toolkit_application *application,
       application->input_window = nullptr;
     }
   } input_scope{application, window, event.type == PLAINROOT_WAYLAND_EVENT_TEXT_INPUT_DONE};
-  if (event.input_serial != 0 && (event.flags & kSyntheticKeyRepeat) == 0 &&
+  if (event.input_serial != 0 && (event.flags & PLAINROOT_WAYLAND_EVENT_FLAG_REPEATED) == 0 &&
       (event.type == PLAINROOT_WAYLAND_EVENT_KEY ||
        event.type == PLAINROOT_WAYLAND_EVENT_POINTER_BUTTON)) {
     application->input_serial = event.input_serial;
@@ -526,7 +524,8 @@ process_event(plainroot_toolkit_application *application,
     if (window->popup_parent != nullptr && ui_key == PLAINROOT_UI_KEY_ESCAPE &&
         (window->popup_menu == nullptr || !window->popup_has_layout))
       return dismiss_popup(window);
-    const bool repeated = !window->held_key_codes.insert(event.code).second;
+    const bool newly_held = window->held_key_codes.insert(event.code).second;
+    const bool repeated = !newly_held || (event.flags & PLAINROOT_WAYLAND_EVENT_FLAG_REPEATED);
     const auto ui_modifiers = map_ui_modifiers(event.modifiers);
     if (!repeated && window->context_menu_callback != nullptr &&
         ((event.keysym == XKB_KEY_Menu && ui_modifiers == 0) ||
@@ -535,7 +534,7 @@ process_event(plainroot_toolkit_application *application,
                                         1, 0, 0) != 0 || window->closed)
         return PLAINROOT_TOOLKIT_RESULT_OK;
     }
-    if ((event.flags & kSyntheticKeyRepeat) == 0 &&
+    if (!repeated && (event.flags & PLAINROOT_WAYLAND_EVENT_FLAG_REPEATABLE) &&
         application->key_repeat_rate > 0) {
       window->repeating_key = event;
       window->key_repeat_active = true;
@@ -983,7 +982,13 @@ dispatch_events(plainroot_toolkit_application *application,
         now < window->key_repeat_deadline)
       continue;
     auto repeated_event = window->repeating_key;
-    repeated_event.flags |= kSyntheticKeyRepeat;
+    if (!plainroot_wayland_window_resolve_key_repeat_v1(window->wayland_window,
+            repeated_event.code, &repeated_event.keysym, &repeated_event.modifiers)) {
+      window->key_repeat_active = false;
+      continue;
+    }
+    repeated_event.input_serial = 0;
+    repeated_event.flags |= PLAINROOT_WAYLAND_EVENT_FLAG_REPEATED;
     window->key_repeat_deadline += repeat_interval;
     const auto repeat_result = process_event(
         application, repeated_event, error_buffer, error_buffer_size);

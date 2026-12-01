@@ -15,7 +15,7 @@ project(
 ui_dep = dependency('plainroot-ui', version: '>= 0.36.0')
 render_dep = dependency('plainroot-render', version: '>= 0.6.0')
 core_dep = dependency('plainroot-core', version: '>= 0.5.0')
-wayland_dep = dependency('plainroot-wayland', version: '>= 0.8.0')
+wayland_dep = dependency('plainroot-wayland', version: '>= 0.9.0')
 gfx_vulkan_dep = dependency('plainroot-gfx-vulkan', version: '>= 0.5.1')
 vulkan_dep = dependency('vulkan', version: '>= 1.2')
 xkbcommon_dep = dependency('xkbcommon')
@@ -105,7 +105,7 @@ pkg.generate(
   # Propagate Wayland at link time as toolkit's versioned Wayland references
   # must resolve for consumers using --no-undefined, including uninstalled
   # workspace builds.
-  requires: ['plainroot-ui >= 0.36.0', 'plainroot-wayland >= 0.8.0'],
+  requires: ['plainroot-ui >= 0.36.0', 'plainroot-wayland >= 0.9.0'],
   requires_private: [
     'plainroot-gfx-vulkan >= 0.5.1',
     'plainroot-core >= 0.5.0',
