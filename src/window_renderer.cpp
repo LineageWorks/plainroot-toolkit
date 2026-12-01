@@ -457,8 +457,11 @@ plainroot_toolkit_result_v1 refresh_window_ui(plainroot_toolkit_window *window,
                                             size_t error_buffer_size) {
   if (window == nullptr || window->commands == nullptr || !window->configured)
     return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
-  if (window->suspended || window->ui_context == nullptr)
+  if (window->ui_context == nullptr) return PLAINROOT_TOOLKIT_RESULT_OK;
+  if (window->suspended) {
+    sync_accessible_window(window);
     return PLAINROOT_TOOLKIT_RESULT_OK;
+  }
   const plainroot_ui_rect_v1 bounds = window_content_bounds(window);
   auto stage_started = std::chrono::steady_clock::now();
   const plainroot_ui_result_v1 layout_result =

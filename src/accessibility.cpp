@@ -385,6 +385,10 @@ Bridge &bridge() {
   return instance;
 }
 
+bool window_is_showing(const plainroot_toolkit_window *window) {
+  return window->configured && !window->suspended && !window->closed && window->width && window->height;
+}
+
 void refresh_node(AtkObject *node, const plainroot_ui_widget *widget,
                   const plainroot_ui_accessibility_info_v1 &info,
                   const plainroot_ui_accessible_details_v1 &d) {
@@ -394,14 +398,14 @@ void refresh_node(AtkObject *node, const plainroot_ui_widget *widget,
   if (g_strcmp0(atk_object_get_name(node), name)) atk_object_set_name(node, name);
   if (g_strcmp0(atk_object_get_description(node), description)) atk_object_set_description(node, description);
   p.bounds.struct_size = sizeof(p.bounds);
-  plainroot_ui_widget_visual_bounds_v1(widget, &p.bounds);
+  plainroot_ui_widget_accessible_bounds_v1(widget, &p.bounds);
   p.level = info.level;
   p.position = info.position_in_set;
   p.size = info.set_size;
   auto role = atk_object_get_role(node);
   States states;
   states.set(ATK_STATE_VISIBLE);
-  states.set(ATK_STATE_SHOWING, p.bounds.width > 0 && p.bounds.height > 0);
+  states.set(ATK_STATE_SHOWING, window_is_showing(p.window) && (info.state & PLAINROOT_UI_WIDGET_STATE_SHOWING));
   states.set(ATK_STATE_FOCUSABLE, d.focusable || role == ATK_ROLE_TREE_ITEM);
   states.set(ATK_STATE_SELECTABLE, role == ATK_ROLE_PAGE_TAB || role == ATK_ROLE_TREE_ITEM ||
       role == ATK_ROLE_RADIO_BUTTON || info.role == PLAINROOT_UI_WIDGET_LIST_BOX_OPTION ||
@@ -500,7 +504,7 @@ void refresh_parts(AtkObject *owner, const plainroot_ui_widget *widget,
     if (g_strcmp0(atk_object_get_name(node), name.c_str())) atk_object_set_name(node, name.c_str());
     States states;
     states.set(ATK_STATE_VISIBLE);
-    states.set(ATK_STATE_SHOWING, parent.states[ATK_STATE_SHOWING]);
+    states.set(ATK_STATE_SHOWING, parent.states[ATK_STATE_SHOWING] && (part->state & PLAINROOT_UI_WIDGET_STATE_SHOWING));
     states.set(ATK_STATE_ENABLED, parent.states[ATK_STATE_ENABLED] && (part->state & PLAINROOT_UI_WIDGET_STATE_ENABLED));
     states.set(ATK_STATE_SENSITIVE, states[ATK_STATE_ENABLED]);
     states.set(ATK_STATE_FOCUSED, parent.window->keyboard_focused && (part->state & PLAINROOT_UI_WIDGET_STATE_FOCUSED));
@@ -591,7 +595,8 @@ void attach(plainroot_toolkit_window *window, WindowTree &tree) {
     atk_object_set_name(tree.frame, window->title.c_str());
   auto &frame = data(tree.frame);
   const auto revision = plainroot_ui_context_accessibility_revision_v1(window->ui_context);
-  if (tree.revision == revision && frame.bounds.width == window->width &&
+  const bool showing = window_is_showing(window);
+  if (frame.states[ATK_STATE_SHOWING] == showing && tree.revision == revision && frame.bounds.width == window->width &&
       frame.bounds.height == window->height && frame.states[ATK_STATE_ACTIVE] == window->keyboard_focused)
     return;
   tree.revision = revision;
@@ -599,7 +604,7 @@ void attach(plainroot_toolkit_window *window, WindowTree &tree) {
   States states;
   states.set(ATK_STATE_ENABLED);
   states.set(ATK_STATE_SENSITIVE);
-  states.set(ATK_STATE_SHOWING);
+  states.set(ATK_STATE_SHOWING, showing);
   states.set(ATK_STATE_VISIBLE);
   states.set(ATK_STATE_ACTIVE, window->keyboard_focused);
   const bool active_changed = states[ATK_STATE_ACTIVE] != frame.states[ATK_STATE_ACTIVE];
