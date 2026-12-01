@@ -9,6 +9,7 @@
 #include <chrono>
 #include <atomic>
 #include <condition_variable>
+#include <list>
 #include <memory>
 #include <deque>
 #include <mutex>
@@ -322,7 +323,8 @@ struct plainroot_toolkit_application {
   plainroot_wayland_display *display = nullptr;
   _GMainContext *main_context = nullptr;
   int wake_fd = -1;
-  std::vector<std::unique_ptr<plainroot_toolkit_window>> windows;
+  // Window callbacks can create other windows during event and render dispatch.
+  std::list<std::unique_ptr<plainroot_toolkit_window>> windows;
   plainroot_toolkit_window *input_window = nullptr;
   uint32_t input_serial = 0;
   plainroot_settings_client *settings_client = nullptr;

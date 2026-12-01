@@ -554,8 +554,8 @@ test('Toolkit themed window clear color', window_clear_color_tests)
 window_event_tests = executable(
   'plainroot-toolkit-window-event-tests',
   ['tests/window_event_test.cpp', 'src/events.cpp', 'src/shortcut_keys.cpp',
-   'src/shortcuts.cpp'],
-  dependencies: [ui_dep, core_dep, wayland_dep, gfx_vulkan_dep, vulkan_dep,
+   'src/shortcuts.cpp', 'src/window_render_worker.cpp'],
+  dependencies: [ui_dep, render_dep, core_dep, wayland_dep, gfx_vulkan_dep, vulkan_dep,
                  xkbcommon_dep, fontconfig_dep, settings_client_dep, state_dep,
                  glib_dep],
   include_directories: [include_directories('include'),

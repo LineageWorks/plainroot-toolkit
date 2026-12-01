@@ -28,6 +28,8 @@ void set_error(char* buffer, size_t size, const char* message) {
 }
 
 void dispatch_settings(plainroot_toolkit_application*) {}
+void record_profile_render(double) {}
+void record_profile_frame_submitted(plainroot_toolkit_window*, uint32_t, uint64_t) {}
 
 plainroot_toolkit_result_v1 request_window_ui_refresh(
     plainroot_toolkit_window*, char*, size_t) {
@@ -350,6 +352,23 @@ bool test_virtual_selection_suppresses_partial_clipboard() {
                  "does not copy or remove only the visible selection slice");
 }
 
+bool test_ready_callback_creates_windows() {
+  plainroot_toolkit_application application;
+  for (int i = 0; i < 2; ++i) {
+    auto window = std::make_unique<plainroot_toolkit_window>();
+    window->application = &application;
+    window->renderer_completion.emplace().initialization_completed = true;
+    application.windows.push_back(std::move(window));
+  }
+  auto *second = application.windows.back().get();
+  application.windows.front()->ready_callback = [](void *, plainroot_toolkit_window *window) {
+    window->application->windows.push_back(std::make_unique<plainroot_toolkit_window>());
+  };
+  return require(plainroot::toolkit::dispatch_renderer_completions(&application, nullptr, 0) ==
+                     PLAINROOT_TOOLKIT_RESULT_OK && application.windows.size() == 3 &&
+                     second->renderer_ready, "creating a window in a ready callback preserves pending completions");
+}
+
 bool test_deferred_ui_handling_skips_stale_refresh() {
   plainroot_toolkit_application application;
   auto window = std::make_unique<plainroot_toolkit_window>();
@@ -544,6 +563,7 @@ int main() {
   if (!test_compose() || !test_close_request_veto_and_accept() ||
       !test_alt_shortcut_wayland_event() ||
       !test_virtual_selection_suppresses_partial_clipboard() ||
+      !test_ready_callback_creates_windows() ||
       !test_deferred_ui_handling_skips_stale_refresh() ||
       !test_output_events_invalidate_snapshot() ||
       !test_keyboard_focus_observer() ||

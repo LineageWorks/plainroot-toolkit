@@ -457,6 +457,7 @@ plainroot_toolkit_result_v1 dispatch_renderer_completions(
       window->ready_callback_called = true;
       if (window->ready_callback != nullptr)
         window->ready_callback(window->ready_user_data, window);
+      if (window->closed) continue;
       notify_window_resize(window);
       window->ui_refresh_pending = true;
       continue;
