@@ -87,8 +87,10 @@ int captured_dispatch_timeout = -2;
 uint8_t injected_ui_handling = PLAINROOT_UI_EVENT_UNHANDLED;
 uint32_t ui_event_dispatches = 0;
 uint32_t clipboard_selection_reads = 0;
+bool clipboard_available = true;
+std::string clipboard_contents;
 uint32_t clipboard_writes = 0;
-uint32_t clipboard_cut_insertions = 0;
+uint32_t text_insertions = 0;
 std::string inserted_text;
 uint64_t focused_field = 1;
 }  // namespace
@@ -116,14 +118,22 @@ extern "C" plainroot_ui_result_v1 plainroot_ui_context_get_text_input_v1(
 extern "C" plainroot_ui_result_v1 plainroot_ui_context_insert_text_v1(
     plainroot_ui_context *, const char *text, uint32_t length) {
   inserted_text.assign(text, length);
-  ++clipboard_cut_insertions;
+  ++text_insertions;
   return PLAINROOT_UI_RESULT_OK;
 }
 
 extern "C" int plainroot_wayland_display_set_clipboard_text_v1(
     plainroot_wayland_display *, const char *, size_t, char *, size_t) {
   ++clipboard_writes;
-  return 1;
+  return clipboard_available;
+}
+
+extern "C" int plainroot_wayland_display_get_clipboard_text_v1(
+    plainroot_wayland_display *, uint32_t, const char **text, size_t *length,
+    char *, size_t) {
+  *text = clipboard_contents.c_str();
+  *length = clipboard_contents.size();
+  return clipboard_available;
 }
 
 extern "C" int plainroot_wayland_display_dispatch_with_fds_v1(
@@ -326,7 +336,7 @@ bool test_virtual_selection_suppresses_partial_clipboard() {
   ui_event_dispatches = 0;
   clipboard_selection_reads = 0;
   clipboard_writes = 0;
-  clipboard_cut_insertions = 0;
+  text_insertions = 0;
   std::array<char, 128> error{};
   for (const auto key : {KEY_C, KEY_X}) {
     plainroot_wayland_event_v1 event{};
@@ -348,8 +358,48 @@ bool test_virtual_selection_suppresses_partial_clipboard() {
   }
   injected_ui_handling = PLAINROOT_UI_EVENT_UNHANDLED;
   return require(ui_event_dispatches == 2 && clipboard_selection_reads == 0 &&
-                     clipboard_writes == 0 && clipboard_cut_insertions == 0,
+                     clipboard_writes == 0 && text_insertions == 0,
                  "does not copy or remove only the visible selection slice");
+}
+
+bool test_clipboard_transfer() {
+  plainroot_toolkit_application application;
+  auto window = std::make_unique<plainroot_toolkit_window>();
+  window->application = &application;
+  window->id = 1;
+  window->ui_context = reinterpret_cast<plainroot_ui_context *>(1);
+  application.windows.push_back(std::move(window));
+
+  const auto press = [&](uint32_t code, uint32_t keysym) {
+    plainroot_wayland_event_v1 event{};
+    event.struct_size = sizeof(event);
+    event.type = PLAINROOT_WAYLAND_EVENT_KEY;
+    event.flags = PLAINROOT_WAYLAND_EVENT_FLAG_PRESSED;
+    event.window_id = 1;
+    event.code = code;
+    event.keysym = keysym;
+    event.modifiers = PLAINROOT_WAYLAND_MODIFIER_CONTROL;
+    return plainroot::toolkit::process_event(&application, event, nullptr, 0);
+  };
+
+  text_insertions = 0;
+  injected_ui_handling = PLAINROOT_UI_EVENT_HANDLED;
+  clipboard_contents.clear();
+  if (!require(press(KEY_V, 'v') == PLAINROOT_TOOLKIT_RESULT_OK && text_insertions == 0,
+               "an empty or non-text clipboard preserves the selection")) return false;
+  clipboard_available = false;
+  if (!require(press(KEY_V, 'v') == PLAINROOT_TOOLKIT_RESULT_OK &&
+               press(KEY_X, 'x') == PLAINROOT_TOOLKIT_RESULT_OK && text_insertions == 0,
+               "failed transfers leave the document untouched and dispatch running")) return false;
+  clipboard_available = true;
+  clipboard_contents = "new text";
+  if (!require(press(KEY_V, 'v') == PLAINROOT_TOOLKIT_RESULT_OK &&
+               text_insertions == 1 && inserted_text == clipboard_contents,
+               "paste succeeds on the next transfer")) return false;
+  const auto result = press(KEY_X, 'x');
+  injected_ui_handling = PLAINROOT_UI_EVENT_UNHANDLED;
+  return require(result == PLAINROOT_TOOLKIT_RESULT_OK && text_insertions == 2 &&
+                 inserted_text.empty(), "successful cut removes the selection");
 }
 
 bool test_ready_callback_creates_windows() {
@@ -563,6 +613,7 @@ int main() {
   if (!test_compose() || !test_close_request_veto_and_accept() ||
       !test_alt_shortcut_wayland_event() ||
       !test_virtual_selection_suppresses_partial_clipboard() ||
+      !test_clipboard_transfer() ||
       !test_ready_callback_creates_windows() ||
       !test_deferred_ui_handling_skips_stale_refresh() ||
       !test_output_events_invalidate_snapshot() ||

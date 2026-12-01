@@ -12,6 +12,7 @@
 #include <vector>
 
 #include <glib.h>
+#include <plainroot/core/log.hpp>
 #include <plainroot/ui/text_input.h>
 #include <xkbcommon/xkbcommon-compose.h>
 #include <clocale>
@@ -47,6 +48,11 @@ xkb_compose_state *compose_state(plainroot_toolkit_window *window) {
   xkb_compose_table_unref(table);
   if (state) window->compose.reset(state, xkb_compose_state_unref);
   return state;
+}
+
+plainroot_toolkit_result_v1 clipboard_error(const char *message) {
+  plainroot::core::logging::write(PLAINROOT_LOG_LEVEL_WARN, "toolkit.clipboard", message);
+  return PLAINROOT_TOOLKIT_RESULT_OK;
 }
 
 bool suppresses_ui_defaults(uint8_t handling) {
@@ -556,7 +562,7 @@ process_event(plainroot_toolkit_application *application,
                                       &ui_handled, error_buffer,
                                       error_buffer_size);
       if (result != PLAINROOT_TOOLKIT_RESULT_OK) return result;
-      if (suppresses_ui_defaults(ui_handled))
+      if (window->closed || suppresses_ui_defaults(ui_handled))
         return PLAINROOT_TOOLKIT_RESULT_OK;
       if (ui_handled != 0) {
         if (ui_key == PLAINROOT_UI_KEY_COPY ||
@@ -566,46 +572,38 @@ process_event(plainroot_toolkit_application *application,
           if (plainroot_ui_context_get_selection_v1(
                   window->ui_context, &selected_text, &selected_length) !=
               PLAINROOT_UI_RESULT_OK) {
-            set_error(error_buffer, error_buffer_size,
-                      "unable to read the focused text selection");
-            return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
+            return clipboard_error("Unable to read the focused text selection.");
           }
           if (selected_length != 0) {
-            std::array<char, 512> clipboard_error{};
+            std::array<char, 512> backend_error{};
             if (!plainroot_wayland_display_set_clipboard_text_v1(
                     application->display, selected_text, selected_length,
-                    clipboard_error.data(), clipboard_error.size())) {
-              set_error(error_buffer, error_buffer_size,
-                        clipboard_error.data());
-              return PLAINROOT_TOOLKIT_RESULT_BACKEND_ERROR;
+                    backend_error.data(), backend_error.size())) {
+              return clipboard_error(backend_error.data());
             }
             if (ui_key == PLAINROOT_UI_KEY_CUT &&
                 plainroot_ui_context_insert_text_v1(window->ui_context, "", 0) !=
                     PLAINROOT_UI_RESULT_OK) {
-              set_error(error_buffer, error_buffer_size,
-                        "unable to remove the focused text selection");
-              return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
+              return clipboard_error("Unable to remove the focused text selection.");
             }
           }
         } else {
           const char *clipboard_text = nullptr;
           size_t clipboard_length = 0;
-          std::array<char, 512> clipboard_error{};
+          std::array<char, 512> backend_error{};
           if (!plainroot_wayland_display_get_clipboard_text_v1(
                   application->display, 1000, &clipboard_text,
-                  &clipboard_length, clipboard_error.data(),
-                  clipboard_error.size())) {
-            set_error(error_buffer, error_buffer_size, clipboard_error.data());
-            return PLAINROOT_TOOLKIT_RESULT_BACKEND_ERROR;
+                  &clipboard_length, backend_error.data(),
+                  backend_error.size())) {
+            return clipboard_error(backend_error.data());
           }
+          if (clipboard_length == 0) return PLAINROOT_TOOLKIT_RESULT_OK;
           if (clipboard_length > UINT32_MAX ||
               plainroot_ui_context_insert_text_v1(
                   window->ui_context, clipboard_text,
                   static_cast<uint32_t>(clipboard_length)) !=
                   PLAINROOT_UI_RESULT_OK) {
-            set_error(error_buffer, error_buffer_size,
-                      "unable to insert clipboard text");
-            return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
+            return clipboard_error("Unable to insert clipboard text.");
           }
         }
         return request_window_ui_refresh(window, error_buffer, error_buffer_size);
