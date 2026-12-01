@@ -97,6 +97,10 @@ std::unique_ptr<plainroot_toolkit_font_set> resolve_fonts(
             pattern.get(), FC_FAMILY,
             reinterpret_cast<const FcChar8*>(family)) != FcTrue)
       return nullptr;
+    // Match the spacing of the default UI family across fallback scripts.
+    if (std::string_view(family) == "sans-serif" &&
+        FcPatternAddInteger(pattern.get(), FC_SPACING, FC_PROPORTIONAL) != FcTrue)
+      return nullptr;
     if (options->language != nullptr && *options->language != '\0' &&
         FcPatternAddString(
             pattern.get(), FC_LANG,
