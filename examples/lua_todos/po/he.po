@@ -373,31 +373,26 @@ msgid "Unable to read task priority."
 msgstr "לא ניתן לקרוא את עדיפות המשימה."
 
 #: examples/lua_todos/translation_strings.cpp:89
-#, fuzzy
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "Unable to refresh search results."
 msgstr "לא ניתן לרענן את תוצאות החיפוש."
 
 #: examples/lua_todos/translation_strings.cpp:91
-#, fuzzy
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "Unable to observe the search field."
 msgstr "לא ניתן לעקוב אחר שדה החיפוש."
 
 #: examples/lua_todos/translation_strings.cpp:93
-#, fuzzy
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "Unable to queue task list refresh."
 msgstr "לא ניתן לתזמן רענון של רשימת המשימות."
 
 #: examples/lua_todos/translation_strings.cpp:95
-#, fuzzy
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "Unable to observe the sorting controls."
 msgstr "לא ניתן לעקוב אחר אפשרויות המיון."
 
 #: examples/lua_todos/translation_strings.cpp:97
-#, fuzzy
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "Unable to record task creation time."
 msgstr "לא ניתן לתעד את זמן יצירת המשימה."
