@@ -961,3 +961,28 @@ unavailable. Check `plainroot_toolkit_tray_item_is_available_v1()` before
 hiding the last window. Call `plainroot_toolkit_application_quit()` for the
 normal exit action when using keep-alive, and destroy the tray item before
 releasing its callback data.
+
+## Linux accessibility
+
+Toolkit windows participate in the desktop AT-SPI accessibility bus when the
+session enables accessibility or a screen reader. The private adapter uses
+ATK and atk-bridge from at-spi2-core 2.56 or newer and the toolkit's GLib
+event loop. Desktop clients can read names, states, window-relative logical
+bounds, editable text, caret and selection, and request widget actions.
+Wayland does not supply absolute screen coordinates for ordinary toplevels.
+Password fields expose an empty string and no selection offsets.
+
+The modal subtree replaces background controls during a dialog or sheet.
+Detached popup menus and snackbars join the accessible window. Table headers
+and cells, grouped inline links and calendar days are addressable children.
+Time pickers and range controls expose scalar values. Give a custom widget a
+localized accessible name and description and expose interactive operations
+through its UI control semantics. Applications can enqueue status messages
+with `plainroot_ui_context_announce_accessibility_v1` and request a redraw.
+The active adapter consumes the context event queue after layout.
+
+For an interoperability check, enable the desktop screen reader, start the
+toolkit showcase, and navigate Text & forms. Orca announces the focused
+multiline field, its current line, and checkbox state changes. An AT-SPI
+inspector can query the selection in Unicode character offsets and invoke
+the same checkbox action remotely.

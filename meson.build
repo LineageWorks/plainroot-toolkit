@@ -12,7 +12,7 @@ project(
   ],
 )
 
-ui_dep = dependency('plainroot-ui', version: '>= 0.35.0')
+ui_dep = dependency('plainroot-ui', version: '>= 0.36.0')
 render_dep = dependency('plainroot-render', version: '>= 0.6.0')
 core_dep = dependency('plainroot-core', version: '>= 0.5.0')
 wayland_dep = dependency('plainroot-wayland', version: '>= 0.7.0')
@@ -25,6 +25,9 @@ state_dep = dependency('plainroot-state', version: '>= 0.1.0')
 glib_dep = dependency('glib-2.0', version: '>= 2.66')
 gio_dep = dependency('gio-2.0', version: '>= 2.66')
 systemd_dep = dependency('libsystemd')
+atk_bridge_dep = dependency('atk-bridge-2.0', version: '>= 2.56')
+atk_dep = dependency('atk', version: '>= 2.56')
+a11y_icu_dep = dependency('icu-uc')
 
 toolkit_model_internal = static_library(
   'plainroot-toolkit-model-internal',
@@ -38,6 +41,7 @@ toolkit_library = library(
   'plainroot-toolkit',
   [
     'src/application.cpp',
+    'src/accessibility.cpp',
     'src/application_about.cpp',
     'src/application_theme.cpp',
     'src/application_outputs.cpp',
@@ -72,10 +76,10 @@ toolkit_library = library(
   ],
   dependencies: [ui_dep, render_dep, core_dep, wayland_dep, gfx_vulkan_dep,
                  vulkan_dep, settings_client_dep, state_dep, glib_dep, gio_dep,
-                 xkbcommon_dep, fontconfig_dep],
+                 xkbcommon_dep, fontconfig_dep, atk_dep, atk_bridge_dep, a11y_icu_dep],
   link_with: toolkit_model_internal,
   include_directories: include_directories('include'),
-  cpp_args: ['-DPLAINROOT_TOOLKIT_BUILD', '-fvisibility-inlines-hidden'],
+  cpp_args: ['-DPLAINROOT_TOOLKIT_VERSION="' + meson.project_version() + '"', '-DPLAINROOT_TOOLKIT_BUILD', '-fvisibility-inlines-hidden'],
   version: meson.project_version(),
   soversion: '0',
   gnu_symbol_visibility: 'hidden',
@@ -101,7 +105,7 @@ pkg.generate(
   # Propagate Wayland at link time as toolkit's versioned Wayland references
   # must resolve for consumers using --no-undefined, including uninstalled
   # workspace builds.
-  requires: ['plainroot-ui >= 0.35.0', 'plainroot-wayland >= 0.7.0'],
+  requires: ['plainroot-ui >= 0.36.0', 'plainroot-wayland >= 0.7.0'],
   requires_private: [
     'plainroot-gfx-vulkan >= 0.5.1',
     'plainroot-core >= 0.5.0',
@@ -112,6 +116,9 @@ pkg.generate(
     'plainroot-state >= 0.1.0',
     'glib-2.0 >= 2.66',
     'gio-2.0 >= 2.66',
+    'atk >= 2.56',
+    'atk-bridge-2.0 >= 2.56',
+    'icu-uc',
   ],
 )
 

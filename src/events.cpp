@@ -476,6 +476,8 @@ process_event(plainroot_toolkit_application *application,
     window->keyboard_focused = true;
     if (window->keyboard_focus_callback != nullptr)
       window->keyboard_focus_callback(window->keyboard_focus_user_data, window, 1);
+    if (window->configured && !window->closed && window->ui_context && window->commands)
+      return request_window_ui_refresh(window, error_buffer, error_buffer_size);
     return PLAINROOT_TOOLKIT_RESULT_OK;
   case PLAINROOT_WAYLAND_EVENT_KEYBOARD_FOCUS_OUT: {
     window->keyboard_focused = false;

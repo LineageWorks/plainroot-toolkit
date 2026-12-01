@@ -1,5 +1,6 @@
 #include "internal.hpp"
 #include "window_clear_color.hpp"
+#include "accessibility.hpp"
 
 #include <plainroot/render/text.h>
 
@@ -289,6 +290,7 @@ void record_profile_refresh_completed(plainroot_toolkit_window *window,
 void close_window_backend(plainroot_toolkit_window *window) {
   if (window == nullptr)
     return;
+  forget_accessible_window(window);
   if (window->popup_child != nullptr) {
     auto *child = window->popup_child;
     child->closed = true;
@@ -473,6 +475,7 @@ plainroot_toolkit_result_v1 refresh_window_ui(plainroot_toolkit_window *window,
   }
   if (window->popup_parent != nullptr) window->popup_has_layout = true;
   record_profile(ProfileStage::layout, elapsed_ms(stage_started));
+  sync_accessible_window(window);
   auto *next_commands = plainroot_render_command_list_v2_create();
   if (next_commands == nullptr) {
     set_error(error_buffer, error_buffer_size,
