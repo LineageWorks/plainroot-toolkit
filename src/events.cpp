@@ -369,6 +369,13 @@ process_event(plainroot_toolkit_application *application,
     const uint32_t previous_height = window->height;
     const float previous_scale = window->scale;
     const bool previously_configured = window->configured;
+    const bool previously_suspended = window->suspended;
+    window->suspended = (state.flags & PLAINROOT_WAYLAND_WINDOW_SUSPENDED) != 0;
+    if (previously_suspended && !window->suspended) {
+      window->animation_tick_initialized = false;
+      window->dirty = true;
+      window->frame_pending = false;
+    }
     window->configured = (state.flags & PLAINROOT_WAYLAND_WINDOW_CONFIGURED) != 0;
     window->generation = state.generation;
     window->width = state.width;
@@ -384,14 +391,14 @@ process_event(plainroot_toolkit_application *application,
           "plainroot-toolkit-frame event=configure steady_ns=%llu target=%llu "
           "previously_configured=%u previous_generation=%llu generation=%llu "
           "previous_width=%u previous_height=%u width=%u height=%u "
-          "previous_scale=%.4f scale=%.4f\n",
+          "previous_scale=%.4f scale=%.4f suspended=%u\n",
           static_cast<unsigned long long>(steady_ns),
           static_cast<unsigned long long>(window->id),
           previously_configured ? 1U : 0U,
           static_cast<unsigned long long>(previous_generation),
           static_cast<unsigned long long>(window->generation),
           previous_width, previous_height, window->width, window->height,
-          previous_scale, window->scale);
+          previous_scale, window->scale, window->suspended ? 1U : 0U);
     }
     if (!previously_configured && window->configured)
       record_profile_window_configured(window);

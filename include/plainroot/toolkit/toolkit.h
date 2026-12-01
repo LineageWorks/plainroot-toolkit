@@ -866,6 +866,8 @@ enum plainroot_toolkit_window_state_flags_v1 {
   PLAINROOT_TOOLKIT_WINDOW_KEYBOARD_FOCUSED = 1u << 2,
   PLAINROOT_TOOLKIT_WINDOW_CLOSED = 1u << 3,
   PLAINROOT_TOOLKIT_WINDOW_PRESENTATION_FEEDBACK_AVAILABLE = 1u << 4,
+  /* Optional compositor hint that repainting of the toplevel is suspended. */
+  PLAINROOT_TOOLKIT_WINDOW_SUSPENDED = 1u << 5,
 };
 
 /* Return nonzero to accept the compositor's close request, or zero to keep

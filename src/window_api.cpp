@@ -261,6 +261,7 @@ plainroot_toolkit_window_get_state(const plainroot_toolkit_window *window,
                                       : 0) |
       (window->keyboard_focused ? PLAINROOT_TOOLKIT_WINDOW_KEYBOARD_FOCUSED : 0) |
       (window->closed ? PLAINROOT_TOOLKIT_WINDOW_CLOSED : 0) |
+      (window->suspended ? PLAINROOT_TOOLKIT_WINDOW_SUSPENDED : 0) |
       (plainroot_wayland_display_has_presentation_feedback_v1(
            window->application->display)
            ? PLAINROOT_TOOLKIT_WINDOW_PRESENTATION_FEEDBACK_AVAILABLE

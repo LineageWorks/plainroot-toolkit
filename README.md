@@ -647,8 +647,11 @@ posted callbacks run on the application thread. The application must outlive
 all threads that may post tasks to it. Posting a task wakes the event loop.
 The loop waits on Wayland input, posted work, and settings notifications; it
 uses deadlines for key repeat and snackbar expiry, and ticks active animations
-at roughly 60 Hz. With no pending work or deadline, it sleeps until an event
-arrives instead of polling at a fixed rate.
+at roughly 60 Hz. A toplevel reporting `PLAINROOT_TOOLKIT_WINDOW_SUSPENDED`
+pauses layout, animation ticks and drawing until the compositor resumes it.
+Posted application work, input handling and snackbar expiration keep their
+normal lifecycle. With no pending work or deadline the loop sleeps until the
+next event.
 Output enumeration is a connection-time snapshot. Output IDs are stable for
 that connection; hotplug notifications and refreshed snapshots are not yet
 part of the API.

@@ -183,6 +183,13 @@ plainroot_toolkit_application_run_v1(plainroot_toolkit_application *application,
       if (window->closed)
         continue;
       any_open = true;
+      const auto snackbar_result =
+          plainroot::toolkit::expire_window_snackbar_if_due(
+              window.get(), now, nullptr, error_buffer,
+              error_buffer_size);
+      if (snackbar_result != PLAINROOT_TOOLKIT_RESULT_OK)
+        return snackbar_result;
+      if (window->suspended) continue;
       if (window->external_animation_active && window->configured) {
         any_active_animations = true;
         if (now >= window->external_animation_deadline) {
@@ -197,12 +204,6 @@ plainroot_toolkit_application_run_v1(plainroot_toolkit_application *application,
             window->external_animation_deadline < *next_animation_deadline)
           next_animation_deadline = window->external_animation_deadline;
       }
-      const auto snackbar_result =
-          plainroot::toolkit::expire_window_snackbar_if_due(
-              window.get(), now, nullptr, error_buffer,
-              error_buffer_size);
-      if (snackbar_result != PLAINROOT_TOOLKIT_RESULT_OK)
-        return snackbar_result;
       if (window->ui_context != nullptr) {
         float delta_seconds = 0.0F;
         if (window->animation_tick_initialized) {

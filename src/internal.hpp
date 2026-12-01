@@ -256,6 +256,7 @@ struct plainroot_toolkit_window {
   float pointer_y = 0.0F;
   bool pointer_button_down = false;
   bool configured = false;
+  bool suspended = false;
   bool ready_callback_called = false;
   bool has_presented_frame = false;
   bool renderer_instance_ready = false;
