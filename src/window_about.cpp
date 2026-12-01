@@ -322,15 +322,17 @@ show_about_dialog(plainroot_toolkit_window *window,
 
     window->active_dialog = std::move(dialog);
     widget_transaction.commit();
-    if (!window->configured)
-      return PLAINROOT_TOOLKIT_RESULT_OK;
     std::array<char, 256> error{};
-    const auto result = plainroot::toolkit::request_window_ui_refresh(
-        window, error.data(), error.size());
+    auto result = PLAINROOT_TOOLKIT_RESULT_OK;
+    if (window->configured)
+      result = plainroot::toolkit::request_window_ui_refresh(
+          window, error.data(), error.size());
     if (result != PLAINROOT_TOOLKIT_RESULT_OK) {
       plainroot::toolkit::dismiss_active_dialog(window, false);
       (void)plainroot::toolkit::request_window_ui_refresh(window, error.data(),
                                                           error.size());
+    } else {
+      plainroot::toolkit::cancel_pointer_gesture(window);
     }
     return result;
   } catch (const std::bad_alloc &) {

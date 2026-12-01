@@ -1183,8 +1183,8 @@ PLAINROOT_TOOLKIT_API int plainroot_toolkit_application_has_pointer_gestures_v1(
     const plainroot_toolkit_application *application);
 /* Receives gestures beginning on this window. The event is borrowed for the
  * callback. Cancel rolls back an unfinished sequence, including on pointer
- * focus or seat loss. Replacing the observer starts delivery at the next
- * begin. A null callback clears it. */
+ * focus loss, seat loss, or modal takeover. Replacing the observer starts
+ * delivery at the next begin. A null callback clears it. */
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_window_set_pointer_gesture_callback_v1(
     plainroot_toolkit_window *window,

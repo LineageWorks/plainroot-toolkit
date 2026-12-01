@@ -375,6 +375,9 @@ extern "C" plainroot_toolkit_result_v1 plainroot_toolkit_navigation_host_set_dra
     return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
   host->modal_open = true;
   const auto result = refresh(host);
-  if (result != PLAINROOT_TOOLKIT_RESULT_OK) plainroot::toolkit::close_navigation_drawer(host);
+  if (result != PLAINROOT_TOOLKIT_RESULT_OK)
+    plainroot::toolkit::close_navigation_drawer(host);
+  else
+    plainroot::toolkit::cancel_pointer_gesture(host->attached_window);
   return result;
 }

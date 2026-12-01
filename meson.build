@@ -510,7 +510,8 @@ test('Toolkit native repeat collection lifecycle', model_repeat_tests)
 navigation_host_tests = executable(
   'plainroot-toolkit-navigation-host-tests',
   ['tests/navigation_host_test.cpp', 'src/app_bar.cpp',
-   'src/navigation_host.cpp', 'src/navigation_host_adaptive.cpp'],
+   'src/navigation_host.cpp', 'src/navigation_host_adaptive.cpp',
+   'src/pointer_gestures.cpp', 'src/window_sheets.cpp'],
   dependencies: [ui_dep, render_dep, core_dep, wayland_dep, gfx_vulkan_dep,
                  vulkan_dep, settings_client_dep, state_dep,
                  xkbcommon_dep, fontconfig_dep],

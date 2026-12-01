@@ -921,7 +921,9 @@ compositor-recognized swipes and pinches on the application thread. Each
 sequence begins on a window, reports incremental translation and clockwise
 rotation, and ends or is cancelled. Pinch scale is relative to the beginning
 of the gesture. Applications can preview zoom or navigation during updates,
-commit it on end, and restore the initial state on cancellation.
+commit it on end, and restore the initial state on cancellation. Opening a
+modal interrupts the parent window’s gesture. The observer resumes with a new
+gesture after the modal closes.
 
 `plainroot_toolkit_application_has_pointer_gestures_v1()` reports current seat
 support. A compositor may reserve some gestures for desktop navigation.

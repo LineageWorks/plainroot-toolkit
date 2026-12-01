@@ -333,6 +333,87 @@ struct Fixture {
   }
 };
 
+bool modal_takeover_cancels_gestures() {
+  Fixture fixture(PLAINROOT_UI_TEXT_LTR);
+  if (!fixture.valid()) return false;
+  auto *sheet = plainroot_ui_box_create_v1(fixture.context, PLAINROOT_UI_AXIS_VERTICAL, 0, 0);
+  if (!sheet) return false;
+  struct Observer {
+    std::vector<plainroot_toolkit_pointer_gesture_v1> events;
+    plainroot_ui_widget *sheet{};
+    plainroot_toolkit_result_v1 opened = PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  } seen;
+  seen.sheet = sheet;
+  const auto observe = [](void *data, plainroot_toolkit_window *window,
+                          const plainroot_toolkit_pointer_gesture_v1 *gesture) {
+    auto &seen = *static_cast<Observer *>(data);
+    seen.events.push_back(*gesture);
+    if (gesture->phase == PLAINROOT_TOOLKIT_GESTURE_UPDATE && seen.sheet) {
+      plainroot_toolkit_sheet_options_v1 options{};
+      options.struct_size = sizeof(options);
+      options.height = 140;
+      auto *sheet = seen.sheet;
+      seen.sheet = nullptr;
+      seen.opened = plainroot_toolkit_window_show_bottom_sheet_v1(window, sheet, &options);
+    } else if (gesture->phase == PLAINROOT_TOOLKIT_GESTURE_CANCEL) {
+      // A cancellation handler can end the same interaction during teardown.
+      plainroot::toolkit::cancel_pointer_gesture(window);
+    }
+  };
+  if (plainroot_toolkit_window_set_pointer_gesture_callback_v1(&fixture.window, observe, &seen) !=
+      PLAINROOT_TOOLKIT_RESULT_OK) return false;
+
+  plainroot_wayland_event_v1 e{};
+  e.type = PLAINROOT_WAYLAND_EVENT_POINTER_PINCH;
+  e.gesture_fingers = 3;
+  e.scale = 1;
+  auto dispatch = [&](uint32_t phase) {
+    e.gesture_phase = phase;
+    plainroot::toolkit::dispatch_pointer_gesture(&fixture.window, e);
+  };
+  dispatch(PLAINROOT_WAYLAND_GESTURE_BEGIN);
+  e.time_milliseconds = 109;
+  e.scale = 1.5f;
+  e.delta_x = -2.5f;
+  e.gesture_rotation_degrees = 8;
+  dispatch(PLAINROOT_WAYLAND_GESTURE_UPDATE);
+  if (!require(seen.opened == PLAINROOT_TOOLKIT_RESULT_OK && seen.events.size() == 3,
+               "showing a sheet inside an update immediately cancels the gesture")) return false;
+  const auto cancelled = seen.events.back();
+  if (!require(cancelled.phase == PLAINROOT_TOOLKIT_GESTURE_CANCEL &&
+               cancelled.kind == PLAINROOT_TOOLKIT_GESTURE_PINCH && cancelled.fingers == 3 &&
+               cancelled.time_milliseconds == 109 && cancelled.scale == 1.5f &&
+               cancelled.delta_x == 0 && cancelled.delta_y == 0 && cancelled.rotation_degrees == 0,
+               "cancellation retains pinch identity and progress with zero incremental motion")) return false;
+  dispatch(PLAINROOT_WAYLAND_GESTURE_UPDATE);
+  dispatch(PLAINROOT_WAYLAND_GESTURE_END);
+  dispatch(PLAINROOT_WAYLAND_GESTURE_BEGIN);
+  if (plainroot_toolkit_window_dismiss_sheet_v1(&fixture.window) != PLAINROOT_TOOLKIT_RESULT_OK) return false;
+  dispatch(PLAINROOT_WAYLAND_GESTURE_UPDATE);
+  dispatch(PLAINROOT_WAYLAND_GESTURE_END);
+  if (!require(seen.events.size() == 3, "gestures that began under the sheet stay suppressed after dismissal"))
+    return false;
+
+  dispatch(PLAINROOT_WAYLAND_GESTURE_BEGIN);
+  plainroot_ui_modal_options_v1 modal{};
+  modal.struct_size = sizeof(modal);
+  if (plainroot_ui_context_show_modal_v1(fixture.context, sheet, &modal, nullptr, nullptr) != PLAINROOT_UI_RESULT_OK)
+    return false;
+  dispatch(PLAINROOT_WAYLAND_GESTURE_UPDATE);
+  if (!require(seen.events.size() == 5 && seen.events.back().phase == PLAINROOT_TOOLKIT_GESTURE_CANCEL,
+               "direct UI modals cancel on the next protocol event")) return false;
+  if (plainroot_ui_context_dismiss_modal_immediately_v1(fixture.context) != PLAINROOT_UI_RESULT_OK)
+    return false;
+  dispatch(PLAINROOT_WAYLAND_GESTURE_END);
+  e.type = PLAINROOT_WAYLAND_EVENT_POINTER_SWIPE;
+  dispatch(PLAINROOT_WAYLAND_GESTURE_BEGIN);
+  dispatch(PLAINROOT_WAYLAND_GESTURE_UPDATE);
+  dispatch(PLAINROOT_WAYLAND_GESTURE_END);
+  return require(seen.events.size() == 8 && seen.events.back().phase == PLAINROOT_TOOLKIT_GESTURE_END &&
+                 seen.events.back().kind == PLAINROOT_TOOLKIT_GESTURE_SWIPE,
+                 "the same observer receives a full new sequence after modal dismissal");
+}
+
 bool adaptive_breakpoints() {
   Fixture fixture(PLAINROOT_UI_TEXT_LTR);
   if (!require(fixture.valid(), "creates and attaches an adaptive navigation host"))
@@ -1356,7 +1437,7 @@ int main() {
     std::cerr << "No test font found. Set PLAINROOT_UI_TEST_FONT to a TTF/OTF file.\n";
     return 77;
   }
-  if (!adaptive_breakpoints() || !destination_scroll_positions_are_independent() ||
+  if (!modal_takeover_cancels_gestures() || !adaptive_breakpoints() || !destination_scroll_positions_are_independent() ||
       !explicit_navigation_intent() ||
       !navigation_respects_reduced_motion() ||
       !navigation_direction_mirrors_in_rtl() ||

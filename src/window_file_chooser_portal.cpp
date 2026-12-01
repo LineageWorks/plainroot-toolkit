@@ -641,10 +641,13 @@ void start_portal_request(const StateRef &state) {
     queue_async_failure(state, "The Toolkit event context is unavailable.");
     return;
   }
-  ThreadDefaultContext thread_default(state->application->main_context);
-  g_bus_get(G_BUS_TYPE_SESSION,
-            reinterpret_cast<GCancellable *>(state->cancellable), bus_ready,
-            holder);
+  {
+    ThreadDefaultContext thread_default(state->application->main_context);
+    g_bus_get(G_BUS_TYPE_SESSION,
+              reinterpret_cast<GCancellable *>(state->cancellable), bus_ready,
+              holder);
+  }
+  cancel_pointer_gesture(state->window);
 }
 
 void complete_chooser(const StateRef &state,

@@ -75,14 +75,17 @@ plainroot_toolkit_result_v1 show_sheet(
 
     sheet->owned_content = owned_content.release();
     window->active_sheet = std::move(sheet);
-    if (!window->configured) return PLAINROOT_TOOLKIT_RESULT_OK;
     std::array<char, 256> error{};
-    const auto result = plainroot::toolkit::request_window_ui_refresh(
-        window, error.data(), error.size());
+    auto result = PLAINROOT_TOOLKIT_RESULT_OK;
+    if (window->configured)
+      result = plainroot::toolkit::request_window_ui_refresh(
+          window, error.data(), error.size());
     if (result != PLAINROOT_TOOLKIT_RESULT_OK) {
       plainroot::toolkit::dismiss_active_sheet(window, false);
       (void)plainroot::toolkit::request_window_ui_refresh(window, error.data(),
                                                   error.size());
+    } else {
+      plainroot::toolkit::cancel_pointer_gesture(window);
     }
     return result;
   } catch (const std::bad_alloc &) {
