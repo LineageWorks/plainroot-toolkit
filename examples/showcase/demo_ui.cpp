@@ -1238,55 +1238,74 @@ bool DemoUi::build_screen(std::string *error) {
   if (!adaptive_content_demo_->append(context_, adaptive_content_page, error))
     return false;
   const auto add_destination = [&](uint32_t id, const char *label,
-                                   uint32_t icon,
+                                   const char *description, uint32_t icon,
                                    plainroot_ui_widget *page) {
+    page_info_.at(id) = {label, description};
     return plainroot_toolkit_navigation_host_add_destination_v2(
                navigation_host_, id, label,
                static_cast<uint32_t>(std::string_view(label).size()), icon,
                page) == PLAINROOT_TOOLKIT_RESULT_OK;
   };
-  if (!add_destination(1, _("Text & forms"), PLAINROOT_UI_ICON_EDIT,
+  if (!add_destination(1, _("Text & forms"),
+          _("Enter a name for this device."), PLAINROOT_UI_ICON_EDIT,
                        forms_page) ||
-      !add_destination(2, _("Choices"), PLAINROOT_UI_ICON_CHECK,
+      !add_destination(2, _("Choices"),
+          _("Compare single and multiple selection controls."), PLAINROOT_UI_ICON_CHECK,
                        choices_page) ||
-      !add_destination(3, _("Range"), PLAINROOT_UI_ICON_SETTINGS,
+      !add_destination(3, _("Range"),
+          _("Change the value with arrow keys or the buttons."), PLAINROOT_UI_ICON_SETTINGS,
                        range_page) ||
-      !add_destination(4, _("Media"), PLAINROOT_UI_ICON_FAVORITE,
+      !add_destination(4, _("Media"),
+          _("This player is an interactive demo. It does not play audio."), PLAINROOT_UI_ICON_FAVORITE,
                        media_page) ||
-      !add_destination(5, _("Markdown"), PLAINROOT_UI_ICON_INFO,
+      !add_destination(5, _("Markdown"),
+          _("Browse the toolkit README as Markdown source or as a rendered document."), PLAINROOT_UI_ICON_INFO,
                        markdown_page) ||
-      !add_destination(6, _("System info"), PLAINROOT_UI_ICON_INFO,
+      !add_destination(6, _("System info"),
+          _("Live, read-only host metrics sampled from Linux procfs."), PLAINROOT_UI_ICON_INFO,
                        system_info_page) ||
-      !add_destination(7, _("Styling"), PLAINROOT_UI_ICON_EDIT,
+      !add_destination(7, _("Styling"),
+          _("Resize the window to see the card padding change."), PLAINROOT_UI_ICON_EDIT,
                        styling_page) ||
-      !add_destination(8, _("Icons & buttons"), PLAINROOT_UI_ICON_ADD,
+      !add_destination(8, _("Icons & buttons"),
+          _("The app bar has two trailing action slots. This example swaps the page menu for one direct page action while keeping application options visible."), PLAINROOT_UI_ICON_ADD,
                        icons_buttons_page) ||
-      !add_destination(9, _("Cards and chips"), PLAINROOT_UI_ICON_FAVORITE,
+      !add_destination(9, _("Cards and chips"),
+          _("Activate a chip to see its action or filter state here."), PLAINROOT_UI_ICON_FAVORITE,
                        cards_page) ||
-      !add_destination(10, _("Menus & tooltips"), PLAINROOT_UI_ICON_MORE,
+      !add_destination(10, _("Menus & tooltips"),
+          _("Scroll with the wheel or use Up and Down; keyboard focus stays visible."), PLAINROOT_UI_ICON_MORE,
                        menus_page) ||
-      !add_destination(11, _("Progress & feedback"), PLAINROOT_UI_ICON_CHECK,
+      !add_destination(11, _("Progress & feedback"),
+          _("Snackbars provide brief updates and allow a single optional action."), PLAINROOT_UI_ICON_CHECK,
                        status_page) ||
-      !add_destination(12, _("Dialogs"), PLAINROOT_UI_ICON_INFO,
+      !add_destination(12, _("Dialogs"),
+          _("Compare alerts and confirmations and try their keyboard actions."), PLAINROOT_UI_ICON_INFO,
                        dialogs_page) ||
-      !add_destination(13, _("Sheets"), PLAINROOT_UI_ICON_MENU,
+      !add_destination(13, _("Sheets"),
+          _("A modal sheet rises from the bottom for a focused, short task."), PLAINROOT_UI_ICON_MENU,
                        sheets_page) ||
-      !add_destination(14, _("Date & time"), PLAINROOT_UI_ICON_SETTINGS,
+      !add_destination(14, _("Date & time"),
+          _("Choose a wall-clock time with a clock dial or text input."), PLAINROOT_UI_ICON_SETTINGS,
                        date_time_page) ||
-      !add_destination(15, _("Motion"), PLAINROOT_UI_ICON_MORE,
+      !add_destination(15, _("Motion"),
+          _("Replay either direction to inspect the transition more than once."), PLAINROOT_UI_ICON_MORE,
                        motion_page) ||
-      !add_destination(16, _("Tree"), PLAINROOT_UI_ICON_FOLDER,
+      !add_destination(16, _("Tree"),
+          _("Browse nested items with the keyboard or pointer. Expand lazy nodes to see loading, error, and retry behavior."), PLAINROOT_UI_ICON_FOLDER,
                        tree_page)) {
     set_error(error, _("unable to add a showcase destination"));
     return false;
   }
 #ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
-  if (!add_destination(17, _("Lua UI"), PLAINROOT_UI_ICON_EDIT, lua_page)) {
+  if (!add_destination(17, _("Lua UI"),
+          _("Explore controls declared in Lua and connected to application state."), PLAINROOT_UI_ICON_EDIT, lua_page)) {
     set_error(error, _("unable to add a showcase destination"));
     return false;
   }
 #endif
-  if (!add_destination(18, _("Adaptive content"), PLAINROOT_UI_ICON_INFO,
+  if (!add_destination(18, _("Adaptive content"),
+          _("The layout changes from a single feed to list and detail panes, then adds supporting content as the window grows."), PLAINROOT_UI_ICON_INFO,
                        adaptive_content_page)) {
     set_error(error, _("unable to add a showcase destination"));
     return false;

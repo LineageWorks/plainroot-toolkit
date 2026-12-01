@@ -2479,3 +2479,23 @@ msgstr "LICENSES"
 #: examples/showcase/demo_tree.cpp:204
 msgid "patches"
 msgstr "patches"
+
+#: examples/showcase/demo_app_bar.cpp
+msgid "Page information"
+msgstr "Seiteninformationen"
+
+#: examples/showcase/demo_app_bar.cpp
+msgid "Unable to open page information."
+msgstr "Seiteninformationen konnten nicht geöffnet werden."
+
+#: examples/showcase/demo_ui.cpp
+msgid "Compare single and multiple selection controls."
+msgstr "Vergleichen Sie die einfache und die mehrfache Auswahl."
+
+#: examples/showcase/demo_ui.cpp
+msgid "Compare alerts and confirmations and try their keyboard actions."
+msgstr "Vergleichen Sie Hinweis- und Bestätigungsdialoge und probieren Sie die Tastaturbedienung aus."
+
+#: examples/showcase/demo_ui.cpp
+msgid "Explore controls declared in Lua and connected to application state."
+msgstr "Erkunden Sie in Lua deklarierte Steuerelemente, die mit dem Anwendungszustand verbunden sind."

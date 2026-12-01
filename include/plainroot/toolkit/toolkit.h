@@ -426,6 +426,20 @@ typedef struct plainroot_toolkit_sheet_options_v2 {
   uint32_t dismiss_on_drag;
 } plainroot_toolkit_sheet_options_v2;
 
+/* A toolkit-composed information sheet. All three UTF-8 strings are copied
+ * before return. The window's locale direction controls layout. */
+typedef struct plainroot_toolkit_information_panel_options_v1 {
+  uint32_t struct_size;
+  const char *title_utf8;
+  uint32_t title_length;
+  const char *description_utf8;
+  uint32_t description_length;
+  const char *close_action_utf8;
+  uint32_t close_action_length;
+  plainroot_toolkit_sheet_dismissed_fn dismissed;
+  void *user_data;
+} plainroot_toolkit_information_panel_options_v1;
+
 /* Text and labels are copied while the dialog is built. The consumer supplies
  * localized strings and the resolved layout direction. The primary action is
  * the sole action in an alert; confirmations also require a secondary label.
@@ -1320,6 +1334,13 @@ plainroot_toolkit_window_show_save_files_v1(
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_window_cancel_file_chooser_v1(
     plainroot_toolkit_window *window);
+/* Presents page information at the bottom on compact windows and at logical
+ * inline-end from 600 logical pixels. Resizing preserves modal focus. Escape,
+ * backdrop, the close button, and window_dismiss_sheet_v1 dismiss the panel. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_window_show_information_panel_v1(
+    plainroot_toolkit_window *window,
+    const plainroot_toolkit_information_panel_options_v1 *options);
 /* Presents one modal sheet in the window. Only one dialog or sheet can be
  * active at a time. The consumer owns the content composition; the toolkit
  * manages presentation, modality, dismissal, and window lifecycle. */

@@ -20,6 +20,21 @@ void DemoUi::app_bar_home_activated(void* data, plainroot_ui_widget*) {
   (void)plainroot_toolkit_navigation_host_set_active_v1(self->navigation_host_, 1);
 }
 void DemoUi::app_bar_info_activated(void* data, plainroot_ui_widget*) {
+  auto* self = static_cast<DemoUi*>(data);
+  const uint32_t id = plainroot_toolkit_navigation_host_get_active_v1(self->navigation_host_);
+  if (id >= self->page_info_.size() || self->page_info_[id].title.empty()) return;
+  const auto& page = self->page_info_[id];
+  const std::string_view close = _("Close");
+  const plainroot_toolkit_information_panel_options_v1 options{
+      sizeof(options), page.title.data(), static_cast<uint32_t>(page.title.size()),
+      page.description.data(), static_cast<uint32_t>(page.description.size()),
+      close.data(), static_cast<uint32_t>(close.size()), nullptr, nullptr};
+  if (plainroot_toolkit_window_show_information_panel_v1(self->window_, &options) !=
+      PLAINROOT_TOOLKIT_RESULT_OK)
+    std::fprintf(stderr, "showcase: %s\n", _("Unable to open page information."));
+}
+
+void DemoUi::app_bar_about_activated(void* data, plainroot_ui_widget*) {
   std::string error;
   if (!static_cast<DemoUi*>(data)->show_about_dialog(&error))
     std::fprintf(stderr, "showcase: %s\n", error.c_str());
@@ -54,7 +69,7 @@ void DemoUi::app_bar_toggle_navigation(void* data, plainroot_ui_widget*) {
 
 void DemoUi::update_app_bar_demo(uint32_t mode) {
   auto page_action = action(2, PLAINROOT_UI_ICON_INFO,
-      _("About this demo"), app_bar_info_activated, this);
+      _("Page information"), app_bar_info_activated, this);
   if (mode == 3) page_action.enabled = 0;
   const bool show_page_menu = mode == 0;
   const uint32_t action_count = mode == 1 || mode == 3 ? 1U : 0U;
@@ -95,7 +110,7 @@ bool DemoUi::configure_app_bar_demo(plainroot_ui_widget* parent, std::string* er
           navigation_host_, id, nullptr, 0);
     const auto info = action(kDestinationInfoActionIdBase + id,
                              PLAINROOT_UI_ICON_INFO,
-                             _("About this demo"), app_bar_info_activated,
+                             _("Page information"), app_bar_info_activated,
                              this);
     return plainroot_toolkit_navigation_host_set_destination_actions_v2(
         navigation_host_, id, &info, 1);
@@ -113,21 +128,12 @@ bool DemoUi::configure_app_bar_demo(plainroot_ui_widget* parent, std::string* er
       navigation_host_, &home);
   if (result != PLAINROOT_TOOLKIT_RESULT_OK)
     return fail("navigation action", 0, result);
-  for (uint32_t id = 1; id <= 13; ++id) {
+  for (uint32_t id = 1; id < page_info_.size(); ++id) {
+    if (page_info_[id].title.empty()) continue;
     result = set_destination_info_action(id);
     if (result != PLAINROOT_TOOLKIT_RESULT_OK)
       return fail("destination actions", id, result);
   }
-  for (uint32_t id = 14; id <= 16; ++id) {
-    result = set_destination_info_action(id);
-    if (result != PLAINROOT_TOOLKIT_RESULT_OK)
-      return fail("destination actions", id, result);
-  }
-#ifdef PLAINROOT_TOOLKIT_SHOWCASE_HAS_LUA_UI
-  result = set_destination_info_action(17);
-  if (result != PLAINROOT_TOOLKIT_RESULT_OK)
-    return fail("destination actions", 17, result);
-#endif
   const auto create_menu = [&](plainroot_ui_widget** target,
                                const char* first_label,
                                plainroot_toolkit_app_bar_action_fn first_action,
@@ -147,7 +153,7 @@ bool DemoUi::configure_app_bar_demo(plainroot_ui_widget* parent, std::string* er
            add_menu_item(second_label, second_action);
   };
   if (!create_menu(&app_bar_global_menu_, _("About this demo"),
-                   app_bar_info_activated, _("Change theme"),
+                   app_bar_about_activated, _("Change theme"),
                    app_bar_theme_activated))
     return fail("application menu creation", 0,
                 PLAINROOT_TOOLKIT_RESULT_UI_ERROR);
@@ -163,7 +169,7 @@ bool DemoUi::configure_app_bar_demo(plainroot_ui_widget* parent, std::string* er
     return fail("application menu", 0, result);
 
   if (!create_menu(&app_bar_demo_menu_, _("Toggle Home/Back action"),
-                   app_bar_toggle_navigation, _("About this demo"),
+                   app_bar_toggle_navigation, _("Page information"),
                    app_bar_info_activated))
     return fail("page menu creation", 8,
                 PLAINROOT_TOOLKIT_RESULT_UI_ERROR);

@@ -794,7 +794,8 @@ an app-wide Application options menu remains available on every destination,
 while the active page can show its own Page options menu or replace it with a
 direct action. The page demonstrates both menus together, one enabled action,
 a disabled page action, the global menu by itself, and Home/Back leading-action
-replacement. Other destinations retain their own Info action. Labels ship in
+replacement. The page information action opens a panel with guidance for the active
+destination. The application menu opens the separate About dialog. Labels ship in
 English, German, Russian, Arabic, and Hebrew.
 
 Bottom and side sheets accept consumer-composed, detached UI containers. The
@@ -802,6 +803,13 @@ toolkit handles modal input, Escape and backdrop dismissal, animated dismissal,
 focus restoration, and synchronous cleanup when a window closes. Side sheets
 use logical inline-end placement and follow RTL automatically. A window can have
 only one active dialog or sheet at a time.
+
+Call `plainroot_toolkit_window_show_information_panel_v1` with a translated
+title, description, and close label. The toolkit builds the scrollable panel,
+moves it from the bottom to logical inline-end at 600 logical pixels, and
+keeps keyboard focus inside it while the window resizes. The close button,
+Escape, backdrop, and `plainroot_toolkit_window_dismiss_sheet_v1` return focus
+to the invoking control.
 
 Register shortcuts with stable action IDs and callbacks. Printable keys use
 the active keyboard layout and lowercase Unicode key identity; named keys use

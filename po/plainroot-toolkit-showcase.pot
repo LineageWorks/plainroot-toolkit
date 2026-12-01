@@ -2146,3 +2146,23 @@ msgstr ""
 #: examples/showcase/demo_range_media.cpp
 msgid "Carousel"
 msgstr ""
+
+#: examples/showcase/demo_app_bar.cpp
+msgid "Page information"
+msgstr ""
+
+#: examples/showcase/demo_app_bar.cpp
+msgid "Unable to open page information."
+msgstr ""
+
+#: examples/showcase/demo_ui.cpp
+msgid "Compare single and multiple selection controls."
+msgstr ""
+
+#: examples/showcase/demo_ui.cpp
+msgid "Compare alerts and confirmations and try their keyboard actions."
+msgstr ""
+
+#: examples/showcase/demo_ui.cpp
+msgid "Explore controls declared in Lua and connected to application state."
+msgstr ""

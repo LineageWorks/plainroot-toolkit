@@ -49,6 +49,7 @@ struct plainroot_toolkit_dialog_state {
 };
 
 struct plainroot_toolkit_sheet_state {
+  plainroot_ui_widget *owned_content = nullptr;
   plainroot_toolkit_window *window = nullptr;
   plainroot_toolkit_sheet_dismissed_fn dismissed = nullptr;
   void *user_data = nullptr;

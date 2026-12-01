@@ -11,6 +11,8 @@
 #include <plainroot/toolkit_lua/toolkit_lua.h>
 #endif
 
+#include <array>
+#include <string_view>
 #include <condition_variable>
 #include <cstdint>
 #include <memory>
@@ -64,6 +66,9 @@ private:
 
   bool configure_app_bar_demo(plainroot_ui_widget* parent, std::string* error);
   void update_app_bar_demo(uint32_t mode);
+  struct PageInfo { std::string_view title; std::string_view description; };
+  std::array<PageInfo, 19> page_info_{};
+  static void app_bar_about_activated(void* data, plainroot_ui_widget* button);
   bool app_bar_back_navigation_ = false;
   static void app_bar_home_activated(void* data, plainroot_ui_widget* button);
   static void app_bar_info_activated(void* data, plainroot_ui_widget* button);

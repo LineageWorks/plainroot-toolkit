@@ -180,6 +180,64 @@ bool open_compact_details(plainroot_ui_context* context) {
   return true;
 }
 
+bool information_panel_lifecycle() {
+  Context context;
+  if (!context) return false;
+  auto* ui = context.get();
+  auto* opener = plainroot_ui_button_create_v1(ui, "Info", 4, 0, nullptr, nullptr);
+  auto* page = plainroot_ui_box_create_v1(ui, PLAINROOT_UI_AXIS_VERTICAL, 0, 1);
+  if (!page || !opener || plainroot_ui_widget_add_child_v1(page, opener) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_context_set_root_v1(ui, page) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_accessibility_perform_action_v1(
+          opener, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS) != PLAINROOT_UI_RESULT_OK)
+    return false;
+  plainroot_toolkit_application app{};
+  app.owner_thread = std::this_thread::get_id();
+  plainroot_toolkit_window window{};
+  window.application = &app;
+  window.ui_context = ui;
+  unsigned calls = 0;
+  const auto dismissed = [](void* data, plainroot_toolkit_window*,
+                            plainroot_toolkit_sheet_dismiss_reason_v1) {
+    ++*static_cast<unsigned*>(data);
+  };
+  const plainroot_toolkit_information_panel_options_v1 options{
+      sizeof(options), "Page", 4, "Details", 7, "Close", 5, dismissed, &calls};
+  const auto focused = [](plainroot_ui_widget* widget) {
+    plainroot_ui_accessibility_info_v1 info{};
+    info.struct_size = sizeof(info);
+    return widget && plainroot_ui_widget_accessibility_v1(widget, &info) ==
+        PLAINROOT_UI_RESULT_OK && (info.state & PLAINROOT_UI_WIDGET_STATE_FOCUSED);
+  };
+  for (bool use_escape : {false, true}) {
+    if (!require(plainroot_toolkit_window_show_information_panel_v1(&window, &options) ==
+                     PLAINROOT_TOOLKIT_RESULT_OK, "opens or reopens page information") ||
+        !require(plainroot_toolkit_window_show_information_panel_v1(&window, &options) !=
+                     PLAINROOT_TOOLKIT_RESULT_OK, "rejects a second modal"))
+      return false;
+    for (float width : {390.0F, 768.0F, 1366.0F}) {
+      if (!layout(ui, width, 768) ||
+          !require(focused(named_widget(window.active_sheet->owned_content, "Close")),
+                   "resizing keeps focus on the panel close action"))
+        return false;
+    }
+    if (use_escape) {
+      plainroot_ui_event_v1 escape{};
+      escape.struct_size = sizeof(escape);
+      escape.type = PLAINROOT_UI_EVENT_KEY_DOWN;
+      escape.key = PLAINROOT_UI_KEY_ESCAPE;
+      if (plainroot_ui_context_handle_event_v1(ui, &escape) != PLAINROOT_UI_RESULT_OK)
+        return false;
+    } else if (plainroot_ui_widget_accessibility_perform_action_v1(
+                   named_widget(window.active_sheet->owned_content, "Close"),
+                   PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT) != PLAINROOT_UI_RESULT_OK)
+      return false;
+    if (!require(focused(opener) && !window.active_sheet,
+                 "dismissal restores focus and releases the managed sheet")) return false;
+  }
+  return require(calls == 2, "each completed panel sends one dismissal callback");
+}
+
 bool adaptive_content_layouts() {
   Context context;
   if (!require(static_cast<bool>(context),
@@ -524,7 +582,7 @@ int main() {
                    error.size()) == PLAINROOT_I18N_RESULT_OK,
                "binds Showcase translations"))
     return 1;
-  return adaptive_content_layouts() &&
+  return information_panel_lifecycle() && adaptive_content_layouts() &&
                  adaptive_content_in_navigation_shell() &&
                  rtl_list_detail_order()
              ? 0
