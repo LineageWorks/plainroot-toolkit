@@ -35,8 +35,8 @@ return {
       maximum_items = 50,
       fields = {
         { id = "title", type = "text" },
-        { id = "status", type = "text" },
-        { id = "toggle_label", type = "text" },
+        { id = "done", type = "bool" },
+        { id = "has_description", type = "bool" },
         { id = "edit_label", type = "text" },
         { id = "description", type = "text" },
         { id = "priority", type = "text" },
@@ -56,6 +56,7 @@ return {
     "dialogs.present",
     "forms.validate",
     "models.read",
+    "models.write",
     "state.read",
     "state.write",
   },

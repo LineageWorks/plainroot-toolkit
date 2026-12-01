@@ -3,9 +3,11 @@
 `tasks.ui.lua` declares the task-list controls, filtering, sorting, empty state,
 and keyed row template with the toolkit's data-only Lua format.
 `task_editor.ui.lua` declares the shared add/edit dialog form.
-The native host owns task records, stable IDs, typed add/edit/toggle/remove
-commands, title and description validation, and the collection projection
-supplied to the view.
+The native host owns task records, stable IDs, add/edit/remove commands,
+validation, and the collection supplied to the view. Checking a task sends
+its typed ID and proposed `done` value to the host. The host queues the change
+and publishes the updated snapshot. Each row uses its `has_description`
+Boolean to show a description only when it contains text.
 
 The native host also owns the editor's `plainroot-state::FormController` and
 passes its handle to the Lua view. The controller outlives the view, so this

@@ -416,6 +416,21 @@ typedef void (*plainroot_toolkit_lua_number_changed_fn)(
     void *user_data, const char *binding_id_utf8, uint32_t binding_id_length,
     double value);
 
+/* A user edit proposes a new value for one field of a host-owned item.
+ * All pointers are borrowed for this synchronous UI-thread callback. Copy
+ * what you need and publish the accepted snapshot after event dispatch. */
+typedef struct plainroot_toolkit_lua_row_edit_v1 {
+  uint32_t struct_size;
+  const char *collection_utf8;
+  uint32_t collection_length;
+  plainroot_toolkit_model_value_v1 key;
+  const char *field_utf8;
+  uint32_t field_length;
+  plainroot_toolkit_model_value_v1 value;
+} plainroot_toolkit_lua_row_edit_v1;
+typedef void (*plainroot_toolkit_lua_row_edit_fn)(
+    void *user_data, const plainroot_toolkit_lua_row_edit_v1 *edit);
+
 typedef struct plainroot_toolkit_lua_view_options_v1 {
   uint32_t struct_size;
   uint32_t maximum_nodes; /* Zero selects 1024; hard maximum is 4096. */
@@ -453,6 +468,8 @@ typedef struct plainroot_toolkit_lua_view_options_v1 {
    * while it is alive. If form_field nodes are present, their binding IDs
    * must exactly match the controller's field names. */
   plainroot_state_form *form_controller;
+  /* Required by writable repeat templates, called with options.user_data. */
+  plainroot_toolkit_lua_row_edit_fn row_edit;
 } plainroot_toolkit_lua_view_options_v1;
 
 /* A host-resolved source for one manifest view. The host must resolve the

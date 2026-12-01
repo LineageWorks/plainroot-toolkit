@@ -201,7 +201,7 @@ bool load_manifest_model(Resources *resources, std::string *error) {
       return false;
     }
     constexpr std::string_view expected_fields[]{
-        "title", "status", "toggle_label", "edit_label", "description",
+        "title", "done", "has_description", "edit_label", "description",
         "priority", "created_at"};
     if (model.field_count != std::size(expected_fields)) {
       if (error != nullptr)
@@ -214,12 +214,15 @@ bool load_manifest_model(Resources *resources, std::string *error) {
          ++field_index) {
       plainroot_toolkit_lua_manifest_model_field_v1 source{};
       source.struct_size = sizeof(source);
+      const auto field_name = expected_fields[field_index];
+      const auto expected_type = field_name == "done" || field_name == "has_description"
+          ? PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_BOOL : PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_TEXT;
       if (plainroot_toolkit_lua_application_manifest_get_model_field_v1(
               resources->manifest, index, field_index, &source) !=
               PLAINROOT_TOOLKIT_LUA_RESULT_OK ||
-          source.value_type != PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_TEXT) {
+          source.value_type != expected_type) {
         if (error != nullptr)
-          *error = "task model fields must be declared as text";
+          *error = "task model field type differs from the native projection";
         return false;
       }
       if (source.id_length != expected_fields[field_index].size() ||
@@ -280,7 +283,7 @@ bool load_application_manifest(Resources *resources, std::string *error) {
   if (resources == nullptr) return false;
   constexpr const char *capability_ids[]{
       "commands.dispatch", "dialogs.present", "forms.validate",
-      "models.read", "state.read", "state.write"};
+      "models.read", "models.write", "state.read", "state.write"};
   std::array<plainroot_toolkit_lua_capability_definition_v1,
              std::size(capability_ids)> capabilities{};
   for (size_t index = 0; index < capabilities.size(); ++index) {
@@ -416,6 +419,14 @@ plainroot_toolkit_lua_model_value_v1 model_text(std::string_view value) {
   return result;
 }
 
+plainroot_toolkit_lua_model_value_v1 model_bool(bool checked) {
+  plainroot_toolkit_lua_model_value_v1 result{};
+  result.struct_size = sizeof(result);
+  result.value_type = PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_BOOL;
+  result.value.boolean = checked;
+  return result;
+}
+
 plainroot_toolkit_lua_model_value_v1 model_u64(uint64_t value) {
   plainroot_toolkit_lua_model_value_v1 result{};
   result.struct_size = sizeof(result);
@@ -464,7 +475,7 @@ std::string created_at_text(const Task &task) {
   return label;
 }
 
-enum class ActionKind { add, save, cancel, edit, toggle, remove };
+enum class ActionKind { add, save, cancel, edit, set_done, remove };
 
 class TasksApplication;
 
@@ -472,6 +483,7 @@ struct PendingAction {
   TasksApplication *owner = nullptr;
   ActionKind kind = ActionKind::save;
   uint64_t task_id = 0;
+  bool done = false;
 };
 
 struct PendingSearchRefresh {
@@ -504,12 +516,8 @@ public:
       kind = ActionKind::save;
     } else if (action == "tasks.cancel") {
       kind = ActionKind::cancel;
-    } else if (action == "tasks.edit" || action == "tasks.toggle" ||
-               action == "tasks.remove") {
-      kind = action == "tasks.edit"
-                 ? ActionKind::edit
-                 : action == "tasks.toggle" ? ActionKind::toggle
-                                             : ActionKind::remove;
+    } else if (action == "tasks.edit" || action == "tasks.remove") {
+      kind = action == "tasks.edit" ? ActionKind::edit : ActionKind::remove;
       if (!read_task_id(event, task_id)) {
         std::fprintf(stderr, "plainroot-toolkit-lua-todos: %s\n",
                      _("The task action had invalid arguments."));
@@ -521,8 +529,12 @@ public:
       return;
     }
 
+    post_action(kind, task_id);
+  }
+
+  void post_action(ActionKind kind, uint64_t task_id, bool done = false) {
     auto pending = std::unique_ptr<PendingAction>(
-        new (std::nothrow) PendingAction{this, kind, task_id});
+        new (std::nothrow) PendingAction{this, kind, task_id, done});
     if (!pending) {
       std::fprintf(stderr, "plainroot-toolkit-lua-todos: %s\n",
                    _("Unable to queue the task action."));
@@ -540,7 +552,7 @@ public:
     (void)pending.release();
   }
 
-  void run(ActionKind kind, uint64_t task_id) {
+  void run(ActionKind kind, uint64_t task_id, bool done) {
     if (kind == ActionKind::add) {
       begin_add();
       return;
@@ -566,8 +578,8 @@ public:
       return;
 
     std::string feedback;
-    if (kind == ActionKind::toggle) {
-      found->done = !found->done;
+    if (kind == ActionKind::set_done) {
+      found->done = done;
       feedback =
           localized("Lua tasks action feedback",
                     found->done ? "Task marked complete." : "Task reopened.");
@@ -652,8 +664,6 @@ private:
   }
 
   bool update_collection(const std::vector<Task> &tasks) {
-    std::vector<std::string> statuses;
-    std::vector<std::string> toggle_labels;
     std::vector<std::string> edit_labels;
     std::vector<std::string> priority_labels;
     std::vector<std::string> creation_time_labels;
@@ -677,8 +687,6 @@ private:
       std::stable_sort(visible_tasks.begin(), visible_tasks.end(), sort_less);
     }
     const size_t matching_count = visible_tasks.size();
-    statuses.reserve(matching_count);
-    toggle_labels.reserve(matching_count);
     edit_labels.reserve(matching_count);
     priority_labels.reserve(matching_count);
     creation_time_labels.reserve(matching_count);
@@ -687,10 +695,6 @@ private:
 
     for (const auto *task_pointer : visible_tasks) {
       const auto &task = *task_pointer;
-      statuses.push_back(localized("Lua tasks row status",
-                                   task.done ? "Completed" : "Active"));
-      toggle_labels.push_back(localized(
-          "Lua tasks toggle action", task.done ? "Reopen" : "Mark complete"));
       edit_labels.push_back(localized("Lua tasks edit action", "Edit"));
       priority_labels.push_back(localized(
           "Lua tasks priority", task.priority == 0
@@ -702,8 +706,8 @@ private:
     for (size_t index = 0; index < visible_tasks.size(); ++index) {
       const auto &task = *visible_tasks[index];
       values.push_back({model_text(task.title),
-                        model_text(statuses[index]),
-                        model_text(toggle_labels[index]),
+                        model_bool(task.done),
+                        model_bool(!task.description.empty()),
                         model_text(edit_labels[index]),
                         model_text(task.description),
                         model_text(priority_labels[index]),
@@ -1152,7 +1156,7 @@ void run_pending_action(void *user_data) {
   if (action == nullptr || action->owner == nullptr)
     return;
   try {
-    action->owner->run(action->kind, action->task_id);
+    action->owner->run(action->kind, action->task_id, action->done);
   } catch (const std::exception &exception) {
     std::fprintf(stderr, "plainroot-toolkit-lua-todos: %s: %s\n",
                  _("Unable to update the task list."), exception.what());
@@ -1344,8 +1348,6 @@ int main(int argc, char **argv) {
        nullptr, 0},
       {sizeof(plainroot_toolkit_lua_action_definition_v1), "tasks.edit", 10,
        &task_id_argument, 1},
-      {sizeof(plainroot_toolkit_lua_action_definition_v1), "tasks.toggle", 12,
-       &task_id_argument, 1},
       {sizeof(plainroot_toolkit_lua_action_definition_v1), "tasks.remove", 12,
        &task_id_argument, 1},
   };
@@ -1356,6 +1358,15 @@ int main(int argc, char **argv) {
   view_options.user_data = &tasks;
   view_options.application = resources.application;
   view_options.action_event = action_event;
+  view_options.row_edit = [](void *owner, const plainroot_toolkit_lua_row_edit_v1 *edit) {
+    if (std::string_view(edit->collection_utf8, edit->collection_length) == kTaskCollectionName &&
+        std::string_view(edit->field_utf8, edit->field_length) == "done" &&
+        edit->key.value_type == PLAINROOT_TOOLKIT_MODEL_VALUE_U64 &&
+        edit->value.value_type == PLAINROOT_TOOLKIT_MODEL_VALUE_BOOL) {
+      static_cast<TasksApplication*>(owner)->post_action(
+          ActionKind::set_done, edit->key.value.u64, edit->value.value.boolean != 0);
+    }
+  };
   view_options.action_definitions = main_action_definitions;
   view_options.action_definition_count =
       static_cast<uint32_t>(std::size(main_action_definitions));

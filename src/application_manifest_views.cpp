@@ -343,6 +343,8 @@ plainroot_toolkit_lua_result_v1 validate_one_view(
     }
     std::memcpy(&options, source.view_options,
                 std::min<size_t>(size, sizeof(options)));
+    if (size < offsetof(plainroot_toolkit_lua_view_options_v1, row_edit) + sizeof(options.row_edit))
+      options.row_edit = nullptr;
     options.struct_size = sizeof(options);
   }
   options.model_collections = model_collections.empty()

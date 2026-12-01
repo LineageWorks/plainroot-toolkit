@@ -4,6 +4,7 @@
 #include <plainroot/state/form.h>
 #include <plainroot/toolkit_lua/toolkit_lua.h>
 #include <plainroot/ui/widgets.h>
+#include <plainroot/ui/accessibility.h>
 
 #include <array>
 #include <chrono>
@@ -30,6 +31,8 @@ bool require(bool condition, const char *message) {
   std::cerr << "FAIL: " << message << '\n';
   return false;
 }
+
+void ignore_row_edit(void *, const plainroot_toolkit_lua_row_edit_v1 *) {}
 
 void ignore_test_action(
     void*, const plainroot_toolkit_lua_action_event_v1*) {}
@@ -361,7 +364,8 @@ struct Fixture {
       uint32_t model_collection_count = 0, uint32_t maximum_nodes = 0,
       bool quiet_failure = false, float layout_width = 640.0F,
       float layout_height = 480.0F,
-      plainroot_state_form *form_controller = nullptr) {
+      plainroot_state_form *form_controller = nullptr,
+      plainroot_toolkit_lua_row_edit_fn row_edit = nullptr) {
     plainroot_ui_context_options_v1 ui_options{};
     ui_options.struct_size = sizeof(ui_options);
     ui_options.font_data = font.data();
@@ -423,8 +427,8 @@ struct Fixture {
     options.model_collection_count = model_collection_count;
     options.maximum_nodes = maximum_nodes;
     options.form_controller = form_controller;
-    if (action_event != nullptr)
-      options.user_data = action_user_data;
+    options.row_edit = row_edit;
+    options.user_data = action_user_data;
     std::array<char, 1024> error{};
     create_result = plainroot_toolkit_lua_view_create_v1(
         context, parent, path.c_str(), &options, &view, error.data(),
@@ -1468,13 +1472,10 @@ bool test_lua_todos_view_document() {
           sizeof(plainroot_toolkit_lua_action_definition_v1), "tasks.edit", 10,
           &task_id_argument, 1},
       plainroot_toolkit_lua_action_definition_v1{
-          sizeof(plainroot_toolkit_lua_action_definition_v1), "tasks.toggle",
-          12, &task_id_argument, 1},
-      plainroot_toolkit_lua_action_definition_v1{
           sizeof(plainroot_toolkit_lua_action_definition_v1), "tasks.remove",
           12, &task_id_argument, 1},
   };
-  const char field_names[][16] = {"title", "status", "toggle_label",
+  const char field_names[][16] = {"title", "done", "has_description",
                                  "edit_label", "description", "priority",
                                  "created_at"};
   std::array<plainroot_toolkit_lua_model_field_definition_v1, 7> fields{};
@@ -1483,7 +1484,8 @@ bool test_lua_todos_view_document() {
     fields[index].name_utf8 = field_names[index];
     fields[index].name_length = static_cast<uint32_t>(
         std::char_traits<char>::length(field_names[index]));
-    fields[index].value_type = PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_TEXT;
+    fields[index].value_type = index == 1 || index == 2 ? PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_BOOL :
+        PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_TEXT;
   }
   const char collection_name[] = "tasks";
   plainroot_toolkit_lua_model_collection_v1 collection{};
@@ -1498,7 +1500,7 @@ bool test_lua_todos_view_document() {
   const bool initialized = fixture.initialize(
       document, capture_model_action, actions.data(),
       static_cast<uint32_t>(actions.size()), &capture, &collection, 1, 0,
-      false, 1600.0F, 2400.0F);
+      false, 1600.0F, 2400.0F, nullptr, ignore_row_edit);
   if (!initialized)
     std::cerr << "Lua todo fixture setup failed (result="
               << static_cast<int>(fixture.create_result)
@@ -1999,6 +2001,172 @@ bool test_host_model_repeat_and_refresh() {
                "rebuilds rows when their Lua template changes"))
     return false;
   return true;
+}
+
+bool test_writable_repeat() {
+  const std::string document = R"(return {api_version=1,root={
+    type='repeat',collection='tasks',template={type='column',children={
+      {type='checkbox',text='Complete',binding={item='done'}},
+      {type='text_field',accessible_name='Title',binding={item='title'}},
+      {type='number_stepper',text='Points',min=0,max=10,step=1,binding={item='points'}},
+      {type='label',text='Finished',visible_when={item='done'},enabled_state_key='prefs.enabled'},
+      {type='label',text='Task',enabled_when={item='done'}},
+      {type='button',text='Open',action='open',visible_state_key='prefs.enabled',
+       arguments={key={key=true}}}
+    }}}})";
+  using Field = plainroot_toolkit_model_field_definition_v1;
+  using Value = plainroot_toolkit_model_value_v1;
+  const Field fields[] = {{sizeof(Field),"done",4,PLAINROOT_TOOLKIT_MODEL_VALUE_BOOL},
+      {sizeof(Field),"title",5,PLAINROOT_TOOLKIT_MODEL_VALUE_TEXT},
+      {sizeof(Field),"points",6,PLAINROOT_TOOLKIT_MODEL_VALUE_I64}};
+  auto text = [](std::string_view str) {
+    Value v{sizeof(Value), PLAINROOT_TOOLKIT_MODEL_VALUE_TEXT, {}};
+    v.value.text = {str.data(),static_cast<uint32_t>(str.size())};
+    return v;
+  };
+  Value points{sizeof(Value), PLAINROOT_TOOLKIT_MODEL_VALUE_I64, {}};
+  points.value.i64 = 2;
+  Value values[]{ {sizeof(Value), PLAINROOT_TOOLKIT_MODEL_VALUE_BOOL, {}}, text("Draft"), points };
+  using Item = plainroot_toolkit_model_item_v1;
+  Item items[] = {{sizeof(Item),text("a:1"),values,3}, {sizeof(Item),text("b:2"),values,3}};
+  plainroot_toolkit_model_collection_v1 collection{sizeof(collection),"tasks",5,
+      PLAINROOT_TOOLKIT_MODEL_VALUE_TEXT,fields,3,items,2};
+  struct Capture {
+    plainroot_toolkit_lua_view *view = nullptr;
+    std::vector<std::string> changes;
+    std::string opened;
+    bool valid = true;
+  } capture;
+  const auto edited = [](void *data, const plainroot_toolkit_lua_row_edit_v1 *edit) {
+    auto &c = *static_cast<Capture*>(data);
+    c.valid &= std::string_view(edit->collection_utf8, edit->collection_length) == "tasks" &&
+        edit->key.value_type == PLAINROOT_TOOLKIT_MODEL_VALUE_TEXT &&
+        plainroot_toolkit_lua_view_reload_v1(c.view,nullptr,0) == PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR &&
+        plainroot_toolkit_lua_view_destroy_v1(c.view,nullptr,0) == PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
+    std::string entry(edit->key.value.text.data, edit->key.value.text.size);
+    entry += "/" + std::string(edit->field_utf8, edit->field_length) + "/";
+    if (edit->value.value_type == PLAINROOT_TOOLKIT_MODEL_VALUE_BOOL)
+      entry += edit->value.value.boolean ? "true" : "false";
+    else if (edit->value.value_type == PLAINROOT_TOOLKIT_MODEL_VALUE_TEXT)
+      entry.append(edit->value.value.text.data, edit->value.value.text.size);
+    else if (edit->value.value_type == PLAINROOT_TOOLKIT_MODEL_VALUE_I64)
+      entry += std::to_string(edit->value.value.i64);
+    else c.valid = false;
+    c.changes.push_back(entry);
+  };
+  Fixture fixture;
+  const plainroot_toolkit_lua_action_argument_definition_v1 arg{
+      sizeof(arg),"key",3,PLAINROOT_TOOLKIT_LUA_ACTION_VALUE_TEXT};
+  const plainroot_toolkit_lua_action_definition_v1 action{sizeof(action),"open",4,&arg,1};
+  const auto open = [](void *data, const plainroot_toolkit_lua_action_event_v1 *action) {
+    auto &c = *static_cast<Capture *>(data);
+    if (action->argument_count != 1 || action->arguments[0].value_type != PLAINROOT_TOOLKIT_LUA_ACTION_VALUE_TEXT)
+      c.valid = false;
+    else c.opened.assign(action->arguments[0].value.text.data,action->arguments[0].value.text.size);
+  };
+  if (!fixture.initialize(document,open,&action,1,&capture,&collection,1,0,false,640,480,nullptr,edited))
+    return false;
+  capture.view = fixture.view;
+  auto row = [&](size_t index) { return view_child(fixture.view,index); };
+  auto publish = [&] { return plainroot_toolkit_lua_view_set_collection_v1(
+      fixture.view,&collection,nullptr,0) == PLAINROOT_TOOLKIT_LUA_RESULT_OK; };
+  auto enabled = [](plainroot_ui_widget *w) {
+    plainroot_ui_accessibility_info_v1 info{};
+    info.struct_size = sizeof(info);
+    return !plainroot_ui_widget_accessibility_v1(w,&info) && (info.state & PLAINROOT_UI_WIDGET_STATE_ENABLED);
+  };
+  auto *first = row(0);
+  auto *second = row(1);
+  std::swap(items[0],items[1]);
+  if (!require(publish() && row(0) == second && row(1) == first &&
+               !plainroot_toolkit_lua_view_reload_v1(fixture.view,nullptr,0) && row(1) == first &&
+               widget_child(first,4) == nullptr && !enabled(widget_child(first,3)),
+               "reorder and reload retain keyed editors and item conditions")) return false;
+  const auto rect = plainroot_ui_rect_v1{sizeof(plainroot_ui_rect_v1),0,0,640,480};
+  if (plainroot_ui_context_layout_v1(fixture.context,&rect)) return false;
+  if (!require(!plainroot_ui_widget_accessibility_perform_action_v1(widget_child(first,0),
+          PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT) && focus_widget(widget_child(first,1)) &&
+          !plainroot_ui_context_insert_text_v1(fixture.context,"!",1) &&
+          !plainroot_ui_widget_accessibility_perform_action_v1(widget_child(first,2),
+          PLAINROOT_UI_ACCESSIBILITY_ACTION_INCREMENT) && capture.valid && capture.changes.size() == 3 &&
+          capture.changes[0] == "a:1/done/true" && capture.changes[1].starts_with("a:1/title/") &&
+          capture.changes[1].find('!') != std::string::npos && capture.changes[2] == "a:1/points/3",
+          "callbacks carry collection, stable key, field and original scalar type")) return false;
+  if (!focus_widget(widget_child(first,1)) ||
+      plainroot_ui_widget_accessible_select_text_v1(widget_child(first,1),1,3)) return false;
+  values[2].value.i64 = 50;
+  if (!require(!publish() && row(1) == first && capture.changes.size() == 3,
+               "invalid model update preserves mounted row editors without feedback")) return false;
+  values[2].value.i64 = 2;
+  if (!require(publish() && row(0) == second && row(1) != first && capture.changes.size() == 3,
+               "republishing the host snapshot restores a declined edit and retains clean siblings")) return false;
+  plainroot_ui_accessible_details_v1 detail{};
+  detail.struct_size = sizeof(detail);
+  if (!require(widget_is_focused(widget_child(row(1),1)) &&
+               !plainroot_ui_widget_accessible_details_v1(widget_child(row(1),1), &detail) &&
+               detail.anchor_byte == 1 && detail.caret_byte == 3,
+               "focus and text selection stay on the same field after a published row replacement")) return false;
+  values[0].value.boolean = 1;
+  if (!require(publish() && widget_accessible_name_is(widget_child(row(0),3),"Finished") &&
+               !enabled(widget_child(row(0),3)) && enabled(widget_child(row(0),4)),
+               "publishing Boolean item fields updates visibility and enablement")) return false;
+  auto *retained_label = widget_child(row(0),3);
+  if (!require(publish() && widget_child(row(0),3) == retained_label &&
+               set_values(fixture.store,fixture.name_key,"state",fixture.enabled_key,true,fixture.amount_key,1) &&
+               dispatch_state(fixture) && enabled(retained_label) &&
+               !plainroot_ui_widget_accessibility_perform_action_v1(widget_child(row(0),5),
+                   PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT) && capture.opened == "b:2",
+               "global Boolean conditions track retained row widgets after recreation of the state listener")) return false;
+  --collection.item_count;
+  if (!require(publish() && row(1) == nullptr && !plainroot_ui_widget_accessibility_perform_action_v1(
+          widget_child(row(0),0),PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT) &&
+          capture.changes.back() == "b:2/done/false",
+          "removing an edited key preserves the remaining editor's callback identity")) return false;
+  auto bad = document;
+  replace_once(&bad,"visible_when={item='done'}","visible_when={item='title'}");
+  if (!write_file(fixture.path,bad)) return false;
+  return require(plainroot_toolkit_lua_view_reload_v1(fixture.view,nullptr,0) ==
+                 PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT && row(0),
+                 "rejecting a mismatched condition leaves the live view usable");
+}
+
+bool test_numeric_row_edits() {
+  const std::string document = R"(return {api_version=1,root={type='repeat',collection='rows',
+    template={type='column',children={
+      {type='slider',text='Scale',binding={item='scale'},min=0,max=2,step=0.25},
+      {type='dropdown',placeholder='Priority',accessible_name='Priority',binding={item='priority'},
+       options={{value=0,label='Low'},{value=2,label='High'}}}
+    }}}})";
+  using Value = plainroot_toolkit_model_value_v1;
+  const plainroot_toolkit_model_field_definition_v1 fields[] = {
+      {sizeof(*fields),"scale",5,PLAINROOT_TOOLKIT_MODEL_VALUE_F64},
+      {sizeof(*fields),"priority",8,PLAINROOT_TOOLKIT_MODEL_VALUE_U64}};
+  Value values[] = {{sizeof(Value),PLAINROOT_TOOLKIT_MODEL_VALUE_F64,{}},
+                    {sizeof(Value),PLAINROOT_TOOLKIT_MODEL_VALUE_U64,{}}};
+  values[0].value.f64 = 0.5;
+  Value key{sizeof(Value),PLAINROOT_TOOLKIT_MODEL_VALUE_I64,{}};
+  key.value.i64 = INT64_MIN;
+  const plainroot_toolkit_model_item_v1 item{sizeof(item),key,values,2};
+  const plainroot_toolkit_model_collection_v1 collection{
+      sizeof(collection),"rows",4,key.value_type,fields,2,&item,1};
+  struct Changes { size_t calls = 0; bool valid = true; } changes;
+  const auto edited = [](void *raw, const plainroot_toolkit_lua_row_edit_v1 *edit) {
+    auto &c = *static_cast<Changes*>(raw);
+    c.valid &= edit->key.value_type == PLAINROOT_TOOLKIT_MODEL_VALUE_I64 && edit->key.value.i64 == INT64_MIN;
+    if (c.calls++ == 0)
+      c.valid &= edit->value.value_type == PLAINROOT_TOOLKIT_MODEL_VALUE_F64 && edit->value.value.f64 == 0.75;
+    else
+      c.valid &= edit->value.value_type == PLAINROOT_TOOLKIT_MODEL_VALUE_U64 && edit->value.value.u64 == 2;
+  };
+  Fixture fixture;
+  if (!fixture.initialize(document,nullptr,nullptr,0,&changes,&collection,1,0,false,640,480,nullptr,edited)) return false;
+  auto *row = view_child(fixture.view,0);
+  return require(changes.calls == 0 &&
+                 !plainroot_ui_widget_accessibility_perform_action_v1(widget_child(row,0),
+                     PLAINROOT_UI_ACCESSIBILITY_ACTION_INCREMENT) &&
+                 !plainroot_ui_dropdown_set_value_v1(widget_child(row,1),2) &&
+                 changes.calls == 2 && changes.valid,
+                 "numeric edits preserve fractional and unsigned types with a signed 64-bit key");
 }
 
 bool test_repeat_expansion_byte_limit() {
@@ -2632,7 +2800,7 @@ bool test_lua_todos_application_manifest() {
 
   constexpr std::string_view capability_ids[]{
       "commands.dispatch", "dialogs.present", "forms.validate",
-      "models.read", "state.read", "state.write"};
+      "models.read", "models.write", "state.read", "state.write"};
   std::array<plainroot_toolkit_lua_capability_definition_v1,
              std::size(capability_ids)> capabilities{};
   for (std::size_t index = 0; index < capabilities.size(); ++index) {
@@ -2667,8 +2835,6 @@ bool test_lua_todos_application_manifest() {
        nullptr, 0},
       {sizeof(plainroot_toolkit_lua_action_definition_v1), "tasks.edit", 10,
        &task_id_argument, 1},
-      {sizeof(plainroot_toolkit_lua_action_definition_v1), "tasks.toggle", 12,
-       &task_id_argument, 1},
       {sizeof(plainroot_toolkit_lua_action_definition_v1), "tasks.remove", 12,
        &task_id_argument, 1},
   };
@@ -2680,6 +2846,7 @@ bool test_lua_todos_application_manifest() {
   };
   plainroot_toolkit_lua_view_options_v1 home_options{};
   home_options.struct_size = sizeof(home_options);
+  home_options.row_edit = ignore_row_edit;
   home_options.application = &fixture.application;
   home_options.action_event = ignore_test_action;
   home_options.action_definitions = main_actions;
@@ -2762,6 +2929,7 @@ int main() {
       !test_old_options_prefix() ||
       !test_typed_host_actions_and_reload() ||
       !test_host_model_repeat_and_refresh() ||
+      !test_writable_repeat() || !test_numeric_row_edits() ||
       !test_repeat_expansion_byte_limit() ||
       !test_adaptive_grid_document() ||
       !test_host_slot_document() ||

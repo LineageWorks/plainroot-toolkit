@@ -161,6 +161,7 @@ return {
                     {
                       type = "paragraph",
                       text = { item = "description" },
+                      visible_when = { item = "has_description" },
                     },
                     {
                       type = "label",
@@ -177,17 +178,11 @@ return {
                       spacing = 8,
                       children = {
                         {
-                          type = "label",
-                          text = { item = "status" },
-                          typography = "body_small",
+                          type = "checkbox",
+                          text = { message = "Completed", context = "Lua tasks row status" },
+                          accessible_name = { item = "title" },
+                          binding = { item = "done" },
                           flex = 1,
-                        },
-                        {
-                          type = "button",
-                          text = { item = "toggle_label" },
-                          action = "tasks.toggle",
-                          arguments = { task_id = { key = true } },
-                          style = "tonal",
                         },
                         {
                           type = "button",

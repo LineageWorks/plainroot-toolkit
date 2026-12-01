@@ -8,6 +8,7 @@
 #include <plainroot/state/state.h>
 #include <plainroot/toolkit/toolkit.h>
 #include <plainroot/validation/validation.hpp>
+#include <plainroot/ui/accessibility.h>
 #include <plainroot/ui/content.h>
 #include <plainroot/ui/motion.h>
 #include <plainroot/ui/style.h>
@@ -70,9 +71,18 @@ struct plainroot_toolkit_lua_state_condition {
   std::vector<plainroot_ui_widget *> enabled_widgets;
 };
 
+struct RowField {
+  std::string name;
+  uint32_t type = 0;
+  std::string collection;
+  std::string row_id;
+  plainroot::toolkit::model::ModelScalar key;
+};
+
 struct plainroot_toolkit_lua_binding {
   plainroot_toolkit_lua_view *view = nullptr;
   std::string id;
+  std::optional<RowField> row_field;
   std::string value;
   std::string initial_value;
   std::string state_key_name;
@@ -90,6 +100,7 @@ struct plainroot_toolkit_lua_boolean_binding {
   };
   plainroot_toolkit_lua_view *view = nullptr;
   std::string id;
+  std::optional<RowField> row_field;
   bool value = false;
   bool initial_value = false;
   std::string state_key_name;
@@ -102,6 +113,7 @@ struct plainroot_toolkit_lua_boolean_binding {
 struct plainroot_toolkit_lua_number_binding {
   plainroot_toolkit_lua_view *view = nullptr;
   std::string id;
+  std::optional<RowField> row_field;
   double value = 0.0;
   double initial_value = 0.0;
   std::string state_key_name;
@@ -211,6 +223,8 @@ struct plainroot_toolkit_lua_view {
   plainroot_toolkit_lua_action_event_v2_fn action_event_v2 = nullptr;
   plainroot_toolkit_lua_action_result_fn action_result = nullptr;
   plainroot_toolkit_lua_route_fn route = nullptr;
+  plainroot_toolkit_lua_row_edit_fn row_edit = nullptr;
+  bool dispatching_row_edit = false;
   std::vector<plainroot_toolkit_lua_action_definition> action_definitions;
   std::vector<plainroot_toolkit_lua_route_definition> route_definitions;
   LuaNavigationManifest navigation;
@@ -246,6 +260,8 @@ struct plainroot_toolkit_lua_view {
   };
   std::vector<ModelCollection> model_collections;
   std::vector<ModelRowWidget> model_rows;
+  // Includes hidden controls omitted from accessibility traversal.
+  std::unordered_map<plainroot_ui_widget *, plainroot_ui_widget *> widget_rows;
   std::vector<ModelRepeatWidget> model_repeats;
   std::unordered_map<std::string, std::string> model_repeat_templates;
   void *user_data = nullptr;
@@ -573,6 +589,9 @@ struct Node {
   std::string model_text_field;
   std::string model_accessible_name_field;
   std::string model_checked_field;
+  std::string visible_field, enabled_field;
+  bool row_visible = true, row_enabled = true;
+  std::optional<RowField> row_field;
   std::optional<ModelScalar> model_key;
   std::optional<size_t> model_item_index;
   float flex = 0.0F;
@@ -685,6 +704,9 @@ void append_node_signature(std::string *signature, const Node &node) {
   }
   append_node_signature_part(signature, node.destination);
   append_node_signature_part(signature, node.binding);
+  append_node_signature_part(signature, node.row_field ? node.row_field->name : "");
+  append_node_signature_part(signature, node.visible_field);
+  append_node_signature_part(signature, node.enabled_field);
   append_node_signature_part(signature, node.state_key);
   append_node_signature_part(signature, node.visible_state_key);
   append_node_signature_part(signature, node.enabled_state_key);
@@ -865,7 +887,7 @@ bool object_keys_are(Value object, std::initializer_list<std::string_view> allow
   }
   for (size_t index = 0; index < object.size(); ++index) {
     const auto key = object.key_at(index);
-    if ((key == "visible_state_key" || key == "enabled_state_key") &&
+    if ((key == "visible_state_key" || key == "enabled_state_key" || key == "visible_when" || key == "enabled_when") &&
         std::find(allowed.begin(), allowed.end(), "classes") != allowed.end())
       continue;
     if (std::find(allowed.begin(), allowed.end(), key) == allowed.end()) {
@@ -937,6 +959,8 @@ bool charge_expanded_node_copy(const Node &node, size_t *aggregate_bytes,
       node.action.size() + node.secondary_action.size() + node.binding.size() + node.state_key.size() +
       node.classes.size() + node.model_collection.size() +
       node.model_text_field.size() + node.model_checked_field.size() + node.previous_label.size() + node.next_label.size() + node.page_binding.size();
+  node_bytes += node.visible_field.size() + node.enabled_field.size() +
+      (node.row_field ? node.row_field->name.size() : 0);
   node_bytes += node.responsive_rules.size() * sizeof(ResponsiveRule);
   if (!charge_expanded_model(aggregate_bytes, node_bytes, error)) return false;
   for (const auto &argument : node.action_arguments) {
@@ -2393,25 +2417,61 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   }
   if (output->type == NodeType::repeat)
     output->repeat_id.assign(path);
-  if (item_scope != nullptr &&
-      (output->type == NodeType::form_field ||
-       is_text_input(output->type) ||
-       is_boolean_control(output->type) ||
-       output->type == NodeType::slider_control ||
-       output->type == NodeType::number_stepper ||
-       is_date_time_picker(output->type) ||
-       is_selection_control(output->type))) {
-    *error = std::string(path) +
-             " cannot contain writable bindings inside a repeat template";
+  const auto item_field = [&](std::string_view property, std::string &name)
+      -> const plainroot::toolkit::model::ModelField * {
+    auto reference = field(property);
+    const auto where = std::string(path) + "." + std::string(property);
+    if (!item_scope || !object_keys_are(reference, {"item"}, where, error) ||
+        !read_string(reference.get("item"), &name, where + ".item", kMaximumActionArgumentNameBytes, error, false)) {
+      if (error->empty()) *error = where + " requires an item field in a repeat";
+      return nullptr;
+    }
+    auto *definition = find_model_field(item_scope, name);
+    if (!definition) *error = where + " names an unknown item field";
+    return definition;
+  };
+  if (item_scope && (is_text_input(output->type) || is_boolean_control(output->type) ||
+      output->type == NodeType::slider_control || output->type == NodeType::number_stepper ||
+      is_selection_control(output->type))) {
+    if (output->type == NodeType::password_field || object_has(value, "state_key") ||
+        object_has(value, "value") || object_has(value, "checked")) {
+      *error = std::string(path) + " row controls read their initial value from a non-password item field";
+      return false;
+    }
+    auto &binding = output->row_field.emplace();
+    const auto *definition = item_field("binding", binding.name);
+    if (!definition) return false;
+    binding.type = definition->value_type;
+    const bool numeric = binding.type == PLAINROOT_TOOLKIT_MODEL_VALUE_F64 ||
+        binding.type == PLAINROOT_TOOLKIT_MODEL_VALUE_I64 || binding.type == PLAINROOT_TOOLKIT_MODEL_VALUE_U64;
+    const bool matches = (is_text_input(output->type) && binding.type == PLAINROOT_TOOLKIT_MODEL_VALUE_TEXT) ||
+        (is_boolean_control(output->type) && binding.type == PLAINROOT_TOOLKIT_MODEL_VALUE_BOOL) ||
+        (!is_text_input(output->type) && !is_boolean_control(output->type) && numeric);
+    if (!matches) {
+      *error = std::string(path) + " row binding field type does not match the control";
+      return false;
+    }
+    if (!options || !options->row_edit) {
+      *error = std::string(path) + " requires a host row_edit callback";
+      return false;
+    }
+  }
+  if (item_scope && (output->type == NodeType::form_field || is_date_time_picker(output->type))) {
+    *error = std::string(path) + " requires a view-scoped form or picker binding";
     return false;
   }
-  if (item_scope != nullptr &&
-      (object_has(value, "visible_state_key") ||
-       object_has(value, "enabled_state_key"))) {
-    *error = std::string(path) +
-             " cannot use state conditions inside a repeat template";
-    return false;
-  }
+  const auto read_condition = [&](const char *property, const char *state_key, std::string &name) {
+    if (!object_has(value, property)) return true;
+    const auto *definition = item_field(property, name);
+    if (!definition) return false;
+    if (definition->value_type != PLAINROOT_TOOLKIT_MODEL_VALUE_BOOL || object_has(value, state_key)) {
+      *error = std::string(path) + "." + property + " requires one Boolean item condition";
+      return false;
+    }
+    return true;
+  };
+  if (!read_condition("visible_when", "visible_state_key", output->visible_field) ||
+      !read_condition("enabled_when", "enabled_state_key", output->enabled_field)) return false;
   if (output->type == NodeType::repeat &&
       (object_has(value, "visible_state_key") ||
        object_has(value, "enabled_state_key"))) {
@@ -3658,18 +3718,18 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   } else if (is_text_input(output->type)) {
     const bool password = output->type == NodeType::password_field;
     const bool variant = is_field_variant(output->type);
-    if ((!password && !object_has(value, "value")) ||
+    if ((!password && !output->row_field && !object_has(value, "value")) ||
         !object_has(value, "binding") || !object_has(value, "accessible_name")) {
       *error = std::string(path) +
                " " + type + (password ? " requires binding and accessible_name"
                                       : " requires value, binding, and accessible_name");
       return false;
     }
-    if ((!password && !read_string(field("value"), &output->text,
+    if ((!output->row_field && !password && !read_string(field("value"), &output->text,
                                    std::string(path) + ".value", kMaximumTextBytes, error)) ||
-        !read_string(field("binding"), &output->binding,
+        (!output->row_field && !read_string(field("binding"), &output->binding,
                      std::string(path) + ".binding", kMaximumBindingBytes,
-                     error, false) ||
+                     error, false)) ||
         !resolve_text(field("accessible_name"), options,
                       &output->accessible_name,
                       std::string(path) + ".accessible_name", error))
@@ -3723,17 +3783,17 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
   } else if (is_boolean_control(output->type)) {
     if (object_has(value, "children") || object_has(value, "spacing") ||
         object_has(value, "padding") || !object_has(value, "text") ||
-        !object_has(value, "checked") || !object_has(value, "binding")) {
+        (!output->row_field && !object_has(value, "checked")) || !object_has(value, "binding")) {
       *error = std::string(path) +
                " " + type + " requires text, checked, and binding";
       return false;
     }
     if (!resolve_text(field("text"), options, &output->text,
                       std::string(path) + ".text", error) ||
-        !read_string(field("binding"), &output->binding,
+        (!output->row_field && !read_string(field("binding"), &output->binding,
                      std::string(path) + ".binding", kMaximumBindingBytes,
-                     error, false) ||
-        !field("checked").boolean(&output->checked)) {
+                     error, false)) ||
+        (!output->row_field && !field("checked").boolean(&output->checked))) {
       if (error->empty())
         *error = std::string(path) + ".checked must be a boolean";
       return false;
@@ -3743,8 +3803,8 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
       return false;
     }
     if (object_has(value, "accessible_name") &&
-        !resolve_text(field("accessible_name"), options,
-                      &output->accessible_name,
+        !resolve_text_or_model_field(field("accessible_name"), options, parameters, item_scope,
+                      &output->accessible_name, &output->model_accessible_name_field,
                       std::string(path) + ".accessible_name", error))
       return false;
     if (output->accessible_name.empty())
@@ -3759,7 +3819,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
     if (object_has(value, "children") || object_has(value, "spacing") ||
         object_has(value, "padding") || !object_has(value, "text") ||
         !object_has(value, "min") || !object_has(value, "max") ||
-        !object_has(value, "value") || !object_has(value, "binding") ||
+        (!output->row_field && !object_has(value, "value")) || !object_has(value, "binding") ||
         (output->type == NodeType::number_stepper &&
          !object_has(value, "step"))) {
       *error = std::string(path) +
@@ -3772,11 +3832,11 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
                             std::string(path) + ".min", error) ||
         !read_finite_number(field("max"), &output->maximum,
                             std::string(path) + ".max", error) ||
-        !read_finite_number(field("value"), &output->number_value,
-                            std::string(path) + ".value", error) ||
-        !read_string(field("binding"), &output->binding,
+        (!output->row_field && !read_finite_number(field("value"), &output->number_value,
+                            std::string(path) + ".value", error)) ||
+        (!output->row_field && !read_string(field("binding"), &output->binding,
                      std::string(path) + ".binding", kMaximumBindingBytes,
-                     error, false))
+                     error, false)))
       return false;
     if (object_has(value, "step") &&
         !read_finite_number(field("step"), &output->step,
@@ -3786,8 +3846,8 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
         !std::isfinite(output->maximum - output->minimum) ||
         output->step < 0.0 ||
         (output->type == NodeType::number_stepper && output->step <= 0.0) ||
-        output->number_value < output->minimum ||
-        output->number_value > output->maximum) {
+        (!output->row_field && (output->number_value < output->minimum ||
+                               output->number_value > output->maximum))) {
       *error = std::string(path) + " has an invalid numeric range or value";
       return false;
     }
@@ -3806,7 +3866,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
     const bool dropdown = output->type == NodeType::dropdown;
     const bool drawer = output->type == NodeType::navigation_drawer;
     if ((dropdown && !object_has(value, "placeholder")) ||
-        !object_has(value, "value") || !object_has(value, "options") ||
+        (!output->row_field && !object_has(value, "value")) || !object_has(value, "options") ||
         (!drawer && !object_has(value, "binding")) ||
         !object_has(value, "accessible_name")) {
       *error = std::string(path) + (drawer ? " navigation drawer requires value, options, and accessible_name"
@@ -3825,9 +3885,9 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
     double selected_value = 0.0;
     if ((dropdown && !resolve_text(field("placeholder"), options, &output->placeholder,
                                   std::string(path) + ".placeholder", error)) ||
-        !read_finite_number(field("value"), &selected_value,
-                            std::string(path) + ".value", error) ||
-        (!drawer && !read_string(field("binding"), &output->binding,
+        (!output->row_field && !read_finite_number(field("value"), &selected_value,
+                            std::string(path) + ".value", error)) ||
+        (!drawer && !output->row_field && !read_string(field("binding"), &output->binding,
                      std::string(path) + ".binding", kMaximumBindingBytes,
                      error, false)) ||
         !resolve_text(field("accessible_name"), options,
@@ -3906,7 +3966,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
                        numeric_value == selected_value;
       output->options.push_back(std::move(option));
     }
-    if (!selected_found) {
+    if (!output->row_field && !selected_found) {
       *error = std::string(path) + ".value does not match an option";
       return false;
     }
@@ -4385,9 +4445,59 @@ bool validate_action_nodes(
   return true;
 }
 
-bool apply_model_item(Node *node, const ModelCollection &collection,
+bool apply_model_item(Node *node, const std::string &row_id, const ModelCollection &collection,
                       const ModelItem &item, size_t *expanded_model_bytes,
                       std::string *error) {
+  const auto value_for = [&](const std::string &name) -> const ModelScalar& {
+    return item.fields[find_model_field(&collection, name) - collection.fields.data()];
+  };
+  if (!node->visible_field.empty()) node->row_visible = std::get<bool>(value_for(node->visible_field));
+  if (!node->enabled_field.empty()) node->row_enabled = std::get<bool>(value_for(node->enabled_field));
+  if (node->row_field) {
+    auto &field = *node->row_field;
+    const auto &value = value_for(field.name);
+    const auto *text_key = std::get_if<std::string>(&item.key);
+    if (!charge_expanded_model(expanded_model_bytes, 2 * row_id.size() + collection.name.size() +
+          field.name.size() + (text_key ? text_key->size() : 0), error)) return false;
+    field.row_id = row_id;
+    field.collection = collection.name;
+    field.key = item.key;
+    // Authored binding names cannot contain a NUL. Length-prefixed parts
+    // distinguish even text keys that contain punctuation from the template path.
+    node->binding.assign(1, '\0');
+    node->binding += row_id;
+    append_node_signature_part(&node->binding, field.name);
+    if (auto text = std::get_if<std::string>(&value)) {
+      if (text->size() > node->maximum_bytes ||
+          (is_field_variant(node->type) && text->find_first_of("\r\n\t") != std::string::npos)) {
+        *error = "row text is incompatible with the field's input limits";
+        return false;
+      }
+      if (!charge_expanded_model(expanded_model_bytes, text->size(), error)) return false;
+      node->text = *text;
+    } else if (auto checked = std::get_if<bool>(&value)) {
+      node->checked = *checked;
+    } else {
+      const auto step_is_integral = [](double value) { return std::trunc(value) == value; };
+      constexpr double exact_integer_limit = 9007199254740991.0;
+      const bool integer = field.type != PLAINROOT_TOOLKIT_MODEL_VALUE_F64;
+      if (integer && (node->minimum < -exact_integer_limit || node->maximum > exact_integer_limit ||
+          (field.type == PLAINROOT_TOOLKIT_MODEL_VALUE_U64 && node->minimum < 0) ||
+          !step_is_integral(node->minimum) || !step_is_integral(node->maximum) ||
+          (!is_selection_control(node->type) && (node->step < 1 || !step_is_integral(node->step))))) {
+        *error = "integer row bindings require an exactly representable integer range and step";
+        return false;
+      }
+      node->number_value = field.type == PLAINROOT_TOOLKIT_MODEL_VALUE_I64 ? double(std::get<int64_t>(value)) :
+          field.type == PLAINROOT_TOOLKIT_MODEL_VALUE_U64 ? double(std::get<uint64_t>(value)) : std::get<double>(value);
+      if (node->number_value < node->minimum || node->number_value > node->maximum ||
+          (is_selection_control(node->type) && std::ranges::none_of(node->options,
+              [&](const auto &option) { return option.value == node->number_value; }))) {
+        *error = "row numeric value is outside the control range or selection options";
+        return false;
+      }
+    }
+  }
   for (const auto& span : node->spans)
     if (!charge_expanded_model(expanded_model_bytes,
             span.id.size() + span.text.size() + span.action.size(), error))
@@ -4479,7 +4589,7 @@ bool apply_model_item(Node *node, const ModelCollection &collection,
     node->accessible_name = node->text;
   }
   for (auto &child : node->children)
-    if (!apply_model_item(&child, collection, item, expanded_model_bytes,
+    if (!apply_model_item(&child, row_id, collection, item, expanded_model_bytes,
                           error))
       return false;
   return true;
@@ -4518,7 +4628,11 @@ bool expand_repeats(Node *node,
         return false;
       expanded_rows.push_back(template_node);
       auto &row = expanded_rows.back();
-      if (!apply_model_item(&row, *collection, item, expanded_model_bytes,
+      std::string row_id;
+      append_node_signature_part(&row_id, node->repeat_id);
+      append_node_signature_part(&row_id, collection->name);
+      append_node_signature_scalar(&row_id, item.key);
+      if (!apply_model_item(&row, row_id, *collection, item, expanded_model_bytes,
                             error))
         return false;
       if (!charge_expanded_model(expanded_model_bytes,
@@ -5599,6 +5713,7 @@ bool collect_field_bindings(plainroot_toolkit_lua_view *view, const Node &node,
       auto binding = std::make_unique<plainroot_toolkit_lua_binding>();
       binding->view = view;
       binding->id = node.binding;
+      binding->row_field = node.row_field;
       binding->value = node.text;
       binding->initial_value = node.text;
       binding->value_from_field = true;
@@ -5640,6 +5755,7 @@ bool collect_text_bindings(plainroot_toolkit_lua_view *view, const Node &node,
       auto binding = std::make_unique<plainroot_toolkit_lua_binding>();
       binding->view = view;
       binding->id = node.binding;
+      binding->row_field = node.row_field;
       binding->value = node.text;
       binding->initial_value = node.text;
       const std::string binding_id = binding->id;
@@ -5681,6 +5797,7 @@ bool collect_boolean_bindings(plainroot_toolkit_lua_view *view,
       auto binding = std::make_unique<plainroot_toolkit_lua_boolean_binding>();
       binding->view = view;
       binding->id = node.binding;
+      binding->row_field = node.row_field;
       binding->value = node.checked;
       binding->initial_value = node.checked;
       const std::string binding_id = binding->id;
@@ -5724,6 +5841,7 @@ bool collect_number_bindings(plainroot_toolkit_lua_view *view,
       auto binding = std::make_unique<plainroot_toolkit_lua_number_binding>();
       binding->view = view;
       binding->id = node.binding;
+      binding->row_field = node.row_field;
       binding->value = node.number_value;
       binding->initial_value = node.number_value;
       binding->minimum = node.minimum;
@@ -6241,6 +6359,20 @@ bool initialize_external_state(plainroot_toolkit_lua_view *view,
   return success;
 }
 
+void notify_row_edit(plainroot_toolkit_lua_view *view, const RowField &field, const ModelScalar &value) {
+  const plainroot_toolkit_lua_row_edit_v1 event{
+      sizeof(event), field.collection.data(), static_cast<uint32_t>(field.collection.size()),
+      model_value_view(field.key), field.name.data(), static_cast<uint32_t>(field.name.size()),
+      model_value_view(value)};
+  struct Guard {
+    bool &flag;
+    bool previous;
+    ~Guard() { flag = previous; }
+  } guard{view->dispatching_row_edit, view->dispatching_row_edit};
+  view->dispatching_row_edit = true;
+  view->row_edit(view->user_data, &event);
+}
+
 void dispatch_string_changed(void *user_data, plainroot_ui_widget *source) {
   auto *binding = static_cast<plainroot_toolkit_lua_binding *>(user_data);
   if (binding == nullptr || binding->view == nullptr || source == nullptr)
@@ -6292,6 +6424,10 @@ void dispatch_string_changed(void *user_data, plainroot_ui_widget *source) {
             static_cast<uint32_t>(binding->value.size()));
     }
     refresh_form_field_validation(view, binding->id);
+    if (binding->row_field) {
+      notify_row_edit(view, *binding->row_field, binding->value);
+      return;
+    }
     if (view->string_changed != nullptr) {
       view->string_changed(view->string_changed_user_data, binding->id.data(),
                            static_cast<uint32_t>(binding->id.size()),
@@ -6342,15 +6478,16 @@ void dispatch_boolean_changed(void *user_data, plainroot_ui_widget *source) {
   }
   binding->updating_widgets = false;
 
-  if (view->boolean_changed != nullptr) {
-    try {
+  try {
+    if (binding->row_field) notify_row_edit(view, *binding->row_field, binding->value);
+    else if (view->boolean_changed != nullptr) {
       view->boolean_changed(
           view->boolean_changed_user_data, binding->id.data(),
           static_cast<uint32_t>(binding->id.size()),
           binding->value ? 1U : 0U);
-    } catch (...) {
-      // Never propagate exceptions across this C callback boundary.
     }
+  } catch (...) {
+    // Never propagate exceptions across this C callback boundary.
   }
 }
 
@@ -6396,14 +6533,20 @@ void dispatch_number_changed(void *user_data, plainroot_ui_widget *source) {
       (void)set_number_widget(widget, stepper, binding->value);
   binding->updating_widgets = false;
 
-  if (view->number_changed != nullptr) {
-    try {
+  try {
+    if (binding->row_field) {
+      const auto &field = *binding->row_field;
+      ModelScalar proposed = binding->value;
+      if (field.type == PLAINROOT_TOOLKIT_MODEL_VALUE_I64) proposed = static_cast<int64_t>(binding->value);
+      if (field.type == PLAINROOT_TOOLKIT_MODEL_VALUE_U64) proposed = static_cast<uint64_t>(binding->value);
+      notify_row_edit(view, field, proposed);
+    } else if (view->number_changed != nullptr) {
       view->number_changed(
           view->number_changed_user_data, binding->id.data(),
           static_cast<uint32_t>(binding->id.size()), binding->value);
-    } catch (...) {
-      // Never propagate exceptions across this C callback boundary.
     }
+  } catch (...) {
+    // Never propagate exceptions across this C callback boundary.
   }
 }
 
@@ -7123,6 +7266,11 @@ plainroot_ui_widget *build_node(
     *error = std::string(path) + " has invalid CSS classes";
     return nullptr;
   }
+  if ((!node.row_visible && plainroot_ui_widget_set_visible_v1(guard.widget, 0)) ||
+      (!node.row_enabled && plainroot_ui_widget_set_enabled_v1(guard.widget, 0))) {
+    *error = std::string(path) + " could not apply an item condition";
+    return nullptr;
+  }
   const auto register_state_condition = [&](
       const std::string &key, bool visible_condition) {
     if (key.empty()) return true;
@@ -7154,6 +7302,7 @@ plainroot_ui_widget *build_node(
                                                       guard.widget});
 
   if (node.model_key.has_value()) model_row = guard.widget;
+  if (model_row) view->widget_rows.emplace(guard.widget, model_row);
   if (node.type == NodeType::image)
     view->images.push_back({node.media.resource, guard.widget, model_row});
   for (size_t index = 0; index < node.children.size(); ++index) {
@@ -7277,7 +7426,7 @@ copy_compatible_binding_state(const plainroot_toolkit_lua_view *source,
     const auto found = destination->bindings.find(id);
     if (source->external_form_controller && has_form_field(source, id))
       continue;
-    if (!binding->dirty || binding->state_key_name.size() != 0 ||
+    if (binding->row_field || !binding->dirty || binding->state_key_name.size() != 0 ||
         found == destination->bindings.end() ||
         !found->second->state_key_name.empty())
       continue;
@@ -7291,7 +7440,7 @@ copy_compatible_binding_state(const plainroot_toolkit_lua_view *source,
 
   for (const auto &[id, binding] : source->boolean_bindings) {
     const auto found = destination->boolean_bindings.find(id);
-    if (!binding->dirty || !binding->state_key_name.empty() ||
+    if (binding->row_field || !binding->dirty || !binding->state_key_name.empty() ||
         found == destination->boolean_bindings.end() ||
         !found->second->state_key_name.empty())
       continue;
@@ -7304,7 +7453,7 @@ copy_compatible_binding_state(const plainroot_toolkit_lua_view *source,
 
   for (const auto &[id, binding] : source->number_bindings) {
     const auto found = destination->number_bindings.find(id);
-    if (!binding->dirty || !binding->state_key_name.empty() ||
+    if (binding->row_field || !binding->dirty || !binding->state_key_name.empty() ||
         found == destination->number_bindings.end() ||
         !found->second->state_key_name.empty() ||
         found->second->minimum != binding->minimum ||
@@ -7435,6 +7584,10 @@ bool model_row_content_equal(const plainroot_toolkit_lua_view *left_view,
       left_item->fields == right_item->fields;
 }
 
+plainroot_ui_widget *bound_widget(plainroot_ui_widget *widget) { return widget; }
+plainroot_ui_widget *bound_widget(const plainroot_toolkit_lua_boolean_binding::Widget &peer) { return peer.widget; }
+plainroot_ui_widget *bound_widget(const std::pair<plainroot_ui_widget *, bool> &peer) { return peer.first; }
+
 struct ModelFocusSnapshot {
   bool valid = false;
   std::string repeat_id;
@@ -7442,6 +7595,10 @@ struct ModelFocusSnapshot {
   size_t position = 0;
   plainroot_ui_widget *widget = nullptr;
   std::vector<ModelScalar> old_keys;
+  std::string row_binding;
+  size_t binding_peer = 0;
+  size_t anchor = 0, caret = 0;
+  bool editable = false;
 };
 
 ModelFocusSnapshot capture_model_focus(
@@ -7454,6 +7611,30 @@ ModelFocusSnapshot capture_model_focus(
     snapshot.repeat_id = row.repeat_id;
     snapshot.key = row.key;
     snapshot.widget = focused;
+    const auto capture_binding = [&](const auto &bindings) {
+      for (const auto &[id, binding] : bindings) {
+        if (!binding->row_field) continue;
+        for (size_t i = 0; i < binding->widgets.size(); ++i) {
+          if (bound_widget(binding->widgets[i]) == focused) {
+            snapshot.row_binding = id;
+            snapshot.binding_peer = i;
+            return true;
+          }
+        }
+      }
+      return false;
+    };
+    if (capture_binding(view->bindings)) {
+      plainroot_ui_accessible_details_v1 detail{};
+      detail.struct_size = sizeof(detail);
+      if (!plainroot_ui_widget_accessible_details_v1(focused, &detail)) {
+        snapshot.editable = detail.editable;
+        snapshot.caret = detail.caret_byte;
+        snapshot.anchor = detail.anchor_byte;
+      }
+    } else if (!capture_binding(view->boolean_bindings)) {
+      capture_binding(view->number_bindings);
+    }
     for (const auto &same_repeat : view->model_rows) {
       if (same_repeat.repeat_id != row.repeat_id) continue;
       if (same_repeat.widget == row.widget)
@@ -7494,6 +7675,30 @@ void restore_model_focus(const plainroot_toolkit_lua_view *view,
             snapshot.widget, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS) ==
             PLAINROOT_UI_RESULT_OK)
       return;
+    const auto restore_binding = [&](const auto &bindings) {
+      auto binding = bindings.find(snapshot.row_binding);
+      if (binding == bindings.end() || binding->second->widgets.empty()) return false;
+      const auto &peers = binding->second->widgets;
+      auto *widget = bound_widget(peers[std::min(snapshot.binding_peer, peers.size() - 1)]);
+      if (plainroot_ui_widget_accessibility_perform_action_v1(widget, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS))
+        return false;
+      if (snapshot.editable) {
+        plainroot_ui_accessible_details_v1 detail{};
+        detail.struct_size = sizeof(detail);
+        if (!plainroot_ui_widget_accessible_details_v1(widget, &detail) && detail.editable) {
+          auto boundary = [&](size_t index) {
+            index = std::min(index, detail.text_length);
+            while (index && index < detail.text_length &&
+                   (static_cast<unsigned char>(detail.text_utf8[index]) & 0xc0) == 0x80) --index;
+            return index;
+          };
+          plainroot_ui_widget_accessible_select_text_v1(widget, boundary(snapshot.anchor), boundary(snapshot.caret));
+        }
+      }
+      return true;
+    };
+    if (!snapshot.row_binding.empty() && (restore_binding(view->bindings) || restore_binding(view->boolean_bindings) ||
+                                          restore_binding(view->number_bindings))) return;
     if (try_focus_subtree(row, false)) return;
   }
 
@@ -7521,6 +7726,7 @@ void restore_model_focus(const plainroot_toolkit_lua_view *view,
 }
 
 struct ModelRowReconciliation {
+  std::unordered_set<std::string> kept_row_ids;
   std::vector<plainroot_ui_widget *> candidate_widgets;
   std::vector<plainroot_ui_widget *> selected_widgets;
   std::vector<uint8_t> candidate_alive;
@@ -7556,43 +7762,67 @@ bool prepare_model_row_reconciliation(
     plan->candidate_widgets.push_back(row.widget);
     plan->selected_widgets.push_back(row.widget);
   }
-  std::vector<uint8_t> reused_old(current->model_rows.size(), 0U);
+  // The published snapshot is authoritative. Rebuild rows whose widgets
+  // contain outstanding edits even if the host re-publishes the old fields.
+  std::unordered_set<std::string> dirty_rows;
+  const auto collect_dirty_rows = [&](const auto &bindings) {
+    for (const auto &[id, binding] : bindings)
+      if (binding->row_field && binding->dirty) dirty_rows.insert(binding->row_field->row_id);
+  };
+  collect_dirty_rows(current->bindings);
+  collect_dirty_rows(current->boolean_bindings);
+  collect_dirty_rows(current->number_bindings);
+  std::unordered_set<plainroot_ui_widget *> stale_condition_rows;
+  for (const auto &condition : replacement->state_conditions) {
+    const auto previous = std::ranges::find(current->state_conditions, condition.state_key_name,
+        &plainroot_toolkit_lua_state_condition::state_key_name);
+    if (previous == current->state_conditions.end() || previous->value == condition.value) continue;
+    const auto mark_stale = [&](const auto &widgets) {
+      for (auto *widget : widgets) {
+        const auto it = current->widget_rows.find(widget);
+        if (it != current->widget_rows.end()) stale_condition_rows.insert(it->second);
+      }
+    };
+    mark_stale(previous->visible_widgets);
+    mark_stale(previous->enabled_widgets);
+  }
   for (size_t new_index = 0; new_index < replacement->model_rows.size();
        ++new_index) {
     const auto &row = replacement->model_rows[new_index];
-    const auto found = old_rows_by_identity.find(model_row_identity(row));
+    const auto identity = model_row_identity(row);
+    if (dirty_rows.contains(identity)) continue;
+    const auto found = old_rows_by_identity.find(identity);
     if (found == old_rows_by_identity.end()) continue;
     const size_t old_index = found->second;
+    if (stale_condition_rows.contains(current->model_rows[old_index].widget)) continue;
     if (!model_row_content_equal(current, current->model_rows[old_index],
                                  replacement, row))
       continue;
     plan->selected_widgets[new_index] = current->model_rows[old_index].widget;
     plan->duplicate_candidate_indices.push_back(new_index);
-    reused_old[old_index] = 1U;
+    plan->kept_row_ids.insert(identity);
   }
 
-  for (const auto &action : replacement->actions) {
-    if (action == nullptr || action->widget == nullptr) continue;
-    for (const size_t new_index : plan->duplicate_candidate_indices) {
-      if (widget_in_subtree(plan->candidate_widgets[new_index],
-                            action->widget)) {
-        plan->duplicate_candidate_actions.push_back(action.get());
-        break;
-      }
-    }
+  std::unordered_set<plainroot_ui_widget *> kept_widgets, discarded_widgets;
+  for (const auto index : plan->duplicate_candidate_indices) {
+    kept_widgets.insert(plan->selected_widgets[index]);
+    discarded_widgets.insert(plan->candidate_widgets[index]);
   }
-  for (size_t action_index = 0; action_index < current->actions.size();
-       ++action_index) {
-    const auto &action = current->actions[action_index];
-    if (action == nullptr || action->widget == nullptr) continue;
-    for (size_t old_index = 0; old_index < reused_old.size(); ++old_index) {
-      if (reused_old[old_index] != 0U &&
-          widget_in_subtree(current->model_rows[old_index].widget,
-                            action->widget)) {
-        plan->transferred_actions.emplace_back(action_index, action.get());
-        break;
-      }
-    }
+  auto in_rows = [](const auto &widgets, const auto &roots, plainroot_ui_widget *widget) {
+    const auto it = widgets.find(widget);
+    return it != widgets.end() && roots.contains(it->second);
+  };
+  const auto discarded = [&](plainroot_ui_widget *widget) {
+    return in_rows(replacement->widget_rows, discarded_widgets, widget);
+  };
+  const auto retained = [&](plainroot_ui_widget *widget) {
+    return in_rows(current->widget_rows, kept_widgets, widget);
+  };
+  for (const auto &action : replacement->actions)
+    if (action && discarded(action->widget)) plan->duplicate_candidate_actions.push_back(action.get());
+  for (size_t i = 0; i < current->actions.size(); ++i) {
+    const auto &action = current->actions[i];
+    if (action && retained(action->widget)) plan->transferred_actions.emplace_back(i, action.get());
   }
   replacement->actions.reserve(replacement->actions.size() +
                                 plan->transferred_actions.size());
@@ -7606,6 +7836,23 @@ bool prepare_model_row_reconciliation(
     if (image.model_row &&
         std::ranges::find(plan->selected_widgets, image.model_row) != plan->selected_widgets.end())
       plan->images.push_back(image);
+  // Candidate controls are about to be destroyed for retained rows. Subscribe
+  // their surviving counterparts to the replacement view's state listener.
+  for (auto &condition : replacement->state_conditions) {
+    const auto previous = std::ranges::find(current->state_conditions, condition.state_key_name,
+        &plainroot_toolkit_lua_state_condition::state_key_name);
+    if (previous == current->state_conditions.end()) continue;
+    const auto remap = [&](auto &widgets, const auto &old_widgets) {
+      std::erase_if(widgets, discarded);
+      for (auto *widget : old_widgets)
+        if (retained(widget)) widgets.push_back(widget);
+    };
+    remap(condition.visible_widgets, previous->visible_widgets);
+    remap(condition.enabled_widgets, previous->enabled_widgets);
+  }
+  std::erase_if(replacement->widget_rows, [&](const auto &entry) { return discarded_widgets.contains(entry.second); });
+  for (const auto &entry : current->widget_rows)
+    if (kept_widgets.contains(entry.second)) replacement->widget_rows.insert(entry);
   return true;
 }
 
@@ -7777,6 +8024,10 @@ plainroot_toolkit_lua_result_v1 replace_view(
               "toolkit Lua view is not reloadable");
     return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
   }
+  if (view->dispatching_row_edit) {
+    set_error(error_buffer, error_buffer_size, "defer view replacement or destruction until the row edit returns");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
+  }
   if (!view->dialogs.empty()) {
     uint8_t modal_open = 0;
     if (plainroot_ui_context_has_modal_v1(view->context, &modal_open) !=
@@ -7800,6 +8051,7 @@ plainroot_toolkit_lua_result_v1 replace_view(
     options.action_event = view->action_event;
     options.action_event_v2 = view->action_event_v2;
     options.action_result = view->action_result;
+    options.row_edit = view->row_edit;
     options.route = view->route;
     options.user_data = view->user_data;
     options.application = view->application;
@@ -7927,6 +8179,17 @@ plainroot_toolkit_lua_result_v1 replace_view(
       }
       fragment.widget = nullptr;
     }
+    // All fallible widget replacement steps have succeeded. The old binding
+    // records contain the callbacks installed on surviving controls.
+    const auto retain_bindings = [&](auto &old, auto &next) {
+      for (auto &[id, binding] : next) {
+        if (binding->row_field && row_reconciliation.kept_row_ids.contains(binding->row_field->row_id))
+          binding.swap(old.find(id)->second);
+      }
+    };
+    retain_bindings(view->bindings, replacement->bindings);
+    retain_bindings(view->boolean_bindings, replacement->boolean_bindings);
+    retain_bindings(view->number_bindings, replacement->number_bindings);
     if (view->lifetime != nullptr)
       view->lifetime->view.store(nullptr, std::memory_order_release);
 
@@ -7977,6 +8240,8 @@ plainroot_toolkit_lua_view_create_v1(
     std::memcpy(&copied_options, options,
                 std::min<size_t>(provided_size,
                                  sizeof(copied_options)));
+    if (provided_size < offsetof(plainroot_toolkit_lua_view_options_v1, row_edit) + sizeof(copied_options.row_edit))
+      copied_options.row_edit = nullptr;
     if (provided_size <
         offsetof(plainroot_toolkit_lua_view_options_v1, action_event) +
             sizeof(copied_options.action_event))
@@ -8281,6 +8546,7 @@ plainroot_toolkit_lua_view_create_v1(
     view->action_event_v2 =
         options == nullptr ? nullptr : options->action_event_v2;
     view->action_result = options == nullptr ? nullptr : options->action_result;
+    view->row_edit = options == nullptr ? nullptr : options->row_edit;
     view->route = options == nullptr ? nullptr : options->route;
     view->action_definitions = std::move(action_definitions);
     view->route_definitions = std::move(route_definitions);
@@ -9587,6 +9853,10 @@ plainroot_toolkit_lua_view_destroy_v1(
     set_error(error_buffer, error_buffer_size,
               "toolkit Lua view is null");
     return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
+  }
+  if (view->dispatching_row_edit) {
+    set_error(error_buffer, error_buffer_size, "defer view replacement or destruction until the row edit returns");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_UI_ERROR;
   }
   if (!view->dialogs.empty()) {
     uint8_t modal_open = 0;

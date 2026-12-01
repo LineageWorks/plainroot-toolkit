@@ -514,6 +514,48 @@ moves focus to the next surviving row in the old order, then the previous row.
 If no row survives, focus moves to the next focusable sibling after the repeat,
 then the previous sibling; if neither exists, focus is cleared.
 
+Toolkit Lua 0.10.0 supports editing fields in repeat templates. A row control
+gets its initial value from its field. For example, a host model can declare
+`done` as Boolean and `title` as text.
+
+```lua
+{
+  type = "repeat", collection = "tasks",
+  template = {
+    type = "column", children = {
+      { type = "checkbox", text = "Completed", binding = { item = "done" } },
+      { type = "text_field", accessible_name = "Task title", binding = { item = "title" } },
+      { type = "label", text = "Ready to archive", visible_when = { item = "done" } },
+    },
+  },
+}
+```
+
+Set `row_edit` in the view options to receive the collection name, original
+typed key, field name, and proposed scalar value. The callback receives
+`user_data` and all strings are borrowed for that call. Copy the edit and
+post the domain update to the toolkit application queue. Publishing a
+collection snapshot accepts, adjusts, or reverses the local edit. Publication
+and reload are silent. Pending edits are restored from the published model
+when their row is rebuilt. Focus follows the same field and text selection
+when its row survives replacement.
+
+Text fields, search fields, and text areas edit text. Switches, checkboxes,
+filter chips, and toggle icon buttons edit Booleans. Sliders, number steppers,
+and selection controls edit numeric fields and return the declared `f64`,
+`i64`, or `u64` type. Integer range controls need integral limits and a
+positive integer step within the exactly representable range of a double
+(±9,007,199,254,740,991). Selection values must match a declared option. The
+existing password field's exclusive local binding and dedicated form and
+date/time picker APIs keep their view scope.
+
+Use `visible_when = { item = "shown" }` and `enabled_when = { item = "editable" }`
+to follow Boolean fields in the published row snapshot. The existing
+`visible_state_key` and `enabled_state_key` also work inside a repeat for
+application-wide preferences. Choose one source for each property.
+The Todo example binds a completion checkbox directly to its task and hides
+empty descriptions. [Todo example](examples/lua_todos/README.md)
+
 A `table` renders selected text fields from one registered model collection
 with localized headers and an accessible name. It updates along with that
 collection and uses a horizontal scroll viewport when the columns exceed the
