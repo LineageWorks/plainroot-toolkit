@@ -137,8 +137,11 @@ bool append_menus_view(plainroot_ui_context *context,
       context, _("Open long menu"),
       static_cast<uint32_t>(std::string_view(_("Open long menu")).size()),
       0.0F, show_action_menu, scroll_menu);
-  auto *scroll_row = plainroot_ui_box_create_v1(
-      context, PLAINROOT_UI_AXIS_HORIZONTAL, 12.0F, 0.0F);
+  const std::string_view choice_prompt = _("Choose a menu item.");
+  auto *dropdown = plainroot_ui_dropdown_create_v1(
+      context, choice_prompt.data(), static_cast<uint32_t>(choice_prompt.size()),
+      0.0F, nullptr, nullptr);
+  auto *scroll_row = plainroot_ui_wrap_create_v1(context, 12.0F, 8.0F, 0.0F);
   auto *tooltip_heading =
       label(context, _("Tooltips"), PLAINROOT_UI_COLOR_ON_SURFACE_V3);
   auto *tooltip_row = plainroot_ui_wrap_create_v1(context, 12.0F, 8.0F, 0.0F);
@@ -226,6 +229,7 @@ bool append_menus_view(plainroot_ui_context *context,
       !add_child(content, scroll_detail, error) ||
       !add_child(content, scroll_row, error) ||
       !add_child(scroll_row, scroll_trigger, error) ||
+      !add_child(scroll_row, dropdown, error) ||
       !add_child(content, tooltip_heading, error) ||
       !add_child(content, tooltip_row, error) ||
       !add_child(tooltip_row, search, error) ||
@@ -267,9 +271,15 @@ bool append_menus_view(plainroot_ui_context *context,
       _("Show hidden files"), _("Compact view"), _("Details view"),
       _("Refresh"), _("Properties"), _("Select all"),
       _("Invert selection")};
-  for (const char *action : scroll_actions)
-    if (!add_menu_item(context, scroll_menu, action, status, error))
+  for (size_t index = 0; index < scroll_actions.size(); ++index) {
+    const char *action = scroll_actions[index];
+    auto *option = plainroot_ui_list_box_option_create_v1(
+        context, action, static_cast<uint32_t>(std::string_view(action).size()),
+        static_cast<int32_t>(index), 0.0F);
+    if (!add_menu_item(context, scroll_menu, action, status, error) ||
+        !add_child(dropdown, option, error))
       return false;
+  }
   return true;
 }
 
