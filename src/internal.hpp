@@ -85,7 +85,8 @@ struct plainroot_toolkit_file_chooser_state {
   _GDBusConnection *connection = nullptr;
   _GCancellable *cancellable = nullptr;
   uint32_t response_subscription = 0;
-  unsigned long connection_closed_handler = 0;
+  uint32_t portal_watch = 0;
+  std::string portal_owner;
   bool open_call_pending = false;
   std::string request_path;
   std::string handle_token;

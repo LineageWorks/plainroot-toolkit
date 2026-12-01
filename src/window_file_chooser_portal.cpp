@@ -370,7 +370,7 @@ void close_portal_request(const StateRef &state) {
   ThreadDefaultContext context(state->application == nullptr
       ? nullptr : state->application->main_context);
   g_dbus_connection_call(
-      connection, kPortalName, state->request_path.c_str(), kRequestInterface,
+      connection, state->portal_owner.c_str(), state->request_path.c_str(), kRequestInterface,
       "Close", g_variant_new("()"), G_VARIANT_TYPE_UNIT,
       G_DBUS_CALL_FLAGS_NONE, kPortalCloseTimeoutMilliseconds, nullptr,
       nullptr, nullptr);
@@ -384,12 +384,8 @@ void clear_portal_callbacks(ChooserState &state) {
     state.response_subscription = 0U;
     g_dbus_connection_signal_unsubscribe(connection, subscription);
   }
-  if (state.connection_closed_handler != 0U) {
-    const gulong handler = state.connection_closed_handler;
-    state.connection_closed_handler = 0U;
-    if (g_signal_handler_is_connected(connection, handler))
-      g_signal_handler_disconnect(connection, handler);
-  }
+  if (state.portal_watch != 0U)
+    g_bus_unwatch_name(std::exchange(state.portal_watch, 0U));
 }
 
 void queue_async_failure(const StateRef &state, const char *message) {
@@ -526,7 +522,7 @@ void begin_portal_call(const StateRef &state) {
     return;
   }
   state->response_subscription = g_dbus_connection_signal_subscribe(
-      connection, kPortalName, kRequestInterface, "Response",
+      connection, state->portal_owner.c_str(), kRequestInterface, "Response",
       state->request_path.c_str(), nullptr, G_DBUS_SIGNAL_FLAGS_NONE,
       portal_response_received, response_holder, destroy_state_ref);
   if (state->response_subscription == 0U) {
@@ -556,7 +552,7 @@ void begin_portal_call(const StateRef &state) {
   }
   state->open_call_pending = true;
   g_dbus_connection_call(
-      connection, kPortalName, kPortalPath, kChooserInterface, method,
+      connection, state->portal_owner.c_str(), kPortalPath, kChooserInterface, method,
       g_variant_new("(ss@a{sv})", parent.c_str(), state->title.c_str(), options),
       G_VARIANT_TYPE("(o)"), G_DBUS_CALL_FLAGS_NONE,
       kPortalCallTimeoutMilliseconds,
@@ -564,14 +560,24 @@ void begin_portal_call(const StateRef &state) {
       portal_open_finished, open_holder);
 }
 
-void connection_closed(GDBusConnection *, gboolean, GError *error,
-                       gpointer data) {
+void portal_appeared(GDBusConnection *, const gchar *, const gchar *owner,
+                     gpointer data) {
   const auto state = *static_cast<StateRef *>(data);
-  if (state == nullptr || state->finished) return;
-  complete_chooser(
-      state, PLAINROOT_TOOLKIT_FILE_CHOOSER_FAILED, {},
-      error == nullptr ? "The session bus connection was closed."
-                       : error->message);
+  if (state->finished) return;
+  try {
+    state->portal_owner = owner;
+    ThreadDefaultContext context(state->application->main_context);
+    begin_portal_call(state);
+  } catch (...) {
+    complete_chooser(state, PLAINROOT_TOOLKIT_FILE_CHOOSER_FAILED, {},
+                     "Unable to prepare the portal request.");
+  }
+}
+
+void portal_vanished(GDBusConnection *, const gchar *, gpointer data) {
+  const auto state = *static_cast<StateRef *>(data);
+  complete_chooser(state, PLAINROOT_TOOLKIT_FILE_CHOOSER_FAILED, {},
+                   "The file chooser portal is unavailable.");
 }
 
 void bus_ready(GObject *, GAsyncResult *result, gpointer data) {
@@ -597,35 +603,16 @@ void bus_ready(GObject *, GAsyncResult *result, gpointer data) {
 
   state->connection = reinterpret_cast<_GDBusConnection *>(connection);
   g_dbus_connection_set_exit_on_close(connection, FALSE);
-  auto *closed_holder = new (std::nothrow) StateRef(state);
-  if (closed_holder == nullptr) {
+  auto *watch_holder = new (std::nothrow) StateRef(state);
+  if (watch_holder == nullptr) {
     complete_chooser(state, PLAINROOT_TOOLKIT_FILE_CHOOSER_FAILED, {},
-                     "Unable to monitor the session bus connection.");
+                     "Unable to monitor the file chooser portal.");
     return;
   }
-  state->connection_closed_handler = g_signal_connect_data(
-      connection, "closed", G_CALLBACK(connection_closed), closed_holder,
-      [](gpointer user_data, GClosure *) { delete static_cast<StateRef *>(user_data); },
-      G_CONNECT_DEFAULT);
-  if (state->connection_closed_handler == 0U) {
-    delete closed_holder;
-    complete_chooser(state, PLAINROOT_TOOLKIT_FILE_CHOOSER_FAILED, {},
-                     "Unable to monitor the session bus connection.");
-    return;
-  }
-  if (g_dbus_connection_is_closed(connection)) {
-    connection_closed(connection, TRUE, nullptr, closed_holder);
-    return;
-  }
-
-  try {
-    ThreadDefaultContext context(state->application == nullptr
-        ? nullptr : state->application->main_context);
-    begin_portal_call(state);
-  } catch (...) {
-    complete_chooser(state, PLAINROOT_TOOLKIT_FILE_CHOOSER_FAILED, {},
-                     "Unable to prepare the portal request.");
-  }
+  ThreadDefaultContext context(state->application->main_context);
+  state->portal_watch = g_bus_watch_name_on_connection(
+      connection, kPortalName, G_BUS_NAME_WATCHER_FLAGS_AUTO_START,
+      portal_appeared, portal_vanished, watch_holder, destroy_state_ref);
 }
 
 } // namespace
@@ -790,9 +777,7 @@ plainroot_toolkit_file_chooser_state::~plainroot_toolkit_file_chooser_state() {
     auto *bus = reinterpret_cast<GDBusConnection *>(connection);
     if (response_subscription != 0U)
       g_dbus_connection_signal_unsubscribe(bus, response_subscription);
-    if (connection_closed_handler != 0U &&
-        g_signal_handler_is_connected(bus, connection_closed_handler))
-      g_signal_handler_disconnect(bus, connection_closed_handler);
+    if (portal_watch != 0U) g_bus_unwatch_name(portal_watch);
     g_object_unref(bus);
     connection = nullptr;
   }

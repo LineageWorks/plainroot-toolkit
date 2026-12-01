@@ -54,7 +54,9 @@ struct MockPortal {
   std::string received_choice_initial_value;
   unsigned int received_choice_count = 0U;
 
-  ~MockPortal() {
+  ~MockPortal() { stop(); }
+
+  void stop() {
     stopping.store(true);
     if (thread.joinable()) thread.join();
   }
@@ -890,6 +892,28 @@ bool test_explicit_cancel(MockPortal &portal) {
                  "explicit cancellation closes the portal request");
 }
 
+bool test_portal_restart(MockPortal &portal) {
+  Fixture fixture;
+  Completion interrupted;
+  const auto expected_requests = portal.requests() + 1;
+  if (!require(show(fixture, interrupted, "cancel") == PLAINROOT_TOOLKIT_RESULT_OK &&
+               wait_for_open_call(fixture, portal, expected_requests),
+               "chooser waits for a response from the original portal")) return false;
+
+  portal.stop();
+  MockPortal replacement;
+  if (!require(replacement.start(), "replacement portal acquired its bus name") ||
+      !require(pump_until(fixture, [&] { return interrupted.calls != 0; }) &&
+               interrupted.result == PLAINROOT_TOOLKIT_FILE_CHOOSER_FAILED &&
+               !interrupted.error.empty(), "losing the portal completes the pending chooser")) return false;
+
+  Completion retry;
+  return require(show(fixture, retry, "accept") == PLAINROOT_TOOLKIT_RESULT_OK &&
+                 pump_until(fixture, [&] { return retry.calls != 0; }) &&
+                 retry.result == PLAINROOT_TOOLKIT_FILE_CHOOSER_ACCEPTED &&
+                 interrupted.calls == 1, "the same window can open a chooser on the replacement portal");
+}
+
 bool test_window_teardown(MockPortal &portal) {
   Fixture fixture;
   Completion completion;
@@ -1072,7 +1096,7 @@ int main() {
                  test_save_files_rejects_paths(portal) &&
                  test_explicit_cancel(portal) &&
                  test_window_close_cancels_chooser(portal) &&
-                 test_window_teardown(portal)
+                 test_window_teardown(portal) && test_portal_restart(portal)
              ? 0
              : 1;
 }
