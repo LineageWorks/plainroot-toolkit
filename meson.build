@@ -551,6 +551,15 @@ window_clear_color_tests = executable(
 )
 test('Toolkit themed window clear color', window_clear_color_tests)
 
+theme_context_tests = executable(
+  'plainroot-toolkit-theme-context-tests',
+  ['tests/theme_contexts_test.cpp', 'src/application_theme.cpp'],
+  dependencies: [ui_dep, render_dep, core_dep, wayland_dep, gfx_vulkan_dep, settings_client_dep],
+  include_directories: include_directories('include', 'src'),
+  build_by_default: get_option('build_tests'),
+)
+test('Toolkit explicit and window-owned theme contexts', theme_context_tests)
+
 window_event_tests = executable(
   'plainroot-toolkit-window-event-tests',
   ['tests/window_event_test.cpp', 'src/events.cpp', 'src/shortcut_keys.cpp',

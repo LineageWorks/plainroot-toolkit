@@ -70,16 +70,11 @@ extern "C" plainroot_toolkit_result_v1 plainroot_toolkit_window_create_layer_pop
             &popup->wayland_window, error_buffer, error_buffer_size))
       return PLAINROOT_TOOLKIT_RESULT_BACKEND_ERROR;
     popup->id = plainroot_wayland_window_id(popup->wayland_window);
-    if (application->follows_active_theme &&
-        std::ranges::find(application->active_theme_contexts, options->ui_context) ==
-            application->active_theme_contexts.end()) {
-      (void)plainroot_toolkit_application_follow_active_theme_v1(
-          application, options->ui_context, nullptr, 0);
-    }
     auto *raw = popup.get();
     application->windows.push_back(std::move(popup));
     parent->popup_child = raw;
     raw->popup_parent = parent;
+    plainroot::toolkit::sync_window_theme(*raw);
     *out_window = raw;
     return PLAINROOT_TOOLKIT_RESULT_OK;
   } catch (const std::bad_alloc &) {

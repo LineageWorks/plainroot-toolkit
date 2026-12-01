@@ -328,7 +328,8 @@ struct plainroot_toolkit_application {
   plainroot_toolkit_window *input_window = nullptr;
   uint32_t input_serial = 0;
   plainroot_settings_client *settings_client = nullptr;
-  std::vector<plainroot_ui_context *> active_theme_contexts;
+  // Window-owned registrations are derived from live windows.
+  std::vector<plainroot_ui_context *> explicit_theme_contexts;
   std::string active_theme_id;
   std::string theme_override_id;
   std::string active_color_scheme;
@@ -386,6 +387,7 @@ bool on_owner_thread(const plainroot_toolkit_application *application);
 void detach_application_state_stores(
     plainroot_toolkit_application *application) noexcept;
 void dispatch_settings(plainroot_toolkit_application *application);
+void sync_window_theme(plainroot_toolkit_window &window);
 bool profile_enabled();
 void sync_text_input(plainroot_toolkit_window* window, bool from_ime = false);
 void record_profile_loop(double milliseconds);

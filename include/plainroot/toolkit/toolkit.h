@@ -937,7 +937,9 @@ plainroot_toolkit_application_set_about_info_v1(
  * $XDG_DATA_HOME/plainroot/appearance/themes/ (or ~/.local/share/...), applies
  * it to this context, and follows later ActiveTheme changes during the event
  * loop. An empty selection uses the built-in dark theme. The context remains
- * caller-owned and must outlive the application or be unregistered. This API
+ * caller-owned. Explicit tracking continues after its windows are destroyed
+ * until unfollow or application destruction. Automatic tracking through a
+ * window ends when the last such window closes. This API
  * requires plainroot-settingsd and is called on the application thread. */
 PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_application_follow_active_theme_v1(

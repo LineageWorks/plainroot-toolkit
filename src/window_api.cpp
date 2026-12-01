@@ -93,20 +93,6 @@ extern "C" plainroot_toolkit_result_v1 plainroot_toolkit_window_create_v1(
       return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
 
   try {
-    if (options->ui_context != nullptr && application->follows_active_theme &&
-        std::find(application->active_theme_contexts.begin(),
-                  application->active_theme_contexts.end(), options->ui_context) ==
-            application->active_theme_contexts.end()) {
-      std::array<char, 512> theme_message{};
-      const auto theme_result = plainroot_toolkit_application_follow_active_theme_v1(
-          application, options->ui_context, theme_message.data(),
-          theme_message.size());
-      if (theme_result != PLAINROOT_TOOLKIT_RESULT_OK)
-        std::fprintf(stderr,
-                     "plainroot-toolkit: unable to apply the selected desktop theme: %s\n",
-                     theme_message[0] == '\0' ? "unknown theme error"
-                                               : theme_message.data());
-    }
     auto window = std::make_unique<plainroot_toolkit_window>();
     window->application = application;
     window->title = options->title;
@@ -120,14 +106,6 @@ extern "C" plainroot_toolkit_result_v1 plainroot_toolkit_window_create_v1(
     window->user_data = user_data;
     std::copy(options->clear_color, options->clear_color + 4,
               window->clear_color);
-    if (application->active_theme_loaded &&
-        std::find(application->active_theme_contexts.begin(),
-                  application->active_theme_contexts.end(),
-                  options->ui_context) !=
-            application->active_theme_contexts.end())
-      std::copy_n(application->active_theme_surface, 4,
-                  window->clear_color);
-
     plainroot_wayland_window_options_v1 wayland_options{};
     wayland_options.struct_size = sizeof(wayland_options);
     wayland_options.title = window->title.c_str();
@@ -169,6 +147,7 @@ extern "C" plainroot_toolkit_result_v1 plainroot_toolkit_window_create_v1(
       return renderer_result;
     }
 
+    plainroot::toolkit::sync_window_theme(*raw);
     *out_window = raw;
     return PLAINROOT_TOOLKIT_RESULT_OK;
   } catch (const std::bad_alloc &) {
@@ -196,21 +175,6 @@ plainroot_toolkit_window_set_ui_context_v1(
     return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
   }
 
-  auto *application = window->application;
-  if (application->follows_active_theme &&
-      std::find(application->active_theme_contexts.begin(),
-                application->active_theme_contexts.end(), context) ==
-          application->active_theme_contexts.end()) {
-    std::array<char, 512> theme_message{};
-    const auto theme_result = plainroot_toolkit_application_follow_active_theme_v1(
-        application, context, theme_message.data(), theme_message.size());
-    if (theme_result != PLAINROOT_TOOLKIT_RESULT_OK)
-      std::fprintf(stderr,
-                   "plainroot-toolkit: unable to apply the selected desktop theme: %s\n",
-                   theme_message[0] == '\0' ? "unknown theme error"
-                                             : theme_message.data());
-  }
-
   window->ui_context = context;
   if (window->clear_color_uses_ui_theme) {
     float surface[4]{};
@@ -220,11 +184,7 @@ plainroot_toolkit_window_set_ui_context_v1(
       std::copy_n(surface, 4, window->clear_color);
     window->clear_color_uses_ui_theme = false;
   }
-  if (application->active_theme_loaded &&
-      std::find(application->active_theme_contexts.begin(),
-                application->active_theme_contexts.end(), context) !=
-          application->active_theme_contexts.end())
-    std::copy_n(application->active_theme_surface, 4, window->clear_color);
+  plainroot::toolkit::sync_window_theme(*window);
   window->dirty = true;
   return PLAINROOT_TOOLKIT_RESULT_OK;
 }

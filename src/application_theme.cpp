@@ -11,16 +11,25 @@
 #include <string_view>
 #include <utility>
 
+namespace {
+
+bool accepts_theme_updates(const plainroot_toolkit_application *application) {
+  return plainroot::toolkit::on_owner_thread(application) &&
+         !application->shutting_down.load(std::memory_order_acquire);
+}
+
+} // namespace
+
 extern "C" plainroot_toolkit_result_v1
 plainroot_toolkit_application_unfollow_active_theme_v1(
     plainroot_toolkit_application *application, plainroot_ui_context *context) {
-  if (!plainroot::toolkit::on_owner_thread(application) || context == nullptr ||
+  if (!accepts_theme_updates(application) || context == nullptr ||
       std::any_of(application->windows.begin(), application->windows.end(),
                   [context](const auto &window) {
                     return window->ui_context == context;
                   }))
     return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
-  std::erase(application->active_theme_contexts, context);
+  std::erase(application->explicit_theme_contexts, context);
   return PLAINROOT_TOOLKIT_RESULT_OK;
 }
 
@@ -137,10 +146,38 @@ void update_window_theme(plainroot_toolkit_window &window, const float surface[4
   window.ui_refresh_pending = true;
 }
 
+bool explicitly_follows(const plainroot_toolkit_application &application,
+                        const plainroot_ui_context *context) {
+  return std::ranges::find(application.explicit_theme_contexts, context) !=
+         application.explicit_theme_contexts.end();
+}
+
+bool has_live_theme_window(const plainroot_toolkit_application &application,
+                           const plainroot_ui_context *context,
+                           const plainroot_toolkit_window *except = nullptr) {
+  return application.follows_active_theme &&
+         std::ranges::any_of(application.windows, [&](const auto &window) {
+           return window.get() != except && !window->closed && window->ui_context == context;
+         });
+}
+
 bool apply_snapshot(plainroot_toolkit_application *application,
-                    const plainroot_ui_theme_v5 &theme, std::string *error) {
-  for (auto *context : application->active_theme_contexts) {
-    if (context == nullptr) continue;
+                    const plainroot_ui_theme_v5 &theme, std::string *error,
+                    plainroot_ui_context *new_context = nullptr) {
+  auto contexts = application->explicit_theme_contexts;
+  const auto include = [&](plainroot_ui_context *context) {
+    if (context != nullptr && std::ranges::find(contexts, context) == contexts.end())
+      contexts.push_back(context);
+  };
+  include(new_context);
+  if (application->follows_active_theme) {
+    for (const auto &window : application->windows)
+      if (!window->closed) include(window->ui_context);
+  }
+  for (auto *context : contexts) {
+    if (context != new_context && !explicitly_follows(*application, context) &&
+        !has_live_theme_window(*application, context))
+      continue;
     const auto result = plainroot_ui_context_set_theme_v5(context, &theme);
     if (result != PLAINROOT_UI_RESULT_OK) {
       if (error != nullptr)
@@ -158,11 +195,9 @@ bool apply_snapshot(plainroot_toolkit_application *application,
   application->active_theme_snapshot = theme;
   application->active_theme_loaded = true;
   for (const auto &window : application->windows) {
-    if (window->ui_context == nullptr || window->closed ||
-        std::find(application->active_theme_contexts.begin(),
-                  application->active_theme_contexts.end(),
-                  window->ui_context) ==
-            application->active_theme_contexts.end())
+    if (window->closed || window->ui_context == nullptr ||
+        (!application->follows_active_theme && window->ui_context != new_context &&
+         !explicitly_follows(*application, window->ui_context)))
       continue;
     update_window_theme(*window, surface);
   }
@@ -170,11 +205,12 @@ bool apply_snapshot(plainroot_toolkit_application *application,
 }
 
 bool apply_theme(plainroot_toolkit_application *application,
-                 std::string_view id, std::string *error) {
+                 std::string_view id, std::string *error,
+                 plainroot_ui_context *new_context = nullptr) {
   if (!application->theme_override_id.empty()) id = application->theme_override_id;
   plainroot_ui_theme_v5 theme{};
   if (parse_current_theme(application, id, &theme))
-    return apply_snapshot(application, theme, error);
+    return apply_snapshot(application, theme, error, new_context);
   if (error != nullptr) *error = "unable to parse the selected appearance theme snapshot";
   return false;
 }
@@ -189,7 +225,7 @@ void report_theme_failure(const char *message) {
 void active_theme_changed(void *data, plainroot_settings_key_v1 key,
                           const char *value) {
   auto *application = static_cast<plainroot_toolkit_application *>(data);
-  if (application == nullptr || value == nullptr ||
+  if (!accepts_theme_updates(application) || value == nullptr ||
       (key != PLAINROOT_SETTINGS_KEY_ACTIVE_THEME &&
        key != PLAINROOT_SETTINGS_KEY_COLOR_SCHEME))
     return;
@@ -221,25 +257,18 @@ void dispatch_settings(plainroot_toolkit_application *application) {
 
 } // namespace plainroot::toolkit
 
-extern "C" plainroot_toolkit_result_v1
-plainroot_toolkit_application_follow_active_theme_v1(
+namespace {
+
+// A new explicit follower is borrowed by this call until the theme is loaded.
+// Live windows already own their contexts and need no persistent registration.
+plainroot_toolkit_result_v1 sync_context_theme(
     plainroot_toolkit_application *application, plainroot_ui_context *context,
-    char *error_buffer, size_t error_buffer_size) {
+    bool new_explicit_follower, char *error_buffer, size_t error_buffer_size) {
   using plainroot::toolkit::set_error;
-  if (application == nullptr || context == nullptr ||
-      !plainroot::toolkit::on_owner_thread(application))
-    return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
   try {
+    auto *candidate = new_explicit_follower ? context : nullptr;
     std::array<char, 512> message{};
-    const auto register_context = [&] {
-      if (std::ranges::find(application->active_theme_contexts, context) !=
-          application->active_theme_contexts.end())
-        return false;
-      application->active_theme_contexts.push_back(context);
-      return true;
-    };
     if (application->active_theme_loaded && application->desktop_theme_observed) {
-      const bool registered = register_context();
       if (plainroot_ui_context_set_theme_v5(context, &application->active_theme_snapshot) ==
           PLAINROOT_UI_RESULT_OK) {
         for (const auto &window : application->windows)
@@ -247,7 +276,6 @@ plainroot_toolkit_application_follow_active_theme_v1(
             update_window_theme(*window, application->active_theme_surface);
         return PLAINROOT_TOOLKIT_RESULT_OK;
       }
-      if (registered) std::erase(application->active_theme_contexts, context);
       set_error(error_buffer, error_buffer_size,
                 "the UI context rejected the selected appearance theme");
       return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
@@ -256,10 +284,7 @@ plainroot_toolkit_application_follow_active_theme_v1(
       if (application->theme_override_id.empty() &&
           application->active_theme_variant == PLAINROOT_TOOLKIT_THEME_VARIANT_FOLLOW_ACTIVE)
         return false;
-      const bool registered = register_context();
-      if (apply_theme(application, application->active_theme_id, nullptr)) return true;
-      if (registered) std::erase(application->active_theme_contexts, context);
-      return false;
+      return apply_theme(application, application->active_theme_id, nullptr, candidate);
     };
     if (application->settings_client == nullptr) {
       application->settings_client =
@@ -280,7 +305,6 @@ plainroot_toolkit_application_follow_active_theme_v1(
         return PLAINROOT_TOOLKIT_RESULT_BACKEND_ERROR;
       }
     }
-    register_context();
     std::array<char, 256> id{};
     const auto result = plainroot_settings_client_get_active_theme_v1(
         application->settings_client, id.data(), id.size(), message.data(),
@@ -302,7 +326,7 @@ plainroot_toolkit_application_follow_active_theme_v1(
     application->active_theme_id = id.data();
     application->active_color_scheme = color_scheme.data();
     std::string theme_error;
-    if (!apply_theme(application, application->active_theme_id, &theme_error)) {
+    if (!apply_theme(application, application->active_theme_id, &theme_error, candidate)) {
       set_error(error_buffer, error_buffer_size, theme_error.c_str());
       return PLAINROOT_TOOLKIT_RESULT_BACKEND_ERROR;
     }
@@ -319,12 +343,52 @@ plainroot_toolkit_application_follow_active_theme_v1(
   }
 }
 
+} // namespace
+
+extern "C" plainroot_toolkit_result_v1
+plainroot_toolkit_application_follow_active_theme_v1(
+    plainroot_toolkit_application *application, plainroot_ui_context *context,
+    char *error_buffer, size_t error_buffer_size) {
+  if (!accepts_theme_updates(application) || context == nullptr)
+    return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  const auto result = sync_context_theme(application, context, true,
+                                         error_buffer, error_buffer_size);
+  if (result != PLAINROOT_TOOLKIT_RESULT_OK) return result;
+  try {
+    auto &contexts = application->explicit_theme_contexts;
+    if (std::ranges::find(contexts, context) == contexts.end())
+      contexts.push_back(context);
+    return PLAINROOT_TOOLKIT_RESULT_OK;
+  } catch (const std::bad_alloc &) {
+    plainroot::toolkit::set_error(error_buffer, error_buffer_size,
+                                 "out of memory tracking the UI context");
+    return PLAINROOT_TOOLKIT_RESULT_OUT_OF_MEMORY;
+  }
+}
+
+void plainroot::toolkit::sync_window_theme(plainroot_toolkit_window &window) {
+  auto &application = *window.application;
+  if (!accepts_theme_updates(&application) || window.closed || window.ui_context == nullptr)
+    return;
+  const bool explicit_follow = explicitly_follows(application, window.ui_context);
+  if (!application.follows_active_theme && !explicit_follow) return;
+  if (application.active_theme_loaded &&
+      (explicit_follow || has_live_theme_window(application, window.ui_context, &window))) {
+    update_window_theme(window, application.active_theme_surface);
+    return;
+  }
+  std::array<char, 512> message{};
+  if (sync_context_theme(&application, window.ui_context, false, message.data(), message.size()) !=
+      PLAINROOT_TOOLKIT_RESULT_OK)
+    report_theme_failure(message.data());
+}
+
 extern "C" plainroot_toolkit_result_v1
 plainroot_toolkit_application_set_theme_variant_v1(
     plainroot_toolkit_application *application, uint32_t variant,
     char *error_buffer, size_t error_buffer_size) {
   using plainroot::toolkit::set_error;
-  if (application == nullptr || !plainroot::toolkit::on_owner_thread(application) ||
+  if (!accepts_theme_updates(application) ||
       variant > PLAINROOT_TOOLKIT_THEME_VARIANT_DARK)
     return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
   if (!application->theme_override_id.empty())
@@ -363,7 +427,7 @@ plainroot_toolkit_application_set_theme_selection_v1(
     plainroot_toolkit_application *application, const char *theme_id, uint32_t variant,
     char *error_buffer, size_t error_buffer_size) {
   using plainroot::toolkit::set_error;
-  if (application == nullptr || !plainroot::toolkit::on_owner_thread(application) ||
+  if (!accepts_theme_updates(application) ||
       theme_id == nullptr || variant > PLAINROOT_TOOLKIT_THEME_VARIANT_DARK)
     return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
   const auto previous_variant = application->active_theme_variant;
@@ -393,10 +457,14 @@ extern "C" plainroot_toolkit_result_v1
 plainroot_toolkit_application_toggle_theme_variant_v1(
     plainroot_toolkit_application *application, char *error_buffer,
     size_t error_buffer_size) {
-  if (application == nullptr || !plainroot::toolkit::on_owner_thread(application))
+  if (!accepts_theme_updates(application))
     return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
   if (application->settings_client == nullptr ||
-      application->active_theme_contexts.empty())
+      (application->explicit_theme_contexts.empty() &&
+       (!application->follows_active_theme ||
+        std::ranges::none_of(application->windows, [](const auto &window) {
+          return !window->closed && window->ui_context != nullptr;
+        }))))
     return PLAINROOT_TOOLKIT_RESULT_BACKEND_ERROR;
   std::array<char, 256> id{};
   std::array<char, 512> message{};

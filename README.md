@@ -46,8 +46,10 @@ consumers can switch between them with
 variant with `plainroot_toolkit_application_set_theme_variant_v1`. Use
 `plainroot_toolkit_application_set_theme_selection_v1` to select a saved
 Appearance palette and its variant for the application. An empty theme ID
-uses the system palette. UI contexts remain application-owned and must
-outlive the toolkit application.
+uses the system palette. Automatic tracking ends with the last live window
+using the context. An explicit `plainroot_toolkit_application_follow_active_theme_v1`
+registration lasts until unfollow or application destruction. In both cases
+the caller owns the context.
 
 ## File and folder chooser
 
