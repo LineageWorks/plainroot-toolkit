@@ -36,7 +36,7 @@ struct PlainNodeClass { AtkObjectClass parent; };
 Payload &data(gpointer node) { return *reinterpret_cast<PlainNode *>(node)->payload; }
 
 plainroot_ui_widget *resolve(Payload &p) {
-  if (!p.window || p.window->closed) return nullptr;
+  if (!p.window || p.window->closed || plainroot::toolkit::transient_blocks_input(p.window)) return nullptr;
   return plainroot_ui_context_accessible_widget_v1(p.window->ui_context, p.id);
 }
 gboolean perform(AtkObject *object, uint32_t action) {
@@ -585,7 +585,7 @@ AtkObject *visit(plainroot_toolkit_window *window, WindowTree &tree,
 void attach(plainroot_toolkit_window *window, WindowTree &tree) {
   auto *root = bridge().root;
   if (!tree.frame) {
-    tree.frame = make_node(Window, ATK_ROLE_FRAME);
+    tree.frame = make_node(Window, window->modal_parent_window ? ATK_ROLE_DIALOG : ATK_ROLE_FRAME);
     data(tree.frame).window = window;
     auto children = data(root).children;
     children.push_back(tree.frame);
@@ -596,14 +596,16 @@ void attach(plainroot_toolkit_window *window, WindowTree &tree) {
   auto &frame = data(tree.frame);
   const auto revision = plainroot_ui_context_accessibility_revision_v1(window->ui_context);
   const bool showing = window_is_showing(window);
-  if (frame.states[ATK_STATE_SHOWING] == showing && tree.revision == revision && frame.bounds.width == window->width &&
+  const bool sensitive = !plainroot::toolkit::transient_blocks_input(window);
+  if (frame.states[ATK_STATE_SENSITIVE] == sensitive && frame.states[ATK_STATE_SHOWING] == showing && tree.revision == revision && frame.bounds.width == window->width &&
       frame.bounds.height == window->height && frame.states[ATK_STATE_ACTIVE] == window->keyboard_focused)
     return;
   tree.revision = revision;
   frame.bounds = {sizeof(frame.bounds), 0, 0, static_cast<float>(window->width), static_cast<float>(window->height)};
   States states;
   states.set(ATK_STATE_ENABLED);
-  states.set(ATK_STATE_SENSITIVE);
+  states.set(ATK_STATE_SENSITIVE, sensitive);
+  states.set(ATK_STATE_MODAL, window->modal_parent_window != nullptr);
   states.set(ATK_STATE_SHOWING, showing);
   states.set(ATK_STATE_VISIBLE);
   states.set(ATK_STATE_ACTIVE, window->keyboard_focused);

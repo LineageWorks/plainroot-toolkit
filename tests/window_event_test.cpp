@@ -2,6 +2,11 @@
 #include <plainroot/ui/text_input.h>
 #include <xkbcommon/xkbcommon-keysyms.h>
 
+#include "model_collection_internal.hpp"
+#include <plainroot/ui/accessibility.h>
+#include <fontconfig/fontconfig.h>
+#include <fstream>
+#include <iterator>
 #include <array>
 #include <cstdio>
 #include <iostream>
@@ -686,6 +691,23 @@ bool test_window_gestures() {
       !require(replacement.gestures.size() == 2 && replacement.gestures.back().phase == PLAINROOT_TOOLKIT_GESTURE_END &&
                replacement.gestures.back().kind == PLAINROOT_TOOLKIT_GESTURE_SWIPE, "swipe reaches replacement"))
     return false;
+  const auto before = replacement.gestures.size();
+  if (!dispatch(PLAINROOT_WAYLAND_GESTURE_BEGIN)) return false;
+  plainroot::toolkit::attach_modal_dialog(one, two);
+  if (!require(replacement.gestures.size() == before + 2 &&
+               replacement.gestures.back().phase == PLAINROOT_TOOLKIT_GESTURE_CANCEL,
+               "taking parent input cancels its active pinch immediately") ||
+      !dispatch(PLAINROOT_WAYLAND_GESTURE_UPDATE) ||
+      !dispatch(PLAINROOT_WAYLAND_GESTURE_END) ||
+      !dispatch(PLAINROOT_WAYLAND_GESTURE_BEGIN)) return false;
+  plainroot::toolkit::detach_modal_dialog(two);
+  if (!dispatch(PLAINROOT_WAYLAND_GESTURE_END) ||
+      !require(replacement.gestures.size() == before + 2,
+               "a pinch that began under the dialog stays suppressed") ||
+      !dispatch(PLAINROOT_WAYLAND_GESTURE_BEGIN) ||
+      !dispatch(PLAINROOT_WAYLAND_GESTURE_END) ||
+      !require(replacement.gestures.size() == before + 4,
+               "the parent receives the next full gesture")) return false;
   event.window_id = two->id;
   if (!dispatch(PLAINROOT_WAYLAND_GESTURE_BEGIN) ||
       plainroot_toolkit_window_set_pointer_gesture_callback_v1(two, nullptr, nullptr) != PLAINROOT_TOOLKIT_RESULT_OK ||
@@ -693,6 +715,108 @@ bool test_window_gestures() {
   two->closed = true;
   return require(second.window_id == two->id && second.gestures.size() == 1 && !watch(two, second),
                  "cleared observers stay silent and closed windows reject registration");
+}
+
+bool test_local_dialog_events() {
+  plainroot_toolkit_application app;
+  const auto add_window = [&](uint32_t id) {
+    auto window = std::make_unique<plainroot_toolkit_window>();
+    window->application = &app;
+    window->id = id;
+    auto *live = window.get();
+    app.windows.push_back(std::move(window));
+    return live;
+  };
+  auto *parent = add_window(1), *dialog = add_window(2), *other = add_window(3);
+  plainroot::toolkit::attach_modal_dialog(parent, dialog);
+  plainroot_wayland_event_v1 pointer{};
+  pointer.type = PLAINROOT_WAYLAND_EVENT_POINTER_ENTER;
+  pointer.x = 12;
+  for (auto *window : {parent, dialog, other}) {
+    pointer.window_id = window->id;
+    if (plainroot::toolkit::process_event(&app, pointer, nullptr, 0) != PLAINROOT_TOOLKIT_RESULT_OK)
+      return false;
+  }
+  if (!require(parent->pointer_x == 0 && dialog->pointer_x == 12 && other->pointer_x == 12,
+               "only the parent is blocked while the dialog is open")) return false;
+
+  auto *nested = add_window(4);
+  plainroot::toolkit::attach_modal_dialog(dialog, nested);
+  CloseRequestState state;
+  nested->user_data = &state;
+  nested->close_requested = close_requested;
+  plainroot_wayland_event_v1 key{};
+  key.type = PLAINROOT_WAYLAND_EVENT_KEY;
+  key.code = KEY_ESC;
+  key.keysym = XKB_KEY_Escape;
+  key.flags = PLAINROOT_WAYLAND_EVENT_FLAG_PRESSED;
+  key.window_id = dialog->id;
+  plainroot::toolkit::process_event(&app, key, nullptr, 0);
+  if (!require(!dialog->closed, "nested dialog blocks its parent's Escape")) return false;
+  key.window_id = nested->id;
+  plainroot::toolkit::process_event(&app, key, nullptr, 0);
+  if (!require(state.calls == 1 && state.saw_request_flag && !nested->closed,
+               "unhandled Escape offers the deepest dialog a close veto")) return false;
+  key.flags = PLAINROOT_WAYLAND_EVENT_FLAG_RELEASED;
+  plainroot::toolkit::process_event(&app, key, nullptr, 0);
+  state.accept = true;
+  key.flags = PLAINROOT_WAYLAND_EVENT_FLAG_PRESSED;
+  plainroot::toolkit::process_event(&app, key, nullptr, 0);
+  return require(state.calls == 2 && nested->closed && nested->close_deferred &&
+                 !dialog->closed && !parent->closed, "accepting Escape closes only the deepest dialog");
+}
+
+bool test_local_dialog_focus() {
+  FcPattern *query = FcNameParse(reinterpret_cast<const FcChar8 *>("sans-serif"));
+  FcConfigSubstitute(nullptr, query, FcMatchPattern);
+  FcDefaultSubstitute(query);
+  FcResult match_result;
+  FcPattern *match = FcFontMatch(nullptr, query, &match_result);
+  FcPatternDestroy(query);
+  FcChar8 *filename = nullptr;
+  if (!match || FcPatternGetString(match, FC_FILE, 0, &filename) != FcResultMatch) return false;
+  std::ifstream input(reinterpret_cast<const char *>(filename), std::ios::binary);
+  FcPatternDestroy(match);
+  std::vector<char> font{std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
+  plainroot_ui_context_options_v1 options{};
+  options.struct_size = sizeof(options);
+  options.font_data = font.data();
+  options.font_data_size = font.size();
+  options.text_direction = PLAINROOT_UI_TEXT_LTR;
+  using Context = std::unique_ptr<plainroot_ui_context, decltype(&plainroot_ui_context_destroy)>;
+  Context first(plainroot_ui_context_create_v1(&options), plainroot_ui_context_destroy);
+  Context second(plainroot_ui_context_create_v1(&options), plainroot_ui_context_destroy);
+  if (!first || !second) return false;
+  auto *opener = plainroot_ui_button_create_v1(first.get(), "Open", 4, 0, nullptr, nullptr);
+  auto *accept = plainroot_ui_button_create_v1(second.get(), "OK", 2, 0, nullptr, nullptr);
+  auto *parent_root = plainroot_ui_box_create_v1(first.get(), PLAINROOT_UI_AXIS_VERTICAL, 0, 1);
+  auto *dialog_root = plainroot_ui_box_create_v1(second.get(), PLAINROOT_UI_AXIS_VERTICAL, 0, 1);
+  if (!opener || !accept || !parent_root || !dialog_root ||
+      plainroot_ui_widget_add_child_v1(parent_root, opener) ||
+      plainroot_ui_widget_add_child_v1(dialog_root, accept) ||
+      plainroot_ui_context_set_root_v1(first.get(), parent_root) ||
+      plainroot_ui_context_set_root_v1(second.get(), dialog_root)) return false;
+  using namespace plainroot::toolkit;
+  plainroot_toolkit_application app;
+  plainroot_toolkit_window parent, dialog;
+  parent.application = dialog.application = &app;
+  parent.ui_context = first.get();
+  dialog.ui_context = second.get();
+  if (!model::try_focus_subtree(opener, false)) return false;
+  attach_modal_dialog(&parent, &dialog);
+  initialize_dialog_focus(&dialog);
+  if (!require(!model::focused_widget_in_subtree(opener) && model::focused_widget_in_subtree(accept) == accept,
+               "modal focus moves from the invoker to a dialog control")) return false;
+  detach_modal_dialog(&dialog);
+  if (!require(model::focused_widget_in_subtree(opener) == opener,
+               "closing a modal restores the invoker")) return false;
+  attach_modal_dialog(&parent, &dialog);
+  auto *replacement = plainroot_ui_button_create_v1(first.get(), "New", 3, 0, nullptr, nullptr);
+  if (!replacement || plainroot_ui_widget_add_child_v1(parent_root, replacement) ||
+      plainroot_ui_widget_destroy_subtree_v1(opener)) return false;
+  detach_modal_dialog(&dialog);
+  return require(!model::focused_widget_in_subtree(replacement),
+                 "removing the invoker while the dialog is open leaves its replacement unfocused");
 }
 
 bool test_first_frame_observer() {
@@ -736,7 +860,7 @@ bool test_first_frame_observer() {
 }  // namespace
 
 int main() {
-  if (!test_live_key_repeat() || !test_compose() || !test_close_request_veto_and_accept() ||
+  if (!test_local_dialog_events() || !test_local_dialog_focus() || !test_live_key_repeat() || !test_compose() || !test_close_request_veto_and_accept() ||
       !test_alt_shortcut_wayland_event() ||
       !test_virtual_selection_suppresses_partial_clipboard() ||
       !test_clipboard_transfer() ||

@@ -83,8 +83,9 @@ bool invoke_shortcut(plainroot_toolkit_application *application,
   if (application == nullptr || window == nullptr) return false;
   const bool repeated_for_match = repeated && required_flags == 0;
   uint8_t modal = 0;
-  if (plainroot_ui_context_has_modal_v1(window->ui_context, &modal) ==
-          PLAINROOT_UI_RESULT_OK && modal != 0) {
+  if (window->modal_parent_window ||
+      (plainroot_ui_context_has_modal_v1(window->ui_context, &modal) ==
+          PLAINROOT_UI_RESULT_OK && modal != 0)) {
     if (const auto *entry = find_chord(window->modal_shortcuts, key,
                                        modifiers, repeated_for_match,
                                        required_flags)) {

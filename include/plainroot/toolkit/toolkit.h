@@ -1073,6 +1073,19 @@ PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1 plainroot_toolkit_window_creat
     plainroot_toolkit_window_close_fn close_requested, void *user_data,
     plainroot_toolkit_window **window, char *error_buffer,
     size_t error_buffer_size);
+/* Create a separate modal toplevel for a live ordinary parent in the same
+ * application. A parent has one modal child at a time; the child can itself
+ * open another modal. Parent input stays blocked until the child closes.
+ * Unrelated windows remain interactive. Leave parent_window_identifier empty.
+ * The dialog always requests a native modal hint where available. Give the
+ * dialog a separate UI context, with the same lifetime rules as a toplevel.
+ * Closing the parent closes its dialog descendants without a veto. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_window_create_modal_dialog_v1(
+    plainroot_toolkit_window *parent, const plainroot_toolkit_window_options_v1 *options,
+    plainroot_toolkit_window_close_fn close_requested, void *user_data,
+    plainroot_toolkit_window **out_window, char *error_buffer, size_t error_buffer_size);
+
 /* Attach the borrowed UI context to a window created without one. Call once on
  * the application thread before application_run; the context must outlive the
  * window. The toolkit applies the active desktop theme when enabled. */

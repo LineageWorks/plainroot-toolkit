@@ -290,6 +290,16 @@ void record_profile_refresh_completed(plainroot_toolkit_window *window,
 void close_window_backend(plainroot_toolkit_window *window) {
   if (window == nullptr)
     return;
+  window->closed = true;
+  if (auto *child = window->modal_child_window) {
+    // A parent going away cannot receive focus back from its descendants.
+    window->modal_child_window = nullptr;
+    child->modal_parent_window = nullptr;
+    child->closed = true;
+    child->dirty = false;
+    close_window_backend(child);
+  }
+  detach_modal_dialog(window);
   forget_accessible_window(window);
   if (window->popup_child != nullptr) {
     auto *child = window->popup_child;

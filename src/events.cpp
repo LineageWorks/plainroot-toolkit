@@ -141,6 +141,17 @@ void close_after_event(plainroot_toolkit_window *window) {
   window->close_deferred = true;
 }
 
+void request_user_close(plainroot_toolkit_window *window) {
+  window->close_request_received = true;
+  const bool is_popup = window->popup_parent != nullptr;
+  const int accepted =
+      window->close_requested == nullptr
+          ? 1
+          : window->close_requested(window->user_data, window);
+  window->close_request_received = false;
+  if (accepted != 0 || is_popup) close_after_event(window);
+}
+
 plainroot_toolkit_result_v1 dismiss_popup(plainroot_toolkit_window *popup) {
   if (popup->close_requested != nullptr)
     popup->close_requested(popup->user_data, popup);
@@ -244,6 +255,11 @@ bool input_profile_enabled() {
 namespace plainroot::toolkit {
 
 void sync_text_input(plainroot_toolkit_window *window, bool from_ime) {
+  if (transient_blocks_input(window)) {
+    if (window->ime_entered && window->wayland_window)
+      plainroot_wayland_window_set_text_input_v1(window->wayland_window, nullptr);
+    return;
+  }
   if (window->closed || !window->ui_context || (!window->ime_entered && !window->compose_field)) return;
   plainroot_ui_text_input_state_v1 field{};
   field.struct_size = sizeof(field);
@@ -325,6 +341,25 @@ process_event(plainroot_toolkit_application *application,
   auto *window = find_window(application, event.window_id);
   if (window == nullptr || window->closed)
     return PLAINROOT_TOOLKIT_RESULT_OK;
+
+  if (transient_blocks_input(window)) {
+    // Lifecycle and seat focus continue even when the compositor sends parent
+    // input despite the modal hint. All other events, including gestures and
+    // shortcuts, are suppressed before acquiring an input serial.
+    switch (event.type) {
+      case PLAINROOT_WAYLAND_EVENT_WINDOW_CONFIGURED:
+      case PLAINROOT_WAYLAND_EVENT_WINDOW_SCALE_CHANGED:
+      case PLAINROOT_WAYLAND_EVENT_WINDOW_FRAME_READY:
+      case PLAINROOT_WAYLAND_EVENT_WINDOW_CLOSE_REQUESTED:
+      case PLAINROOT_WAYLAND_EVENT_KEYBOARD_FOCUS_IN:
+      case PLAINROOT_WAYLAND_EVENT_KEYBOARD_FOCUS_OUT:
+      case PLAINROOT_WAYLAND_EVENT_TEXT_INPUT_ENTER:
+      case PLAINROOT_WAYLAND_EVENT_TEXT_INPUT_LEAVE:
+        break;
+      default:
+        return PLAINROOT_TOOLKIT_RESULT_OK;
+    }
+  }
 
   if (input_profile_enabled() && event.type == PLAINROOT_WAYLAND_EVENT_KEY &&
       (event.flags & PLAINROOT_WAYLAND_EVENT_FLAG_PRESSED) != 0) {
@@ -441,17 +476,9 @@ process_event(plainroot_toolkit_application *application,
     window->dirty = true;
     return PLAINROOT_TOOLKIT_RESULT_OK;
   }
-  case PLAINROOT_WAYLAND_EVENT_WINDOW_CLOSE_REQUESTED: {
-    window->close_request_received = true;
-    const bool is_popup = window->popup_parent != nullptr;
-    const int accepted =
-        window->close_requested == nullptr
-            ? 1
-            : window->close_requested(window->user_data, window);
-    window->close_request_received = false;
-    if (accepted != 0 || is_popup) close_after_event(window);
+  case PLAINROOT_WAYLAND_EVENT_WINDOW_CLOSE_REQUESTED:
+    request_user_close(window);
     return PLAINROOT_TOOLKIT_RESULT_OK;
-  }
   case PLAINROOT_WAYLAND_EVENT_WINDOW_FRAME_READY:
     record_profile_frame_ready(window);
     if (++window->frame_ready_sequence == 0)
@@ -485,6 +512,7 @@ process_event(plainroot_toolkit_application *application,
   }
   case PLAINROOT_WAYLAND_EVENT_KEYBOARD_FOCUS_IN:
     window->keyboard_focused = true;
+    if (window->modal_parent_window && !transient_blocks_input(window)) initialize_dialog_focus(window);
     if (window->keyboard_focus_callback != nullptr)
       window->keyboard_focus_callback(window->keyboard_focus_user_data, window, 1);
     if (window->configured && !window->closed && window->ui_context && window->commands)
@@ -687,6 +715,10 @@ process_event(plainroot_toolkit_application *application,
       window->dirty = true;
       if (window->closed) return PLAINROOT_TOOLKIT_RESULT_OK;
       return request_window_ui_refresh(window, error_buffer, error_buffer_size);
+    }
+    if (!handled && !repeated && !event.modifiers && window->modal_parent_window &&
+        ui_key == PLAINROOT_UI_KEY_ESCAPE && !window->closed) {
+      request_user_close(window);
     }
     return PLAINROOT_TOOLKIT_RESULT_OK;
   }

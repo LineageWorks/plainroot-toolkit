@@ -44,8 +44,8 @@ bool erase_window(plainroot_toolkit_application *application,
 
 } // namespace
 
-extern "C" plainroot_toolkit_result_v1 plainroot_toolkit_window_create_v1(
-    plainroot_toolkit_application *application,
+static plainroot_toolkit_result_v1 create_toplevel(
+    plainroot_toolkit_application *application, plainroot_toolkit_window *parent,
     const plainroot_toolkit_window_options_v1 *options,
     plainroot_toolkit_window_close_fn close_requested, void *user_data,
     plainroot_toolkit_window **out_window, char *error_buffer,
@@ -81,6 +81,18 @@ extern "C" plainroot_toolkit_result_v1 plainroot_toolkit_window_create_v1(
       has_size_limits ? options->maximum_height : 0;
   const float content_max_width =
       has_content_max_width ? options->content_max_width : 0.0F;
+  if (parent != nullptr &&
+      (application->shutting_down || parent->closed ||
+       plainroot::toolkit::transient_blocks_input(parent) || parent->wayland_window == nullptr ||
+       (has_parent_window && options->parent_window_identifier && *options->parent_window_identifier))) {
+    plainroot::toolkit::set_error(error_buffer, error_buffer_size, "the local dialog parent is unavailable");
+    return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  }
+  for (auto *ancestor = parent; ancestor && options->ui_context; ancestor = ancestor->modal_parent_window)
+    if (ancestor->ui_context == options->ui_context) {
+      plainroot::toolkit::set_error(error_buffer, error_buffer_size, "the dialog requires a separate UI context");
+      return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+    }
   if (has_modal && options->modal > 1U)
     return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
   if ((maximum_width != 0 && maximum_width < options->minimum_width) ||
@@ -127,11 +139,14 @@ extern "C" plainroot_toolkit_result_v1 plainroot_toolkit_window_create_v1(
     }
     wayland_options.parent_window_handle =
         parent_handle.empty() ? nullptr : parent_handle.c_str();
-    wayland_options.modal = has_modal && options->modal != 0U ? 1U : 0U;
+    wayland_options.modal = parent != nullptr || (has_modal && options->modal != 0U);
     std::array<char, 512> message{};
-    if (!plainroot_wayland_window_create(application->display, &wayland_options,
-                                       &window->wayland_window, message.data(),
-                                       message.size())) {
+    const bool created = parent
+        ? plainroot_wayland_window_create_transient_v1(parent->wayland_window, &wayland_options,
+              &window->wayland_window, message.data(), message.size())
+        : plainroot_wayland_window_create(application->display, &wayland_options,
+              &window->wayland_window, message.data(), message.size());
+    if (!created) {
       plainroot::toolkit::set_error(error_buffer, error_buffer_size,
                                   message.data());
       return PLAINROOT_TOOLKIT_RESULT_BACKEND_ERROR;
@@ -148,6 +163,18 @@ extern "C" plainroot_toolkit_result_v1 plainroot_toolkit_window_create_v1(
     }
 
     plainroot::toolkit::sync_window_theme(*raw);
+    if (parent) {
+      plainroot::toolkit::attach_modal_dialog(parent, raw);
+      if (raw->closed || parent->closed) {
+        raw->closed = true;
+        raw->destroy_deferred = true;
+        if (!application->dispatching)
+          plainroot::toolkit::finalize_deferred_closes(application);
+        plainroot::toolkit::set_error(error_buffer, error_buffer_size,
+                                     "dialog closed during focus transfer");
+        return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+      }
+    }
     *out_window = raw;
     return PLAINROOT_TOOLKIT_RESULT_OK;
   } catch (const std::bad_alloc &) {
@@ -159,6 +186,23 @@ extern "C" plainroot_toolkit_result_v1 plainroot_toolkit_window_create_v1(
                                 "unexpected error creating the window");
     return PLAINROOT_TOOLKIT_RESULT_INTERNAL_ERROR;
   }
+}
+
+extern "C" plainroot_toolkit_result_v1 plainroot_toolkit_window_create_v1(
+    plainroot_toolkit_application *application, const plainroot_toolkit_window_options_v1 *options,
+    plainroot_toolkit_window_close_fn close_requested, void *user_data,
+    plainroot_toolkit_window **out_window, char *error_buffer, size_t error_buffer_size) {
+  return create_toplevel(application, nullptr, options, close_requested, user_data,
+                         out_window, error_buffer, error_buffer_size);
+}
+
+extern "C" plainroot_toolkit_result_v1 plainroot_toolkit_window_create_modal_dialog_v1(
+    plainroot_toolkit_window *parent, const plainroot_toolkit_window_options_v1 *options,
+    plainroot_toolkit_window_close_fn close_requested, void *user_data,
+    plainroot_toolkit_window **out_window, char *error_buffer, size_t error_buffer_size) {
+  if (out_window) *out_window = nullptr;
+  return create_toplevel(parent ? parent->application : nullptr, parent, options,
+                         close_requested, user_data, out_window, error_buffer, error_buffer_size);
 }
 
 extern "C" plainroot_toolkit_result_v1
@@ -175,6 +219,10 @@ plainroot_toolkit_window_set_ui_context_v1(
     return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
   }
 
+  for (auto *ancestor = window->modal_parent_window; ancestor; ancestor = ancestor->modal_parent_window)
+    if (ancestor->ui_context == context) return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  for (auto *child = window->modal_child_window; child; child = child->modal_child_window)
+    if (child->ui_context == context) return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
   window->ui_context = context;
   if (window->clear_color_uses_ui_theme) {
     float surface[4]{};

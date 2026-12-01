@@ -208,6 +208,9 @@ struct plainroot_toolkit_window {
   plainroot_ui_context *ui_context = nullptr;
   plainroot_toolkit_window_close_fn close_requested = nullptr;
   plainroot_toolkit_window_ready_fn ready_callback = nullptr;
+  plainroot_toolkit_window *modal_parent_window = nullptr;
+  plainroot_toolkit_window *modal_child_window = nullptr;
+  uint64_t restore_focus_id = 0;
   plainroot_toolkit_window *popup_parent = nullptr;
   plainroot_toolkit_window *popup_child = nullptr;
   plainroot_toolkit_layer_popup_position_v1 popup_position{};
@@ -393,6 +396,10 @@ void detach_application_state_stores(
 void dispatch_settings(plainroot_toolkit_application *application);
 void sync_window_theme(plainroot_toolkit_window &window);
 bool profile_enabled();
+bool transient_blocks_input(const plainroot_toolkit_window *window);
+void initialize_dialog_focus(plainroot_toolkit_window *dialog);
+void attach_modal_dialog(plainroot_toolkit_window *parent, plainroot_toolkit_window *dialog);
+void detach_modal_dialog(plainroot_toolkit_window *dialog);
 void sync_text_input(plainroot_toolkit_window* window, bool from_ime = false);
 void record_profile_loop(double milliseconds);
 void record_profile_render(double milliseconds);

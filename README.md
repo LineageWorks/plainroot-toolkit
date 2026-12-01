@@ -141,6 +141,25 @@ Use `--page feedback` to open the Showcase's Progress & feedback page directly
 when inspecting inline status, snackbars, or task progress.
 Use `--page app-bar` to open the app-bar action and menu examples directly.
 
+## Same-application modal windows
+
+Use `plainroot_toolkit_window_create_modal_dialog_v1` to open a separate
+toplevel above its parent. Pass a live ordinary window or dialog and a distinct
+UI context for each window in the chain. A parent can have one modal child.
+Only the deepest dialog receives input in its chain. Other application windows
+continue receiving input. The toolkit sets the standard Wayland transient
+parent before the first surface commit and adds the compositor's modal hint
+when supported.
+
+When the dialog receives keyboard focus, its first focusable control receives
+focus unless the application already selected a control. Unhandled Escape
+calls its normal close callback, which can veto dismissal. Closing the dialog
+restores focus to the invoking control if it still exists. Closing or destroying
+a parent closes its descendants. As with ordinary closed windows, their
+handles remain application-owned until explicitly destroyed or application
+shutdown. For alerts and sheets rendered in the existing window, use the
+in-window modal APIs.
+
 ## Application About dialog
 
 Register application name and version once with
@@ -887,7 +906,7 @@ updates on the toolkit thread. The Range destination demonstrates continuous
 and stepped sliders and a number stepper. The Media destination presents an
 interactive playback mock with track-position, volume, and artwork controls;
 it does not play audio. The showcase has no PipeWire, audio, or visualizer
-dependency. Toolkit-owned modal dialogs still use the in-window overlay. The
+dependency. Alerts in the showcase use the in-window overlay. The
 foreign-parent window option is currently used for portal windows and does
 not provide hard cross-process input modality.
 Press F1 for the default Help binding. The Help dialog lists the active
