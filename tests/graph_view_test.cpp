@@ -58,10 +58,12 @@ class GraphDocument final {
 
 std::vector<char> load_font() {
   for (const auto *path : {
+           static_cast<const char *>(std::getenv("PLAINROOT_UI_TEST_FONT")),
            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
            "/usr/share/fonts/TTF/DejaVuSans.ttf",
            "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
        }) {
+    if (path == nullptr || *path == '\0') continue;
     std::ifstream input(path, std::ios::binary);
     if (!input) continue;
     std::vector<char> result{std::istreambuf_iterator<char>(input),
@@ -76,49 +78,20 @@ std::filesystem::path fixture(const char *name) {
          "fixtures" / name;
 }
 
-struct LinePathStats {
-  size_t count = 0;
-  size_t operations = 0;
-  size_t moves = 0;
-  size_t lines = 0;
-  bool subpaths_valid = true;
-};
-
-LinePathStats inspect_line_paths(
+std::vector<uint32_t> polyline_lengths(
     const plainroot_render_command_list_v2 *commands) {
-  LinePathStats stats;
-  if (commands == nullptr) {
-    stats.subpaths_valid = false;
-    return stats;
-  }
-  const size_t command_count = plainroot_render_command_list_v2_count(commands);
-  for (size_t index = 0; index < command_count; ++index) {
+  std::vector<uint32_t> lengths;
+  if (!commands) return lengths;
+  for (size_t index = 0; index < plainroot_render_command_list_v2_count(commands);
+       ++index) {
     plainroot_render_command_v2 command{};
     command.struct_size = sizeof(command);
-    if (!plainroot_render_command_list_v2_get(commands, index, &command)) {
-      stats.subpaths_valid = false;
-      break;
-    }
-    if (command.base.type != PLAINROOT_RENDER_COMMAND_PATH_STROKE ||
-        command.base.bar_count <= 2)
-      continue;
-    ++stats.count;
-    stats.operations += command.base.bar_count;
-    size_t move_count = 0;
-    size_t line_count = 0;
-    for (size_t operation = 0; operation < command.base.bar_count;
-         ++operation) {
-      const auto verb = static_cast<uint32_t>(
-          command.base.spectrum[operation * 7]);
-      move_count += verb == PLAINROOT_RENDER_PATH_MOVE_TO ? 1 : 0;
-      line_count += verb == PLAINROOT_RENDER_PATH_LINE_TO ? 1 : 0;
-    }
-    stats.moves += move_count;
-    stats.lines += line_count;
-    if (move_count == 0 || line_count + move_count != command.base.bar_count)
-      stats.subpaths_valid = false;
+    if (!plainroot_render_command_list_v2_get(commands, index, &command))
+      return {};
+    if (command.base.type == PLAINROOT_RENDER_COMMAND_POLYLINE)
+      lengths.push_back(command.base.bar_count);
   }
-  return stats;
+  return lengths;
 }
 
 size_t focus_ring_edge_count(
@@ -443,7 +416,7 @@ bool test_long_histories_render_with_bounded_paths() {
       plainroot_ui_context_emit_v1(context, commands) == PLAINROOT_UI_RESULT_OK &&
       plainroot_render_command_list_v2_count(commands) > 0 &&
       plainroot_render_command_list_v2_validate(commands) != 0;
-  const auto connected_paths = inspect_line_paths(commands);
+  const auto connected = polyline_lengths(commands);
 
   auto samples_with_gaps = samples;
   samples_with_gaps[100].valid = 0;
@@ -466,17 +439,7 @@ bool test_long_histories_render_with_bounded_paths() {
       plainroot_ui_context_emit_v1(context, gap_commands) ==
           PLAINROOT_UI_RESULT_OK &&
       plainroot_render_command_list_v2_validate(gap_commands) != 0;
-  const auto gap_paths = inspect_line_paths(gap_commands);
-  if (!gap_rendered || gap_paths.count != 3 ||
-      gap_paths.operations != 300 || gap_paths.moves != 5 ||
-      gap_paths.lines != 295 || !gap_paths.subpaths_valid)
-    std::fprintf(stderr,
-                 "gapped line stats: laid_out=%u rendered=%u paths=%zu "
-                 "operations=%zu moves=%zu lines=%zu valid=%u (%s)\n",
-                 gaps_laid_out ? 1U : 0U, gap_rendered ? 1U : 0U,
-                 gap_paths.count, gap_paths.operations, gap_paths.moves,
-                 gap_paths.lines, gap_paths.subpaths_valid ? 1U : 0U,
-                 error.c_str());
+  const auto separated = polyline_lengths(gap_commands);
   if (gap_commands != nullptr)
     plainroot_render_command_list_v2_destroy(gap_commands);
   view.reset();
@@ -485,19 +448,10 @@ bool test_long_histories_render_with_bounded_paths() {
          require(laid_out, "lays out 300 samples per series") &&
          require(rendered,
                  "renders area, line, and bar batches under path limits") &&
-         require(connected_paths.count == 3 &&
-                     connected_paths.operations == 302,
-                 "batches 300 line samples into three connected paths") &&
-         require(connected_paths.subpaths_valid &&
-                     connected_paths.moves == 3 &&
-                     connected_paths.lines == 299,
-                 "keeps connected line paths within each operation batch") &&
-         require(gap_rendered && gap_paths.count == 3 &&
-                     gap_paths.operations == 300 && gap_paths.moves == 5 &&
-                     gap_paths.lines == 295,
-                 "keeps invalid-sample gaps separate in bounded paths") &&
-         require(gap_paths.subpaths_valid,
-                 "emits valid disconnected subpaths around gaps");
+         require(connected == std::vector<uint32_t>{300},
+                 "batches 300 connected samples into one polyline") &&
+         require(gap_rendered && separated == std::vector<uint32_t>{100, 99, 99},
+                 "starts a new polyline after each missing sample");
 }
 
 bool test_y_axis_labels_fit_compact_viewport() {
@@ -760,7 +714,7 @@ bool test_rtl_numeric_ticks_keep_ltr_order() {
                  "keeps negative sign, Arabic digits, and Latin unit left-to-right");
 }
 
-bool test_rejects_polar_chart() {
+bool test_creates_polar_pie_chart() {
   GraphDocument document;
   std::string error;
   if (!require(document.create(fixture("monitor-polar.graph.lua"), &error),
@@ -788,11 +742,11 @@ bool test_rejects_polar_chart() {
   plainroot_toolkit_graph_view *view = nullptr;
   const auto result = plainroot_toolkit_graph_view_create_v1(
       context, &options, &view, nullptr, 0);
-  const bool rejected = result ==
-                            PLAINROOT_TOOLKIT_GRAPH_VIEW_RESULT_UNSUPPORTED_CHART &&
-                        view == nullptr;
+  const bool created = result == PLAINROOT_TOOLKIT_GRAPH_VIEW_RESULT_OK &&
+                       view != nullptr;
+  plainroot_toolkit_graph_view_destroy_v1(view);
   plainroot_ui_context_destroy(context);
-  return require(rejected, "rejects unsupported polar documents explicitly");
+  return require(created, "creates a view for a single polar pie layer");
 }
 
 }  // namespace
@@ -802,7 +756,7 @@ int main() {
                  test_long_histories_render_with_bounded_paths() &&
                  test_y_axis_labels_fit_compact_viewport() &&
                  test_rtl_numeric_ticks_keep_ltr_order() &&
-                 test_rejects_polar_chart()
+                 test_creates_polar_pie_chart()
              ? EXIT_SUCCESS
              : EXIT_FAILURE;
 }
