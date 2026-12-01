@@ -20,7 +20,7 @@ private:
 
   plainroot_ui_widget *tree_ = nullptr;
   plainroot_ui_widget *status_ = nullptr;
-  bool retry_succeeded_ = false;
+  bool reported_load_error_ = false;
 };
 
 } // namespace showcase

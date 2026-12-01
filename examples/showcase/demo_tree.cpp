@@ -1,4 +1,5 @@
 #include "demo_tree.hpp"
+#include "demo_text.hpp"
 #include "i18n.hpp"
 
 #include <array>
@@ -91,15 +92,15 @@ bool TreeShowcaseDemo::append(plainroot_ui_context *context,
       "see loading, error, and retry behavior.");
   const char *keyboard_text =
       _("Up/Down moves focus · Left/Right collapses or expands · Space selects "
-        "· Enter activates · F2 moves through row actions");
+        "· Enter activates · F2 toggles row actions · Left/Right moves between actions");
   auto *title = label(context, title_text, PLAINROOT_UI_COLOR_ON_SURFACE_V3);
-  auto *explanation = label(context, explanation_text,
-                            PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
-  auto *keyboard =
-      label(context, keyboard_text, PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
+  auto *explanation = detail::make_paragraph(
+      context, explanation_text, PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
+  auto *keyboard = detail::make_paragraph(
+      context, keyboard_text, PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
   const char *initial_status = _("Select a row or expand a folder.");
-  status_ =
-      label(context, initial_status, PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
+  status_ = detail::make_paragraph(
+      context, initial_status, PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
   const char *accessible_name = _("Project files tree");
   tree_ = plainroot_ui_tree_create_v1(
       context, accessible_name,
@@ -186,7 +187,7 @@ void TreeShowcaseDemo::handle_tree_event(
     set_status(_("Pointer is over a tree row."));
     break;
   case PLAINROOT_UI_TREE_EVENT_CHILDREN_REQUESTED: {
-    if (event->node_id == 9 && !retry_succeeded_) {
+    if (event->node_id == 9 && !reported_load_error_) {
       const char *message =
           _("The example source is unavailable. Expand to retry.");
       uint8_t accepted = 0;
@@ -194,6 +195,7 @@ void TreeShowcaseDemo::handle_tree_event(
           tree, event->node_id, event->request_token, nullptr, 0,
           PLAINROOT_UI_TREE_CHILDREN_ERROR, message,
           static_cast<uint32_t>(std::string_view(message).size()), &accepted);
+      reported_load_error_ = accepted != 0;
       set_status(_("Simulated load error. Expand the row again to retry."));
       break;
     }
@@ -215,8 +217,6 @@ void TreeShowcaseDemo::handle_tree_event(
         tree, parent_id, event->request_token, children.data(), children.size(),
         PLAINROOT_UI_TREE_CHILDREN_LOADED, nullptr, 0, &accepted);
     if (accepted != 0) {
-      if (retry)
-        retry_succeeded_ = true;
       set_status(retry ? _("Retry loaded successfully.")
                        : _("Lazy children loaded successfully."));
     }
@@ -230,9 +230,10 @@ void TreeShowcaseDemo::handle_tree_event(
 void TreeShowcaseDemo::set_status(const char *message) {
   if (status_ == nullptr || message == nullptr)
     return;
-  (void)plainroot_ui_widget_set_text_v1(
-      status_, message,
-      static_cast<uint32_t>(std::string_view(message).size()));
+  if (plainroot_ui_rich_text_clear_v1(status_) == PLAINROOT_UI_RESULT_OK)
+    (void)plainroot_ui_rich_text_append_v1(
+        status_, message, static_cast<uint32_t>(std::string_view(message).size()),
+        PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0, nullptr, 0, nullptr, nullptr);
 }
 
 } // namespace showcase

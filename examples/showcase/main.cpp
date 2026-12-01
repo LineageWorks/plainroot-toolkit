@@ -57,11 +57,11 @@ void print_usage() {
                "Usage: plainroot-toolkit-showcase [FONT_PATH] "
                "[--shortcut-config PATH] [--watch-lua | --no-watch-lua] "
                "[--profile-quiet] "
-               "[--page app-bar|markdown|adaptive-content|feedback]\n");
+               "[--page app-bar|markdown|adaptive-content|feedback|tree]\n");
 #else
   std::fprintf(stderr, "Usage: plainroot-toolkit-showcase [FONT_PATH] "
                        "[--shortcut-config PATH] [--profile-quiet] "
-                       "[--page app-bar|markdown|adaptive-content|feedback]\n");
+                       "[--page app-bar|markdown|adaptive-content|feedback|tree]\n");
 #endif
 }
 
@@ -88,7 +88,7 @@ int main(int argc, char **argv) {
   bool watch_lua = true;
 #endif
   bool profile_quiet = false;
-  enum class RequestedPage { none, app_bar, markdown, adaptive_content, feedback }
+  enum class RequestedPage { none, app_bar, markdown, adaptive_content, feedback, tree }
       requested_page = RequestedPage::none;
   bool font_path_provided = false;
   std::string font_path;
@@ -132,6 +132,8 @@ int main(int argc, char **argv) {
         requested_page = RequestedPage::markdown;
       } else if (page_name == "adaptive-content") {
         requested_page = RequestedPage::adaptive_content;
+      } else if (page_name == "tree") {
+        requested_page = RequestedPage::tree;
       } else if (page_name == "feedback") {
         requested_page = RequestedPage::feedback;
       } else {
@@ -163,6 +165,7 @@ int main(int argc, char **argv) {
       requested_page == RequestedPage::app_bar ? 8U
       : requested_page == RequestedPage::markdown ? 5U
       : requested_page == RequestedPage::adaptive_content ? 18U
+      : requested_page == RequestedPage::tree ? 16U
       : requested_page == RequestedPage::feedback ? 11U : 0U;
   if (requested_destination != 0 &&
       plainroot_toolkit_navigation_host_set_active_v1(

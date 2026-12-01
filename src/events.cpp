@@ -500,6 +500,7 @@ process_event(plainroot_toolkit_application *application,
           window->repeating_key.code == event.code)
         window->key_repeat_active = false;
       if (ui_key == PLAINROOT_UI_KEY_TAB ||
+          ui_key == PLAINROOT_UI_KEY_F2 ||
           ui_key == PLAINROOT_UI_KEY_ENTER ||
           ui_key == PLAINROOT_UI_KEY_SPACE) {
         uint8_t ui_handled = 0;

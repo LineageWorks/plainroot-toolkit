@@ -2292,3 +2292,139 @@ msgstr "טקסט עם קו תחתון"
 #: examples/showcase/demo_range_media.cpp
 msgid "Carousel"
 msgstr "קרוסלה"
+
+#: examples/showcase/demo_ui.cpp:1167
+msgid "Tree"
+msgstr "עץ"
+
+#: examples/showcase/demo_tree.cpp:16
+msgid "unable to build the Tree showcase"
+msgstr "לא ניתן ליצור את הדגמת העץ."
+
+#: examples/showcase/demo_tree.cpp:88
+msgid "Tree view"
+msgstr "תצוגת עץ"
+
+#: examples/showcase/demo_tree.cpp:90
+msgid "Browse nested items with the keyboard or pointer. Expand lazy nodes to see loading, error, and retry behavior."
+msgstr "אפשר לנווט בין הפריטים המקוננים בעזרת המקלדת או המצביע. הרחיבו תיקיות כדי לראות טעינה לפי דרישה, שגיאה וניסיון חוזר."
+
+#: examples/showcase/demo_tree.cpp:93
+msgid "Up/Down moves focus · Left/Right collapses or expands · Space selects · Enter activates · F2 toggles row actions · Left/Right moves between actions"
+msgstr "חצים למעלה ולמטה מזיזים את המיקוד · שמאלה לכיווץ וימינה להרחבה · רווח לבחירה · Enter להפעלה · F2 למעבר לפעולות השורה ובחזרה · חצים ימינה ושמאלה למעבר בין הפעולות"
+
+#: examples/showcase/demo_tree.cpp:100
+msgid "Select a row or expand a folder."
+msgstr "בחרו שורה או הרחיבו תיקייה."
+
+#: examples/showcase/demo_tree.cpp:103
+msgid "Project files tree"
+msgstr "עץ קובצי המיזם"
+
+#: examples/showcase/demo_tree.cpp:119
+msgid "Open file"
+msgstr "פתיחת קובץ"
+
+#: examples/showcase/demo_tree.cpp:120
+msgid "More file actions"
+msgstr "פעולות נוספות לקובץ"
+
+#: examples/showcase/demo_tree.cpp:140
+msgid "Tree showcase"
+msgstr "הדגמת עץ"
+
+#: examples/showcase/demo_tree.cpp:142
+msgid "third_party (load on demand)"
+msgstr "third_party (טעינה לפי דרישה)"
+
+#: examples/showcase/demo_tree.cpp:144
+msgid "Remote archive (fails once)"
+msgstr "ארכיון מרוחק (הניסיון הראשון נכשל)"
+
+#: examples/showcase/demo_tree.cpp:146
+msgid "Empty folder"
+msgstr "תיקייה ריקה"
+
+#: examples/showcase/demo_tree.cpp:148
+msgid "Disabled example"
+msgstr "פריט לא זמין"
+
+#: examples/showcase/demo_tree.cpp:151
+msgid "A deliberately long label that should remain inside the row and ellipsize before trailing actions"
+msgstr "תווית ארוכה במכוון שנשארת בתוך השורה ומתקצרת בשלוש נקודות לפני כפתורי הפעולה"
+
+#: examples/showcase/demo_tree.cpp:158
+msgid "unable to populate the Tree showcase"
+msgstr "לא ניתן להוסיף פריטים לעץ ההדגמה."
+
+#: examples/showcase/demo_tree.cpp:177
+msgid "Primary tree row activated."
+msgstr "הפעולה הראשית של השורה הופעלה."
+
+#: examples/showcase/demo_tree.cpp:180
+msgid "Trailing row action activated."
+msgstr "הפעולה שבסוף השורה הופעלה."
+
+#: examples/showcase/demo_tree.cpp:183
+msgid "Tree selection changed."
+msgstr "הבחירה בעץ השתנתה."
+
+#: examples/showcase/demo_tree.cpp:186
+msgid "Pointer is over a tree row."
+msgstr "המצביע נמצא מעל שורה בעץ."
+
+#: examples/showcase/demo_tree.cpp:191
+msgid "The example source is unavailable. Expand to retry."
+msgstr "מקור הנתונים של הדוגמה אינו זמין. הרחיבו את השורה כדי לנסות שוב."
+
+#: examples/showcase/demo_tree.cpp:197
+msgid "Simulated load error. Expand the row again to retry."
+msgstr "אירעה שגיאת טעינה מדומה. הרחיבו שוב את השורה כדי לנסות מחדש."
+
+#: examples/showcase/demo_tree.cpp:203
+msgid "Archive index"
+msgstr "מפתח הארכיון"
+
+#: examples/showcase/demo_tree.cpp:204
+msgid "Source files"
+msgstr "קובצי מקור"
+
+#: examples/showcase/demo_tree.cpp:220
+msgid "Retry loaded successfully."
+msgstr "הטעינה בניסיון החוזר הצליחה."
+
+#: examples/showcase/demo_tree.cpp:221
+msgid "Lazy children loaded successfully."
+msgstr "הפריטים נטענו לפי דרישה."
+
+#: examples/showcase/demo_tree.cpp:124
+msgid "plainroot-desktop"
+msgstr "plainroot-desktop"
+
+#: examples/showcase/demo_tree.cpp:126
+msgid "plainroot-ui"
+msgstr "plainroot-ui"
+
+#: examples/showcase/demo_tree.cpp:128
+msgid "include/plainroot/ui/tree.h"
+msgstr "include/plainroot/ui/tree.h"
+
+#: examples/showcase/demo_tree.cpp:131
+msgid "src/widget_tree_view.cpp"
+msgstr "src/widget_tree_view.cpp"
+
+#: examples/showcase/demo_tree.cpp:135
+msgid "src/widget_tree_view_input.cpp"
+msgstr "src/widget_tree_view_input.cpp"
+
+#: examples/showcase/demo_tree.cpp:138
+msgid "examples"
+msgstr "examples"
+
+#: examples/showcase/demo_tree.cpp:203
+msgid "LICENSES"
+msgstr "LICENSES"
+
+#: examples/showcase/demo_tree.cpp:204
+msgid "patches"
+msgstr "patches"

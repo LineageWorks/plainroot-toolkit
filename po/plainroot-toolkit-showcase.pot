@@ -1856,7 +1856,7 @@ msgstr ""
 #: examples/showcase/demo_tree.cpp:93
 msgid ""
 "Up/Down moves focus · Left/Right collapses or expands · Space selects · "
-"Enter activates · F2 moves through row actions"
+"Enter activates · F2 toggles row actions · Left/Right moves between actions"
 msgstr ""
 
 #: examples/showcase/demo_tree.cpp:100
