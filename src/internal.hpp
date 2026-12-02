@@ -308,6 +308,7 @@ struct plainroot_toolkit_window {
   // Target snapshots may change while graphics waits for presentation fences.
   // Reconcile the latest snapshot before submitting its generation or scale.
   bool renderer_reconcile_pending = false;
+  std::optional<std::chrono::steady_clock::time_point> reconcile_retry_at;
   bool dirty = true;
   bool ui_refresh_pending = false;
   bool animation_tick_initialized = false;
