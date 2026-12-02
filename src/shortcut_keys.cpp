@@ -209,23 +209,34 @@ namespace plainroot::toolkit {
 
 uint32_t ui_key_from_wayland(const plainroot_wayland_event_v1 &event) {
   const auto sym = static_cast<xkb_keysym_t>(event.keysym);
-  switch (event.code) {
-    case KEY_ESC: return PLAINROOT_UI_KEY_ESCAPE;
-    case KEY_TAB: return PLAINROOT_UI_KEY_TAB;
-    case KEY_ENTER: case KEY_KPENTER: return PLAINROOT_UI_KEY_ENTER;
-    case KEY_SPACE: return PLAINROOT_UI_KEY_SPACE;
-    case KEY_BACKSPACE: return PLAINROOT_UI_KEY_BACKSPACE;
-    case KEY_DELETE: return PLAINROOT_UI_KEY_DELETE;
-    case KEY_LEFT: return PLAINROOT_UI_KEY_LEFT;
-    case KEY_RIGHT: return PLAINROOT_UI_KEY_RIGHT;
-    case KEY_HOME: return PLAINROOT_UI_KEY_HOME;
-    case KEY_END: return PLAINROOT_UI_KEY_END;
-    case KEY_PAGEUP: return PLAINROOT_UI_KEY_PAGE_UP;
-    case KEY_PAGEDOWN: return PLAINROOT_UI_KEY_PAGE_DOWN;
-    case KEY_UP: return PLAINROOT_UI_KEY_UP;
-    case KEY_DOWN: return PLAINROOT_UI_KEY_DOWN;
-    case KEY_F2: return PLAINROOT_UI_KEY_F2;
-    default: break;
+  struct KeyMapping {
+    xkb_keysym_t symbol;
+    uint32_t physical;
+    plainroot_ui_key_v1 ui;
+  };
+  static constexpr KeyMapping keys[] = {
+      {XKB_KEY_Escape, KEY_ESC, PLAINROOT_UI_KEY_ESCAPE},
+      {XKB_KEY_Tab, KEY_TAB, PLAINROOT_UI_KEY_TAB},
+      {XKB_KEY_ISO_Left_Tab, KEY_TAB, PLAINROOT_UI_KEY_TAB},
+      {XKB_KEY_Return, KEY_ENTER, PLAINROOT_UI_KEY_ENTER},
+      {XKB_KEY_KP_Enter, KEY_KPENTER, PLAINROOT_UI_KEY_ENTER},
+      {XKB_KEY_space, KEY_SPACE, PLAINROOT_UI_KEY_SPACE},
+      {XKB_KEY_BackSpace, KEY_BACKSPACE, PLAINROOT_UI_KEY_BACKSPACE},
+      {XKB_KEY_Delete, KEY_DELETE, PLAINROOT_UI_KEY_DELETE},
+      {XKB_KEY_Left, KEY_LEFT, PLAINROOT_UI_KEY_LEFT},
+      {XKB_KEY_Right, KEY_RIGHT, PLAINROOT_UI_KEY_RIGHT},
+      {XKB_KEY_Home, KEY_HOME, PLAINROOT_UI_KEY_HOME},
+      {XKB_KEY_End, KEY_END, PLAINROOT_UI_KEY_END},
+      {XKB_KEY_Page_Up, KEY_PAGEUP, PLAINROOT_UI_KEY_PAGE_UP},
+      {XKB_KEY_Page_Down, KEY_PAGEDOWN, PLAINROOT_UI_KEY_PAGE_DOWN},
+      {XKB_KEY_Up, KEY_UP, PLAINROOT_UI_KEY_UP},
+      {XKB_KEY_Down, KEY_DOWN, PLAINROOT_UI_KEY_DOWN},
+      {XKB_KEY_F2, KEY_F2, PLAINROOT_UI_KEY_F2},
+  };
+  // The compositor's keymap also covers remapped and virtual keyboards.
+  for (const auto &key : keys) {
+    if (sym == key.symbol || (sym == XKB_KEY_NoSymbol && event.code == key.physical))
+      return key.ui;
   }
   const uint32_t printable = lowercase_codepoint(sym);
   if ((event.modifiers & PLAINROOT_WAYLAND_MODIFIER_CONTROL) != 0 &&

@@ -309,6 +309,27 @@ bool test_alt_shortcut_wayland_event() {
                  "dispatches a Wayland Alt+S event to the registered action");
 }
 
+bool test_widget_keys_follow_compositor_keymap() {
+  plainroot_wayland_event_v1 event{};
+  const auto mapped = [&](uint32_t physical, uint32_t symbol) {
+    event.code = physical;
+    event.keysym = symbol;
+    return plainroot::toolkit::ui_key_from_wayland(event);
+  };
+  return require(mapped(KEY_ESC, XKB_KEY_Return) == PLAINROOT_UI_KEY_ENTER,
+                 "the keymap can assign Enter to another physical key") &&
+         require(mapped(KEY_A, XKB_KEY_Down) == PLAINROOT_UI_KEY_DOWN,
+                 "a remapped arrow uses a widget key identifier") &&
+         require(mapped(KEY_A, XKB_KEY_ISO_Left_Tab) == PLAINROOT_UI_KEY_TAB,
+                 "remapped Shift+Tab uses the widget Tab key") &&
+         require(mapped(KEY_ENTER, XKB_KEY_space) == PLAINROOT_UI_KEY_SPACE,
+                 "mapped Space activates the focused widget") &&
+         require(mapped(KEY_TAB, XKB_KEY_x) == PLAINROOT_UI_KEY_CHARACTER_BASE_V1 + 'x',
+                 "a keymap may put printable text on a navigation key") &&
+         require(mapped(KEY_ESC, XKB_KEY_NoSymbol) == PLAINROOT_UI_KEY_ESCAPE,
+                 "special physical keys provide a fallback without a keysym");
+}
+
 bool test_live_key_repeat() {
   plainroot_toolkit_application app;
   app.key_repeat_rate = 25;
@@ -861,6 +882,7 @@ bool test_first_frame_observer() {
 
 int main() {
   if (!test_local_dialog_events() || !test_local_dialog_focus() || !test_live_key_repeat() || !test_compose() || !test_close_request_veto_and_accept() ||
+      !test_widget_keys_follow_compositor_keymap() ||
       !test_alt_shortcut_wayland_event() ||
       !test_virtual_selection_suppresses_partial_clipboard() ||
       !test_clipboard_transfer() ||
