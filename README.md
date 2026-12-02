@@ -17,7 +17,8 @@ The initial API provides:
   `plainroot-ui` context;
 - compositor-reported resize notifications and logical content bounds, with
   optional minimum/maximum window sizes and a centered maximum content width;
-- Vulkan-backed rendering with output scale, surface generations, and
+- Vulkan-backed rendering with compositor fractional scaling when available,
+  logical window coordinates, surface generations, and
   compositor-paced frame callbacks. Dirty interactive updates may submit a
   newer frame while an earlier callback is pending. Feedback is correlated
   separately for each committed frame; a retry that has not committed reuses

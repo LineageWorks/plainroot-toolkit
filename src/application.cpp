@@ -121,6 +121,7 @@ extern "C" plainroot_toolkit_application *plainroot_toolkit_application_create_v
     plainroot_wayland_display_options_v1 display_options{};
     display_options.struct_size = sizeof(display_options);
     display_options.display_name = options->display_name;
+    display_options.enable_fractional_scale = 1;
     std::array<char, 512> message{};
     if (!plainroot_wayland_display_create(&display_options, &application->display,
                                         message.data(), message.size())) {

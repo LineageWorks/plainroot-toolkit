@@ -419,6 +419,11 @@ process_event(plainroot_toolkit_application *application,
     window->generation = state.generation;
     window->width = state.width;
     window->height = state.height;
+    if (window->configured && !plainroot_wayland_window_get_buffer_size_v1(
+            window->wayland_window, &window->buffer_width, &window->buffer_height)) {
+      set_error(error_buffer, error_buffer_size, "invalid Wayland buffer extent");
+      return PLAINROOT_TOOLKIT_RESULT_BACKEND_ERROR;
+    }
     window->scale =
         std::isfinite(state.scale) && state.scale > 0.0F ? state.scale : 1.0F;
     window->keyboard_focused =

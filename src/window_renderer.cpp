@@ -203,10 +203,8 @@ int get_target(void *data, size_t index, plainroot_gfx_vulkan_target_v1 *target)
   target->target_id = window.id;
   target->user_tag = const_cast<plainroot_toolkit_window *>(&window);
   target->target_name = window.app_id.c_str();
-  target->width =
-      static_cast<uint32_t>(std::lround(window.width * window.scale));
-  target->height =
-      static_cast<uint32_t>(std::lround(window.height * window.scale));
+  target->width = window.buffer_width;
+  target->height = window.buffer_height;
   target->generation = window.generation;
   target->flags = window.closed ? PLAINROOT_GFX_VULKAN_TARGET_CLOSED : 0;
   if (window.transparent_layer)

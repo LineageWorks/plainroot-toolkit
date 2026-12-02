@@ -254,6 +254,8 @@ struct plainroot_toolkit_window {
   uint64_t generation = 0;
   uint32_t width = 0;
   uint32_t height = 0;
+  uint32_t buffer_width = 0;
+  uint32_t buffer_height = 0;
   uint32_t minimum_width = 0;
   uint32_t minimum_height = 0;
   float content_max_width = 0.0F;
