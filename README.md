@@ -1062,6 +1062,10 @@ event loop. Desktop clients can read names, states, window-relative logical
 bounds, editable text, caret and selection, and request widget actions.
 Wayland does not supply absolute screen coordinates for ordinary toplevels.
 Password fields expose an empty string and no selection offsets.
+Once started, the process-wide AT-SPI adapter stays active until process exit.
+Disabling session accessibility removes the window trees. Enabling
+accessibility or a screen reader publishes the live windows again, including
+after the accessibility service restarts.
 
 The modal subtree replaces background controls during a dialog or sheet.
 Detached popup menus and snackbars join the accessible window. Table headers
@@ -1077,3 +1081,8 @@ toolkit showcase, and navigate Text & forms. Orca announces the focused
 multiline field, its current line, and checkbox state changes. An AT-SPI
 inspector can query the selection in Unicode character offsets and invoke
 the same checkbox action remotely.
+
+Run `tests/run-atspi-restart.sh /path/to/plainroot-toolkit-showcase` to
+verify enable/disable and accessibility service restart with headless Weston,
+Vulkan, and a private AT-SPI session. Use a built Showcase with its normal
+runtime library paths available.

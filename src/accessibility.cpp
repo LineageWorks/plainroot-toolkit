@@ -375,10 +375,6 @@ struct Bridge {
   bool enabled = false;
   GDBusProxy *status = nullptr;
   bool watching = false;
-  AtkUtilClass *util = nullptr;
-  decltype(AtkUtilClass::get_root) previous_root = nullptr;
-  decltype(AtkUtilClass::get_toolkit_name) previous_name = nullptr;
-  decltype(AtkUtilClass::get_toolkit_version) previous_version = nullptr;
 };
 Bridge &bridge() {
   static Bridge instance;
@@ -641,42 +637,35 @@ void attach(plainroot_toolkit_window *window, WindowTree &tree) {
 
 void enable() {
   auto &b = bridge();
-  if (b.root || b.windows.empty()) return;
-  // Another toolkit embedded in this process can own ATK's global root.
-  if (atk_get_root()) return;
-  auto *util = ATK_UTIL_CLASS(g_type_class_ref(ATK_TYPE_UTIL));
-  b.util = util;
-  b.previous_root = util->get_root;
-  b.previous_name = util->get_toolkit_name;
-  b.previous_version = util->get_toolkit_version;
-  b.root = make_node(0, ATK_ROLE_APPLICATION);
-  data(b.root).published = true;
-  const auto *window = b.windows.begin()->first;
-  auto name = window->app_id.empty() ? window->title : window->app_id;
-  if (!g_get_prgname()) g_set_prgname(name.c_str());
-  atk_object_set_name(b.root, name.c_str());
-  util->get_root = [] { return bridge().root; };
-  util->get_toolkit_name = [] { return "Plainroot"; };
-  util->get_toolkit_version = [] { return PLAINROOT_TOOLKIT_VERSION; };
+  if (b.windows.empty()) return;
+  if (!b.root) {
+    // Another toolkit embedded in this process can own ATK's global root.
+    if (atk_get_root()) return;
+    // Keep the adapter and its root for the process lifetime. AT-SPI can
+    // continue delivering session-bus callbacks after adaptor cleanup.
+    auto *util = ATK_UTIL_CLASS(g_type_class_ref(ATK_TYPE_UTIL));
+    b.root = make_node(0, ATK_ROLE_APPLICATION);
+    data(b.root).published = true;
+    const auto *window = b.windows.begin()->first;
+    const auto &name = window->app_id.empty() ? window->title : window->app_id;
+    if (!g_get_prgname()) g_set_prgname(name.c_str());
+    atk_object_set_name(b.root, name.c_str());
+    util->get_root = [] { return bridge().root; };
+    util->get_toolkit_name = [] { return "Plainroot"; };
+    util->get_toolkit_version = [] { return PLAINROOT_TOOLKIT_VERSION; };
+    atk_bridge_adaptor_init(nullptr, nullptr);
+  }
   for (auto &[w, tree] : b.windows) attach(w, tree);
-  atk_bridge_adaptor_init(nullptr, nullptr);
 }
-void disable() {
+void unpublish_windows() {
   auto &b = bridge();
   if (!b.root) return;
-  atk_bridge_adaptor_cleanup();
   set_children(b.root, {});
   for (auto &[window, tree] : b.windows) {
     for (auto &[id, node] : tree.nodes) detach(node);
     if (tree.frame) detach(tree.frame);
     tree = {};
   }
-  b.util->get_root = b.previous_root;
-  b.util->get_toolkit_name = b.previous_name;
-  b.util->get_toolkit_version = b.previous_version;
-  g_type_class_unref(b.util);
-  b.util = nullptr;
-  g_clear_object(&b.root);
 }
 void check_status(GDBusProxy *proxy) {
   for (const char *key : {"IsEnabled", "ScreenReaderEnabled"}) {
@@ -691,14 +680,14 @@ void check_status(GDBusProxy *proxy) {
     }
   }
   bridge().enabled = false;
-  disable();
+  unpublish_windows();
 }
 } // namespace
 
 void plainroot::toolkit::sync_accessible_window(plainroot_toolkit_window *window) {
   auto &b = bridge();
   auto &tree = b.windows[window];
-  if (b.root) { attach(window, tree); return; }
+  if (b.root) { if (b.enabled) attach(window, tree); return; }
   if (b.status) { if (b.enabled) enable(); return; }
   if (b.watching) return;
   b.watching = true;
@@ -726,14 +715,4 @@ void plainroot::toolkit::forget_accessible_window(plainroot_toolkit_window *wind
     detach(tree.frame);
   }
   b.windows.erase(it);
-  if (b.windows.empty() && b.root) {
-    // An action can close the last window from inside an AT-SPI call.
-    // Finish its reply before disconnecting the process-wide adapter.
-    g_idle_add(+[](gpointer) -> gboolean {
-      auto &b = bridge();
-      if (!b.windows.empty() || !b.root) return G_SOURCE_REMOVE;
-      disable();
-      return G_SOURCE_REMOVE;
-    }, nullptr);
-  }
 }
