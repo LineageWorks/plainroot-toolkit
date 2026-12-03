@@ -1447,8 +1447,8 @@ bool DemoUi::build_screen(std::string *error) {
       static_cast<uint32_t>(std::string_view(notes_hint).size()), 2048, 4, 0.0F,
       nullptr, nullptr);
   if (notes_area != nullptr &&
-      plainroot_ui_text_area_set_line_numbers_v1(notes_area, 1) !=
-          PLAINROOT_UI_RESULT_OK)
+      (plainroot_ui_text_area_set_line_numbers_v1(notes_area, 1) != PLAINROOT_UI_RESULT_OK ||
+       plainroot_ui_text_area_set_wrap_column_v1(notes_area, 9) != PLAINROOT_UI_RESULT_OK))
     return false;
   const std::string_view notes(notes_text);
   const plainroot_ui_text_color_range_v1 first_line_color{
