@@ -1421,8 +1421,11 @@ bool DemoUi::build_screen(std::string *error) {
       context_, name_label,
       static_cast<uint32_t>(std::string_view(name_label).size()), name_help,
       static_cast<uint32_t>(std::string_view(name_help).size()), 6.0F, 0.0F);
+  constexpr std::string_view device_hostname =
+      "workstation-conference-room-display-north-building-floor-03";
   auto *text_input = plainroot_ui_text_field_create_v1(
-      context_, "", 0, name_hint,
+      context_, device_hostname.data(), static_cast<uint32_t>(device_hostname.size()),
+      name_hint,
       static_cast<uint32_t>(std::string_view(name_hint).size()), 128, 0.0F,
       nullptr, nullptr);
   if (!add_child(forms_left, name_field, error) ||
