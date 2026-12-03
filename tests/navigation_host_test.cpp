@@ -795,6 +795,28 @@ bool resize_during_page_transition() {
   return true;
 }
 
+bool destination_menu_survives_resize() {
+  Fixture fixture(PLAINROOT_UI_TEXT_LTR);
+  if (!fixture.valid() || !fixture.layout(1366, 768)) return false;
+  auto* menu = plainroot_ui_menu_create_v1(fixture.context, fixture.first_checkbox, 0);
+  auto* item = plainroot_ui_menu_item_create_v1(fixture.context, "Action", 6, 0, nullptr, nullptr);
+  if (!menu || !item || plainroot_ui_widget_add_child_v1(menu, item) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_menu_set_open_v1(menu, 1) != PLAINROOT_UI_RESULT_OK)
+    return false;
+  for (const auto width : {390U, 1366U}) {
+    plainroot::toolkit::navigation_host_on_resize(fixture.host, width);
+    uint32_t open = 0;
+    if (!require(fixture.layout(width, 844) &&
+                     plainroot_ui_menu_get_open_v1(menu, &open) == PLAINROOT_UI_RESULT_OK && open &&
+                     is_focused(item),
+                 "the destination menu retains its anchor and focus across drawer reflow"))
+      return false;
+  }
+  return require(dispatch_key(fixture.context, PLAINROOT_UI_KEY_ESCAPE) &&
+                     is_focused(fixture.first_checkbox),
+                 "closing the destination menu restores focus to its existing anchor");
+}
+
 bool modal_drawer_uses_transition_timeline() {
   constexpr float width = 390.0F;
   constexpr float height = 844.0F;
@@ -1442,6 +1464,7 @@ int main() {
       !navigation_respects_reduced_motion() ||
       !navigation_direction_mirrors_in_rtl() ||
       !resize_during_page_transition() ||
+      !destination_menu_survives_resize() ||
       !modal_drawer_uses_transition_timeline() ||
       !destination_actions_and_state() ||
       !app_bar_menus_and_focus(PLAINROOT_UI_TEXT_LTR) ||

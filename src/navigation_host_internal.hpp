@@ -20,9 +20,8 @@ struct plainroot_toolkit_navigation_host {
   plainroot_ui_context *context = nullptr;
   plainroot_toolkit_app_bar *app_bar = nullptr;
   plainroot_ui_widget *root = nullptr;
-  plainroot_ui_widget *body = nullptr;
-  plainroot_ui_widget *content = nullptr;
   plainroot_ui_widget *content_padding = nullptr;
+  plainroot_ui_widget *drawer_slot = nullptr;
   plainroot_ui_widget *modal_panel = nullptr;
   plainroot_ui_widget *drawer_viewport = nullptr;
   plainroot_ui_widget *drawer = nullptr;

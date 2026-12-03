@@ -251,6 +251,8 @@ plainroot_toolkit_navigation_host_create_v1(
       context, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 1.0F));
   auto body = own_widget(plainroot_ui_box_create_v1(
       context, PLAINROOT_UI_AXIS_HORIZONTAL, 0.0F, 1.0F));
+  auto drawer_slot = own_widget(plainroot_ui_box_create_v1(
+      context, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 0.0F));
   auto drawer_viewport = own_widget(plainroot_ui_vertical_scroll_area_create_v1(
       context, 256.0F, 0.0F, 0.0F));
   auto drawer = own_widget(plainroot_ui_navigation_drawer_create_v1(
@@ -263,16 +265,18 @@ plainroot_toolkit_navigation_host_create_v1(
   auto app_bar_widget = own_widget(
       plainroot_toolkit_app_bar_get_widget_v1(host->app_bar));
   auto* body_widget = body.get();
+  auto* drawer_slot_widget = drawer_slot.get();
   auto* drawer_viewport_widget = drawer_viewport.get();
   auto* drawer_widget = drawer.get();
   auto* content_widget = content.get();
   auto* content_padding_widget = content_padding.get();
   auto* views_widget = views.get();
-  if (!root || !body || !drawer_viewport || !drawer || !content ||
+  if (!root || !body || !drawer_slot || !drawer_viewport || !drawer || !content ||
       !content_padding || !views || !app_bar_widget ||
       !append_child(root.get(), app_bar_widget) ||
       !append_child(root.get(), body) ||
-      !append_child(body_widget, drawer_viewport) ||
+      !append_child(body_widget, drawer_slot) ||
+      !append_child(drawer_slot_widget, drawer_viewport) ||
       !append_child(drawer_viewport_widget, drawer) ||
       !append_child(body_widget, content) ||
       !append_child(content_widget, content_padding) ||
@@ -284,10 +288,9 @@ plainroot_toolkit_navigation_host_create_v1(
     return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
   }
   host->root = root.release();
-  host->body = body_widget;
+  host->drawer_slot = drawer_slot_widget;
   host->drawer_viewport = drawer_viewport_widget;
   host->drawer = drawer_widget;
-  host->content = content_widget;
   host->content_padding = content_padding_widget;
   host->views = views_widget;
   *out_host = host.release();

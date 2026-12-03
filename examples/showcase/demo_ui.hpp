@@ -178,6 +178,7 @@ private:
 #endif
   plainroot_ui_context* context_ = nullptr;
   plainroot_toolkit_navigation_host* navigation_host_ = nullptr;
+  plainroot_toolkit_app_bar* desktop_header_ = nullptr;
   plainroot_ui_widget* app_bar_global_menu_ = nullptr;
   plainroot_ui_widget* app_bar_demo_menu_ = nullptr;
   plainroot_toolkit_window* window_ = nullptr;

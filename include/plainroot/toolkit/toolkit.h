@@ -103,6 +103,17 @@ typedef struct plainroot_toolkit_app_bar_options_v1 {
   uint32_t action_count; /* Toolkit policy: up to two trailing actions. */
 } plainroot_toolkit_app_bar_options_v1;
 
+typedef struct plainroot_toolkit_app_bar_options_v2 {
+  uint32_t struct_size;
+  plainroot_toolkit_app_bar_options_v1 base;
+  const char *wordmark_utf8;
+  uint32_t wordmark_length;
+  const char *subtitle_utf8;
+  uint32_t subtitle_length;
+  plainroot_ui_widget *primary_controls;
+  plainroot_ui_widget *toolbar;
+} plainroot_toolkit_app_bar_options_v2;
+
 typedef struct plainroot_toolkit_navigation_host_options_v1 {
   uint32_t struct_size;
   const char *application_title_utf8;
@@ -550,6 +561,44 @@ plainroot_toolkit_app_bar_set_actions_v2(
     plainroot_toolkit_app_bar *app_bar,
     const plainroot_toolkit_app_bar_action_v2 *navigation_action,
     const plainroot_toolkit_app_bar_action_v2 *actions, uint32_t action_count);
+
+/* Opts in to the one-surface desktop header. The wordmark and subtitle are
+ * optional copied UTF-8. The primary controls sit beside the document title.
+ * The toolbar sits at logical end when its natural width and the identity's
+ * minimum fit, or occupies a lower row. Both optional subtrees must be detached
+ * and in the same UI context. Mounted subtrees are destroyed with the header
+ * widget tree. Use set_toolbar to detach a toolbar for reuse in that context.
+ * On failure any supplied subtrees stay detached. Generated action updates
+ * leave the mounted controls and toolbar in place. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_app_bar_create_v2(
+    plainroot_ui_context *context,
+    const plainroot_toolkit_app_bar_options_v2 *options,
+    plainroot_toolkit_app_bar **app_bar);
+/* Desktop header only. NULL removes the previous toolbar, leaving it alive in
+ * its context. Invalid input or a failed attachment preserves the old slot. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_app_bar_set_toolbar_v1(plainroot_toolkit_app_bar *app_bar,
+                                       plainroot_ui_widget *toolbar);
+/* Desktop header only. Zero length clears the subtitle/status. The supplied
+ * text is copied and updates the label without moving keyboard focus. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_app_bar_set_subtitle_v1(plainroot_toolkit_app_bar *app_bar,
+                                        const char *utf8, uint32_t length);
+/* Desktop header only. The mark is decorative and the image resource remains
+ * borrowed, as in plainroot_ui_image_create_v1. Zero image ID hides the mark. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_app_bar_set_brand_image_v1(
+    plainroot_toolkit_app_bar *app_bar, plainroot_render_image_id image,
+    uint32_t source_width, uint32_t source_height);
+/* Borrowed desktop header labels for accessibility integration. Replacing
+ * generated actions invalidates these handles. A small AppBar returns NULL. */
+PLAINROOT_TOOLKIT_API plainroot_ui_widget *
+plainroot_toolkit_app_bar_get_title_widget_v1(
+    const plainroot_toolkit_app_bar *app_bar);
+PLAINROOT_TOOLKIT_API plainroot_ui_widget *
+plainroot_toolkit_app_bar_get_subtitle_widget_v1(
+    const plainroot_toolkit_app_bar *app_bar);
 
 /* Toolkit-owned desktop scaffold: standardized small app bar, permanent
  * navigation drawer, and independently scrollable destination views. Each

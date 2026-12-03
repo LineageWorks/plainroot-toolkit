@@ -10,6 +10,7 @@
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -594,6 +595,122 @@ bool reentrant_update() {
                  "reentrant replacement leaves a valid single-action row");
 }
 
+bool desktop_header(uint32_t direction) {
+  Fixture fixture(direction);
+  if (!require(fixture.valid(), "creates a desktop test context")) return false;
+  auto* ui = fixture.context;
+  const auto add = [](auto* parent, auto* widget) {
+    return plainroot_ui_widget_add_child_v1(parent, widget) == PLAINROOT_UI_RESULT_OK;
+  };
+  const auto focus = [](auto* widget) {
+    return plainroot_ui_widget_accessibility_perform_action_v1(
+        widget, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS) == PLAINROOT_UI_RESULT_OK;
+  };
+  const auto name = [](auto* widget) {
+    plainroot_ui_accessibility_info_v1 info{};
+    info.struct_size = sizeof(info);
+    if (plainroot_ui_widget_accessibility_v1(widget, &info) != PLAINROOT_UI_RESULT_OK ||
+        info.name_utf8 == nullptr) return std::string{};
+    return std::string(info.name_utf8, info.name_length);
+  };
+  const auto layout = [&](float width, float height) {
+    const plainroot_ui_rect_v1 rect{sizeof(rect), 0, 0, width, height};
+    return plainroot_ui_context_layout_v1(ui, &rect) == PLAINROOT_UI_RESULT_OK;
+  };
+  auto* primary = plainroot_ui_box_create_v1(ui, PLAINROOT_UI_AXIS_HORIZONTAL, 8, 0);
+  auto* save = plainroot_ui_button_create_v1(ui, "Save", 4, 0, record_activation, &fixture.activations);
+  auto* toolbar = plainroot_ui_toolbar_create_v1(ui, "Commands", 8, 0);
+  auto* more = plainroot_ui_icon_button_create_v1(ui, PLAINROOT_UI_ICON_MORE, "More", 4, 0,
+                                               record_activation, &fixture.activations);
+  auto* menu = plainroot_ui_menu_create_v1(ui, more, 0);
+  auto* item = plainroot_ui_menu_item_create_v1(ui, "Export", 6, 0, record_activation, &fixture.activations);
+  if (!add(primary, save) || !add(toolbar, more) || !add(menu, item) ||
+      plainroot_ui_menu_set_owner_v1(menu, toolbar) != PLAINROOT_UI_RESULT_OK)
+    return false;
+  const std::string title = "A mixed-script workspace אב عربي " + std::string(80, 'W');
+  std::string subtitle = "Draft";
+  const plainroot_toolkit_app_bar_options_v2 options{
+      sizeof(options), {sizeof(options.base), title.data(), static_cast<uint32_t>(title.size()), nullptr, 0},
+      "Workbench", 9, subtitle.data(), static_cast<uint32_t>(subtitle.size()), primary, toolbar};
+  auto invalid = options;
+  invalid.toolbar = fixture.app_bar_widget;
+  plainroot_toolkit_app_bar* handle = nullptr;
+  if (!require(plainroot_toolkit_app_bar_create_v2(ui, &invalid, &handle) ==
+                   PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT && handle == nullptr &&
+               plainroot_toolkit_app_bar_create_v2(ui, &options, &handle) == PLAINROOT_TOOLKIT_RESULT_OK,
+               "an invalid toolbar leaves the supplied primary controls detached"))
+    return false;
+  std::unique_ptr<plainroot_toolkit_app_bar, decltype(&plainroot_toolkit_app_bar_destroy)>
+      bar(handle, plainroot_toolkit_app_bar_destroy);
+  auto* header = plainroot_toolkit_app_bar_get_widget_v1(bar.get());
+  auto* title_widget = plainroot_toolkit_app_bar_get_title_widget_v1(bar.get());
+  auto* subtitle_widget = plainroot_toolkit_app_bar_get_subtitle_widget_v1(bar.get());
+  subtitle.front() = 'X';
+  if (!require(add(fixture.layout_root, header) && name(title_widget) == title &&
+                   name(subtitle_widget) == "Draft",
+               "the title has its full accessible name and secondary text is copied"))
+    return false;
+  for (const auto mode : {PLAINROOT_UI_THEME_LIGHT, PLAINROOT_UI_THEME_DARK,
+                          PLAINROOT_UI_THEME_HIGH_CONTRAST}) {
+    plainroot_ui_theme_v5 theme{};
+    theme.struct_size = sizeof(theme);
+    if (plainroot_ui_theme_default_v5(mode, &theme) != PLAINROOT_UI_RESULT_OK) return false;
+    theme.base.base.base.base.font_size = 24;
+    if (plainroot_ui_context_set_theme_v5(ui, &theme) != PLAINROOT_UI_RESULT_OK) return false;
+    for (const auto& size : std::array{std::array{390.0F, 844.0F},
+                                      std::array{768.0F, 1024.0F},
+                                      std::array{1366.0F, 768.0F}}) {
+      if (!require(layout(size[0], size[1]), "desktop header lays out at the reference size")) return false;
+      const auto title_rect = bounds(title_widget);
+      const auto command_rect = bounds(more);
+      const auto save_rect = bounds(save);
+      const auto header_rect = bounds(header);
+      const bool stacked = size[0] < 800;
+      const bool rtl = direction == PLAINROOT_UI_TEXT_RTL;
+      if (!require(stacked ? command_rect.y >= save_rect.y + save_rect.height
+                           : command_rect.y < save_rect.y + save_rect.height &&
+                                 (rtl ? command_rect.x < save_rect.x : command_rect.x > save_rect.x),
+                   "the toolbar stacks at small widths and mirrors the inline position in RTL") ||
+          !require(title_rect.width > 0 && save_rect.width > 0 && command_rect.width > 0 &&
+                       command_rect.y + command_rect.height <= header_rect.y + header_rect.height,
+                   "the header keeps the title and both command groups inside its surface"))
+        return false;
+    }
+  }
+  if (!require(plainroot_ui_widget_set_minimum_size_v1(toolbar, 1050, 0) == PLAINROOT_UI_RESULT_OK &&
+                   layout(1100, 768) && bounds(more).y >= bounds(save).y + bounds(save).height &&
+                   plainroot_ui_widget_set_minimum_size_v1(toolbar, 0, 0) == PLAINROOT_UI_RESULT_OK &&
+                   layout(1100, 768) && focus(more) &&
+                   plainroot_ui_menu_set_open_v1(menu, 1) == PLAINROOT_UI_RESULT_OK && layout(390, 844),
+               "wide content can stack and a mounted menu survives the layout change"))
+    return false;
+  const auto popup = bounds(item);
+  const auto anchor = bounds(more);
+  const auto escape = event(PLAINROOT_UI_EVENT_KEY_DOWN, 0, 0, PLAINROOT_UI_KEY_ESCAPE);
+  if (!require(popup.x >= 0 && popup.x + popup.width <= 390 && popup.y >= anchor.y + anchor.height &&
+                   plainroot_ui_context_handle_event_v1(ui, &escape) == PLAINROOT_UI_RESULT_OK && is_focused(more),
+               "the menu is anchored to the relocated toolbar button and restores focus"))
+    return false;
+  const plainroot_toolkit_app_bar_action_v2 generated{
+      sizeof(generated), 30, PLAINROOT_UI_ICON_INFO, "Information", 11, 1,
+      record_activation, &fixture.activations};
+  if (!require(plainroot_toolkit_app_bar_set_actions_v2(bar.get(), nullptr, &generated, 1) ==
+                   PLAINROOT_TOOLKIT_RESULT_OK && layout(768, 1024) && is_focused(more),
+               "generated action updates retain toolbar controls and focus"))
+    return false;
+  auto* generated_widget = plainroot_toolkit_app_bar_get_action_v1(bar.get(), 30);
+  if (!require(plainroot_toolkit_app_bar_set_subtitle_v1(bar.get(), "Saved", 5) == PLAINROOT_TOOLKIT_RESULT_OK &&
+                   name(plainroot_toolkit_app_bar_get_subtitle_widget_v1(bar.get())) == "Saved" &&
+                   plainroot_toolkit_app_bar_get_action_v1(bar.get(), 30) == generated_widget && is_focused(more),
+               "status updates retain action anchors and the current focus"))
+    return false;
+  return require(plainroot_toolkit_app_bar_set_toolbar_v1(bar.get(), fixture.app_bar_widget) ==
+                     PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT && layout(390, 844) && bounds(more).width > 0 &&
+                     plainroot_toolkit_app_bar_set_toolbar_v1(bar.get(), nullptr) == PLAINROOT_TOOLKIT_RESULT_OK &&
+                     add(fixture.layout_root, toolbar),
+                 "a rejected replacement leaves the toolbar mounted and removal returns a live subtree");
+}
+
 }  // namespace
 
 int main() {
@@ -604,7 +721,8 @@ int main() {
   if (!layout_direction(PLAINROOT_UI_TEXT_LTR) ||
       !layout_direction(PLAINROOT_UI_TEXT_RTL) || !update_and_focus() ||
       !action_interaction_states() || !theme_adaptation() ||
-      !reentrant_update())
+      !reentrant_update() || !desktop_header(PLAINROOT_UI_TEXT_LTR) ||
+      !desktop_header(PLAINROOT_UI_TEXT_RTL))
     return 1;
   std::cout << "Toolkit app bar tests passed\n";
   return 0;

@@ -18,3 +18,13 @@ PLAINROOT_TOOLKIT_0.22.22 {
   global:
     plainroot_toolkit_font_set_create_for_emphasis_v1;
 } PLAINROOT_TOOLKIT_0.22.13;
+
+PLAINROOT_TOOLKIT_0.25.0 {
+  global:
+    plainroot_toolkit_app_bar_create_v2;
+    plainroot_toolkit_app_bar_set_toolbar_v1;
+    plainroot_toolkit_app_bar_set_subtitle_v1;
+    plainroot_toolkit_app_bar_set_brand_image_v1;
+    plainroot_toolkit_app_bar_get_title_widget_v1;
+    plainroot_toolkit_app_bar_get_subtitle_widget_v1;
+} PLAINROOT_TOOLKIT_0.22.22;

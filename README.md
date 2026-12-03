@@ -808,6 +808,21 @@ menu. Fetch the widget again after replacing actions.
 Toolkit 0.22.21 accepts the complete bundled UI icon catalog for app bar
 actions and navigation host menus.
 
+Toolkit 0.25 adds `plainroot_toolkit_app_bar_create_v2` for desktop headers.
+The document title ellipsizes and keeps its full accessible name and tooltip.
+The header can display a wordmark, a decorative image, and a secondary line for
+a subtitle or status. Place persistent controls in the primary slot and
+workspace commands in the toolbar slot. The toolbar shares the header surface
+and moves to a lower row when the header is narrow or the commands need more
+room. It stays mounted through reflow, preserving focus and menu anchors.
+
+Supply detached controls from the same UI context. Use
+`plainroot_toolkit_app_bar_set_toolbar_v1` to replace or detach a live toolbar.
+Titles and secondary text are copied. Brand image IDs are borrowed renderer
+resources. Keep the explicit command menu and action priorities in the
+consumer. The App bar page in the Toolkit Showcase demonstrates the desktop
+header and its anchored menu alongside the small AppBar.
+
 For a navigation host, use:
 
 - `plainroot_toolkit_navigation_host_set_navigation_action_v2` for the shared

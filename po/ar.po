@@ -1535,6 +1535,15 @@ msgstr "مزيد من الخيارات"
 msgid "The app bar has two trailing action slots. This example swaps the page menu for one direct page action while keeping application options visible."
 msgstr "يحتوي شريط التطبيق على موضعين للإجراءات في نهايته. يستبدل هذا المثال قائمة الصفحة بإجراء مباشر لها مع إبقاء خيارات التطبيق ظاهرة."
 
+msgid "Desktop header"
+msgstr "ترويسة سطح المكتب"
+
+msgid "unable to select the requested showcase page"
+msgstr "تعذّر تحديد صفحة العرض المطلوبة."
+
+msgid "unable to create the Tree showcase"
+msgstr "تعذّر إنشاء العرض التوضيحي للشجرة."
+
 msgid "Application options"
 msgstr "خيارات التطبيق"
 

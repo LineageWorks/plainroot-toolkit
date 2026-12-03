@@ -218,6 +218,38 @@ bool DemoUi::configure_app_bar_demo(plainroot_ui_widget* parent, std::string* er
       return fail("app-bar example button", 0,
                   PLAINROOT_TOOLKIT_RESULT_UI_ERROR);
   }
+  const std::string_view desktop_title = _("Desktop header");
+  const std::string_view status = _("Preview");
+  auto* toolbar = plainroot_ui_toolbar_create_v1(context_, heading.data(), heading.size(), 0);
+  plainroot_ui_widget* desktop_menu = nullptr;
+  if (!toolbar || !create_menu(&desktop_menu, _("Page information"), app_bar_info_activated,
+                               _("Change theme"), app_bar_theme_activated))
+    return fail("desktop header menu", 8, PLAINROOT_TOOLKIT_RESULT_UI_ERROR);
+  const std::string_view info = _("Page information");
+  auto* details = plainroot_ui_icon_button_create_v1(context_, PLAINROOT_UI_ICON_INFO,
+      info.data(), info.size(), 0, app_bar_info_activated, this);
+  auto* more = plainroot_ui_icon_button_create_v1(context_, PLAINROOT_UI_ICON_MORE,
+      global_menu_name, std::string_view(global_menu_name).size(), 0,
+      [](void* data, plainroot_ui_widget*) {
+        (void)plainroot_ui_menu_set_open_v1(static_cast<plainroot_ui_widget*>(data), 1);
+      }, desktop_menu);
+  if (!details || !more ||
+      plainroot_ui_widget_add_child_v1(toolbar, details) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_add_child_v1(toolbar, more) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_toolbar_set_end_slot_v1(toolbar, 1) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_menu_set_anchor_v1(desktop_menu, more) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_menu_set_owner_v1(desktop_menu, toolbar) != PLAINROOT_UI_RESULT_OK)
+    return fail("desktop header controls", 8, PLAINROOT_TOOLKIT_RESULT_UI_ERROR);
+  const plainroot_toolkit_app_bar_options_v2 desktop_options{
+      sizeof(desktop_options),
+      {sizeof(desktop_options.base), desktop_title.data(),
+       static_cast<uint32_t>(desktop_title.size()), nullptr, 0},
+      "PlainrootDE", 11, status.data(), static_cast<uint32_t>(status.size()),
+      nullptr, toolbar};
+  result = plainroot_toolkit_app_bar_create_v2(context_, &desktop_options, &desktop_header_);
+  if (result != PLAINROOT_TOOLKIT_RESULT_OK ||
+      !add(plainroot_toolkit_app_bar_get_widget_v1(desktop_header_)))
+    return fail("desktop header creation", 8, result);
   return true;
 }
 } // namespace showcase

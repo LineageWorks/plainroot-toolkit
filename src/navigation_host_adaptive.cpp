@@ -67,42 +67,15 @@ bool create_modal_panel(plainroot_toolkit_navigation_host* host) {
 
 bool update_content_padding(plainroot_toolkit_navigation_host* host,
                             bool compact) {
-  if (host == nullptr || host->content == nullptr ||
-      host->content_padding == nullptr || host->views == nullptr)
-    return false;
   if (host->compact_content_padding == compact) return true;
 
   const float horizontal = compact ? kCompactContentInset : kWideContentInset;
-  auto replacement = own(plainroot_ui_padding_create_v1(
-      host->context, horizontal, 16.0F, horizontal, 16.0F, 1.0F));
-  if (!replacement) return false;
-
-  auto* const previous = host->content_padding;
-  if (plainroot_ui_widget_remove_child_v1(previous, host->views) !=
-      PLAINROOT_UI_RESULT_OK)
-    return false;
-  if (plainroot_ui_widget_remove_child_v1(host->content, previous) !=
+  if (plainroot_ui_padding_set_insets_v1(host->content_padding, horizontal, 16.0F,
+                                        horizontal, 16.0F) !=
       PLAINROOT_UI_RESULT_OK) {
-    (void)plainroot_ui_widget_add_child_v1(previous, host->views);
     return false;
   }
-  if (plainroot_ui_widget_add_child_v1(host->content, replacement.get()) !=
-      PLAINROOT_UI_RESULT_OK) {
-    (void)plainroot_ui_widget_add_child_v1(host->content, previous);
-    (void)plainroot_ui_widget_add_child_v1(previous, host->views);
-    return false;
-  }
-  if (plainroot_ui_widget_add_child_v1(replacement.get(), host->views) !=
-      PLAINROOT_UI_RESULT_OK) {
-    (void)plainroot_ui_widget_remove_child_v1(host->content, replacement.get());
-    (void)plainroot_ui_widget_add_child_v1(host->content, previous);
-    (void)plainroot_ui_widget_add_child_v1(previous, host->views);
-    return false;
-  }
-
-  host->content_padding = replacement.release();
   host->compact_content_padding = compact;
-  (void)plainroot_ui_widget_destroy_subtree_v1(previous);
   return true;
 }
 } // namespace
@@ -275,25 +248,23 @@ plainroot_toolkit_result_v1 update_navigation_presentation(
           ? (host->adaptive ? kNavigationRailWidth : 80)
           : kNavigationDrawerWidth;
   if (modal != was_modal) {
-    auto* from = was_modal ? host->modal_panel : host->body;
-    auto* to = modal ? host->modal_panel : host->body;
+    auto* from = was_modal ? host->modal_panel : host->drawer_slot;
+    auto* to = modal ? host->modal_panel : host->drawer_slot;
     if (plainroot_ui_widget_remove_child_v1(from, host->drawer_viewport) != PLAINROOT_UI_RESULT_OK) {
       (void)configure_navigation_bar(host, nullptr, 0, descriptors.data(), count,
                                      host->presentation, host->active_id);
       (void)update_content_padding(host, previous_compact_padding);
       return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
     }
-    if (!modal) (void)plainroot_ui_widget_remove_child_v1(host->body, host->content);
     if (plainroot_ui_widget_add_child_v1(to, host->drawer_viewport) != PLAINROOT_UI_RESULT_OK) {
       (void)plainroot_ui_widget_add_child_v1(from, host->drawer_viewport);
-      if (!modal) (void)plainroot_ui_widget_add_child_v1(host->body, host->content);
       (void)configure_navigation_bar(host, nullptr, 0, descriptors.data(),
                                      count, host->presentation,
                                      host->active_id);
       (void)update_content_padding(host, previous_compact_padding);
       return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
     }
-    if (!modal) (void)plainroot_ui_widget_add_child_v1(host->body, host->content);
+    (void)plainroot_ui_widget_set_visible_v1(host->drawer_slot, !modal);
   }
   (void)plainroot_ui_widget_set_flex_v1(host->drawer_viewport, modal ? 1 : 0);
   (void)plainroot_ui_scroll_area_set_viewport_width_v1(host->drawer_viewport,

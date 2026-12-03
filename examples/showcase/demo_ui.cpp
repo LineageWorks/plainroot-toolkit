@@ -82,6 +82,7 @@ DemoUi::~DemoUi() {
     lua_view_ = nullptr;
   }
 #endif
+  plainroot_toolkit_app_bar_destroy(desktop_header_);
   plainroot_toolkit_navigation_host_destroy(navigation_host_);
   navigation_host_ = nullptr;
   if (context_ != nullptr)
@@ -1064,6 +1065,8 @@ bool DemoUi::build_screen(std::string *error) {
   }
 #endif
   date_time_demo_.reset();
+  plainroot_toolkit_app_bar_destroy(desktop_header_);
+  desktop_header_ = nullptr;
   plainroot_toolkit_navigation_host_destroy(navigation_host_);
   navigation_host_ = nullptr;
   app_bar_global_menu_ = nullptr;

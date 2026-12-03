@@ -1561,6 +1561,15 @@ msgstr "Дополнительные параметры"
 msgid "The app bar has two trailing action slots. This example swaps the page menu for one direct page action while keeping application options visible."
 msgstr "В панели приложения есть два места для действий справа. В этом примере меню страницы заменяется прямым действием страницы, а параметры приложения остаются доступными."
 
+msgid "Desktop header"
+msgstr "Заголовок рабочего окна"
+
+msgid "unable to select the requested showcase page"
+msgstr "Не удалось выбрать запрошенную страницу примеров."
+
+msgid "unable to create the Tree showcase"
+msgstr "Не удалось создать пример с деревом."
+
 msgid "Application options"
 msgstr "Параметры приложения"
 

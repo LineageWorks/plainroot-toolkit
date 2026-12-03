@@ -1564,6 +1564,15 @@ msgstr "Weitere Optionen"
 msgid "The app bar has two trailing action slots. This example swaps the page menu for one direct page action while keeping application options visible."
 msgstr "Die App-Leiste hat rechts zwei Aktionsplätze. Dieses Beispiel ersetzt das Seitenmenü durch eine direkte Seitenaktion, während die Anwendungsoptionen sichtbar bleiben."
 
+msgid "Desktop header"
+msgstr "Desktop-Kopfzeile"
+
+msgid "unable to select the requested showcase page"
+msgstr "Die angeforderte Beispielseite konnte nicht ausgewählt werden."
+
+msgid "unable to create the Tree showcase"
+msgstr "Die Baumansicht konnte nicht erstellt werden."
+
 msgid "Application options"
 msgstr "Anwendungsoptionen"
 

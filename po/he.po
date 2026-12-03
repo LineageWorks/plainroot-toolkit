@@ -1528,6 +1528,15 @@ msgstr "אפשרויות נוספות"
 msgid "The app bar has two trailing action slots. This example swaps the page menu for one direct page action while keeping application options visible."
 msgstr "בסרגל היישום יש שני מקומות לפעולות בקצהו. הדוגמה מחליפה את תפריט העמוד בפעולה ישירה לעמוד ומשאירה את אפשרויות היישום זמינות."
 
+msgid "Desktop header"
+msgstr "כותרת יישום שולחני"
+
+msgid "unable to select the requested showcase page"
+msgstr "לא ניתן לבחור את דף ההדגמה המבוקש."
+
+msgid "unable to create the Tree showcase"
+msgstr "לא ניתן ליצור את הדגמת העץ."
+
 msgid "Application options"
 msgstr "אפשרויות היישום"
 
