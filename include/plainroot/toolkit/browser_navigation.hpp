@@ -39,6 +39,14 @@ size_t browser_neighbor(size_t count, size_t current, uint32_t key, GetWidget wi
   return best;
 }
 
+inline bool browser_band_hits(const plainroot_ui_rect_v1 &band, const plainroot_ui_widget *entry) {
+  plainroot_ui_rect_v1 bounds{sizeof(bounds), 0, 0, 0, 0};
+  return plainroot_ui_widget_visual_bounds_v1(entry, &bounds) == PLAINROOT_UI_RESULT_OK &&
+         band.width > 0 && band.height > 0 && bounds.width > 0 && bounds.height > 0 &&
+         band.x < bounds.x + bounds.width && bounds.x < band.x + band.width &&
+         band.y < bounds.y + bounds.height && bounds.y < band.y + band.height;
+}
+
 inline bool browser_navigation_key(uint32_t key) {
   return key == PLAINROOT_UI_KEY_HOME || key == PLAINROOT_UI_KEY_END ||
          key == PLAINROOT_UI_KEY_LEFT || key == PLAINROOT_UI_KEY_RIGHT ||

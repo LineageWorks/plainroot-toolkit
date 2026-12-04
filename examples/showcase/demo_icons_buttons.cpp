@@ -1,3 +1,4 @@
+#include <plainroot/toolkit/browser_navigation.hpp>
 #include "demo_icons_buttons.hpp"
 #include "i18n.hpp"
 
@@ -364,6 +365,17 @@ bool append_icons_buttons_view(plainroot_ui_context *context,
       !add_child(content, fab_status, error))
     return false;
 
+  plainroot_ui_widget_set_rubber_band_handler_v1(tile_row,
+      [](void *, plainroot_ui_widget *area, const plainroot_ui_rect_v1 *bounds, uint32_t) {
+        size_t count = 0;
+        plainroot_ui_widget_accessibility_child_count_v1(area, &count);
+        for (size_t i = 0; i < count; ++i) {
+          const plainroot_ui_widget *tile = nullptr;
+          if (plainroot_ui_widget_accessibility_child_at_v1(area, i, &tile) == PLAINROOT_UI_RESULT_OK)
+            plainroot_ui_selection_tile_set_selected_v1(const_cast<plainroot_ui_widget *>(tile),
+                plainroot::toolkit::browser_band_hits(*bounds, tile));
+        }
+      }, nullptr);
   auto *tile_menu = plainroot_ui_menu_create_v1(context, list_tile, 0);
   const std::string_view context_action = _("Details");
   if (tile_menu == nullptr ||
