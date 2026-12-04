@@ -1,4 +1,5 @@
 #include "preview_data.hpp"
+#include "video_preview.hpp"
 
 #include <plainroot/core/stream.h>
 #include <plainroot/image/image.h>
@@ -165,12 +166,19 @@ PreviewData load_preview(const char* path) {
     result.kind = Kind::image;
     return result;
   }
+  g_autofree char *content_type = g_content_type_guess(path,
+      reinterpret_cast<const guchar*>(sample.data()), sample.size(), nullptr);
+  const bool video = content_type && g_str_has_prefix(content_type, "video/");
+  if (video && load_video_frame(fd.value, st.st_size, result.image)) {
+    result.kind = Kind::image;
+    return result;
+  }
   std::string_view text = sample;
   if (text.size() >= 3 && text.substr(0, 3) == "\xef\xbb\xbf")
     text.remove_prefix(3);
   size_t valid = 0;
   result.truncated = size > bytes.size();
-  if (is_binary_signature(text) || has_binary_controls(text) ||
+  if (video || is_binary_signature(text) || has_binary_controls(text) ||
       !utf8_prefix(text, result.truncated, valid)) {
     result.kind = Kind::binary;
     result.truncated = false;

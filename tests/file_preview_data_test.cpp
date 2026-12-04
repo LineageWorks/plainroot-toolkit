@@ -1,5 +1,6 @@
 #include "file_preview/preview_data.hpp"
 #include <cstdlib>
+#include <glib.h>
 #include <iostream>
 #include <cstdio>
 #include <fcntl.h>
@@ -15,7 +16,7 @@ using namespace plainroot::toolkit::file_preview;
   } \
 } while (false)
 
-int main() {
+int main(int argc, char **argv) {
   char dir[] = "/tmp/plainroot-preview-XXXXXX";
   CHECK(mkdtemp(dir));
   const std::string base(dir);
@@ -29,7 +30,7 @@ int main() {
   auto text = put("note.txt", "\xef\xbb\xbfhello\n");
   auto p = load_preview(text.c_str());
   CHECK(p.kind == Kind::text && p.text == "hello\n" && !p.truncated);
-  auto code = put("sample.cpp", "int main() {}\n");
+  auto code = put("sample.cpp", "int main(int argc, char **argv) {}\n");
   CHECK(load_preview(code.c_str()).kind == Kind::code);
   auto md = put("sample.md", "# heading\n");
   CHECK(load_preview(md.c_str()).kind == Kind::markdown);
@@ -62,6 +63,20 @@ int main() {
   CHECK(load_preview(fifo.c_str()).kind == Kind::unavailable);
   CHECK(load_preview(base.c_str()).kind == Kind::unavailable);
   CHECK(load_preview((base + "/missing").c_str()).kind == Kind::unavailable);
+  if (argc > 1) {
+    const auto video = base + "/clip.mp4";
+    const char *args[] = {argv[1], "-v", "error", "-f", "lavfi", "-i",
+                         "color=c=red:s=320x180:r=4:d=1", "-c:v", "mpeg4",
+                         video.c_str(), nullptr};
+    int status = 0;
+    CHECK(g_spawn_sync(nullptr, const_cast<char **>(args), nullptr, G_SPAWN_DEFAULT,
+                       nullptr, nullptr, nullptr, nullptr, &status, nullptr));
+    CHECK(g_spawn_check_wait_status(status, nullptr));
+    p = load_preview(video.c_str());
+    CHECK(p.kind == Kind::image && p.image.width == 256 && p.image.height == 144);
+    CHECK(p.image.rgba[0] > 200 && p.image.rgba[1] < 40 && p.image.rgba[2] < 40);
+    CHECK(unlink(video.c_str()) == 0);
+  }
   for (const auto& path : {text, code, md, binary, invalid, partial, lines, image, svg, svg_no_ext, pdf, controls, fifo}) CHECK(unlink(path.c_str()) == 0);
   CHECK(rmdir(base.c_str()) == 0);
 }

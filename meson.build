@@ -131,9 +131,20 @@ if not file_preview_feature.disabled()
   preview_image_dep = dependency('plainroot-image', version: '>= 0.5.0', required: file_preview_feature)
   preview_document_dep = dependency('plainroot-ui-mdviewer', version: '>= 0.3.0', required: file_preview_feature)
   preview_source_dep = dependency('plainroot-source', version: '>= 0.2.0', required: file_preview_feature)
-  if preview_ui_dep.found() and preview_png_dep.found() and preview_image_dep.found() and preview_document_dep.found() and preview_source_dep.found()
-    preview_data_sources = files('src/file_preview/preview_data.cpp', 'src/file_preview/image_preview.cpp')
-    preview_data_deps = [gio_dep, core_dep, preview_image_dep, preview_source_dep]
+  video_deps = [
+    dependency('libavformat', required: file_preview_feature),
+    dependency('libavcodec', required: file_preview_feature),
+    dependency('libavutil', required: file_preview_feature),
+    dependency('libswscale', required: file_preview_feature),
+  ]
+  video_deps_found = true
+  foreach video_dep : video_deps
+    video_deps_found = video_deps_found and video_dep.found()
+  endforeach
+  if preview_ui_dep.found() and preview_png_dep.found() and preview_image_dep.found() and preview_document_dep.found() and preview_source_dep.found() and video_deps_found
+    preview_data_sources = files('src/file_preview/preview_data.cpp',
+      'src/file_preview/image_preview.cpp', 'src/file_preview/video_preview.cpp')
+    preview_data_deps = [gio_dep, core_dep, preview_image_dep, preview_source_dep] + video_deps
     preview_lib = library('plainroot-toolkit-file-preview',
       'src/file_preview/pane.cpp', 'src/file_preview/actions.cpp', 'src/file_preview/file_copy.cpp',
       'src/file_preview/directory_watch.cpp', 'src/file_preview/tile_images.cpp',
@@ -141,18 +152,23 @@ if not file_preview_feature.disabled()
       dependencies: preview_data_deps + [preview_ui_dep, preview_document_dep, preview_png_dep],
       include_directories: include_directories('include'), link_with: toolkit_library,
       cpp_args: ['-DPLAINROOT_TOOLKIT_BUILD', '-fvisibility-inlines-hidden'],
-      version: '0.4.0', soversion: '0', gnu_symbol_visibility: 'hidden', install: true)
+      version: '0.5.0', soversion: '0', gnu_symbol_visibility: 'hidden', install: true)
     install_headers('include/plainroot/toolkit/file_preview.h', 'include/plainroot/toolkit/file_actions.h',
       'include/plainroot/toolkit/directory_watch.h', 'include/plainroot/toolkit/tile_images.h',
       'include/plainroot/toolkit/browser_navigation.hpp',
       subdir: 'plainroot/toolkit')
     pkg.generate(preview_lib, name: 'plainroot-toolkit-file-preview',
       description: 'Asynchronous local file preview pane for Toolkit applications',
-      version: '0.4.0', requires: ['plainroot-toolkit >= 0.27.0', 'plainroot-ui >= 0.42.0'], subdirs: '.')
+      version: '0.5.0', requires: ['plainroot-toolkit >= 0.29.0', 'plainroot-ui >= 0.44.0'], subdirs: '.')
     preview_data_test = executable('file-preview-data-test', 'tests/file_preview_data_test.cpp',
       preview_data_sources, include_directories: include_directories('src'),
       dependencies: preview_data_deps, build_by_default: get_option('build_tests'))
     test('File preview content classification and bounds', preview_data_test, timeout: 10)
+    ffmpeg = find_program('ffmpeg', required: false)
+    if ffmpeg.found()
+      test('File preview decodes and scales a video frame', preview_data_test,
+        args: [ffmpeg.full_path()], timeout: 10)
+    endif
     thumbnail_test = executable('thumbnail-test', 'tests/thumbnail_test.cpp',
       'src/file_preview/thumbnail.cpp', preview_data_sources, include_directories: include_directories('src'),
       dependencies: preview_data_deps + [preview_png_dep], build_by_default: get_option('build_tests'))

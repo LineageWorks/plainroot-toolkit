@@ -1110,6 +1110,10 @@ fits image thumbnails within 256 × 192 pixels, and shows up to 16 KiB or 160
 lines of UTF-8 text. Markdown uses the CommonMark viewer and source files use
 the same syntax colors as fenced code. Binary files display a document icon
 and a type description. Encoded images have a 16 MiB input limit.
+The package builds with libavformat, libavcodec, libavutil and libswscale.
+Local videos use those libraries to decode a frame near a random timestamp.
+The worker reads at most 64 MiB and limits video demuxing and decoding work.
+An unsupported or undecodable video uses the file-type fallback.
 
 Use `plainroot/toolkit/file_preview.h` to create a pane, attach its widget, and
 select a local path. The application supplies localized status labels and
