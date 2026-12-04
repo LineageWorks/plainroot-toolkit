@@ -785,8 +785,8 @@ process_event(plainroot_toolkit_application *application,
                                    0
                                ? PLAINROOT_UI_EVENT_POINTER_DOWN
                                : PLAINROOT_UI_EVENT_POINTER_UP,
-                           0, 0, event.x, event.y, error_buffer,
-                           error_buffer_size);
+                           0, map_ui_modifiers(event.modifiers), event.x, event.y,
+                           error_buffer, error_buffer_size);
     }
     return PLAINROOT_TOOLKIT_RESULT_OK;
   default:

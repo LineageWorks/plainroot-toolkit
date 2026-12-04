@@ -371,6 +371,11 @@ bool append_icons_buttons_view(plainroot_ui_context *context,
       !add_child(tile_menu, plainroot_ui_menu_item_create_v1(
           context, context_action.data(), static_cast<uint32_t>(context_action.size()),
           0, activate_fab, fab_status), error) ||
+      plainroot_ui_widget_set_click_handler_v2(list_tile,
+          [](void *, plainroot_ui_widget *tile, uint32_t modifiers, uint32_t count) {
+            const bool select = count == 1 && !(modifiers & PLAINROOT_UI_MODIFIER_CONTROL);
+            (void)plainroot_ui_selection_tile_set_selected_v1(tile, select);
+          }, nullptr) != PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_context_menu_handler_v1(list_tile,
           [](void *menu, plainroot_ui_widget *) {
             (void)plainroot_ui_menu_set_open_v1(static_cast<plainroot_ui_widget *>(menu), 1);

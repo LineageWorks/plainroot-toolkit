@@ -1,7 +1,7 @@
 project(
   'plainroot-toolkit',
   ['c', 'cpp'],
-  version: '0.28.0',
+  version: '0.29.0',
   license: 'LGPL-3.0-or-later',
   license_files: ['LICENSE', 'COPYING'],
   meson_version: '>= 1.3.0',
@@ -12,10 +12,10 @@ project(
   ],
 )
 
-ui_dep = dependency('plainroot-ui', version: '>= 0.43.0')
+ui_dep = dependency('plainroot-ui', version: '>= 0.44.0')
 render_dep = dependency('plainroot-render', version: '>= 0.6.0')
 core_dep = dependency('plainroot-core', version: '>= 0.5.0')
-wayland_dep = dependency('plainroot-wayland', version: '>= 0.13.0')
+wayland_dep = dependency('plainroot-wayland', version: '>= 0.14.0')
 gfx_vulkan_dep = dependency('plainroot-gfx-vulkan', version: '>= 0.5.1')
 vulkan_dep = dependency('vulkan', version: '>= 1.2')
 xkbcommon_dep = dependency('xkbcommon')
@@ -107,7 +107,7 @@ pkg.generate(
   # Propagate Wayland at link time as toolkit's versioned Wayland references
   # must resolve for consumers using --no-undefined, including uninstalled
   # workspace builds.
-  requires: ['plainroot-ui >= 0.43.0', 'plainroot-wayland >= 0.13.0'],
+  requires: ['plainroot-ui >= 0.44.0', 'plainroot-wayland >= 0.14.0'],
   requires_private: [
     'plainroot-gfx-vulkan >= 0.5.1',
     'plainroot-core >= 0.5.0',
@@ -144,6 +144,7 @@ if not file_preview_feature.disabled()
       version: '0.4.0', soversion: '0', gnu_symbol_visibility: 'hidden', install: true)
     install_headers('include/plainroot/toolkit/file_preview.h', 'include/plainroot/toolkit/file_actions.h',
       'include/plainroot/toolkit/directory_watch.h', 'include/plainroot/toolkit/tile_images.h',
+      'include/plainroot/toolkit/browser_navigation.hpp',
       subdir: 'plainroot/toolkit')
     pkg.generate(preview_lib, name: 'plainroot-toolkit-file-preview',
       description: 'Asynchronous local file preview pane for Toolkit applications',
