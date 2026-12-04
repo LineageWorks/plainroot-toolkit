@@ -220,6 +220,15 @@ bool append_icons_buttons_view(plainroot_ui_context *context,
   auto *fab_row = plainroot_ui_wrap_create_v1(context, 12.0F, 12.0F, 0.0F);
   auto *fab_status = label(context, _("Try a floating action button."),
                            PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
+  const std::string_view home_name = _("Home");
+  const std::string_view settings_name = _("Settings");
+  auto *stacked_tile = plainroot_ui_selection_tile_create_v1(
+      context, PLAINROOT_UI_ICON_HOME, home_name.data(),
+      static_cast<uint32_t>(home_name.size()), 1, 1, 0.0F, nullptr, nullptr);
+  auto *list_tile = plainroot_ui_selection_tile_create_v1(
+      context, PLAINROOT_UI_ICON_SETTINGS, settings_name.data(),
+      static_cast<uint32_t>(settings_name.size()), 0, 0, 0.0F, nullptr, nullptr);
+  auto *tile_row = plainroot_ui_wrap_create_v1(context, 12.0F, 12.0F, 0.0F);
   auto *more_button = plainroot_ui_icon_button_create_v1(
       context, PLAINROOT_UI_ICON_MORE, _("More options"),
       static_cast<uint32_t>(std::string_view(_("More options")).size()), 0.0F,
@@ -278,7 +287,8 @@ bool append_icons_buttons_view(plainroot_ui_context *context,
       icon_row == nullptr ||
       icon_buttons_heading == nullptr || icon_buttons_toolbar == nullptr ||
       fab_heading == nullptr || fab_detail == nullptr || fab_row == nullptr ||
-      fab_status == nullptr || more_button == nullptr ||
+      fab_status == nullptr || tile_row == nullptr || stacked_tile == nullptr ||
+      list_tile == nullptr || more_button == nullptr ||
       favorite_button == nullptr || raster_button == nullptr || standard_fab == nullptr ||
       large_fab == nullptr || extended_fab == nullptr || text_fab == nullptr ||
       std::any_of(icon_widgets.begin(), icon_widgets.end(),
@@ -341,6 +351,9 @@ bool append_icons_buttons_view(plainroot_ui_context *context,
       !add_child(icon_buttons_toolbar, toolbar_destinations, error) ||
       plainroot_ui_toolbar_set_end_slot_v1(icon_buttons_toolbar, 1) !=
           PLAINROOT_UI_RESULT_OK ||
+      !add_child(content, tile_row, error) ||
+      !add_child(tile_row, stacked_tile, error) ||
+      !add_child(tile_row, list_tile, error) ||
       !add_child(content, fab_heading, error) ||
       !add_child(content, fab_detail, error) ||
       !add_child(content, fab_row, error) ||
