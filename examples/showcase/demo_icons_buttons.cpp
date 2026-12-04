@@ -137,6 +137,10 @@ bool append_icons_buttons_view(plainroot_ui_context *context,
   auto *button_heading =
       label(context, _("Button styles"), PLAINROOT_UI_COLOR_ON_SURFACE_V3);
   auto *button_row = plainroot_ui_wrap_create_v1(context, 8.0F, 8.0F, 0.0F);
+  const std::string_view open = _("Open");
+  auto *open_button = plainroot_ui_button_create_v1(
+      context, open.data(), static_cast<uint32_t>(open.size()), 0.0F,
+      nullptr, nullptr);
   auto *filled = plainroot_ui_button_create_v1(
       context, _("Filled"),
       static_cast<uint32_t>(std::string_view(_("Filled")).size()), 0.0F,
@@ -254,7 +258,6 @@ bool append_icons_buttons_view(plainroot_ui_context *context,
       context, PLAINROOT_UI_ICON_ADD, _("Create note"),
       static_cast<uint32_t>(std::string_view(_("Create note")).size()),
       0.0F, activate_fab, fab_status);
-  const std::string_view open = _("Open");
   auto *text_fab = plainroot_ui_extended_fab_create_v1(
       context, 0, open.data(), static_cast<uint32_t>(open.size()),
       0.0F, activate_fab, fab_status);
@@ -299,6 +302,11 @@ bool append_icons_buttons_view(plainroot_ui_context *context,
       plainroot_ui_button_set_style_v1(
           filled, PLAINROOT_UI_BUTTON_STYLE_FILLED) != PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_button_set_style_v1(
+          open_button, PLAINROOT_UI_BUTTON_STYLE_FILLED) !=
+          PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_button_set_leading_icon_v1(
+          open_button, PLAINROOT_UI_ICON_FOLDER_OPEN) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_button_set_style_v1(
           tonal, PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL) !=
           PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_button_set_style_v1(elevated,
@@ -329,6 +337,7 @@ bool append_icons_buttons_view(plainroot_ui_context *context,
       !add_child(content, button_heading, error) ||
       !add_child(content, button_row, error) ||
       !add_child(button_row, filled, error) ||
+      !add_child(button_row, open_button, error) ||
       !add_child(button_row, tonal, error) ||
       !add_child(button_row, elevated, error) ||
       !add_child(button_row, outlined, error) ||
