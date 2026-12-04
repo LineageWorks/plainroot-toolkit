@@ -13,6 +13,7 @@ typedef struct plainroot_toolkit_file_action_labels_v1 {
   const char *open, *open_with, *copy, *paste, *remove, *properties;
   const char *no_apps, *no_files, *type, *size, *modified, *location, *close;
   const char *owner, *permissions; /* Optional property labels. */
+  const char *permanent_delete_prompt, *cancel; /* Optional Trash fallback. */
 } plainroot_toolkit_file_action_labels_v1;
 typedef enum plainroot_toolkit_file_action_event_v1 {
   PLAINROOT_TOOLKIT_FILE_ACTION_OPEN = 1,

@@ -1123,4 +1123,7 @@ listing when a copy or a move to Trash completes. Copy publishes a Wayland
 preserves symbolic links. Pasting into the source folder gives the copy a
 numbered name. A conflict in another folder leaves the existing entry intact.
 Open With lists associated applications first. Properties shows the file's
-type, size, modification time and location.
+type, size, modification time, location, owner and permissions when available.
+Delete first tries the volume's Trash. On a volume without Trash, a separate
+confirmation permits permanent removal of the selected file, symlink or empty
+directory.

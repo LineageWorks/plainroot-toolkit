@@ -3,6 +3,8 @@
 #include "file_copy.hpp"
 
 #include <gio/gio.h>
+#include <sys/stat.h>
+#include <unistd.h>
 #include <array>
 #include <cstddef>
 #include <cerrno>
@@ -13,7 +15,7 @@
 
 namespace {
 using Widget = plainroot_ui_widget;
-enum Item { Open, OpenWith, Copy, Paste, Delete, Properties, NoApps, NoFiles, Type, Size, Modified, Location, Close, Owner, Permissions, Count };
+enum Item { Open, OpenWith, Copy, Paste, Delete, Properties, NoApps, NoFiles, Type, Size, Modified, Location, Close, Owner, Permissions, PermanentDeletePrompt, Cancel, Count };
 struct Actions : std::enable_shared_from_this<Actions> {
   plainroot_ui_context *context{};
   plainroot_toolkit_application *app{};
@@ -25,6 +27,8 @@ struct Actions : std::enable_shared_from_this<Actions> {
   Widget *menu{}, *anchor{};
   std::string path, directory;
   size_t generation{};
+  std::string deletion_path;
+  struct stat deletion_identity{};
   struct Entry {
     Actions *owner;
     Item item;
@@ -35,6 +39,10 @@ struct Actions : std::enable_shared_from_this<Actions> {
 
   void close() {
     ++generation;
+    if (!deletion_path.empty() && window) {
+      deletion_path.clear();
+      plainroot_toolkit_window_dismiss_dialog_v1(window);
+    }
     if (menu) {
       plainroot_ui_menu_set_open_v1(menu, 0);
       plainroot_ui_widget_destroy_subtree_v1(menu);
@@ -176,6 +184,54 @@ struct Actions : std::enable_shared_from_this<Actions> {
           else self->properties(G_FILE(file), info);
         }, request(item));
   }
+  void confirm_permanent_delete(const std::string &target) {
+    struct stat identity{};
+    if (lstat(target.c_str(), &identity) < 0) {
+      emit(PLAINROOT_TOOLKIT_FILE_ACTION_ERROR, target.c_str(), g_strerror(errno));
+      return;
+    }
+    g_autofree char *display = g_filename_display_name(target.c_str());
+    const auto message = labels[PermanentDeletePrompt] + "\n" + display;
+    plainroot_toolkit_dialog_options_v1 dialog{};
+    dialog.struct_size = sizeof(dialog);
+    dialog.title_utf8 = labels[Delete].c_str();
+    dialog.title_length = labels[Delete].size();
+    dialog.message_utf8 = message.c_str();
+    dialog.message_length = message.size();
+    // The toolkit places the secondary (cancel) action first in focus order.
+    dialog.primary_action_utf8 = labels[Delete].c_str();
+    dialog.primary_action_length = labels[Delete].size();
+    dialog.secondary_action_utf8 = labels[Cancel].c_str();
+    dialog.secondary_action_length = labels[Cancel].size();
+    dialog.text_direction = direction;
+    dialog.dismiss_on_escape = dialog.dismiss_on_backdrop = 1;
+    dialog.user_data = this;
+    dialog.dismissed = [](void *data, plainroot_toolkit_window *, plainroot_toolkit_dialog_dismiss_reason_v1) {
+      static_cast<Actions *>(data)->deletion_path.clear();
+    };
+    dialog.primary_action = [](void *data, plainroot_toolkit_window *) {
+      auto self = static_cast<Actions *>(data)->shared_from_this();
+      const std::string selected = self->deletion_path;
+      struct stat current{};
+      if (selected.empty()) return;
+      int error = 0;
+      if (lstat(selected.c_str(), &current) < 0) error = errno;
+      else if (current.st_dev != self->deletion_identity.st_dev ||
+               current.st_ino != self->deletion_identity.st_ino) error = ESTALE;
+      else if ((S_ISDIR(current.st_mode) ? rmdir(selected.c_str()) : unlink(selected.c_str())) < 0)
+        error = errno;
+      if (error) self->emit(PLAINROOT_TOOLKIT_FILE_ACTION_ERROR, selected.c_str(), g_strerror(error));
+      else {
+        g_autofree char *parent = g_path_get_dirname(selected.c_str());
+        self->emit(PLAINROOT_TOOLKIT_FILE_ACTION_CHANGED, parent);
+      }
+    };
+    if (plainroot_toolkit_window_show_confirmation_dialog_v1(window, &dialog) == PLAINROOT_TOOLKIT_RESULT_OK) {
+      deletion_identity = identity;
+      deletion_path = target;
+      emit(PLAINROOT_TOOLKIT_FILE_ACTION_REDRAW);
+    } else emit(PLAINROOT_TOOLKIT_FILE_ACTION_ERROR, target.c_str(), g_strerror(ENOTSUP));
+  }
   void paste() {
     char error[512]{};
     const char *uris = nullptr;
@@ -237,6 +293,10 @@ struct Actions : std::enable_shared_from_this<Actions> {
         if (auto self = req->owner.lock()) {
           g_autofree char *parent = g_path_get_dirname(req->path.c_str());
           if (ok) self->emit(PLAINROOT_TOOLKIT_FILE_ACTION_CHANGED, parent);
+          else if (g_error_matches(error, G_IO_ERROR, G_IO_ERROR_NOT_SUPPORTED) &&
+                   self->window && self->generation == req->generation &&
+                   !self->labels[PermanentDeletePrompt].empty() && !self->labels[Cancel].empty())
+            self->confirm_permanent_delete(req->path);
           else self->emit(PLAINROOT_TOOLKIT_FILE_ACTION_ERROR, req->path.c_str(), error->message);
         }
       }, request(item));
@@ -261,9 +321,13 @@ plainroot_toolkit_file_actions *plainroot_toolkit_file_actions_create_v1(plainro
       if (!strings[i]) return nullptr;
       state->labels[i] = strings[i];
     }
-    if (labels->struct_size >= sizeof(*labels)) {
+    if (labels->struct_size >= offsetof(plainroot_toolkit_file_action_labels_v1, permanent_delete_prompt)) {
       if (labels->owner) state->labels[Owner] = labels->owner;
       if (labels->permissions) state->labels[Permissions] = labels->permissions;
+    }
+    if (labels->struct_size >= sizeof(*labels)) {
+      if (labels->permanent_delete_prompt) state->labels[PermanentDeletePrompt] = labels->permanent_delete_prompt;
+      if (labels->cancel) state->labels[Cancel] = labels->cancel;
     }
     state->context = context;
     state->app = application;
