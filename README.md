@@ -1115,3 +1115,12 @@ Use `plainroot/toolkit/file_preview.h` to create a pane, attach its widget, and
 select a local path. The application supplies localized status labels and
 associates its window when the renderer becomes ready. Clearing the selection
 or closing the pane discards pending results.
+
+The same package provides a file action menu in `plainroot/toolkit/file_actions.h`.
+The consumer handles Open, supplies translated menu labels, and refreshes its
+listing when a copy or a move to Trash completes. Copy publishes a Wayland
+`text/uri-list` selection. Paste accepts local files and directories and
+preserves symbolic links. Pasting into the source folder gives the copy a
+numbered name. A conflict in another folder leaves the existing entry intact.
+Open With lists associated applications first. Properties shows the file's
+type, size, modification time and location.

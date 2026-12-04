@@ -1,7 +1,7 @@
 project(
   'plainroot-toolkit',
   ['c', 'cpp'],
-  version: '0.25.0',
+  version: '0.26.0',
   license: 'LGPL-3.0-or-later',
   license_files: ['LICENSE', 'COPYING'],
   meson_version: '>= 1.3.0',
@@ -12,10 +12,10 @@ project(
   ],
 )
 
-ui_dep = dependency('plainroot-ui', version: '>= 0.39.0')
+ui_dep = dependency('plainroot-ui', version: '>= 0.41.0')
 render_dep = dependency('plainroot-render', version: '>= 0.6.0')
 core_dep = dependency('plainroot-core', version: '>= 0.5.0')
-wayland_dep = dependency('plainroot-wayland', version: '>= 0.11.0')
+wayland_dep = dependency('plainroot-wayland', version: '>= 0.12.0')
 gfx_vulkan_dep = dependency('plainroot-gfx-vulkan', version: '>= 0.5.1')
 vulkan_dep = dependency('vulkan', version: '>= 1.2')
 xkbcommon_dep = dependency('xkbcommon')
@@ -107,7 +107,7 @@ pkg.generate(
   # Propagate Wayland at link time as toolkit's versioned Wayland references
   # must resolve for consumers using --no-undefined, including uninstalled
   # workspace builds.
-  requires: ['plainroot-ui >= 0.39.0', 'plainroot-wayland >= 0.11.0'],
+  requires: ['plainroot-ui >= 0.41.0', 'plainroot-wayland >= 0.12.0'],
   requires_private: [
     'plainroot-gfx-vulkan >= 0.5.1',
     'plainroot-core >= 0.5.0',
@@ -133,19 +133,23 @@ if not file_preview_feature.disabled()
     preview_data_sources = files('src/file_preview/preview_data.cpp', 'src/file_preview/image_preview.cpp')
     preview_data_deps = [gio_dep, core_dep, preview_image_dep, preview_source_dep]
     preview_lib = library('plainroot-toolkit-file-preview',
-      'src/file_preview/pane.cpp', preview_data_sources,
+      'src/file_preview/pane.cpp', 'src/file_preview/actions.cpp', 'src/file_preview/file_copy.cpp', preview_data_sources,
       dependencies: preview_data_deps + [ui_dep, preview_document_dep],
       include_directories: include_directories('include'), link_with: toolkit_library,
       cpp_args: ['-DPLAINROOT_TOOLKIT_BUILD', '-fvisibility-inlines-hidden'],
-      version: '0.1.0', soversion: '0', gnu_symbol_visibility: 'hidden', install: true)
-    install_headers('include/plainroot/toolkit/file_preview.h', subdir: 'plainroot/toolkit')
+      version: '0.2.0', soversion: '0', gnu_symbol_visibility: 'hidden', install: true)
+    install_headers('include/plainroot/toolkit/file_preview.h', 'include/plainroot/toolkit/file_actions.h', subdir: 'plainroot/toolkit')
     pkg.generate(preview_lib, name: 'plainroot-toolkit-file-preview',
       description: 'Asynchronous local file preview pane for Toolkit applications',
-      version: '0.1.0', requires: ['plainroot-toolkit'], subdirs: '.')
+      version: '0.2.0', requires: ['plainroot-toolkit >= 0.26.0'], subdirs: '.')
     preview_data_test = executable('file-preview-data-test', 'tests/file_preview_data_test.cpp',
       preview_data_sources, include_directories: include_directories('src'),
       dependencies: preview_data_deps, build_by_default: get_option('build_tests'))
     test('File preview content classification and bounds', preview_data_test, timeout: 10)
+    file_copy_test = executable('file-copy-test', 'tests/file_copy_test.cpp', 'src/file_preview/file_copy.cpp',
+      include_directories: include_directories('src'), dependencies: gio_dep,
+      build_by_default: get_option('build_tests'))
+    test('File actions copy and paste without overwriting', file_copy_test, timeout: 10)
     preview_image_test = executable('file-preview-image-test', 'tests/file_preview_image_test.cpp',
       'src/file_preview/image_preview.cpp', include_directories: include_directories('src'),
       build_by_default: get_option('build_tests'))

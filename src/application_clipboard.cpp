@@ -33,3 +33,25 @@ plainroot_toolkit_application_set_clipboard_file_v1(
   }
   return PLAINROOT_TOOLKIT_RESULT_OK;
 }
+
+extern "C" plainroot_toolkit_result_v1
+plainroot_toolkit_application_get_clipboard_uri_list_v1(
+    plainroot_toolkit_application *application, uint32_t timeout_ms,
+    const char **uris, size_t *length, char *error_buffer, size_t error_buffer_size) {
+  if (!application) return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  if (!plainroot::toolkit::on_owner_thread(application)) return PLAINROOT_TOOLKIT_RESULT_WRONG_THREAD;
+  return plainroot_wayland_display_get_clipboard_uri_list_v1(
+      application->display, timeout_ms, uris, length, error_buffer, error_buffer_size)
+      ? PLAINROOT_TOOLKIT_RESULT_OK : PLAINROOT_TOOLKIT_RESULT_BACKEND_ERROR;
+}
+
+extern "C" plainroot_toolkit_result_v1
+plainroot_toolkit_application_set_clipboard_uri_list_v1(
+    plainroot_toolkit_application *application, const char *uris, size_t length,
+    char *error_buffer, size_t error_buffer_size) {
+  if (!application) return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
+  if (!plainroot::toolkit::on_owner_thread(application)) return PLAINROOT_TOOLKIT_RESULT_WRONG_THREAD;
+  return plainroot_wayland_display_set_clipboard_uri_list_v1(
+      application->display, uris, length, error_buffer, error_buffer_size)
+      ? PLAINROOT_TOOLKIT_RESULT_OK : PLAINROOT_TOOLKIT_RESULT_BACKEND_ERROR;
+}

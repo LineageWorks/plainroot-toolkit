@@ -1083,6 +1083,17 @@ plainroot_toolkit_application_post_v1(
     plainroot_toolkit_application *application,
     plainroot_toolkit_application_task_fn callback, void *user_data,
     plainroot_toolkit_application_task_destroy_fn destroy);
+/* File transfer clipboard, owned by the application thread. get returns borrowed
+ * UTF-8 until the next read. An empty URI list indicates no compatible offer. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_application_get_clipboard_uri_list_v1(
+    plainroot_toolkit_application *application, uint32_t timeout_ms,
+    const char **uris, size_t *length, char *error_buffer, size_t error_buffer_size);
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_application_set_clipboard_uri_list_v1(
+    plainroot_toolkit_application *application, const char *uris, size_t length,
+    char *error_buffer, size_t error_buffer_size);
+
 /* Sets clipboard text from a completed regular file without loading it into
  * memory. The toolkit and Wayland client duplicate input_fd; callers retain
  * ownership and must keep file contents unchanged while the selection is
