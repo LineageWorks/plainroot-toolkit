@@ -15,17 +15,18 @@
 
 namespace {
 using Widget = plainroot_ui_widget;
-enum Item { Open, OpenWith, Copy, Paste, Delete, Properties, NoApps, NoFiles, Type, Size, Modified, Location, Close, Owner, Permissions, PermanentDeletePrompt, Cancel, Count };
+enum Item { Open, OpenWith, Copy, Paste, Delete, Properties, NoApps, NoFiles, Type, Size, Modified, Location, Close, Owner, Permissions, PermanentDeletePrompt, Cancel, ChooseDefault, Cut, Rename, Count };
 struct Actions : std::enable_shared_from_this<Actions> {
   plainroot_ui_context *context{};
   plainroot_toolkit_application *app{};
   plainroot_toolkit_window *window{};
   uint32_t direction = PLAINROOT_UI_TEXT_LTR;
   plainroot_toolkit_file_action_fn notify{};
+  plainroot_toolkit_file_paste_fn paste_handler{};
   void *user{};
   std::array<std::string, Count> labels;
   Widget *menu{}, *anchor{};
-  std::string path, directory;
+  std::string path, directory, content_type;
   size_t generation{};
   std::string deletion_path;
   struct stat deletion_identity{};
@@ -64,7 +65,7 @@ struct Actions : std::enable_shared_from_this<Actions> {
         [](void *opaque, Widget *) {
           auto *entry = static_cast<Entry *>(opaque);
           auto owner = entry->owner->shared_from_this();
-          if (entry->handler) owner->launch(entry->handler);
+          if (entry->handler) owner->launch(entry->handler, entry->item);
           else owner->activate(entry->item);
         }, entry.get());
     if (!widget || plainroot_ui_widget_add_child_v1(menu, widget) != PLAINROOT_UI_RESULT_OK) return;
@@ -80,7 +81,8 @@ struct Actions : std::enable_shared_from_this<Actions> {
     menu = plainroot_ui_menu_create_v1(context, anchor, 0);
     if (!menu) return;
     plainroot_ui_menu_set_click_through_v1(menu, 1);
-    for (auto action : {Open, OpenWith, Copy, Paste, Delete, Properties}) {
+    for (auto action : {Open, OpenWith, ChooseDefault, Rename, Cut, Copy, Paste, Delete, Properties}) {
+      if (labels[action].empty()) continue;
       if (path.empty() && action != Paste) continue;
       item(action, labels[action].c_str());
     }
@@ -97,7 +99,14 @@ struct Actions : std::enable_shared_from_this<Actions> {
   Request *request(Item item) {
     return new Request{weak_from_this(), generation, item, path, directory, {}};
   }
-  void launch(GAppInfo *handler) {
+  void launch(GAppInfo *handler, Item choice) {
+    if (choice == ChooseDefault) {
+      g_autoptr(GError) error = nullptr;
+      if (content_type.empty() || !g_app_info_set_as_default_for_type(handler, content_type.c_str(), &error)) {
+        emit(PLAINROOT_TOOLKIT_FILE_ACTION_ERROR, path.c_str(), error ? error->message : g_strerror(EINVAL));
+        return;
+      }
+    }
     g_autoptr(GFile) target = g_file_new_for_path(path.c_str());
     g_autofree char *uri = g_file_get_uri(target);
     GList args{uri, nullptr, nullptr};
@@ -109,7 +118,8 @@ struct Actions : std::enable_shared_from_this<Actions> {
           if (auto self = req->owner.lock()) self->emit(PLAINROOT_TOOLKIT_FILE_ACTION_ERROR, req->path.c_str(), error->message);
       }, request(OpenWith));
   }
-  void applications(const char *type) {
+  void applications(const char *type, Item choice) {
+    content_type = type ? type : "";
     GList *apps = type ? g_app_info_get_all_for_type(type) : nullptr;
     apps = g_list_concat(apps, g_app_info_get_all());
     auto *target = anchor;
@@ -122,7 +132,7 @@ struct Actions : std::enable_shared_from_this<Actions> {
       const char *id = g_app_info_get_id(app);
       if (g_app_info_should_show(app) && (g_app_info_supports_uris(app) || g_app_info_supports_files(app)) &&
           seen.emplace(id ? id : g_app_info_get_display_name(app)).second)
-        item(OpenWith, g_app_info_get_display_name(app), app);
+        item(choice, g_app_info_get_display_name(app), app);
     }
     g_list_free_full(apps, g_object_unref);
     if (entries.empty()) emit(PLAINROOT_TOOLKIT_FILE_ACTION_ERROR, path.c_str(), labels[NoApps].c_str());
@@ -180,7 +190,7 @@ struct Actions : std::enable_shared_from_this<Actions> {
           auto self = req->owner.lock();
           if (!self || self->generation != req->generation) return;
           if (!info) self->emit(PLAINROOT_TOOLKIT_FILE_ACTION_ERROR, req->path.c_str(), error->message);
-          else if (req->item == OpenWith) self->applications(g_file_info_get_content_type(info));
+          else if (req->item != Properties) self->applications(g_file_info_get_content_type(info), req->item);
           else self->properties(G_FILE(file), info);
         }, request(item));
   }
@@ -232,7 +242,7 @@ struct Actions : std::enable_shared_from_this<Actions> {
       emit(PLAINROOT_TOOLKIT_FILE_ACTION_REDRAW);
     } else emit(PLAINROOT_TOOLKIT_FILE_ACTION_ERROR, target.c_str(), g_strerror(ENOTSUP));
   }
-  void paste() {
+  void paste(const char *destination = nullptr) {
     char error[512]{};
     const char *uris = nullptr;
     size_t length = 0;
@@ -241,8 +251,15 @@ struct Actions : std::enable_shared_from_this<Actions> {
       emit(PLAINROOT_TOOLKIT_FILE_ACTION_ERROR, nullptr, *error ? error : labels[NoFiles].c_str());
       return;
     }
+    const std::string payload(uris, length);
+    if (paste_handler) {
+      const char *dest = destination ? destination :
+          !path.empty() && g_file_test(path.c_str(), G_FILE_TEST_IS_DIR) ? path.c_str() : directory.c_str();
+      if (paste_handler(user, dest, payload.c_str())) return;
+    }
     auto *req = request(Paste);
-    req->uris.assign(uris, length);
+    if (destination) { req->directory = destination; req->path.clear(); }
+    req->uris = payload;
     g_autoptr(GTask) task = g_task_new(nullptr, nullptr, [](GObject *, GAsyncResult *result, gpointer) {
       auto *task = G_TASK(result);
       auto &req = *static_cast<Request *>(g_task_get_task_data(task));
@@ -272,6 +289,10 @@ struct Actions : std::enable_shared_from_this<Actions> {
   void activate(Item item) {
     if (item == Paste) { paste(); return; }
     if (path.empty()) return;
+    if (item == Cut || item == Rename) {
+      emit(item == Cut ? PLAINROOT_TOOLKIT_FILE_ACTION_CUT : PLAINROOT_TOOLKIT_FILE_ACTION_RENAME, path.c_str());
+      return;
+    }
     if (item == Open) {
       std::string selected = path;
       emit(PLAINROOT_TOOLKIT_FILE_ACTION_OPEN, selected.c_str());
@@ -325,9 +346,15 @@ plainroot_toolkit_file_actions *plainroot_toolkit_file_actions_create_v1(plainro
       if (labels->owner) state->labels[Owner] = labels->owner;
       if (labels->permissions) state->labels[Permissions] = labels->permissions;
     }
-    if (labels->struct_size >= sizeof(*labels)) {
+    if (labels->struct_size >= offsetof(plainroot_toolkit_file_action_labels_v1, choose_default)) {
       if (labels->permanent_delete_prompt) state->labels[PermanentDeletePrompt] = labels->permanent_delete_prompt;
       if (labels->cancel) state->labels[Cancel] = labels->cancel;
+    }
+    if (labels->struct_size >= offsetof(plainroot_toolkit_file_action_labels_v1, cut) && labels->choose_default)
+      state->labels[ChooseDefault] = labels->choose_default;
+    if (labels->struct_size >= sizeof(*labels)) {
+      if (labels->cut) state->labels[Cut] = labels->cut;
+      if (labels->rename) state->labels[Rename] = labels->rename;
     }
     state->context = context;
     state->app = application;
@@ -345,6 +372,21 @@ void plainroot_toolkit_file_actions_set_window_v1(plainroot_toolkit_file_actions
 void plainroot_toolkit_file_actions_show_v1(plainroot_toolkit_file_actions *actions, Widget *anchor,
     const char *path, const char *directory) {
   if (actions && anchor && directory) actions->state->show(anchor, path, directory);
+}
+void plainroot_toolkit_file_actions_set_paste_handler_v1(plainroot_toolkit_file_actions *actions,
+    plainroot_toolkit_file_paste_fn handler) {
+  if (actions) actions->state->paste_handler = handler;
+}
+void plainroot_toolkit_file_actions_paste_v1(plainroot_toolkit_file_actions *actions, const char *directory) {
+  if (actions && actions->state->app && directory) actions->state->paste(directory);
+}
+void plainroot_toolkit_file_actions_properties_v1(plainroot_toolkit_file_actions *actions, const char *path) {
+  if (!actions || !path) return;
+  auto &state = *actions->state;
+  state.close();
+  state.path = path;
+  g_autoptr(GFile) file = g_file_new_for_path(path);
+  state.query(file, Properties);
 }
 void plainroot_toolkit_file_actions_close_v1(plainroot_toolkit_file_actions *actions) {
   if (actions) actions->state->close();
