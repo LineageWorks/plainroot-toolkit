@@ -9,6 +9,12 @@
 #include <string>
 #include <string_view>
 
+extern "C" int plainroot_toolkit_window_activate_v1(
+    plainroot_toolkit_window *window, const char *token) {
+  return window && plainroot::toolkit::on_owner_thread(window->application) &&
+         !window->closed && plainroot_wayland_window_activate_v1(window->wayland_window, token);
+}
+
 extern "C" uint64_t plainroot_toolkit_window_request_activation_token_v1(
     plainroot_toolkit_window *window, plainroot_toolkit_activation_token_fn callback,
     void *user_data) {

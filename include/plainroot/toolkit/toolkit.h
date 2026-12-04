@@ -1313,6 +1313,10 @@ plainroot_toolkit_window_set_ready_callback_v1(
     plainroot_toolkit_window *window, plainroot_toolkit_window_ready_fn callback,
     void *user_data);
 
+/* Submit a launcher-supplied xdg-activation token for this window. */
+PLAINROOT_TOOLKIT_API int plainroot_toolkit_window_activate_v1(
+    plainroot_toolkit_window *window, const char *token);
+
 /* Call during a real keyboard or pointer event on the window. Returns zero
  * when a compositor token cannot be requested. No callback runs after
  * cancellation or application destruction. The token is borrowed. */
