@@ -39,3 +39,30 @@ just run-lua-todos
 Select another locale with `just --set locale ar run-lua-todos`. For view
 experiments, pass `--ui FILE` to load a different trusted document. This is an
 incremental Phase 2 implementation. Persistence remains future work.
+
+## View it in Plainroot Designer
+
+The `designer/` folder contains static, data-only previews of the list and
+shared add/edit form. They expose sample task content and the full control
+layout in Designer. The running app continues to use `tasks.ui.lua` and
+`task_editor.ui.lua`; its keyed repeat rows, localized validation rules, and
+host callbacks remain runtime-managed.
+
+Open either preview from the API workspace:
+
+```sh
+just designer-lua-todos tasks
+just designer-lua-todos editor
+```
+
+For a local Dev Tools build, set `PLAINROOT_DESIGNER` to
+`../plainroot-devtools/build/plainroot-designer/plainroot-designer` before
+running either command.
+
+The import is saved under
+`$XDG_CACHE_HOME/plainroot/toolkit/designer-previews` (or
+`~/.cache/plainroot/toolkit/designer-previews`) and opened in Designer. Use
+**Save As…** to preserve design edits separately from the generated preview.
+Keep these preview files aligned with the runtime Lua views when changing the
+app's visible controls. Designer must be available on `PATH`, or set
+`PLAINROOT_DESIGNER` to its executable path.
