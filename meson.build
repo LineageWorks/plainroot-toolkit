@@ -126,26 +126,36 @@ pkg.generate(
 
 file_preview_feature = get_option('file_preview')
 if not file_preview_feature.disabled()
+  preview_ui_dep = dependency('plainroot-ui', version: '>= 0.42.0', required: file_preview_feature)
+  preview_png_dep = dependency('libpng', required: file_preview_feature)
   preview_image_dep = dependency('plainroot-image', version: '>= 0.5.0', required: file_preview_feature)
   preview_document_dep = dependency('plainroot-ui-mdviewer', version: '>= 0.3.0', required: file_preview_feature)
   preview_source_dep = dependency('plainroot-source', version: '>= 0.2.0', required: file_preview_feature)
-  if preview_image_dep.found() and preview_document_dep.found() and preview_source_dep.found()
+  if preview_ui_dep.found() and preview_png_dep.found() and preview_image_dep.found() and preview_document_dep.found() and preview_source_dep.found()
     preview_data_sources = files('src/file_preview/preview_data.cpp', 'src/file_preview/image_preview.cpp')
     preview_data_deps = [gio_dep, core_dep, preview_image_dep, preview_source_dep]
     preview_lib = library('plainroot-toolkit-file-preview',
-      'src/file_preview/pane.cpp', 'src/file_preview/actions.cpp', 'src/file_preview/file_copy.cpp', 'src/file_preview/directory_watch.cpp', preview_data_sources,
-      dependencies: preview_data_deps + [ui_dep, preview_document_dep],
+      'src/file_preview/pane.cpp', 'src/file_preview/actions.cpp', 'src/file_preview/file_copy.cpp',
+      'src/file_preview/directory_watch.cpp', 'src/file_preview/tile_images.cpp',
+      'src/file_preview/thumbnail.cpp', preview_data_sources,
+      dependencies: preview_data_deps + [preview_ui_dep, preview_document_dep, preview_png_dep],
       include_directories: include_directories('include'), link_with: toolkit_library,
       cpp_args: ['-DPLAINROOT_TOOLKIT_BUILD', '-fvisibility-inlines-hidden'],
-      version: '0.3.0', soversion: '0', gnu_symbol_visibility: 'hidden', install: true)
-    install_headers('include/plainroot/toolkit/file_preview.h', 'include/plainroot/toolkit/file_actions.h', 'include/plainroot/toolkit/directory_watch.h', subdir: 'plainroot/toolkit')
+      version: '0.4.0', soversion: '0', gnu_symbol_visibility: 'hidden', install: true)
+    install_headers('include/plainroot/toolkit/file_preview.h', 'include/plainroot/toolkit/file_actions.h',
+      'include/plainroot/toolkit/directory_watch.h', 'include/plainroot/toolkit/tile_images.h',
+      subdir: 'plainroot/toolkit')
     pkg.generate(preview_lib, name: 'plainroot-toolkit-file-preview',
       description: 'Asynchronous local file preview pane for Toolkit applications',
-      version: '0.3.0', requires: ['plainroot-toolkit >= 0.26.0'], subdirs: '.')
+      version: '0.4.0', requires: ['plainroot-toolkit >= 0.27.0', 'plainroot-ui >= 0.42.0'], subdirs: '.')
     preview_data_test = executable('file-preview-data-test', 'tests/file_preview_data_test.cpp',
       preview_data_sources, include_directories: include_directories('src'),
       dependencies: preview_data_deps, build_by_default: get_option('build_tests'))
     test('File preview content classification and bounds', preview_data_test, timeout: 10)
+    thumbnail_test = executable('thumbnail-test', 'tests/thumbnail_test.cpp',
+      'src/file_preview/thumbnail.cpp', preview_data_sources, include_directories: include_directories('src'),
+      dependencies: preview_data_deps + [preview_png_dep], build_by_default: get_option('build_tests'))
+    test('Thumbnail cache validation and MIME icon theme selection', thumbnail_test)
     file_copy_test = executable('file-copy-test', 'tests/file_copy_test.cpp', 'src/file_preview/file_copy.cpp',
       include_directories: include_directories('src'), dependencies: gio_dep,
       build_by_default: get_option('build_tests'))
