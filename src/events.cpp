@@ -560,12 +560,15 @@ process_event(plainroot_toolkit_application *application,
     const bool newly_held = window->held_key_codes.insert(event.code).second;
     const bool repeated = !newly_held || (event.flags & PLAINROOT_WAYLAND_EVENT_FLAG_REPEATED);
     const auto ui_modifiers = map_ui_modifiers(event.modifiers);
-    if (!repeated && window->context_menu_callback != nullptr &&
+    if (!repeated &&
         ((event.keysym == XKB_KEY_Menu && ui_modifiers == 0) ||
          (event.keysym == XKB_KEY_F10 && ui_modifiers == PLAINROOT_UI_MODIFIER_SHIFT))) {
-      if (window->context_menu_callback(window->context_menu_user_data, window,
-                                        1, 0, 0) != 0 || window->closed)
+      if (window->context_menu_callback != nullptr &&
+          (window->context_menu_callback(window->context_menu_user_data, window,
+                                         1, 0, 0) != 0 || window->closed))
         return PLAINROOT_TOOLKIT_RESULT_OK;
+      if (plainroot_ui_context_request_context_menu_v1(window->ui_context, 1, 0, 0))
+        return request_window_ui_refresh(window, error_buffer, error_buffer_size);
     }
     if (!repeated && (event.flags & PLAINROOT_WAYLAND_EVENT_FLAG_REPEATABLE) &&
         application->key_repeat_rate > 0) {
@@ -761,10 +764,15 @@ process_event(plainroot_toolkit_application *application,
         (event.flags & PLAINROOT_WAYLAND_EVENT_FLAG_PRESSED) != 0) {
       return dismiss_popup(window->popup_child);
     }
-    if (event.code == BTN_RIGHT && window->context_menu_callback != nullptr &&
+    if (event.code == BTN_RIGHT &&
         (event.flags & PLAINROOT_WAYLAND_EVENT_FLAG_PRESSED) != 0) {
-      window->context_menu_callback(window->context_menu_user_data, window,
-                                    0, event.x, event.y);
+      if (window->context_menu_callback != nullptr) {
+        window->context_menu_callback(window->context_menu_user_data, window,
+                                      0, event.x, event.y);
+      } else if (plainroot_ui_context_request_context_menu_v1(window->ui_context, 0,
+                                                             event.x, event.y)) {
+        return request_window_ui_refresh(window, error_buffer, error_buffer_size);
+      }
       return PLAINROOT_TOOLKIT_RESULT_OK;
     }
     if (event.code == BTN_LEFT) {

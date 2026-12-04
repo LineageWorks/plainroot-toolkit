@@ -364,6 +364,19 @@ bool append_icons_buttons_view(plainroot_ui_context *context,
       !add_child(content, fab_status, error))
     return false;
 
+  auto *tile_menu = plainroot_ui_menu_create_v1(context, list_tile, 0);
+  const std::string_view context_action = _("Details");
+  if (tile_menu == nullptr ||
+      plainroot_ui_menu_set_owner_v1(tile_menu, tile_row) != PLAINROOT_UI_RESULT_OK ||
+      !add_child(tile_menu, plainroot_ui_menu_item_create_v1(
+          context, context_action.data(), static_cast<uint32_t>(context_action.size()),
+          0, activate_fab, fab_status), error) ||
+      plainroot_ui_widget_set_context_menu_handler_v1(list_tile,
+          [](void *menu, plainroot_ui_widget *) {
+            (void)plainroot_ui_menu_set_open_v1(static_cast<plainroot_ui_widget *>(menu), 1);
+          }, tile_menu) != PLAINROOT_UI_RESULT_OK)
+    return false;
+
   const std::string_view home = _("Home");
   const std::string_view settings = _("Settings");
   if (!add_child(toolbar_destinations, plainroot_ui_button_group_option_create_v2(

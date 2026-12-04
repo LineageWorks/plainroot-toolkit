@@ -1265,7 +1265,9 @@ plainroot_toolkit_window_set_pointer_gesture_callback_v1(
 /* Requests a context menu on a secondary pointer press, Menu, or Shift+F10.
  * Coordinates are window-local for pointer requests. Keyboard requests use
  * the focused control and ignore the coordinates. Return 1 to consume the
- * request. A layer window may create a grabbed popup during the callback. */
+ * request. A layer window may create a grabbed popup during the callback.
+ * Without a window callback, requests go to the target widget. A keyboard
+ * request can also reach the focused widget when the window callback returns 0. */
 typedef uint32_t (*plainroot_toolkit_window_context_menu_fn)(
     void *user_data, plainroot_toolkit_window *window, uint32_t keyboard,
     float x, float y);
