@@ -11,10 +11,10 @@ namespace {
 bool checked_byte_count(uint32_t width, uint32_t height, size_t* count) {
   if (width == 0 || height == 0 || count == nullptr)
     return false;
-  const uint64_t bytes = static_cast<uint64_t>(width) * height * 4U;
-  if (bytes > std::numeric_limits<size_t>::max())
+  const uint64_t pixels = static_cast<uint64_t>(width) * height;
+  if (pixels > std::numeric_limits<size_t>::max() / 4U)
     return false;
-  *count = static_cast<size_t>(bytes);
+  *count = static_cast<size_t>(pixels) * 4U;
   return true;
 }
 

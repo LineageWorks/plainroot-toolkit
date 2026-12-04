@@ -15,6 +15,8 @@ using namespace plainroot::toolkit::file_preview;
 using Widget = plainroot_ui_widget;
 constexpr float width = 288;
 constexpr float height = 200;
+constexpr float inset = 8;
+constexpr float document_width = width - 2 * inset;
 
 struct Pane : std::enable_shared_from_this<Pane> {
   plainroot_ui_context *context = nullptr;
@@ -67,19 +69,19 @@ struct Pane : std::enable_shared_from_this<Pane> {
     if (text.empty()) return label(empty);
     if (data.kind == Kind::code)
       return plainroot_ui_mdviewer_code_block_create_v1(context, text.data(), text.size(),
-          plainroot_source_language_id_v1(data.language), width, 10);
+          plainroot_source_language_id_v1(data.language), document_width, 0);
     if (data.kind == Kind::markdown) {
       plainroot_ui_mdviewer_options_v1 options{};
       options.struct_size = sizeof(options);
       options.extensions = PLAINROOT_UI_MDVIEWER_TABLES | PLAINROOT_UI_MDVIEWER_STRIKETHROUGH |
                            PLAINROOT_UI_MDVIEWER_TASK_LISTS;
-      options.code_viewport_width = width;
+      options.code_viewport_width = document_width;
       Widget *document = nullptr;
       if (plainroot_ui_mdviewer_create_v1(context, text.data(), text.size(), &options,
                                           &document) == PLAINROOT_UI_RESULT_OK)
         return document;
     }
-    auto *body = plainroot_ui_rich_text_create_v1(context, width, 0);
+    auto *body = plainroot_ui_rich_text_create_v1(context, document_width, 0);
     if (plainroot_ui_rich_text_append_v1(body, text.data(), text.size(),
             PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0, nullptr, 0, nullptr, nullptr) != PLAINROOT_UI_RESULT_OK)
       return nullptr;
@@ -115,7 +117,13 @@ struct Pane : std::enable_shared_from_this<Pane> {
     case Kind::unavailable:
       break;
     }
-    mount(body ? body : label(unavailable));
+    if (!body) body = label(unavailable);
+    if (body && data.kind != Kind::image) {
+      auto *padding = plainroot_ui_padding_create_v1(context, inset, inset, inset, inset, 0);
+      if (padding && plainroot_ui_widget_add_child_v1(padding, body) == PLAINROOT_UI_RESULT_OK)
+        body = padding;
+    }
+    mount(body);
   }
 
   struct Load {

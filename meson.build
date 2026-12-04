@@ -128,7 +128,7 @@ file_preview_feature = get_option('file_preview')
 if not file_preview_feature.disabled()
   preview_image_dep = dependency('plainroot-image', version: '>= 0.5.0', required: file_preview_feature)
   preview_document_dep = dependency('plainroot-ui-mdviewer', version: '>= 0.3.0', required: file_preview_feature)
-  preview_source_dep = dependency('plainroot-source', required: file_preview_feature)
+  preview_source_dep = dependency('plainroot-source', version: '>= 0.2.0', required: file_preview_feature)
   if preview_image_dep.found() and preview_document_dep.found() and preview_source_dep.found()
     preview_data_sources = files('src/file_preview/preview_data.cpp', 'src/file_preview/image_preview.cpp')
     preview_data_deps = [gio_dep, core_dep, preview_image_dep, preview_source_dep]

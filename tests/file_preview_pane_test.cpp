@@ -39,6 +39,7 @@ struct Fixture {
 struct Frame {
   std::string text;
   std::set<std::array<float, 4>> colors;
+  std::set<float> baselines;
 };
 
 Frame frame(plainroot_ui_context *context) {
@@ -58,6 +59,7 @@ Frame frame(plainroot_ui_context *context) {
     uint32_t size = 0;
     auto *text = plainroot_render_text_layout_utf8(cmd.layout, &size);
     result.text.append(text, size);
+    result.baselines.insert(cmd.base.y);
     const auto &c = cmd.base.color;
     result.colors.insert({c[0], c[1], c[2], c[3]});
   }
@@ -114,6 +116,10 @@ int main() {
     select(code);
     const auto highlighted = wait_for(ctx, "world");
     check(highlighted.colors.size() > 1, "use syntax colors for source");
+    select(fixture.file("long.py",
+        "result = first_parameter + second_parameter + third_parameter + final_parameter"));
+    const auto wrapped = wait_for(ctx, "final_parameter");
+    check(wrapped.baselines.size() > 1, "wrap a long source line in the preview");
     select(markdown);
     auto document = wait_for(ctx, "Bold");
     check(document.text.find('#') == document.text.npos && document.text.find('*') == document.text.npos,

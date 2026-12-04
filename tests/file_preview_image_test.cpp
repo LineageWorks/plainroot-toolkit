@@ -44,6 +44,9 @@ bool rejects_invalid_input() {
                      0, 1, pixel, 1, 1, &preview),
                  "rejects zero-sized source images") &&
          require(!plainroot::toolkit::file_preview::make_image_preview(
+                     1U << 31, 1U << 31, pixel, 1, 1, &preview),
+                 "rejects dimensions whose RGBA byte count overflows") &&
+         require(!plainroot::toolkit::file_preview::make_image_preview(
                      2, 2, pixel, 1, 1, &preview),
                  "rejects truncated source pixel data") &&
          require(!plainroot::toolkit::file_preview::make_image_preview(
