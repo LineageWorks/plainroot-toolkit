@@ -31,3 +31,6 @@ option(
 
 option('build_tests', type: 'boolean', value: false,
        description: 'Include test binaries in the default build')
+
+option('file_preview', type: 'feature', value: 'auto',
+       description: 'Build the selected-file preview pane for Toolkit consumers')

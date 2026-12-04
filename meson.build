@@ -124,6 +124,39 @@ pkg.generate(
   ],
 )
 
+file_preview_feature = get_option('file_preview')
+if not file_preview_feature.disabled()
+  preview_image_dep = dependency('plainroot-image', version: '>= 0.5.0', required: file_preview_feature)
+  preview_document_dep = dependency('plainroot-ui-mdviewer', version: '>= 0.3.0', required: file_preview_feature)
+  preview_source_dep = dependency('plainroot-source', required: file_preview_feature)
+  if preview_image_dep.found() and preview_document_dep.found() and preview_source_dep.found()
+    preview_data_sources = files('src/file_preview/preview_data.cpp', 'src/file_preview/image_preview.cpp')
+    preview_data_deps = [gio_dep, core_dep, preview_image_dep, preview_source_dep]
+    preview_lib = library('plainroot-toolkit-file-preview',
+      'src/file_preview/pane.cpp', preview_data_sources,
+      dependencies: preview_data_deps + [ui_dep, preview_document_dep],
+      include_directories: include_directories('include'), link_with: toolkit_library,
+      cpp_args: ['-DPLAINROOT_TOOLKIT_BUILD', '-fvisibility-inlines-hidden'],
+      version: '0.1.0', soversion: '0', gnu_symbol_visibility: 'hidden', install: true)
+    install_headers('include/plainroot/toolkit/file_preview.h', subdir: 'plainroot/toolkit')
+    pkg.generate(preview_lib, name: 'plainroot-toolkit-file-preview',
+      description: 'Asynchronous local file preview pane for Toolkit applications',
+      version: '0.1.0', requires: ['plainroot-toolkit'], subdirs: '.')
+    preview_data_test = executable('file-preview-data-test', 'tests/file_preview_data_test.cpp',
+      preview_data_sources, include_directories: include_directories('src'),
+      dependencies: preview_data_deps, build_by_default: get_option('build_tests'))
+    test('File preview content classification and bounds', preview_data_test, timeout: 10)
+    preview_image_test = executable('file-preview-image-test', 'tests/file_preview_image_test.cpp',
+      'src/file_preview/image_preview.cpp', include_directories: include_directories('src'),
+      build_by_default: get_option('build_tests'))
+    test('File preview image scaling', preview_image_test)
+    preview_pane_test = executable('file-preview-pane-test', 'tests/file_preview_pane_test.cpp',
+      include_directories: include_directories('include'), dependencies: [ui_dep, render_dep, glib_dep],
+      link_with: [preview_lib, toolkit_library], build_by_default: get_option('build_tests'))
+    test('File preview rendering and selection lifecycle', preview_pane_test, timeout: 15)
+  endif
+endif
+
 # Native C++ Canvas2D example. It uses only the Render recorder and the
 # existing UI custom-render callback; it remains available when Lua is off.
 toolkit_cpp_canvas_demo = executable(

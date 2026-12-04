@@ -1101,3 +1101,17 @@ Run `tests/run-atspi-restart.sh /path/to/plainroot-toolkit-showcase` to
 verify enable/disable and accessibility service restart with headless Weston,
 Vulkan, and a private AT-SPI session. Use a built Showcase with its normal
 runtime library paths available.
+
+## File previews
+
+The optional `plainroot-toolkit-file-preview` package provides a selected-file
+pane for the file chooser and file manager. It detects content on a worker,
+fits image thumbnails within 256 × 192 pixels, and shows up to 16 KiB or 160
+lines of UTF-8 text. Markdown uses the CommonMark viewer and source files use
+the same syntax colors as fenced code. Binary files display a document icon
+and a type description. Encoded images have a 16 MiB input limit.
+
+Use `plainroot/toolkit/file_preview.h` to create a pane, attach its widget, and
+select a local path. The application supplies localized status labels and
+associates its window when the renderer becomes ready. Clearing the selection
+or closing the pane discards pending results.
