@@ -133,15 +133,15 @@ if not file_preview_feature.disabled()
     preview_data_sources = files('src/file_preview/preview_data.cpp', 'src/file_preview/image_preview.cpp')
     preview_data_deps = [gio_dep, core_dep, preview_image_dep, preview_source_dep]
     preview_lib = library('plainroot-toolkit-file-preview',
-      'src/file_preview/pane.cpp', 'src/file_preview/actions.cpp', 'src/file_preview/file_copy.cpp', preview_data_sources,
+      'src/file_preview/pane.cpp', 'src/file_preview/actions.cpp', 'src/file_preview/file_copy.cpp', 'src/file_preview/directory_watch.cpp', preview_data_sources,
       dependencies: preview_data_deps + [ui_dep, preview_document_dep],
       include_directories: include_directories('include'), link_with: toolkit_library,
       cpp_args: ['-DPLAINROOT_TOOLKIT_BUILD', '-fvisibility-inlines-hidden'],
-      version: '0.2.0', soversion: '0', gnu_symbol_visibility: 'hidden', install: true)
-    install_headers('include/plainroot/toolkit/file_preview.h', 'include/plainroot/toolkit/file_actions.h', subdir: 'plainroot/toolkit')
+      version: '0.3.0', soversion: '0', gnu_symbol_visibility: 'hidden', install: true)
+    install_headers('include/plainroot/toolkit/file_preview.h', 'include/plainroot/toolkit/file_actions.h', 'include/plainroot/toolkit/directory_watch.h', subdir: 'plainroot/toolkit')
     pkg.generate(preview_lib, name: 'plainroot-toolkit-file-preview',
       description: 'Asynchronous local file preview pane for Toolkit applications',
-      version: '0.2.0', requires: ['plainroot-toolkit >= 0.26.0'], subdirs: '.')
+      version: '0.3.0', requires: ['plainroot-toolkit >= 0.26.0'], subdirs: '.')
     preview_data_test = executable('file-preview-data-test', 'tests/file_preview_data_test.cpp',
       preview_data_sources, include_directories: include_directories('src'),
       dependencies: preview_data_deps, build_by_default: get_option('build_tests'))
