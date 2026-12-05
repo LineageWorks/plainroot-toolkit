@@ -237,6 +237,8 @@ struct plainroot_toolkit_window {
   void *ready_user_data = nullptr;
   plainroot_toolkit_window_ready_fn first_frame_callback = nullptr;
   void *first_frame_user_data = nullptr;
+  plainroot_toolkit_window_ready_fn frame_ready_callback = nullptr;
+  void *frame_ready_user_data = nullptr;
   void *resize_user_data = nullptr;
   void *presentation_user_data = nullptr;
   std::string title;

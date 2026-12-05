@@ -491,6 +491,8 @@ process_event(plainroot_toolkit_application *application,
     window->frame_callback_armed = false;
     window->frame_pending = false;
     notify_first_frame(window);
+    if (!window->closed && window->frame_ready_callback)
+      window->frame_ready_callback(window->frame_ready_user_data, window);
     return PLAINROOT_TOOLKIT_RESULT_OK;
   case PLAINROOT_WAYLAND_EVENT_TEXT_INPUT_ENTER:
     window->ime_entered = true;

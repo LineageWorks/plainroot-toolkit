@@ -1327,6 +1327,14 @@ PLAINROOT_TOOLKIT_API uint64_t plainroot_toolkit_window_request_activation_token
     void *user_data);
 PLAINROOT_TOOLKIT_API void plainroot_toolkit_application_cancel_activation_token_v1(
     plainroot_toolkit_application *application, uint64_t request_id);
+/* Observe each compositor frame-ready event on the application thread.
+ * A visible animated surface may request its next redraw from this callback
+ * or after a deadline. When the compositor withholds frame callbacks the
+ * animation stays idle. Pass NULL to detach. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_window_set_frame_ready_callback_v1(
+    plainroot_toolkit_window *window, plainroot_toolkit_window_ready_fn callback,
+    void *user_data);
 /* Register on the application thread before the first frame is presented.
  * Runs once, after successful presentation and the first Wayland frame
  * callback both arrive. Works for windows created during application_run. */

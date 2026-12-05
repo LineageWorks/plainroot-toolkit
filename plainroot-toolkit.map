@@ -34,3 +34,8 @@ PLAINROOT_TOOLKIT_0.26.0 {
     plainroot_toolkit_application_get_clipboard_uri_list_v1;
     plainroot_toolkit_application_set_clipboard_uri_list_v1;
 } PLAINROOT_TOOLKIT_0.25.0;
+
+PLAINROOT_TOOLKIT_0.31.0 {
+  global:
+    plainroot_toolkit_window_set_frame_ready_callback_v1;
+} PLAINROOT_TOOLKIT_0.26.0;

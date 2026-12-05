@@ -884,6 +884,11 @@ bool test_first_frame_observer() {
       ++*static_cast<unsigned*>(data);
     };
   };
+  unsigned frames = 0;
+  live->frame_ready_user_data = &frames;
+  live->frame_ready_callback = [](void* data, plainroot_toolkit_window*) {
+    ++*static_cast<unsigned*>(data);
+  };
   observe();
   application.windows.push_back(std::move(window));
 
@@ -906,7 +911,8 @@ bool test_first_frame_observer() {
   plainroot::toolkit::notify_first_frame(live);
   if (!require(calls == 1, "a completed present waits for the compositor"))
     return false;
-  return compositor_frame() && require(calls == 2, "the compositor releases the pending observer");
+  return compositor_frame() && require(calls == 2, "the compositor releases the pending observer") &&
+         require(frames == 3, "animation observers receive each compositor frame opportunity");
 }
 
 }  // namespace
