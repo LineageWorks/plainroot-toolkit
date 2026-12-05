@@ -1,7 +1,7 @@
 project(
   'plainroot-toolkit',
   ['c', 'cpp'],
-  version: '0.31.0',
+  version: '0.32.0',
   license: 'LGPL-3.0-or-later',
   license_files: ['LICENSE', 'COPYING'],
   meson_version: '>= 1.3.0',
@@ -12,7 +12,7 @@ project(
   ],
 )
 
-ui_dep = dependency('plainroot-ui', version: '>= 0.45.0')
+ui_dep = dependency('plainroot-ui', version: '>= 0.48.0')
 render_dep = dependency('plainroot-render', version: '>= 0.6.0')
 core_dep = dependency('plainroot-core', version: '>= 0.5.0')
 wayland_dep = dependency('plainroot-wayland', version: '>= 0.14.0')

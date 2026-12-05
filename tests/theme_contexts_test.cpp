@@ -135,6 +135,18 @@ int main() {
   if (!check(follow(rejected) == PLAINROOT_TOOLKIT_RESULT_UI_ERROR &&
              select() && rejected.updates == 1,
              "a rejected snapshot does not retain the candidate")) return 1;
+  const auto follow_target = [&](Context &context, const char *id) {
+    return plainroot_toolkit_application_follow_theme_target_v1(
+        &app, context.handle(), id, nullptr, 0);
+  };
+  if (!check(follow_target(shared, "org.plainroot.clock") == PLAINROOT_TOOLKIT_RESULT_OK &&
+             follow_target(other, "../invalid") == PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT &&
+             follow_target(rejected, "org.plainroot.clock") == PLAINROOT_TOOLKIT_RESULT_UI_ERROR &&
+             app.theme_targets.size() == 1 && app.theme_targets.at(shared.handle()) == "org.plainroot.clock",
+             "a target belongs to one context and failed registrations are discarded")) return 1;
+  app.windows.clear();
+  if (!check(unfollow(shared) == PLAINROOT_TOOLKIT_RESULT_OK && app.theme_targets.empty(),
+             "unfollowing a context releases its theme target")) return 1;
   app.shutting_down = true;
   if (!check(follow(retired) == PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT &&
              unfollow(retired) == PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT && !select(),

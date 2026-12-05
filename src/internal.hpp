@@ -16,6 +16,7 @@
 #include <optional>
 #include <string>
 #include <thread>
+#include <unordered_map>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -344,9 +345,11 @@ struct plainroot_toolkit_application {
   std::vector<plainroot_ui_context *> explicit_theme_contexts;
   std::string active_theme_id;
   std::string theme_override_id;
+  std::unordered_map<plainroot_ui_context *, std::string> theme_targets;
+  std::string active_theme_bundle;
+  uint32_t active_bundle_variant = PLAINROOT_UI_THEME_VARIANT_FOLLOW_ACTIVE;
   std::string active_color_scheme;
   plainroot_ui_theme_v5 active_theme_snapshot{};
-  float active_theme_surface[4]{};
   bool active_theme_loaded = false;
   bool desktop_theme_observed = false;
   int32_t active_theme_variant = 0; // 0 follows bundle, 1 light, 2 dark

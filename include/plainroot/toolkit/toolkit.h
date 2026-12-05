@@ -1036,6 +1036,13 @@ PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
 plainroot_toolkit_application_toggle_theme_variant_v1(
     plainroot_toolkit_application *application, char *error_buffer,
     size_t error_buffer_size);
+/* Follow a generated target palette for this UI context. If the selected
+ * theme package has no matching attachment, the context uses the desktop
+ * palette. Unfollow with plainroot_toolkit_application_unfollow_active_theme_v1. */
+PLAINROOT_TOOLKIT_API plainroot_toolkit_result_v1
+plainroot_toolkit_application_follow_theme_target_v1(
+    plainroot_toolkit_application *application, plainroot_ui_context *context,
+    const char *target_id, char *error_buffer, size_t error_buffer_size);
 /* Output snapshots are read on the application's owner thread. IDs remain
  * stable for the lifetime of the Wayland connection. */
 PLAINROOT_TOOLKIT_API size_t plainroot_toolkit_application_output_count_v1(
