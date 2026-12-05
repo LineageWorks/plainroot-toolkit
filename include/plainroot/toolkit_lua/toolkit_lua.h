@@ -651,7 +651,7 @@ PLAINROOT_TOOLKIT_LUA_API uint32_t plainroot_toolkit_lua_abi_version(void);
  * attached widgets before reloading or destroying the view. Slot pointers
  * expire when a reload succeeds or the view is destroyed.
  *
- * The loader uses plainroot-config's bounded Lua 5.4 data loader. It does not
+ * The loader uses plainroot-config's bounded Lua data loader. It does not
  * expose file, process, module, debug, or native UI APIs to the document.
  * Documents should still be treated as trusted application content; this is
  * not process isolation for hostile scripts.
