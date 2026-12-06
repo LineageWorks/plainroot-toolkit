@@ -418,6 +418,15 @@ bool adaptive_breakpoints() {
   Fixture fixture(PLAINROOT_UI_TEXT_LTR);
   if (!require(fixture.valid(), "creates and attaches an adaptive navigation host"))
     return false;
+  for (uint32_t id = 30; id <= 60; id += 10) {
+    auto* page = plainroot_ui_box_create_v1(
+        fixture.context, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 1.0F);
+    if (!require(plainroot_toolkit_navigation_host_add_destination_v1(
+                     fixture.host, id, "Page", 4, page) ==
+                     PLAINROOT_TOOLKIT_RESULT_OK,
+                 "adds a destination beyond the default viewport height"))
+      return false;
+  }
   struct Case {
     uint32_t width;
     uint32_t presentation;
@@ -438,6 +447,16 @@ bool adaptive_breakpoints() {
     if (!require(plainroot_toolkit_navigation_host_get_presentation_v1(
                      fixture.host) == test.presentation,
                  test.description))
+      return false;
+    if (test.presentation == PLAINROOT_TOOLKIT_NAVIGATION_MODAL) continue;
+    if (!require(fixture.layout(static_cast<float>(test.width), 640.0F),
+                 "lays out persistent navigation"))
+      return false;
+    const auto viewport = bounds(fixture.host->drawer_viewport);
+    const auto last = bounds(fixture.host->destinations.back().widget);
+    if (!require(last.height > 0.0F &&
+                     last.y + last.height <= viewport.y + viewport.height,
+                 "persistent navigation fits six destinations when tall enough"))
       return false;
   }
   return true;

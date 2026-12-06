@@ -266,7 +266,6 @@ plainroot_toolkit_result_v1 update_navigation_presentation(
     }
     (void)plainroot_ui_widget_set_visible_v1(host->drawer_slot, !modal);
   }
-  (void)plainroot_ui_widget_set_flex_v1(host->drawer_viewport, modal ? 1 : 0);
   (void)plainroot_ui_scroll_area_set_viewport_width_v1(host->drawer_viewport,
                                                        drawer_width);
   (void)plainroot_ui_navigation_drawer_set_compact_v1(host->drawer,

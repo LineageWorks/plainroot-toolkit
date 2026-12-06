@@ -254,7 +254,7 @@ plainroot_toolkit_navigation_host_create_v1(
   auto drawer_slot = own_widget(plainroot_ui_box_create_v1(
       context, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 0.0F));
   auto drawer_viewport = own_widget(plainroot_ui_vertical_scroll_area_create_v1(
-      context, 256.0F, 0.0F, 0.0F));
+      context, 256.0F, 0.0F, 1.0F));
   auto drawer = own_widget(plainroot_ui_navigation_drawer_create_v1(
       context, 0.0F, selection_changed, host.get()));
   auto content = own_widget(plainroot_ui_box_create_v1(
