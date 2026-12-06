@@ -3798,15 +3798,17 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
         *error = std::string(path) + ".checked must be a boolean";
       return false;
     }
-    if (output->text.empty()) {
-      *error = std::string(path) + ".text must not be empty";
-      return false;
-    }
     if (object_has(value, "accessible_name") &&
         !resolve_text_or_model_field(field("accessible_name"), options, parameters, item_scope,
                       &output->accessible_name, &output->model_accessible_name_field,
                       std::string(path) + ".accessible_name", error))
       return false;
+    if (output->text.empty() &&
+        (output->type != NodeType::checkbox ||
+         (output->accessible_name.empty() && output->model_accessible_name_field.empty()))) {
+      *error = std::string(path) + ".text must not be empty unless a checkbox has an accessible name";
+      return false;
+    }
     if (output->accessible_name.empty())
       output->accessible_name = output->text;
     if (object_has(value, "show_selection_indicator") &&

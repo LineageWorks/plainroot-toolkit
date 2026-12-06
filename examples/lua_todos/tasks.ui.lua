@@ -2,6 +2,7 @@ return {
   api_version = 1,
   root = {
     type = "scroll",
+    classes = "tasks-page",
     flex = 1,
     children = {
       {
@@ -13,52 +14,60 @@ return {
             spacing = 20,
             children = {
               {
-                type = "column",
-                spacing = 8,
+                type = "adaptive_box",
+                breakpoint = 360,
+                spacing = 12,
                 children = {
                   {
-                    type = "label",
-                    text = {
-                      message = "Tasks",
-                      context = "Lua tasks window heading",
-                    },
-                    typography = "headline_small",
-                  },
-                  {
-                    type = "paragraph",
-                    text = {
-                      message = "Keep track of a few tasks.",
-                      context = "Lua tasks introductory text",
-                    },
-                  },
-                },
-              },
-              {
-                type = "row",
-                spacing = 8,
-                children = {
-                  {
-                    type = "label",
-                    text = {
-                      message = "Task list",
-                      context = "Lua tasks list heading",
-                    },
-                    typography = "title_medium",
+                    type = "column",
+                    spacing = 4,
                     flex = 1,
+                    children = {
+                      {
+                        type = "label",
+                        text = { message = "Tasks", context = "Lua tasks window heading" },
+                        typography = "headline_small",
+                      },
+                      {
+                        type = "label",
+                        text = "",
+                        binding = "task_summary",
+                        classes = "task-metadata",
+                      },
+                    },
                   },
                   {
-                    type = "button",
-                    text = {
-                      message = "Add task",
-                      context = "Lua tasks add action",
+                    type = "alignment",
+                    horizontal = "end",
+                    vertical = "center",
+                    children = {
+                      {
+                        type = "button",
+                        text = { message = "Add task", context = "Lua tasks add action" },
+                        action = "tasks.add",
+                        style = "filled",
+                      },
                     },
-                    action = "tasks.add",
-                    style = "filled",
                   },
                 },
               },
               {
-                type = "row",
+                type = "search_field",
+                max_bytes = 256,
+                value = "",
+                placeholder = {
+                  message = "Search tasks",
+                  context = "Lua tasks search field",
+                },
+                binding = "task_search",
+                accessible_name = {
+                  message = "Search tasks",
+                  context = "Lua tasks search field",
+                },
+              },
+              {
+                type = "adaptive_box",
+                breakpoint = 600,
                 spacing = 12,
                 children = {
                   {
@@ -124,19 +133,6 @@ return {
                 },
               },
               {
-                type = "text_field",
-                value = "",
-                placeholder = {
-                  message = "Search tasks",
-                  context = "Lua tasks search field",
-                },
-                binding = "task_search",
-                accessible_name = {
-                  message = "Search tasks",
-                  context = "Lua tasks search field",
-                },
-              },
-              {
                 type = "label",
                 text = {
                   message = "No tasks yet. Add one above.",
@@ -150,56 +146,119 @@ return {
                 collection = "tasks",
                 spacing = 12,
                 template = {
-                  type = "column",
-                  spacing = 8,
+                  type = "card",
+                  variant = "filled",
+                  classes = "task-row",
                   children = {
-                    {
-                      type = "label",
-                      text = { item = "title" },
-                      typography = "title_medium",
-                    },
-                    {
-                      type = "paragraph",
-                      text = { item = "description" },
-                      visible_when = { item = "has_description" },
-                    },
-                    {
-                      type = "label",
-                      text = { item = "priority" },
-                      typography = "body_small",
-                    },
-                    {
-                      type = "label",
-                      text = { item = "created_at" },
-                      typography = "body_small",
-                    },
                     {
                       type = "row",
                       spacing = 8,
                       children = {
                         {
-                          type = "checkbox",
-                          text = { message = "Completed", context = "Lua tasks row status" },
-                          accessible_name = { item = "title" },
-                          binding = { item = "done" },
-                          flex = 1,
-                        },
-                        {
-                          type = "button",
-                          text = { item = "edit_label" },
-                          action = "tasks.edit",
-                          arguments = { task_id = { key = true } },
-                          style = "text",
-                        },
-                        {
-                          type = "button",
-                          text = {
-                            message = "Remove",
-                            context = "Lua tasks remove action",
+                          type = "alignment",
+                          horizontal = "start",
+                          vertical = "start",
+                          children = {
+                            {
+                              type = "checkbox",
+                              text = "",
+                              accessible_name = { item = "title" },
+                              binding = { item = "done" },
+                            },
                           },
-                          action = "tasks.remove",
-                          arguments = { task_id = { key = true } },
-                          style = "text",
+                        },
+                        {
+                          type = "adaptive_box",
+                          breakpoint = 480,
+                          spacing = 8,
+                          flex = 1,
+                          children = {
+                            {
+                              type = "column",
+                              spacing = 4,
+                              flex = 1,
+                              children = {
+                                {
+                                  type = "label",
+                                  text = { item = "title" },
+                                  typography = "title_medium",
+                                },
+                                {
+                                  type = "paragraph",
+                                  text = { item = "description" },
+                                  visible_when = { item = "has_description" },
+                                },
+                                {
+                                  type = "wrap",
+                                  spacing = 8,
+                                  row_spacing = 4,
+                                  children = {
+                                    {
+                                      type = "padding",
+                                      padding = 4,
+                                      classes = "task-priority",
+                                      visible_when = { item = "standard_priority" },
+                                      children = {
+                                        {
+                                          type = "label",
+                                          text = { item = "priority" },
+                                          classes = "task-priority",
+                                        },
+                                      },
+                                    },
+                                    {
+                                      type = "padding",
+                                      padding = 4,
+                                      classes = "task-priority task-priority-high",
+                                      visible_when = { item = "high_priority" },
+                                      children = {
+                                        {
+                                          type = "label",
+                                          text = { item = "priority" },
+                                          classes = "task-priority task-priority-high",
+                                        },
+                                      },
+                                    },
+                                    {
+                                      type = "label",
+                                      text = { item = "created_at" },
+                                      classes = "task-metadata",
+                                    },
+                                  },
+                                },
+                              },
+                            },
+                            {
+                              type = "alignment",
+                              horizontal = "end",
+                              vertical = "start",
+                              children = {
+                                {
+                                  type = "row",
+                                  spacing = 4,
+                                  children = {
+                                    {
+                                      type = "icon_button",
+                                      icon = "edit",
+                                      text = { item = "edit_label" },
+                                      accessible_name = { message = "Edit", context = "Lua tasks edit action" },
+                                      tooltip = { text = { message = "Edit", context = "Lua tasks edit action" } },
+                                      action = "tasks.edit",
+                                      arguments = { task_id = { key = true } },
+                                    },
+                                    {
+                                      type = "icon_button",
+                                      icon = "delete",
+                                      text = { message = "Remove", context = "Lua tasks remove action" },
+                                      tooltip = { text = { message = "Remove", context = "Lua tasks remove action" } },
+                                      action = "tasks.remove",
+                                      arguments = { task_id = { key = true } },
+                                    },
+                                  },
+                                },
+                              },
+                            },
+                          },
                         },
                       },
                     },

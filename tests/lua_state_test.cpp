@@ -1,3 +1,6 @@
+#include "../examples/tasks_presentation.hpp"
+#include <plainroot/ui/text_input.h>
+
 #include "internal.hpp"
 
 #include <plainroot/state/state.h>
@@ -1475,16 +1478,15 @@ bool test_lua_todos_view_document() {
           sizeof(plainroot_toolkit_lua_action_definition_v1), "tasks.remove",
           12, &task_id_argument, 1},
   };
-  const char field_names[][16] = {"title", "done", "has_description",
-                                 "edit_label", "description", "priority",
-                                 "created_at"};
-  std::array<plainroot_toolkit_lua_model_field_definition_v1, 7> fields{};
+  const std::string_view field_names[] = {"title", "done", "has_description",
+      "edit_label", "description", "priority", "created_at", "standard_priority", "high_priority"};
+  std::array<plainroot_toolkit_lua_model_field_definition_v1, std::size(field_names)> fields{};
   for (size_t index = 0; index < fields.size(); ++index) {
     fields[index].struct_size = sizeof(fields[index]);
-    fields[index].name_utf8 = field_names[index];
-    fields[index].name_length = static_cast<uint32_t>(
-        std::char_traits<char>::length(field_names[index]));
-    fields[index].value_type = index == 1 || index == 2 ? PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_BOOL :
+    fields[index].name_utf8 = field_names[index].data();
+    fields[index].name_length = static_cast<uint32_t>(field_names[index].size());
+    fields[index].value_type = index == 1 || index == 2 || index >= 7
+        ? PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_BOOL :
         PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_TEXT;
   }
   const char collection_name[] = "tasks";
@@ -1578,10 +1580,19 @@ bool test_lua_todos_view_document() {
                "presents the Lua editor as a modal"))
     return false;
 
+  plainroot_ui_text_input_state_v1 text_input{};
+  text_input.struct_size = sizeof(text_input);
+  if (!require(plainroot::toolkit::tasks::focus_editor_title(fixture.context, editor_root) &&
+               plainroot_ui_context_get_text_input_v1(fixture.context, &text_input) ==
+                   PLAINROOT_UI_RESULT_OK && text_input.field_id != 0 && !text_input.multiline,
+               "opens the editor with the title ready for keyboard input"))
+    return false;
+
   for (const auto &[width, height] :
-       std::array<std::pair<float, float>, 3>{{{390.0F, 844.0F},
+       std::array<std::pair<float, float>, 4>{{{390.0F, 844.0F},
                                                {768.0F, 1024.0F},
-                                               {1366.0F, 768.0F}}}) {
+                                               {1366.0F, 768.0F},
+                                               {320.0F, 320.0F}}}) {
     plainroot_ui_rect_v1 bounds{};
     bounds.struct_size = sizeof(bounds);
     bounds.width = width;
@@ -2006,7 +2017,7 @@ bool test_host_model_repeat_and_refresh() {
 bool test_writable_repeat() {
   const std::string document = R"(return {api_version=1,root={
     type='repeat',collection='tasks',template={type='column',children={
-      {type='checkbox',text='Complete',binding={item='done'}},
+      {type='checkbox',text='',accessible_name={item='title'},binding={item='done'}},
       {type='text_field',accessible_name='Title',binding={item='title'}},
       {type='number_stepper',text='Points',min=0,max=10,step=1,binding={item='points'}},
       {type='label',text='Finished',visible_when={item='done'},enabled_state_key='prefs.enabled'},
@@ -2084,6 +2095,13 @@ bool test_writable_repeat() {
                "reorder and reload retain keyed editors and item conditions")) return false;
   const auto rect = plainroot_ui_rect_v1{sizeof(plainroot_ui_rect_v1),0,0,640,480};
   if (plainroot_ui_context_layout_v1(fixture.context,&rect)) return false;
+  plainroot_ui_accessibility_info_v1 checkbox_info{};
+  checkbox_info.struct_size = sizeof(checkbox_info);
+  if (!require(plainroot_ui_widget_accessibility_v1(widget_child(first, 0), &checkbox_info) ==
+                   PLAINROOT_UI_RESULT_OK &&
+               std::string_view(checkbox_info.name_utf8, checkbox_info.name_length) == "Draft",
+               "a checkbox without visible text gets its task name from the model"))
+    return false;
   if (!require(!plainroot_ui_widget_accessibility_perform_action_v1(widget_child(first,0),
           PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT) && focus_widget(widget_child(first,1)) &&
           !plainroot_ui_context_insert_text_v1(fixture.context,"!",1) &&

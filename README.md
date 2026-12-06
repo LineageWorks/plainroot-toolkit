@@ -542,7 +542,9 @@ when their row is rebuilt. Focus follows the same field and text selection
 when its row survives replacement.
 
 Text fields, search fields, and text areas edit text. Switches, checkboxes,
-filter chips, and toggle icon buttons edit Booleans. Sliders, number steppers,
+filter chips, and toggle icon buttons edit Booleans. Checkboxes can use
+an empty visible label with a nonempty accessible name, including a name
+bound to the row model. Sliders, number steppers,
 and selection controls edit numeric fields and return the declared `f64`,
 `i64`, or `u64` type. Integer range controls need integral limits and a
 positive integer step within the exactly representable range of a double
@@ -989,6 +991,9 @@ their creation time in the local time zone and can be sorted by priority or
 creation time, ascending or descending. It includes English-source, German,
 Russian, Arabic, and Hebrew catalogs. Run it with `just run-lua-todos`; pass
 `--ui FILE` to load another trusted view document. Tasks remain in memory.
+
+Both Todo examples follow the Tasks v1.0 reference layout. See the
+[component and contrast audit](examples/tasks-v1-audit.md).
 
 ## Touchpad gestures
 

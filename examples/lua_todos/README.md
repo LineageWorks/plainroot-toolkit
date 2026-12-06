@@ -1,5 +1,8 @@
 # Lua todo example
 
+The list and editor follow the Tasks v1.0 reference layout. See the
+[component and contrast audit](../tasks-v1-audit.md).
+
 `tasks.ui.lua` declares the task-list controls, filtering, sorting, empty state,
 and keyed row template with the toolkit's data-only Lua format.
 `task_editor.ui.lua` declares the shared add/edit dialog form.
@@ -47,6 +50,10 @@ shared add/edit form. They expose sample task content and the full control
 layout in Designer. The running app continues to use `tasks.ui.lua` and
 `task_editor.ui.lua`; its keyed repeat rows, localized validation rules, and
 host callbacks remain runtime-managed.
+
+Designer's current import format requires visible checkbox text. The static
+preview shows one sample row with “Done” beside the checkbox. The running app uses the task title
+as its accessible name.
 
 Open either preview from the API workspace:
 

@@ -1,3 +1,4 @@
+#include "../tasks_presentation.hpp"
 #include <plainroot/i18n/i18n.h>
 #include <plainroot/state/form.hpp>
 #include <plainroot/toolkit/toolkit.h>
@@ -48,6 +49,7 @@ constexpr char kTaskPriorityBinding[] = "task_priority";
 constexpr char kTaskSearchBinding[] = "task_search";
 constexpr char kTaskSortByBinding[] = "task_sort_by";
 constexpr char kTaskSortOrderBinding[] = "task_sort_order";
+constexpr char kTaskSummaryBinding[] = "task_summary";
 constexpr char kTaskListStatusBinding[] = "task_list_status";
 constexpr char kTaskDialogHeadingBinding[] = "task_dialog_heading";
 constexpr char kTaskEditorStatusBinding[] = "task_editor_status";
@@ -202,7 +204,7 @@ bool load_manifest_model(Resources *resources, std::string *error) {
     }
     constexpr std::string_view expected_fields[]{
         "title", "done", "has_description", "edit_label", "description",
-        "priority", "created_at"};
+        "priority", "created_at", "standard_priority", "high_priority"};
     if (model.field_count != std::size(expected_fields)) {
       if (error != nullptr)
         *error = "task model fields differ from the native projection";
@@ -215,7 +217,8 @@ bool load_manifest_model(Resources *resources, std::string *error) {
       plainroot_toolkit_lua_manifest_model_field_v1 source{};
       source.struct_size = sizeof(source);
       const auto field_name = expected_fields[field_index];
-      const auto expected_type = field_name == "done" || field_name == "has_description"
+      const auto expected_type = field_name == "done" || field_name == "has_description" ||
+          field_name == "standard_priority" || field_name == "high_priority"
           ? PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_BOOL : PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_TEXT;
       if (plainroot_toolkit_lua_application_manifest_get_model_field_v1(
               resources->manifest, index, field_index, &source) !=
@@ -503,6 +506,22 @@ public:
 
   void set_editor_root(plainroot_ui_widget *root) { editor_root_ = root; }
 
+  void refresh_summary() {
+    const size_t completed = std::ranges::count(tasks_, true, &Task::done);
+    std::string summary = localized("Lua tasks summary", "%1 pending · %2 completed");
+    const auto pending = summary.find("%1");
+    if (pending != std::string::npos)
+      summary.replace(pending, 2, format_number(tasks_.size() - completed));
+    const auto done = summary.find("%2");
+    if (done != std::string::npos)
+      summary.replace(done, 2, format_number(completed));
+    std::array<char, 512> error{};
+    // Custom documents supplied with --ui may omit this presentation binding.
+    (void)plainroot_toolkit_lua_view_set_string_v1(
+        resources_->view, kTaskSummaryBinding, sizeof(kTaskSummaryBinding) - 1,
+        summary.data(), summary.size(), error.data(), error.size());
+  }
+
   void queue_action(const plainroot_toolkit_lua_action_event_v1 *event) {
     if (event == nullptr || event->action_id_utf8 == nullptr)
       return;
@@ -667,7 +686,7 @@ private:
     std::vector<std::string> edit_labels;
     std::vector<std::string> priority_labels;
     std::vector<std::string> creation_time_labels;
-    std::vector<std::array<plainroot_toolkit_lua_model_value_v1, 7>> values;
+    std::vector<std::array<plainroot_toolkit_lua_model_value_v1, 9>> values;
     std::vector<plainroot_toolkit_lua_model_item_v1> items;
     std::vector<const Task *> visible_tasks;
     for (const auto &task : tasks)
@@ -711,7 +730,9 @@ private:
                         model_text(edit_labels[index]),
                         model_text(task.description),
                         model_text(priority_labels[index]),
-                        model_text(creation_time_labels[index])});
+                        model_text(creation_time_labels[index]),
+                        model_bool(task.priority != 2),
+                        model_bool(task.priority == 2)});
       plainroot_toolkit_lua_model_item_v1 item{};
       item.struct_size = sizeof(item);
       item.key = model_u64(task.id);
@@ -741,6 +762,7 @@ private:
       return false;
     }
     tasks_ = std::move(candidate);
+    refresh_summary();
     set_result_status(feedback);
     return true;
   }
@@ -873,7 +895,7 @@ private:
     }
     if (!set_editor_status({}))
       return;
-    const auto heading = localized("Lua tasks editor heading", "New task");
+    const auto heading = localized("Lua tasks add action", "Add task");
     if (!set_editor_heading(heading) || !open_editor_dialog())
       return;
     set_list_status({});
@@ -924,6 +946,8 @@ private:
                                 "Unable to open the task editor."));
       return false;
     }
+    (void)plainroot::toolkit::tasks::focus_editor_title(resources_->context, editor_root_);
+    (void)plainroot_ui_scroll_area_set_offset_v1(editor_root_, 0, 0);
     dialog_open_ = true;
     return true;
   }
@@ -1308,6 +1332,11 @@ int main(int argc, char **argv) {
     return 1;
   }
 
+  if (!plainroot::toolkit::tasks::apply_styles(resources.context)) {
+    std::fprintf(stderr, "%s\n", _("Unable to create the Lua task view."));
+    return 1;
+  }
+
   plainroot_toolkit_application_options_v1 application_options{};
   application_options.struct_size = sizeof(application_options);
   resources.application = plainroot_toolkit_application_create_v1(
@@ -1457,6 +1486,7 @@ int main(int argc, char **argv) {
     return 1;
   }
   tasks.set_editor_root(editor_root);
+  tasks.refresh_summary();
 
   plainroot_toolkit_lua_manifest_identity_v1 identity{};
   identity.struct_size = sizeof(identity);

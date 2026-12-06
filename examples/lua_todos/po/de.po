@@ -490,3 +490,8 @@ msgstr "Die Anwendung wurde unerwartet beendet."
 #~ msgctxt "Lua tasks title field help"
 #~ msgid "Add a task to your list."
 #~ msgstr "Füge deiner Liste eine Aufgabe hinzu."
+
+#: examples/lua_todos/translation_strings.cpp
+msgctxt "Lua tasks summary"
+msgid "%1 pending · %2 completed"
+msgstr "%1 offen · %2 erledigt"

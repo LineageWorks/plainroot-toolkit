@@ -1,5 +1,8 @@
 # Native Todo example
 
+The list and editor follow the Tasks v1.0 reference layout. See the
+[component and contrast audit](../tasks-v1-audit.md).
+
 This is the C++ Todo app hosted by `plainroot-toolkit`. It demonstrates app-owned
 task and form state, validation, filtering, sorting, and add/edit/remove actions.
 
@@ -8,8 +11,12 @@ task and form state, validation, filtering, sorting, and add/edit/remove actions
 The app builds its live widget tree in C++, so Designer's Lua importer cannot
 read that runtime construction directly. The `designer/` directory contains a
 static, data-only preview of the main task list and task editor. The preview
-uses sample tasks to make the outlined cards and their controls visible; the
+uses sample tasks to make the task cards and their controls visible; the
 running app still starts with an empty list and owns all real task state.
+
+Designer's current import format requires visible checkbox text. The static
+preview shows one sample row with “Done” beside the checkbox. The running app uses the task title
+as its accessible name.
 
 Open either preview from the API workspace:
 

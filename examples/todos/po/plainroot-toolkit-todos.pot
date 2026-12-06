@@ -321,3 +321,11 @@ msgstr ""
 #: examples/todos/todo_list.cpp:1389
 msgid "Task removed."
 msgstr ""
+
+#: examples/todos/todo_list.cpp
+msgid "%1 pending · %2 completed"
+msgstr ""
+
+#: examples/todos/todo_list.cpp
+msgid "Save task"
+msgstr ""

@@ -1,3 +1,4 @@
+#include <plainroot/ui/style.h>
 #include "todo_list.hpp"
 #include "i18n.hpp"
 
@@ -293,6 +294,7 @@ bool get_signed(const plainroot::state::Snapshot& snapshot,
 
 void TodoListView::reset_view() noexcept {
   context_ = nullptr;
+  dialog_root_ = nullptr;
   dialog_content_ = nullptr;
   form_heading_ = nullptr;
   form_title_field_ = nullptr;
@@ -413,66 +415,36 @@ bool TodoListView::append(plainroot_ui_context* context,
   sort_order = sort_order == kSortDescending ? kSortDescending
                                               : kSortAscending;
 
-  const char* title = _("Tasks");
-  const char* introduction_text =
-      _("Create and manage tasks with a title, an optional description, and a priority.");
-  auto* heading = label(context_, title, PLAINROOT_UI_COLOR_ON_SURFACE_V3);
-  auto* introduction = paragraph(context_, introduction_text);
-  auto* task_section = plainroot_ui_box_create_v1(
-      context_, PLAINROOT_UI_AXIS_VERTICAL, 10.0F, 1.0F);
-  auto* task_header = plainroot_ui_box_create_v1(
-      context_, PLAINROOT_UI_AXIS_HORIZONTAL, 12.0F, 0.0F);
-  form_heading_ = label(context_, _("New task"),
-                        PLAINROOT_UI_COLOR_ON_SURFACE_V3);
-  auto* tasks_heading = label(context_, _("Task list"),
-                              PLAINROOT_UI_COLOR_ON_SURFACE_V3);
+  auto* task_header = plainroot_ui_adaptive_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, PLAINROOT_UI_AXIS_HORIZONTAL,
+      360.0F, 12.0F, 0.0F);
+  auto* header_text = plainroot_ui_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 4.0F, 1.0F);
+  auto* heading = label(context_, _("Tasks"), PLAINROOT_UI_COLOR_ON_SURFACE_V3);
+  form_heading_ = label(context_, _("Add task"), PLAINROOT_UI_COLOR_ON_SURFACE_V3);
   auto* add_button_alignment = plainroot_ui_alignment_create_v1(
-      context_, PLAINROOT_UI_ALIGN_END, PLAINROOT_UI_ALIGN_CENTER, 1.0F);
+      context_, PLAINROOT_UI_ALIGN_END, PLAINROOT_UI_ALIGN_CENTER, 0.0F);
   add_task_button_ = button(context_, _("Add task"),
-                            PLAINROOT_UI_BUTTON_STYLE_FILLED,
-                            add_activated, this);
+                            PLAINROOT_UI_BUTTON_STYLE_FILLED, add_activated, this);
+  dialog_root_ = plainroot_ui_vertical_scroll_area_create_v1(
+      context_, 0.0F, 432.0F, 1.0F);
   dialog_content_ = plainroot_ui_box_create_v1(
-      context_, PLAINROOT_UI_AXIS_VERTICAL, 16.0F, 0.0F);
-  todo_count_label_ = label(context_, "",
-                            PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
+      context_, PLAINROOT_UI_AXIS_VERTICAL, 20.0F, 0.0F);
+  todo_count_label_ = label(context_, "", PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
   const char* search_label = _("Search tasks");
-  const char* search_description =
-      _("Search task titles and descriptions.");
-  auto* search_form_field = plainroot_ui_form_field_create_v1(
-      context_, search_label,
-      static_cast<uint32_t>(std::string_view(search_label).size()),
-      search_description,
-      static_cast<uint32_t>(std::string_view(search_description).size()),
-      6.0F, 0.0F);
-  const char* search_placeholder = _("Search title or description");
   search_field_ = plainroot_ui_search_field_create_v1(
       context_, search_query.data(), static_cast<uint32_t>(search_query.size()),
-      search_placeholder,
-      static_cast<uint32_t>(std::string_view(search_placeholder).size()),
-      256, 1.0F, search_changed, this);
+      search_label, static_cast<uint32_t>(std::string_view(search_label).size()),
+      256, 0.0F, search_changed, this);
   auto* sort_controls = plainroot_ui_adaptive_box_create_v1(
       context_, PLAINROOT_UI_AXIS_VERTICAL, PLAINROOT_UI_AXIS_HORIZONTAL,
       600.0F, 12.0F, 0.0F);
   const char* sort_by_label = _("Sort by");
-  const char* sort_by_description = _("Choose priority or creation time.");
-  auto* sort_by_field = plainroot_ui_form_field_create_v1(
-      context_, sort_by_label,
-      static_cast<uint32_t>(std::string_view(sort_by_label).size()),
-      sort_by_description,
-      static_cast<uint32_t>(std::string_view(sort_by_description).size()),
-      6.0F, 1.0F);
   sort_by_dropdown_ = plainroot_ui_dropdown_create_v1(
       context_, _("Priority"),
       static_cast<uint32_t>(std::string_view(_("Priority")).size()), 1.0F,
       sort_by_changed, this);
   const char* sort_order_label = _("Order");
-  const char* sort_order_description = _("Choose ascending or descending order.");
-  auto* sort_order_field = plainroot_ui_form_field_create_v1(
-      context_, sort_order_label,
-      static_cast<uint32_t>(std::string_view(sort_order_label).size()),
-      sort_order_description,
-      static_cast<uint32_t>(std::string_view(sort_order_description).size()),
-      6.0F, 1.0F);
   sort_order_dropdown_ = plainroot_ui_dropdown_create_v1(
       context_, _("Ascending"),
       static_cast<uint32_t>(std::string_view(_("Ascending")).size()), 1.0F,
@@ -485,38 +457,31 @@ bool TodoListView::append(plainroot_ui_context* context,
                         PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
   form_status_label_ = label(context_, "",
                              PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
-  if (heading == nullptr || introduction == nullptr || task_section == nullptr ||
-      task_header == nullptr || tasks_heading == nullptr ||
-      add_button_alignment == nullptr || add_task_button_ == nullptr ||
-      dialog_content_ == nullptr || form_heading_ == nullptr ||
-      todo_count_label_ == nullptr ||
-      search_form_field == nullptr || search_field_ == nullptr ||
-      sort_controls == nullptr || sort_by_field == nullptr ||
-      sort_by_dropdown_ == nullptr || sort_order_field == nullptr ||
-      sort_order_dropdown_ == nullptr || empty_label_ == nullptr ||
-      no_results_label_ == nullptr || todos_container_ == nullptr ||
-      status_label_ == nullptr || form_status_label_ == nullptr ||
-      !add_child(parent, heading, error) ||
-      !add_child(parent, introduction, error) ||
-      !add_child(parent, task_section, error) ||
-      !add_child(task_section, task_header, error) ||
-      !add_child(task_header, tasks_heading, error) ||
+  const auto name = [](plainroot_ui_widget* widget, std::string_view text) {
+    return plainroot_ui_widget_set_accessible_name_v1(widget, text.data(), text.size()) ==
+           PLAINROOT_UI_RESULT_OK;
+  };
+  if (!name(search_field_, search_label) || !name(sort_by_dropdown_, sort_by_label) ||
+      !name(sort_order_dropdown_, sort_order_label) ||
+      !add_child(parent, task_header, error) ||
+      !add_child(task_header, header_text, error) ||
+      !add_child(header_text, heading, error) ||
+      !add_child(header_text, todo_count_label_, error) ||
       !add_child(task_header, add_button_alignment, error) ||
       !add_child(add_button_alignment, add_task_button_, error) ||
-      !add_child(task_section, todo_count_label_, error) ||
-      !add_child(task_section, search_form_field, error) ||
-      !add_child(search_form_field, search_field_, error) ||
-      !add_child(task_section, sort_controls, error) ||
-      !add_child(sort_controls, sort_by_field, error) ||
-      !add_child(sort_by_field, sort_by_dropdown_, error) ||
-      !add_child(sort_controls, sort_order_field, error) ||
-      !add_child(sort_order_field, sort_order_dropdown_, error) ||
-      !add_child(task_section, empty_label_, error) ||
-      !add_child(task_section, no_results_label_, error) ||
-      !add_child(task_section, status_label_, error) ||
-      !add_child(task_section, todos_container_, error) ||
+      !add_child(parent, search_field_, error) ||
+      !add_child(parent, sort_controls, error) ||
+      !add_child(sort_controls, sort_by_dropdown_, error) ||
+      !add_child(sort_controls, sort_order_dropdown_, error) ||
+      !add_child(parent, empty_label_, error) ||
+      !add_child(parent, no_results_label_, error) ||
+      !add_child(parent, status_label_, error) ||
+      !add_child(parent, todos_container_, error) ||
+      !add_child(dialog_root_, dialog_content_, error) ||
       !add_child(dialog_content_, form_heading_, error) ||
       !add_child(dialog_content_, form_status_label_, error) ||
+      plainroot_ui_widget_set_style_classes_v1(heading, "task-heading", 12) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_set_style_classes_v1(form_heading_, "task-heading", 12) != PLAINROOT_UI_RESULT_OK ||
       !build_form(error))
     return false;
 
@@ -656,7 +621,6 @@ bool TodoListView::build_form(std::string* error) {
   const char* title_label = _("Title");
   const char* description_label = _("Description");
   const char* priority_label = _("Priority");
-  const char* priority_description = _("Choose how urgent this task is.");
   const char* choose_priority = _("Choose a priority");
   auto* title_field = plainroot_ui_form_field_create_v1(
       context_, title_label,
@@ -681,18 +645,15 @@ bool TodoListView::build_form(std::string* error) {
   auto* priority_field = plainroot_ui_form_field_create_v1(
       context_, priority_label,
       static_cast<uint32_t>(std::string_view(priority_label).size()),
-      priority_description,
-      static_cast<uint32_t>(std::string_view(priority_description).size()),
-      6.0F, 0.0F);
+      nullptr, 0, 6.0F, 0.0F);
   auto* dropdown = plainroot_ui_dropdown_create_v1(
       context_, choose_priority,
       static_cast<uint32_t>(std::string_view(choose_priority).size()), 0.0F,
       priority_changed, this);
   auto* actions = plainroot_ui_alignment_create_v1(
       context_, PLAINROOT_UI_ALIGN_END, PLAINROOT_UI_ALIGN_CENTER, 0.0F);
-  auto* action_row = plainroot_ui_box_create_v1(
-      context_, PLAINROOT_UI_AXIS_HORIZONTAL, 8.0F, 0.0F);
-  save_button_ = button(context_, form.editing_id == 0 ? _("Add") : _("Save"),
+  auto* action_row = plainroot_ui_wrap_create_v1(context_, 8.0F, 8.0F, 0.0F);
+  save_button_ = button(context_, _("Save task"),
                         PLAINROOT_UI_BUTTON_STYLE_FILLED, save_activated, this);
   cancel_button_ = button(context_, _("Cancel"), PLAINROOT_UI_BUTTON_STYLE_TEXT,
                           cancel_activated, this);
@@ -734,8 +695,8 @@ bool TodoListView::build_form(std::string* error) {
   if (plainroot_ui_dropdown_set_value_v1(
           dropdown, static_cast<int32_t>(std::clamp<int64_t>(form.priority, 0, 2))) !=
           PLAINROOT_UI_RESULT_OK ||
-      !add_child(action_row, save_button_, error) ||
       !add_child(action_row, cancel_button_, error) ||
+      !add_child(action_row, save_button_, error) ||
       !add_child(actions, action_row, error)) {
     set_error(error, _("Unable to build the todo task form."));
     return false;
@@ -747,9 +708,9 @@ bool TodoListView::build_form(std::string* error) {
     return false;
   (void)plainroot_ui_widget_set_visible_v1(cancel_button_, 1);
   (void)plainroot_ui_widget_set_text_v1(
-      form_heading_, form.editing_id == 0 ? _("New task") : _("Edit task"),
+      form_heading_, form.editing_id == 0 ? _("Add task") : _("Edit task"),
       static_cast<uint32_t>(std::string_view(
-          form.editing_id == 0 ? _("New task") : _("Edit task")).size()));
+          form.editing_id == 0 ? _("Add task") : _("Edit task")).size()));
   return true;
 }
 
@@ -769,6 +730,10 @@ bool TodoListView::render_todos(std::string* error) {
     return false;
   }
   const size_t total_count = todos.size();
+  if (!refresh_task_summary(todos)) {
+    set_error(error, _("Unable to update the todo list view."));
+    return false;
+  }
   plainroot::state::Snapshot list_settings;
   std::string search_query;
   int64_t sort_by = kSortByPriority;
@@ -822,56 +787,71 @@ bool TodoListView::render_todos(std::string* error) {
     set_error(error, _("Unable to update the todo list view."));
     return false;
   }
-  std::string count_text = _("Showing %1 of %2 tasks");
-  replace_placeholder(count_text, "%1", todos::i18n::format_number(
-      static_cast<double>(todos.size())));
-  replace_placeholder(count_text, "%2", todos::i18n::format_number(
-      static_cast<double>(total_count)));
-  if (plainroot_ui_widget_set_text_v1(
-          todo_count_label_, count_text.data(),
-          static_cast<uint32_t>(count_text.size())) != PLAINROOT_UI_RESULT_OK) {
-    set_error(error, _("Unable to update the todo list view."));
-    return false;
-  }
   for (const auto& todo : todos)
     if (!append_todo_row(todo, error)) return false;
   return true;
 }
 
+bool TodoListView::refresh_task_summary(const std::vector<Todo>& todos) {
+  const size_t completed = std::ranges::count(todos, true, &Todo::done);
+  std::string summary = _("%1 pending · %2 completed");
+  replace_placeholder(summary, "%1", todos::i18n::format_number(todos.size() - completed));
+  replace_placeholder(summary, "%2", todos::i18n::format_number(completed));
+  return plainroot_ui_widget_set_text_v1(
+      todo_count_label_, summary.data(), summary.size()) == PLAINROOT_UI_RESULT_OK;
+}
+
 bool TodoListView::append_todo_row(const Todo& todo, std::string* error) {
   auto* card = plainroot_ui_card_create_v1(
-      context_, PLAINROOT_UI_CARD_OUTLINED, 0.0F);
+      context_, PLAINROOT_UI_CARD_FILLED, 0.0F);
+  auto* row = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_HORIZONTAL, 8.0F, 0.0F);
   auto* checkbox = plainroot_ui_checkbox_create_v1(
-      context_, todo.title.data(), static_cast<uint32_t>(todo.title.size()),
-      todo.done ? 1U : 0U, 0.0F, checked_changed, this);
-  const char* description_text = todo.description.empty()
-                                    ? _("No description provided.")
-                                    : todo.description.c_str();
-  auto* description = paragraph(context_, description_text);
+      context_, "", 0, todo.done ? 1U : 0U, 0.0F, checked_changed, this);
+  auto* completion = plainroot_ui_alignment_create_v1(
+      context_, PLAINROOT_UI_ALIGN_START, PLAINROOT_UI_ALIGN_START, 0.0F);
+  auto* body = plainroot_ui_adaptive_box_create_v1(
+      context_, PLAINROOT_UI_AXIS_VERTICAL, PLAINROOT_UI_AXIS_HORIZONTAL, 480.0F, 8.0F, 1.0F);
+  auto* details = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 4.0F, 1.0F);
+  auto* title = label(context_, todo.title.c_str(), PLAINROOT_UI_COLOR_ON_SURFACE_V3);
+  auto* metadata = plainroot_ui_wrap_create_v1(context_, 8.0F, 4.0F, 0.0F);
   std::string created_text = _("Created: %1");
-  replace_placeholder(created_text, "%1",
-                       created_at_text(todo.created_at_unix_seconds));
-  auto* created_at = label(
-      context_, created_text.c_str(), PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
+  replace_placeholder(created_text, "%1", created_at_text(todo.created_at_unix_seconds));
+  auto* created_at = label(context_, created_text.c_str(), PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
   const char* priority_text = todo.priority == 0
-                                  ? _("Low priority")
-                                  : todo.priority == 2 ? _("High priority")
-                                                       : _("Medium priority");
-  auto* priority = label(context_, priority_text,
-                         PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
-  auto* actions = plainroot_ui_box_create_v1(
-      context_, PLAINROOT_UI_AXIS_HORIZONTAL, 8.0F, 0.0F);
-  auto* edit = button(context_, _("Edit"), PLAINROOT_UI_BUTTON_STYLE_OUTLINED,
-                      edit_activated, this);
-  auto* remove = button(context_, _("Remove"), PLAINROOT_UI_BUTTON_STYLE_TEXT,
-                        remove_activated, this);
-  if (card == nullptr || checkbox == nullptr || description == nullptr ||
-      created_at == nullptr || priority == nullptr || actions == nullptr || edit == nullptr ||
-      remove == nullptr || !add_child(card, checkbox, error) ||
-      !add_child(card, description, error) || !add_child(card, priority, error) ||
-      !add_child(card, created_at, error) ||
-      !add_child(card, actions, error) || !add_child(actions, edit, error) ||
-      !add_child(actions, remove, error) || !add_child(todos_container_, card, error)) {
+      ? _("Low priority") : todo.priority == 2 ? _("High priority") : _("Medium priority");
+  auto* priority = label(context_, priority_text, PLAINROOT_UI_COLOR_ON_SURFACE_V3);
+  auto* priority_badge = plainroot_ui_padding_create_v1(context_, 10, 4, 10, 4, 0);
+  const char* priority_classes = todo.priority == 2
+      ? "task-priority task-priority-high" : "task-priority";
+  auto* actions = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_HORIZONTAL, 4.0F, 0.0F);
+  auto* trailing = plainroot_ui_alignment_create_v1(
+      context_, PLAINROOT_UI_ALIGN_END, PLAINROOT_UI_ALIGN_START, 0.0F);
+  const std::string_view edit_name = _("Edit");
+  const std::string_view remove_name = _("Remove");
+  auto* edit = plainroot_ui_icon_button_create_v1(
+      context_, PLAINROOT_UI_ICON_EDIT, edit_name.data(), edit_name.size(), 0.0F, edit_activated, this);
+  auto* remove = plainroot_ui_icon_button_create_v1(
+      context_, PLAINROOT_UI_ICON_DELETE, remove_name.data(), remove_name.size(), 0.0F, remove_activated, this);
+  const auto style = [](plainroot_ui_widget* widget, std::string_view classes) {
+    return plainroot_ui_widget_set_style_classes_v1(widget, classes.data(), classes.size()) ==
+           PLAINROOT_UI_RESULT_OK;
+  };
+  if (!add_child(card, row, error) ||
+      !add_child(row, completion, error) || !add_child(completion, checkbox, error) ||
+      !add_child(row, body, error) || !add_child(body, details, error) ||
+      !add_child(details, title, error) ||
+      (!todo.description.empty() && !add_child(details, paragraph(context_, todo.description.c_str()), error)) ||
+      !add_child(details, metadata, error) ||
+      !add_child(metadata, priority_badge, error) || !add_child(priority_badge, priority, error) ||
+      !add_child(metadata, created_at, error) ||
+      !add_child(body, trailing, error) || !add_child(trailing, actions, error) ||
+      !add_child(actions, edit, error) || !add_child(actions, remove, error) ||
+      plainroot_ui_widget_set_accessible_name_v1(checkbox, todo.title.data(), todo.title.size()) != PLAINROOT_UI_RESULT_OK ||
+      !style(card, "task-row") || !style(title, "task-title") || !style(created_at, "task-metadata") ||
+      !style(priority_badge, priority_classes) || !style(priority, priority_classes) ||
+      plainroot_ui_widget_set_tooltip_v1(edit, edit_name.data(), edit_name.size()) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_set_tooltip_v1(remove, remove_name.data(), remove_name.size()) != PLAINROOT_UI_RESULT_OK ||
+      !add_child(todos_container_, card, error)) {
     if (card != nullptr)
       (void)plainroot_ui_widget_destroy_subtree_v1(card);
     return false;
@@ -1351,7 +1331,7 @@ void TodoListView::on_add() {
 }
 
 void TodoListView::open_form_dialog() {
-  if (context_ == nullptr || dialog_content_ == nullptr || dialog_open_)
+  if (context_ == nullptr || dialog_root_ == nullptr || dialog_open_)
     return;
   plainroot_ui_modal_options_v1 options{};
   options.struct_size = sizeof(options);
@@ -1359,11 +1339,14 @@ void TodoListView::open_form_dialog() {
   options.dismiss_on_backdrop = 1;
   options.width = 560.0F;
   if (plainroot_ui_context_show_modal_v1(
-          context_, dialog_content_, &options, dialog_dismissed, this) !=
+          context_, dialog_root_, &options, dialog_dismissed, this) !=
       PLAINROOT_UI_RESULT_OK) {
     set_status(_("Unable to open the task form."));
     return;
   }
+  (void)plainroot_ui_widget_accessibility_perform_action_v1(
+      form_title_control_, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
+  (void)plainroot_ui_scroll_area_set_offset_v1(dialog_root_, 0, 0);
   dialog_open_ = true;
   set_status({});
 }
@@ -1399,11 +1382,7 @@ void TodoListView::refresh_form_from_state() {
       form_priority_field_, form.priority_error.data(),
       static_cast<uint32_t>(form.priority_error.size()));
   (void)plainroot_ui_widget_set_visible_v1(cancel_button_, 1);
-  const char* button_text = form.editing_id == 0 ? _("Add") : _("Save");
-  (void)plainroot_ui_widget_set_text_v1(
-      save_button_, button_text,
-      static_cast<uint32_t>(std::string_view(button_text).size()));
-  const char* heading = form.editing_id == 0 ? _("New task") : _("Edit task");
+  const char* heading = form.editing_id == 0 ? _("Add task") : _("Edit task");
   (void)plainroot_ui_widget_set_text_v1(
       form_heading_, heading,
       static_cast<uint32_t>(std::string_view(heading).size()));
@@ -1465,9 +1444,9 @@ void TodoListView::on_checked_changed(plainroot_ui_widget* checkbox) {
     return;
   if (!mutate_todo(id, [checked](Todo& todo) { todo.done = checked != 0; }))
     return;
-  std::string error;
-  if (!render_todos(&error)) {
-    set_status(error);
+  std::vector<Todo> todos;
+  if (!read_todos(todos) || !refresh_task_summary(todos)) {
+    set_status(_("Unable to update the todo list view."));
     return;
   }
   set_status(checked != 0 ? _("Task completed.") : _("Task reopened."));

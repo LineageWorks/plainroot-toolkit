@@ -334,3 +334,11 @@ msgstr "Задача удалена."
 
 #~ msgid "Tasks: "
 #~ msgstr "Задачи: "
+
+#: examples/todos/todo_list.cpp
+msgid "%1 pending · %2 completed"
+msgstr "Ожидают: %1 · Выполнено: %2"
+
+#: examples/todos/todo_list.cpp
+msgid "Save task"
+msgstr "Сохранить задачу"

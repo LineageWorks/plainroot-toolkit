@@ -1,3 +1,4 @@
+#include "../tasks_presentation.hpp"
 #include "i18n.hpp"
 #include "todo_list.hpp"
 
@@ -121,11 +122,18 @@ int main(int argc, char** argv) {
 
   std::string view_error;
   if (!todo_list.append(resources.context, page, &view_error) ||
+      plainroot_ui_widget_set_style_classes_v1(scroll_area, "tasks-page", 10) !=
+          PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_context_set_root_v1(resources.context, scroll_area) !=
           PLAINROOT_UI_RESULT_OK) {
     std::fprintf(stderr, "plainroot-toolkit-todos: %s\n",
                  view_error.empty() ? _("Unable to create the task list view.")
                                     : view_error.c_str());
+    return 1;
+  }
+
+  if (!plainroot::toolkit::tasks::apply_styles(resources.context)) {
+    std::fprintf(stderr, "%s\n", _("Unable to create the task list view."));
     return 1;
   }
 
@@ -154,7 +162,7 @@ int main(int argc, char** argv) {
   window_options.minimum_height = 320;
   window_options.maximum_width = 1600;
   window_options.maximum_height = 1200;
-  window_options.content_max_width = 1200.0F;
+  window_options.content_max_width = 960.0F;
   window_options.ui_context = resources.context;
   window_options.clear_color[0] = 0.055F;
   window_options.clear_color[1] = 0.065F;

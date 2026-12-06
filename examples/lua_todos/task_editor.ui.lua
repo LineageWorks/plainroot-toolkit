@@ -1,34 +1,36 @@
 return {
   api_version = 1,
   root = {
-    type = "padding",
-    padding = 24,
+    type = "scroll",
+    viewport_height = 432,
     children = {
       {
         type = "column",
         spacing = 20,
         children = {
           {
-            type = "label",
-            text = "",
-            binding = "task_dialog_heading",
-            typography = "headline_small",
-          },
-          {
-            type = "label",
-            text = "",
-            binding = "task_editor_status",
-            typography = "body_small",
+            type = "column",
+            spacing = 4,
+            children = {
+              {
+                type = "label",
+                text = "",
+                binding = "task_dialog_heading",
+                typography = "headline_small",
+              },
+              {
+                type = "label",
+                text = "",
+                binding = "task_editor_status",
+                typography = "body_small",
+              },
+            },
           },
           {
             type = "form_field",
             label = {
               message = "Task title",
               context = "Lua tasks title field label",
-            },
-            description = {
-              message = "Create a task or edit the selected task.",
-              context = "Lua tasks title field help",
             },
             binding = "task_title",
             rules = {
@@ -78,10 +80,6 @@ return {
             label = {
               message = "Description",
               context = "Lua tasks description field label",
-            },
-            description = {
-              message = "Optional details for this task.",
-              context = "Lua tasks description field help",
             },
             binding = "task_description",
             rules = {
@@ -163,26 +161,27 @@ return {
             },
           },
           {
-            type = "row",
-            spacing = 8,
+            type = "alignment",
+            horizontal = "end",
             children = {
               {
-                type = "button",
-                text = {
-                  message = "Save task",
-                  context = "Lua tasks save action",
+                type = "wrap",
+                spacing = 8,
+                row_spacing = 8,
+                children = {
+                  {
+                    type = "button",
+                    text = { message = "Cancel", context = "Lua tasks cancel action" },
+                    action = "tasks.cancel",
+                    style = "text",
+                  },
+                  {
+                    type = "button",
+                    text = { message = "Save task", context = "Lua tasks save action" },
+                    action = "tasks.save",
+                    style = "filled",
+                  },
                 },
-                action = "tasks.save",
-                style = "filled",
-              },
-              {
-                type = "button",
-                text = {
-                  message = "Cancel",
-                  context = "Lua tasks cancel action",
-                },
-                action = "tasks.cancel",
-                style = "text",
               },
             },
           },

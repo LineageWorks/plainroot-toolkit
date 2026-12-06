@@ -491,3 +491,8 @@ msgstr "توقف التطبيق على نحو غير متوقع."
 #~ msgctxt "Lua tasks title field help"
 #~ msgid "Add a task to your list."
 #~ msgstr "أضف مهمة إلى قائمتك."
+
+#: examples/lua_todos/translation_strings.cpp
+msgctxt "Lua tasks summary"
+msgid "%1 pending · %2 completed"
+msgstr "%1 قيد الانتظار · %2 مكتملة"

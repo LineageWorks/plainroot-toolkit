@@ -67,6 +67,7 @@ class TodoListView final {
   bool write_form(const FormState& form);
   bool build_form(std::string* error);
   bool render_todos(std::string* error);
+  bool refresh_task_summary(const std::vector<Todo>& todos);
   bool append_todo_row(const Todo& todo, std::string* error);
   void on_text_changed(plainroot_ui_widget* field,
                        std::string_view form_field_name,
@@ -100,6 +101,7 @@ class TodoListView final {
   uint64_t editing_id_ = 0;
 
   plainroot_ui_context* context_ = nullptr;
+  plainroot_ui_widget* dialog_root_ = nullptr;
   plainroot_ui_widget* dialog_content_ = nullptr;
   plainroot_ui_widget* form_heading_ = nullptr;
   plainroot_ui_widget* form_title_field_ = nullptr;

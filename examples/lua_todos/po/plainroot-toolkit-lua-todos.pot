@@ -491,3 +491,8 @@ msgstr ""
 msgctxt "plainroot-toolkit-lua-todos error"
 msgid "The application stopped unexpectedly."
 msgstr ""
+
+#: examples/lua_todos/translation_strings.cpp
+msgctxt "Lua tasks summary"
+msgid "%1 pending · %2 completed"
+msgstr ""

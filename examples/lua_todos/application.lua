@@ -41,6 +41,8 @@ return {
         { id = "description", type = "text" },
         { id = "priority", type = "text" },
         { id = "created_at", type = "text" },
+        { id = "standard_priority", type = "bool" },
+        { id = "high_priority", type = "bool" },
       },
     },
   },

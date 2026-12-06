@@ -1,23 +1,24 @@
--- Designer preview for the task form shown by the native C++ app's dialog.
--- The runtime dialog and validation behavior remain in todo_list.cpp.
+-- Static Tasks v1.0 preview. The application supplies its live data and theme.
 return {
   api_version = 1,
   root = {
-    type = "padding",
-    padding = 24,
+    type = "scroll",
+    viewport_height = 432,
     children = {
       {
         type = "column",
-        spacing = 16,
+        spacing = 20,
         children = {
           {
-            type = "label",
-            text = "New task",
-            typography = "headline_small",
+            type = "column",
+            spacing = 4,
+            children = {
+              { type = "label", text = "Add task", typography = "headline_small" },
+            },
           },
           {
             type = "form_field",
-            label = "Title",
+            label = "Task title",
             binding = "task_title",
             rules = {
               { type = "required", message = "Enter a title." },
@@ -25,9 +26,10 @@ return {
             children = {
               {
                 type = "text_field",
-                value = "",
-                accessible_name = "Title",
+                placeholder = "Enter a short task title",
+                accessible_name = "Task title",
                 binding = "task_title",
+                value = "",
               },
             },
           },
@@ -35,16 +37,15 @@ return {
             type = "form_field",
             label = "Description",
             binding = "task_description",
-            description = "Optional details for this task.",
             children = {
               {
                 type = "text_area",
-                value = "",
-                visible_lines = 3,
-                max_bytes = 2048,
-                placeholder = "Add a few details",
-                accessible_name = "Description",
+                placeholder = "Add details (optional)",
+                accessible_name = "Task description",
                 binding = "task_description",
+                value = "",
+                max_bytes = 2048,
+                visible_lines = 3,
               },
             },
           },
@@ -52,14 +53,12 @@ return {
             type = "column",
             spacing = 8,
             children = {
-              {
-                type = "label",
-                text = "Priority",
-                typography = "title_small",
-              },
+              { type = "label", text = "Priority", typography = "title_small" },
               {
                 type = "dropdown",
-                accessible_name = "Priority",
+                placeholder = "Choose a priority",
+                accessible_name = "Task priority",
+                binding = "task_priority",
                 value = 1,
                 options = {
                   { label = "Low", value = 0 },
@@ -72,24 +71,14 @@ return {
           {
             type = "alignment",
             horizontal = "end",
-            vertical = "center",
             children = {
               {
-                type = "row",
+                type = "wrap",
                 spacing = 8,
+                row_spacing = 8,
                 children = {
-                  {
-                    type = "button",
-                    text = "Add",
-                    action = "tasks.save",
-                    style = "filled",
-                  },
-                  {
-                    type = "button",
-                    text = "Cancel",
-                    action = "tasks.cancel",
-                    style = "text",
-                  },
+                  { type = "button", text = "Cancel", style = "text", action = "tasks.cancel" },
+                  { type = "button", text = "Save task", style = "filled", action = "tasks.save" },
                 },
               },
             },

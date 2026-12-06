@@ -1,10 +1,9 @@
--- Designer preview for the native C++ Todo app. This static view mirrors the
--- app's layout and uses sample tasks so cards and actions are visible in the
--- design canvas. Runtime state and behavior remain in todo_list.cpp.
+-- Static Tasks v1.0 preview. The application supplies its live data and theme.
 return {
   api_version = 1,
   root = {
     type = "scroll",
+    classes = "tasks-page",
     flex = 1,
     children = {
       {
@@ -13,126 +12,170 @@ return {
         children = {
           {
             type = "column",
-            spacing = 16,
+            spacing = 20,
             children = {
               {
-                type = "label",
-                text = "Tasks",
-                typography = "headline_small",
+                type = "adaptive_box",
+                spacing = 12,
+                breakpoint = 360,
+                children = {
+                  {
+                    type = "column",
+                    flex = 1,
+                    spacing = 4,
+                    children = {
+                      { type = "label", text = "Tasks", typography = "headline_small" },
+                      {
+                        type = "label",
+                        text = "1 pending · 0 completed",
+                        typography = "body_small",
+                        classes = "task-metadata",
+                      },
+                    },
+                  },
+                  {
+                    type = "alignment",
+                    horizontal = "end",
+                    vertical = "center",
+                    children = {
+                      { type = "button", text = "Add task", style = "filled", action = "tasks.add" },
+                    },
+                  },
+                },
               },
               {
-                type = "paragraph",
-                text = "Create and manage tasks with a title, an optional description, and a priority.",
+                type = "search_field",
+                placeholder = "Search tasks",
+                accessible_name = "Search tasks",
+                binding = "task_search",
+                value = "",
+                max_bytes = 256,
               },
               {
-                type = "column",
-                spacing = 10,
+                type = "adaptive_box",
+                spacing = 12,
+                breakpoint = 600,
+                children = {
+                  {
+                    type = "dropdown",
+                    placeholder = "Sort by",
+                    accessible_name = "Sort tasks by",
+                    binding = "task_sort_by",
+                    value = 0,
+                    flex = 1,
+                    options = {
+                      { label = "Priority", value = 0 },
+                      { label = "Creation time", value = 1 },
+                    },
+                  },
+                  {
+                    type = "dropdown",
+                    placeholder = "Order",
+                    accessible_name = "Sort order",
+                    binding = "task_sort_order",
+                    value = 0,
+                    flex = 1,
+                    options = {
+                      { label = "Ascending", value = 0 },
+                      { label = "Descending", value = 1 },
+                    },
+                  },
+                },
+              },
+              {
+                type = "card",
+                variant = "filled",
+                classes = "task-row",
                 children = {
                   {
                     type = "row",
-                    spacing = 12,
+                    spacing = 8,
                     children = {
                       {
-                        type = "label",
-                        text = "Task list",
-                        typography = "title_medium",
-                        flex = 1,
-                      },
-                      {
-                        type = "button",
-                        text = "Add task",
-                        action = "tasks.add",
-                        style = "filled",
-                      },
-                    },
-                  },
-                  {
-                    type = "label",
-                    text = "Showing 2 of 2 tasks",
-                    typography = "body_small",
-                  },
-                  {
-                    type = "search_field",
-                    value = "",
-                    placeholder = "Search title or description",
-                    accessible_name = "Search tasks",
-                    max_bytes = 256,
-                  },
-                  {
-                    type = "adaptive_box",
-                    compact_axis = "vertical",
-                    expanded_axis = "horizontal",
-                    breakpoint = 600,
-                    spacing = 12,
-                    children = {
-                      {
-                        type = "dropdown",
-                        accessible_name = "Sort by",
-                        value = 0,
-                        options = {
-                          { label = "Priority", value = 0 },
-                          { label = "Creation time", value = 1 },
-                        },
-                      },
-                      {
-                        type = "dropdown",
-                        accessible_name = "Order",
-                        value = 0,
-                        options = {
-                          { label = "Ascending", value = 0 },
-                          { label = "Descending", value = 1 },
-                        },
-                      },
-                    },
-                  },
-                  {
-                    type = "card",
-                    variant = "outlined",
-                    children = {
-                      {
-                        type = "column",
-                        spacing = 8,
+                        type = "alignment",
+                        horizontal = "start",
+                        vertical = "start",
                         children = {
                           {
                             type = "checkbox",
-                            text = "Review the design draft",
+                            text = "Done",
+                            accessible_name = "Review the design draft",
+                            binding = "example_pending",
                             checked = false,
                           },
+                        },
+                      },
+                      {
+                        type = "adaptive_box",
+                        flex = 1,
+                        spacing = 8,
+                        breakpoint = 480,
+                        children = {
                           {
-                            type = "paragraph",
-                            text = "Collect feedback and prepare the next revision.",
-                          },
-                          {
-                            type = "row",
-                            spacing = 12,
+                            type = "column",
+                            flex = 1,
+                            spacing = 4,
                             children = {
                               {
                                 type = "label",
-                                text = "High priority",
-                                typography = "body_small",
+                                text = "Review the design draft",
+                                typography = "title_medium",
                               },
                               {
-                                type = "label",
-                                text = "Created: 2026-12-04 09:30",
-                                typography = "body_small",
+                                type = "paragraph",
+                                text = "Collect feedback and prepare the next revision.",
+                              },
+                              {
+                                type = "wrap",
+                                spacing = 8,
+                                row_spacing = 4,
+                                children = {
+                                  {
+                                    type = "padding",
+                                    classes = "task-priority task-priority-high",
+                                    padding = 4,
+                                    children = {
+                                      {
+                                        type = "label",
+                                        text = "High priority",
+                                        classes = "task-priority task-priority-high",
+                                      },
+                                    },
+                                  },
+                                  { type = "label", text = "Dec 6, 2026", classes = "task-metadata" },
+                                },
                               },
                             },
                           },
                           {
-                            type = "row",
-                            spacing = 8,
+                            type = "alignment",
+                            horizontal = "end",
+                            vertical = "start",
                             children = {
                               {
-                                type = "button",
-                                text = "Edit",
-                                action = "tasks.edit",
-                                style = "outlined",
-                              },
-                              {
-                                type = "button",
-                                text = "Remove",
-                                action = "tasks.remove",
-                                style = "text",
+                                type = "row",
+                                spacing = 4,
+                                children = {
+                                  {
+                                    type = "icon_button",
+                                    text = "Edit",
+                                    accessible_name = "Edit",
+                                    icon = "edit",
+                                    action = "tasks.edit",
+                                    tooltip = {
+                                      text = { context = "Lua tasks edit action", message = "Edit" },
+                                    },
+                                  },
+                                  {
+                                    type = "icon_button",
+                                    text = "Remove",
+                                    icon = "delete",
+                                    action = "tasks.remove",
+                                    tooltip = {
+                                      text = { context = "Lua tasks remove action", message = "Remove" },
+                                    },
+                                  },
+                                },
                               },
                             },
                           },

@@ -330,3 +330,11 @@ msgstr "המשימה הוסרה."
 
 #~ msgid "Tasks: "
 #~ msgstr "משימות: "
+
+#: examples/todos/todo_list.cpp
+msgid "%1 pending · %2 completed"
+msgstr "%1 ממתינות · %2 הושלמו"
+
+#: examples/todos/todo_list.cpp
+msgid "Save task"
+msgstr "שמירת משימה"

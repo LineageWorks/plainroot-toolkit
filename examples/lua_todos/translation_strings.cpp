@@ -43,6 +43,7 @@
     N_("Lua tasks search feedback", "No tasks match your search."),
     N_("Lua tasks save action", "Save task"),
     N_("Lua tasks add action", "Add task"),
+    N_("Lua tasks summary", "%1 pending · %2 completed"),
     N_("Lua tasks editor heading", "New task"),
     N_("Lua tasks editor heading", "Edit task"),
     N_("Lua tasks cancel action", "Cancel"),
