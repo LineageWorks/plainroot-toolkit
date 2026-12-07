@@ -1,13 +1,11 @@
 #include "../tasks_presentation.hpp"
+#include "../todo_domain/task_domain.hpp"
 #include <plainroot/i18n/i18n.h>
 #include <plainroot/state/form.hpp>
 #include <plainroot/toolkit/toolkit.h>
 #include <plainroot/toolkit_lua/toolkit_lua.h>
 #include <plainroot/ui/widgets.h>
-#include <plainroot/validation/validation.hpp>
 
-#include "task_search.hpp"
-#include "task_sort.hpp"
 #include "resource_paths.hpp"
 
 #include <plainroot/core/datetime.hpp>
@@ -39,10 +37,8 @@
 
 namespace {
 
-constexpr uint64_t kMaximumTasks = 50;
-constexpr uint32_t kMaximumTitleBytes = 256;
-constexpr uint32_t kMaximumTitleCharacters = 80;
-constexpr uint32_t kMaximumDescriptionBytes = 2048;
+namespace domain = plainroot::todo;
+using domain::Task;
 constexpr char kTaskTitleBinding[] = "task_title";
 constexpr char kTaskDescriptionBinding[] = "task_description";
 constexpr char kTaskPriorityBinding[] = "task_priority";
@@ -55,16 +51,6 @@ constexpr char kTaskDialogHeadingBinding[] = "task_dialog_heading";
 constexpr char kTaskEditorStatusBinding[] = "task_editor_status";
 constexpr char kTaskCollectionName[] = "tasks";
 constexpr char kTaskIdArgument[] = "task_id";
-
-struct Task {
-  uint64_t id = 0;
-  bool done = false;
-  std::string title;
-  std::string description;
-  int64_t priority = 1;
-  int64_t created_at_unix_seconds = 0;
-  uint32_t created_at_nanoseconds = 0;
-};
 
 struct Resources {
   plainroot_ui_context *context = nullptr;
@@ -197,7 +183,7 @@ bool load_manifest_model(Resources *resources, std::string *error) {
             kTaskCollectionName)
       continue;
     if (model.key_type != PLAINROOT_TOOLKIT_LUA_MODEL_VALUE_U64 ||
-        model.maximum_items != kMaximumTasks) {
+        model.maximum_items != domain::kMaximumTasks) {
       if (error != nullptr)
         *error = "the task model key or size differs from the native host";
       return false;
@@ -590,20 +576,16 @@ public:
     }
 
     auto candidate = tasks_;
-    const auto found = std::find_if(
-        candidate.begin(), candidate.end(),
-        [task_id](const Task &task) { return task.id == task_id; });
-    if (found == candidate.end())
-      return;
-
     std::string feedback;
     if (kind == ActionKind::set_done) {
-      found->done = done;
+      if (domain::set_done(candidate, task_id, done) != domain::Result::ok)
+        return;
       feedback =
           localized("Lua tasks action feedback",
-                    found->done ? "Task marked complete." : "Task reopened.");
+                    done ? "Task marked complete." : "Task reopened.");
     } else {
-      candidate.erase(found);
+      if (domain::remove_task(candidate, task_id) != domain::Result::ok)
+        return;
       feedback = candidate.empty()
                      ? localized("Lua tasks empty state",
                                  "No tasks yet. Add one above.")
@@ -688,23 +670,8 @@ private:
     std::vector<std::string> creation_time_labels;
     std::vector<std::array<plainroot_toolkit_lua_model_value_v1, 9>> values;
     std::vector<plainroot_toolkit_lua_model_item_v1> items;
-    std::vector<const Task *> visible_tasks;
-    for (const auto &task : tasks)
-      if (plainroot::toolkit_lua_todos::matches_task_search(
-              task.title, task.description, search_query_))
-        visible_tasks.push_back(&task);
-    const auto sort_less = [this](const Task *left, const Task *right) {
-      return plainroot::toolkit_lua_todos::task_sort_less(
-          *left, *right, sort_by_);
-    };
-    if (sort_order_ == plainroot::toolkit_lua_todos::kSortDescending) {
-      std::stable_sort(visible_tasks.begin(), visible_tasks.end(),
-                       [&sort_less](const Task *left, const Task *right) {
-                         return sort_less(right, left);
-                       });
-    } else {
-      std::stable_sort(visible_tasks.begin(), visible_tasks.end(), sort_less);
-    }
+    const auto visible_tasks =
+        domain::list_tasks(tasks, search_query_, sort_by_, sort_order_);
     const size_t matching_count = visible_tasks.size();
     edit_labels.reserve(matching_count);
     priority_labels.reserve(matching_count);
@@ -770,7 +737,7 @@ private:
   void set_result_status(std::string_view feedback) {
     const auto matching_count = std::count_if(
         tasks_.begin(), tasks_.end(), [this](const Task &task) {
-          return plainroot::toolkit_lua_todos::matches_task_search(
+          return domain::matches_task_search(
               task.title, task.description, search_query_);
         });
     if (matching_count != 0) {
@@ -1031,15 +998,6 @@ private:
     const std::string description(
         description_data == nullptr ? "" : description_data,
         description_length);
-    const auto description_validation =
-        plainroot::validation::Validators::Text::with(description)
-            .hasMaximumBytes(kMaximumDescriptionBytes)
-            .validate("description");
-    if (!description_validation.valid()) {
-      (void)set_editor_status(localized("Lua tasks description validation",
-                                        "Task description is too long."));
-      return;
-    }
     double priority_number = -1.0;
     const auto priority_read = plainroot_toolkit_lua_view_get_number_v1(
         resources_->editor_view, kTaskPriorityBinding,
@@ -1058,79 +1016,56 @@ private:
     const int64_t priority = priority_integral
                                  ? static_cast<int64_t>(priority_number)
                                  : -1;
-    const auto priority_validation =
-        priority_integral
-            ? plainroot::validation::Validators::Numbers::with<int64_t>(
-                  priority)
-                  .isInRange(0, 2)
-                  .validate("priority")
-            : plainroot::validation::Validators::Numbers::with<int64_t>(-1)
-                  .isInRange(0, 2)
-                  .validate("priority");
-    if (!priority_integral || !priority_validation.valid()) {
+    auto candidate = tasks_;
+    auto candidate_id = next_id_;
+    std::optional<domain::CreationTime> created_at;
+    if (editing_task_id_ == 0) {
+      plainroot::core::datetime::Instant now{};
+      if (plainroot::core::datetime::now(now) == PLAINROOT_CORE_DATETIME_OK)
+        created_at = domain::CreationTime{now.unix_seconds, now.nanoseconds};
+    }
+    switch (domain::save_task(candidate, candidate_id, editing_task_id_,
+                              {title, description, priority}, created_at)) {
+    case domain::Result::ok:
+      break;
+    case domain::Result::invalid_title:
+      (void)set_editor_status(localized("Lua tasks title validation",
+                                        "Title must be between 3 and 80 characters."));
+      return;
+    case domain::Result::invalid_description:
+      (void)set_editor_status(localized("Lua tasks description validation",
+                                        "Task description is too long."));
+      return;
+    case domain::Result::invalid_priority:
       (void)set_editor_status(localized("Lua tasks priority validation",
                                         "Choose a priority."));
       return;
-    }
-    const auto domain_validation =
-        plainroot::validation::Validators::Text::with(title)
-            .isNotBlank()
-            .hasLength(3, kMaximumTitleCharacters)
-            .hasMaximumBytes(kMaximumTitleBytes)
-            .validate("title");
-    if (!domain_validation.valid()) {
-      (void)set_editor_status(localized(
-          "Lua tasks title validation",
-          "Title must be between 3 and 80 characters."));
+    case domain::Result::task_not_found:
+      (void)set_editor_status(localized("Lua tasks action feedback",
+                                        "The task is no longer available."));
+      return;
+    case domain::Result::limit_reached:
+      (void)set_editor_status(localized("Lua tasks action feedback",
+                                        "You can add up to 50 tasks."));
+      return;
+    case domain::Result::id_exhausted:
+      (void)set_editor_status(localized("Lua tasks action feedback",
+                                        "Unable to update the task list."));
+      return;
+    case domain::Result::creation_time_unavailable:
+      set_list_status(localized("plainroot-toolkit-lua-todos error",
+                                "Unable to record task creation time."));
       return;
     }
-    auto candidate = tasks_;
-    std::string feedback;
-    if (editing_task_id_ != 0) {
-      const auto found = std::find_if(
-          candidate.begin(), candidate.end(), [this](const Task &task) {
-            return task.id == editing_task_id_;
-          });
-      if (found == candidate.end()) {
-        (void)set_editor_status(localized("Lua tasks action feedback",
-                                          "The task is no longer available."));
-        return;
-      }
-      found->title = title;
-      found->description = description;
-      found->priority = priority;
-      feedback = localized("Lua tasks action feedback", "Task updated.");
-    } else {
-      if (tasks_.size() >= kMaximumTasks) {
-        (void)set_editor_status(localized("Lua tasks action feedback",
-                                          "You can add up to 50 tasks."));
-        return;
-      }
-      if (next_id_ == 0 || next_id_ == std::numeric_limits<uint64_t>::max()) {
-        (void)set_editor_status(localized("Lua tasks action feedback",
-                                          "Unable to update the task list."));
-        return;
-      }
-      plainroot::core::datetime::Instant created_at{};
-      if (plainroot::core::datetime::now(created_at) !=
-          PLAINROOT_CORE_DATETIME_OK) {
-        set_list_status(localized("plainroot-toolkit-lua-todos error",
-                                  "Unable to record task creation time."));
-        return;
-      }
-      candidate.push_back(Task{next_id_, false, title, description, priority,
-                               created_at.unix_seconds,
-                               created_at.nanoseconds});
-      feedback = localized("Lua tasks action feedback", "Task added.");
-    }
+    const auto feedback = localized("Lua tasks action feedback",
+                                    editing_task_id_ == 0 ? "Task added." : "Task updated.");
     if (!commit_tasks(std::move(candidate), feedback)) {
       (void)set_editor_status(localized("Lua tasks action feedback",
                                         "Unable to update the task list."));
       return;
     }
 
-    if (editing_task_id_ == 0)
-      ++next_id_;
+    next_id_ = candidate_id;
     editing_task_id_ = 0;
     save_completed_ = true;
     if (plainroot_ui_context_dismiss_modal_v1(resources_->context) !=
@@ -1167,8 +1102,8 @@ private:
   std::string search_query_;
   uint64_t next_id_ = 1;
   uint64_t editing_task_id_ = 0;
-  int64_t sort_by_ = plainroot::toolkit_lua_todos::kSortByPriority;
-  int64_t sort_order_ = plainroot::toolkit_lua_todos::kSortAscending;
+  int64_t sort_by_ = domain::kSortByPriority;
+  int64_t sort_order_ = domain::kSortAscending;
   bool search_refresh_pending_ = false;
   bool dialog_open_ = false;
   bool save_completed_ = false;

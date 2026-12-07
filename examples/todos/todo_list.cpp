@@ -15,14 +15,13 @@
 namespace todos {
 namespace {
 
-constexpr uint64_t kMaximumTodos = 50;
-constexpr uint32_t kMaximumTitleBytes = 256;
-constexpr uint32_t kMaximumDescriptionBytes = 2048;
-constexpr uint32_t kMaximumTitleCharacters = 80;
-constexpr int64_t kSortByPriority = 0;
-constexpr int64_t kSortByCreationTime = 1;
-constexpr int64_t kSortAscending = 0;
-constexpr int64_t kSortDescending = 1;
+namespace domain = plainroot::todo;
+using domain::kMaximumDescriptionBytes;
+using domain::kMaximumTitleBytes;
+using domain::kSortAscending;
+using domain::kSortByCreationTime;
+using domain::kSortByPriority;
+using domain::kSortDescending;
 
 bool add_child(plainroot_ui_widget* parent, plainroot_ui_widget* child,
                std::string* error) {
@@ -75,15 +74,6 @@ plainroot_ui_widget* button(plainroot_ui_context* context, const char* text,
   return result;
 }
 
-std::string ascii_lowercase(std::string_view value) {
-  std::string result(value);
-  for (char& character : result) {
-    if (character >= 'A' && character <= 'Z')
-      character = static_cast<char>(character - 'A' + 'a');
-  }
-  return result;
-}
-
 void replace_placeholder(std::string& text, std::string_view placeholder,
                          std::string_view value) {
   size_t position = 0;
@@ -93,13 +83,11 @@ void replace_placeholder(std::string& text, std::string_view placeholder,
   }
 }
 
-std::string created_at_text(uint64_t unix_seconds) {
+std::string created_at_text(int64_t unix_seconds) {
   using namespace plainroot::core::datetime;
-  if (unix_seconds > static_cast<uint64_t>(std::numeric_limits<int64_t>::max()))
-    return _("Creation time unavailable.");
   TimeZone time_zone;
   ZonedDateTime local;
-  const Instant instant{static_cast<int64_t>(unix_seconds), 0};
+  const Instant instant{unix_seconds, 0};
   if (TimeZone::local(time_zone) != PLAINROOT_CORE_DATETIME_OK ||
       time_zone.to_local(instant, local) != PLAINROOT_CORE_DATETIME_OK)
     return _("Creation time unavailable.");
@@ -152,7 +140,7 @@ std::string encode_todos(const std::vector<TodoListView::Todo>& todos) {
     output.push_back(' ');
     append_number(output, todo.done ? 1 : 0);
     output.push_back(' ');
-    append_number(output, todo.created_at_unix_seconds);
+    append_number(output, static_cast<uint64_t>(todo.created_at_unix_seconds));
     output.push_back(' ');
     append_number(output, todo.title.size());
     output.push_back(' ');
@@ -171,7 +159,7 @@ bool decode_todos(std::string_view input,
   if (!input.starts_with(version)) return false;
   size_t offset = version.size();
   uint64_t count = 0;
-  if (!parse_line_number(input, offset, count) || count > kMaximumTodos)
+  if (!parse_line_number(input, offset, count) || count > domain::kMaximumTasks)
     return false;
 
   std::vector<TodoListView::Todo> decoded;
@@ -200,6 +188,7 @@ bool decode_todos(std::string_view input,
     if (size_result.ec != std::errc{} ||
         size_result.ptr != header.data() + header.size() || id == 0 ||
         priority > 2 || done > 1 || title_size > kMaximumTitleBytes ||
+        created_at_unix_seconds > static_cast<uint64_t>(std::numeric_limits<int64_t>::max()) ||
         description_size > kMaximumDescriptionBytes)
       return false;
     offset = header_end + 1;
@@ -207,7 +196,7 @@ bool decode_todos(std::string_view input,
     if (body_size > input.size() - offset) return false;
     TodoListView::Todo todo;
     todo.id = id;
-    todo.created_at_unix_seconds = created_at_unix_seconds;
+    todo.created_at_unix_seconds = static_cast<int64_t>(created_at_unix_seconds);
     todo.priority = static_cast<int64_t>(priority);
     todo.done = done != 0;
     todo.title.assign(input.data() + offset,
@@ -745,38 +734,10 @@ bool TodoListView::render_todos(std::string* error) {
     set_error(error, _("Unable to read task list settings."));
     return false;
   }
-  const std::string folded_query = ascii_lowercase(search_query);
-  if (!folded_query.empty()) {
-    std::erase_if(todos, [&folded_query](const Todo& todo) {
-      return ascii_lowercase(todo.title).find(folded_query) ==
-                 std::string::npos &&
-             ascii_lowercase(todo.description).find(folded_query) ==
-                 std::string::npos;
-    });
-  }
-  const auto sort_less = [sort_by](const Todo& left, const Todo& right) {
-    if (sort_by == kSortByCreationTime) {
-      if (left.created_at_unix_seconds != right.created_at_unix_seconds)
-        return left.created_at_unix_seconds < right.created_at_unix_seconds;
-      if (left.priority != right.priority) return left.priority < right.priority;
-    } else {
-      if (left.priority != right.priority) return left.priority < right.priority;
-      if (left.created_at_unix_seconds != right.created_at_unix_seconds)
-        return left.created_at_unix_seconds < right.created_at_unix_seconds;
-    }
-    return left.id < right.id;
-  };
-  if (sort_order == kSortDescending) {
-    std::stable_sort(todos.begin(), todos.end(),
-                     [&sort_less](const Todo& left, const Todo& right) {
-                       return sort_less(right, left);
-                     });
-  } else {
-    std::stable_sort(todos.begin(), todos.end(), sort_less);
-  }
+  const auto visible = domain::list_tasks(todos, search_query, sort_by, sort_order);
 
   const bool has_todos = total_count != 0;
-  const bool has_results = !todos.empty();
+  const bool has_results = !visible.empty();
   if (plainroot_ui_widget_set_visible_v1(empty_label_, !has_todos) !=
           PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_visible_v1(no_results_label_,
@@ -787,8 +748,8 @@ bool TodoListView::render_todos(std::string* error) {
     set_error(error, _("Unable to update the todo list view."));
     return false;
   }
-  for (const auto& todo : todos)
-    if (!append_todo_row(todo, error)) return false;
+  for (const auto* todo : visible)
+    if (!append_todo_row(*todo, error)) return false;
   return true;
 }
 
@@ -1168,20 +1129,9 @@ void TodoListView::on_save() {
   std::string title_error;
   std::string description_error;
   const bool title_valid = validate_text(
-      "title", true, title_error, [](std::string_view value) {
-        return plainroot::validation::Validators::Text::with(value)
-            .isNotBlank()
-            .hasLength(3, kMaximumTitleCharacters)
-            .hasMaximumBytes(kMaximumTitleBytes)
-            .validate("title");
-      });
+      "title", true, title_error, domain::validate_title);
   const bool description_valid = validate_text(
-      "description", false, description_error,
-      [](std::string_view value) {
-        return plainroot::validation::Validators::Text::with(value)
-            .hasMaximumBytes(kMaximumDescriptionBytes)
-            .validate("description");
-      });
+      "description", false, description_error, domain::validate_description);
 
   plainroot::state::FormValidationRequest priority_request;
   if (form_state_.begin_validation("priority", priority_request) !=
@@ -1197,14 +1147,7 @@ void TodoListView::on_save() {
       priority_parse.ec == std::errc{} &&
       priority_parse.ptr ==
           priority_request.draft.data() + priority_request.draft.size();
-  const auto priority_validation = priority_parsed
-      ? plainroot::validation::Validators::Numbers::with<int64_t>(priority)
-            .isInRange(0, 2)
-            .validate("priority")
-      : plainroot::validation::Validators::Numbers::with<int64_t>(-1)
-            .isInRange(0, 2)
-            .validate("priority");
-  const bool priority_valid = priority_parsed && priority_validation.valid();
+  const bool priority_valid = priority_parsed && domain::valid_priority(priority);
   std::string priority_error =
       priority_valid ? std::string{} : std::string(_("Choose a priority"));
   std::vector<plainroot::state::FormDiagnostic> priority_diagnostics;
@@ -1233,9 +1176,7 @@ void TodoListView::on_save() {
   form.priority = priority;
   bool saved = false;
   bool limit_reached = false;
-  bool updated_existing = false;
-  const bool update_ok = update_state([this, &form, &saved, &limit_reached,
-                                       &updated_existing](
+  const bool update_ok = update_state([this, &form, &saved, &limit_reached](
           const plainroot::state::Snapshot& snapshot,
           plainroot::state::Transaction& transaction) {
         std::string document;
@@ -1245,36 +1186,19 @@ void TodoListView::on_save() {
             !get_unsigned(snapshot, next_id_key_, next_id) ||
             !decode_todos(document, todos))
           return PLAINROOT_STATE_CALLBACK_FAILED;
-        const auto existing = std::find_if(
-            todos.begin(), todos.end(), [&form](const Todo& todo) {
-              return todo.id == form.editing_id;
-            });
+        std::optional<domain::CreationTime> created_at;
         if (form.editing_id == 0) {
-          if (todos.size() >= kMaximumTodos || next_id == 0 ||
-              next_id == std::numeric_limits<uint64_t>::max()) {
-            limit_reached = true;
-            return PLAINROOT_STATE_CALLBACK_FAILED;
-          }
-          Todo todo;
-          todo.id = next_id++;
-          plainroot::core::datetime::Instant created_at;
-          if (plainroot::core::datetime::now(created_at) !=
-                  PLAINROOT_CORE_DATETIME_OK ||
-              created_at.unix_seconds < 0)
-            return PLAINROOT_STATE_CALLBACK_FAILED;
-          todo.created_at_unix_seconds =
-              static_cast<uint64_t>(created_at.unix_seconds);
-          todo.title = form.title;
-          todo.description = form.description;
-          todo.priority = std::clamp<int64_t>(form.priority, 0, 2);
-          todos.push_back(std::move(todo));
-          updated_existing = false;
-        } else {
-          if (existing == todos.end()) return PLAINROOT_STATE_CALLBACK_FAILED;
-          existing->title = form.title;
-          existing->description = form.description;
-          existing->priority = std::clamp<int64_t>(form.priority, 0, 2);
-          updated_existing = true;
+          plainroot::core::datetime::Instant now{};
+          if (plainroot::core::datetime::now(now) == PLAINROOT_CORE_DATETIME_OK &&
+              now.unix_seconds >= 0)
+            created_at = domain::CreationTime{now.unix_seconds, 0};
+        }
+        const auto outcome = domain::save_task(todos, next_id, form.editing_id,
+            {form.title, form.description, form.priority}, created_at);
+        if (outcome != domain::Result::ok) {
+          limit_reached = outcome == domain::Result::limit_reached ||
+                          outcome == domain::Result::id_exhausted;
+          return PLAINROOT_STATE_CALLBACK_FAILED;
         }
         auto result = transaction.set_text(todos_key_, encode_todos(todos));
         if (result == PLAINROOT_STATE_OK && form.editing_id == 0)
@@ -1304,7 +1228,7 @@ void TodoListView::on_save() {
     set_status(error);
     return;
   }
-  set_status(updated_existing ? _("Task updated.") : _("Task added."));
+  set_status(form.editing_id != 0 ? _("Task updated.") : _("Task added."));
 }
 
 void TodoListView::on_cancel() {
@@ -1388,9 +1312,8 @@ void TodoListView::refresh_form_from_state() {
       static_cast<uint32_t>(std::string_view(heading).size()));
 }
 
-bool TodoListView::mutate_todo(
-    uint64_t id, const std::function<void(Todo&)>& mutation) {
-  return update_state([this, id, &mutation](
+bool TodoListView::set_todo_done(uint64_t id, bool done) {
+  return update_state([this, id, done](
                           const plainroot::state::Snapshot& snapshot,
                           plainroot::state::Transaction& transaction) {
     std::string document;
@@ -1398,12 +1321,8 @@ bool TodoListView::mutate_todo(
     if (!get_text(snapshot, todos_key_, document) ||
         !decode_todos(document, todos))
       return PLAINROOT_STATE_CALLBACK_FAILED;
-    const auto found = std::find_if(
-        todos.begin(), todos.end(), [id](const Todo& todo) {
-          return todo.id == id;
-        });
-    if (found == todos.end()) return PLAINROOT_STATE_CALLBACK_FAILED;
-    mutation(*found);
+    if (domain::set_done(todos, id, done) != domain::Result::ok)
+      return PLAINROOT_STATE_CALLBACK_FAILED;
     return transaction.set_text(todos_key_, encode_todos(todos));
   });
 }
@@ -1417,12 +1336,8 @@ bool TodoListView::remove_todo(uint64_t id) {
     if (!get_text(snapshot, todos_key_, document) ||
         !decode_todos(document, todos))
       return PLAINROOT_STATE_CALLBACK_FAILED;
-    const auto found = std::find_if(
-        todos.begin(), todos.end(), [id](const Todo& todo) {
-          return todo.id == id;
-        });
-    if (found == todos.end()) return PLAINROOT_STATE_CALLBACK_FAILED;
-    todos.erase(found);
+    if (domain::remove_task(todos, id) != domain::Result::ok)
+      return PLAINROOT_STATE_CALLBACK_FAILED;
     return transaction.set_text(todos_key_, encode_todos(todos));
   });
   if (removed && editing_id_ == id) {
@@ -1442,7 +1357,7 @@ void TodoListView::on_checked_changed(plainroot_ui_widget* checkbox) {
   if (plainroot_ui_checkbox_get_checked_v1(checkbox, &checked) !=
       PLAINROOT_UI_RESULT_OK)
     return;
-  if (!mutate_todo(id, [checked](Todo& todo) { todo.done = checked != 0; }))
+  if (!set_todo_done(id, checked != 0))
     return;
   std::vector<Todo> todos;
   if (!read_todos(todos) || !refresh_task_summary(todos)) {

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "../todo_domain/task_domain.hpp"
+
 #include <plainroot/state/form.hpp>
 #include <plainroot/state/state.hpp>
 #include <plainroot/ui/widgets.h>
@@ -15,14 +17,7 @@ namespace todos {
 
 class TodoListView final {
  public:
-  struct Todo {
-    uint64_t id = 0;
-    uint64_t created_at_unix_seconds = 0;
-    int64_t priority = 1;
-    bool done = false;
-    std::string title;
-    std::string description;
-  };
+  using Todo = plainroot::todo::Task;
 
   TodoListView() = default;
   TodoListView(const TodoListView&) = delete;
@@ -84,8 +79,7 @@ class TodoListView final {
   void on_checked_changed(plainroot_ui_widget* checkbox);
   void on_edit(plainroot_ui_widget* button);
   void on_remove(plainroot_ui_widget* button);
-  bool mutate_todo(uint64_t id,
-                   const std::function<void(Todo&)>& mutation);
+  bool set_todo_done(uint64_t id, bool done);
   bool remove_todo(uint64_t id);
   void refresh_form_from_state();
   void set_status(std::string_view message);

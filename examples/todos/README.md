@@ -5,6 +5,8 @@ The list and editor follow the Tasks v1.0 reference layout. See the
 
 This is the C++ Todo app hosted by `plainroot-toolkit`. It demonstrates app-owned
 task and form state, validation, filtering, sorting, and add/edit/remove actions.
+The same [Todo rules](../todo_domain/README.md) serve the Lua example and the
+headless fixture.
 
 ## View it in Plainroot Designer
 

@@ -288,6 +288,7 @@ toolkit_lua_showcase_link_with = []
 toolkit_lua_showcase_cpp_args = []
 toolkit_lua_showcase_dependencies = []
 toolkit_lua_showcase_sources = []
+todo_domain_source = files('examples/todo_domain/task_domain.cpp')
 if not toolkit_lua_feature.disabled()
   config_dep = dependency(
     'plainroot-config', version: '>= 0.2.0', required: toolkit_lua_feature)

@@ -17,7 +17,8 @@ passes its handle to the Lua view. The controller outlives the view, so this
 example demonstrates app-owned form state and remains the source of truth if
 the host rebuilds or reloads the editor view.
 
-The collection is bounded to 50 in-memory tasks. The title must contain 3–80
+The [shared Todo rules](../todo_domain/README.md) also serve the C++ example and
+headless fixture. The collection is bounded to 50 in-memory tasks. The title must contain 3–80
 Unicode characters and no more than 256 bytes. The Lua form provides localized
 validation feedback, and the host repeats the same validation before accepting
 values. Descriptions are optional, multiline, and limited to 2,048 bytes.

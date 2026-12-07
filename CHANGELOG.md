@@ -14,3 +14,5 @@
   for its existing Lua configuration.
 - Announce the newly focused control to screen readers after the accessible
   tree is updated when a modal opens or closes.
+- Share Todo validation, task updates, and list ordering between the native
+  C++ and Lua examples and a headless fixture.
