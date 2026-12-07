@@ -563,8 +563,9 @@ PLAINROOT_TOOLKIT_LUA_API uint32_t plainroot_toolkit_lua_abi_version(void);
  * source `text`, a localized `accessible_name`, and optional `visible_lines`
  * and `viewport_width`. Labels, text inputs, and
  * buttons may share a string `binding`; a text input's `value` is its initial
- * value and bound labels or buttons display that value (a bound label may
- * omit `text`). A label-only or button-only binding can use its `text` as the
+ * value and bound labels, paragraphs or buttons display that value. Bound
+ * labels and paragraphs may omit `text` when sharing an initial value. A text
+ * display binding can use its `text` as the
  * initial value. Native code can update it. A button's `action` or
  * `destination` remains separate from its optional text `binding`.
  * Switches use `checked` and `binding` for boolean state; repeated switches

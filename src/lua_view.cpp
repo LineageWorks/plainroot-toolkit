@@ -2635,7 +2635,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
         return false;
       break;
     case NodeType::paragraph:
-      if (!object_keys_are(value, {"type", "text", "flex", "classes"},
+      if (!object_keys_are(value, {"type", "text", "flex", "classes", "binding", "state_key"},
                            path, error))
         return false;
       break;
@@ -3600,7 +3600,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
           return false;
       }
     }
-  } else if (output->type == NodeType::label) {
+  } else if (output->type == NodeType::label || output->type == NodeType::paragraph) {
     if (object_has(value, "children") || object_has(value, "spacing") ||
         object_has(value, "padding")) {
       *error = std::string(path) + " does not accept children or spacing";
@@ -3614,7 +3614,7 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
              &output->model_text_field,
              std::string(path) + ".text", error))) {
       if (error->empty())
-        *error = std::string(path) + " label requires text or a binding";
+        *error = std::string(path) + " requires text or a binding";
       return false;
     }
     if (object_has(value, "action") || object_has(value, "style") ||
@@ -3642,17 +3642,6 @@ bool parse_node(Value value, std::string_view path, uint32_t depth,
                " cannot use a shared binding inside a repeat template";
       return false;
     }
-  } else if (output->type == NodeType::paragraph) {
-    if (!object_has(value, "text") || object_has(value, "children") ||
-        object_has(value, "spacing") || object_has(value, "padding")) {
-      *error = std::string(path) + " paragraph requires text";
-      return false;
-    }
-    output->has_text = true;
-    if (!resolve_text_or_model_field(
-            field("text"), options, parameters, item_scope, &output->text,
-            &output->model_text_field, std::string(path) + ".text", error))
-      return false;
   } else if (output->type == NodeType::link) {
     const auto prefix = std::string(path) + ".";
     if (!resolve_text(field("text"), options, &output->text, prefix + "text", error) ||
@@ -5233,6 +5222,13 @@ initialize_form_controller(plainroot_toolkit_lua_view *view,
   }
 }
 
+plainroot_ui_result_v1 set_bound_text(plainroot_ui_widget *widget,
+                                      const char *text, uint32_t size) {
+  const auto result = plainroot_ui_widget_set_text_v1(widget, text, size);
+  return result == PLAINROOT_UI_RESULT_INVALID_ARGUMENT
+      ? plainroot_ui_rich_text_set_plain_text_v1(widget, text, size) : result;
+}
+
 plainroot_toolkit_lua_result_v1 refresh_form_projection(
     plainroot_toolkit_lua_view *view, std::string *error) {
   if (view == nullptr || view->form_controller == nullptr ||
@@ -5319,7 +5315,7 @@ plainroot_toolkit_lua_result_v1 refresh_form_projection(
     size_t applied_bindings = 0;
     for (auto &item : projection) {
       for (auto *widget : item.binding->widgets) {
-        if (plainroot_ui_widget_set_text_v1(
+        if (set_bound_text(
                 widget, item.draft.data(),
                 static_cast<uint32_t>(item.draft.size())) ==
             PLAINROOT_UI_RESULT_OK)
@@ -5327,7 +5323,7 @@ plainroot_toolkit_lua_result_v1 refresh_form_projection(
         for (size_t rollback = 0; rollback <= applied_bindings; ++rollback) {
           auto &previous = projection[rollback];
           for (auto *previous_widget : previous.binding->widgets)
-            (void)plainroot_ui_widget_set_text_v1(
+            (void)set_bound_text(
                 previous_widget, previous.old_draft.data(),
                 static_cast<uint32_t>(previous.old_draft.size()));
         }
@@ -5346,7 +5342,7 @@ plainroot_toolkit_lua_result_v1 refresh_form_projection(
         continue;
       for (auto &previous : projection)
         for (auto *widget : previous.binding->widgets)
-          (void)plainroot_ui_widget_set_text_v1(
+          (void)set_bound_text(
               widget, previous.old_draft.data(),
               static_cast<uint32_t>(previous.old_draft.size()));
       *error = "unable to refresh toolkit Lua form feedback";
@@ -5754,7 +5750,8 @@ bool collect_field_bindings(plainroot_toolkit_lua_view *view, const Node &node,
 
 bool collect_text_bindings(plainroot_toolkit_lua_view *view, const Node &node,
                            std::string_view path, std::string *error) {
-  if ((node.type == NodeType::label || node.type == NodeType::button) &&
+  if ((node.type == NodeType::label || node.type == NodeType::paragraph ||
+       node.type == NodeType::button) &&
       !node.binding.empty()) {
     auto found = view->bindings.find(node.binding);
     if (found == view->bindings.end()) {
@@ -6412,7 +6409,7 @@ void dispatch_string_changed(void *user_data, plainroot_ui_widget *source) {
                                 &error) != PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
         binding->value.swap(previous);
         binding->dirty = binding->value != binding->initial_value;
-        (void)plainroot_ui_widget_set_text_v1(
+        (void)set_bound_text(
             source, binding->value.data(),
             static_cast<uint32_t>(binding->value.size()));
         return;
@@ -6423,14 +6420,14 @@ void dispatch_string_changed(void *user_data, plainroot_ui_widget *source) {
         PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
       binding->value.swap(previous);
       binding->dirty = binding->value != binding->initial_value;
-      (void)plainroot_ui_widget_set_text_v1(
+      (void)set_bound_text(
           source, binding->value.data(),
           static_cast<uint32_t>(binding->value.size()));
       return;
     }
     for (auto *widget : binding->widgets) {
       if (widget != source)
-        (void)plainroot_ui_widget_set_text_v1(
+        (void)set_bound_text(
             widget, binding->value.data(),
             static_cast<uint32_t>(binding->value.size()));
     }
@@ -6788,19 +6785,26 @@ plainroot_ui_widget *build_node(
         binding->widgets.push_back(guard.widget);
       break;
     }
-    case NodeType::paragraph:
+    case NodeType::paragraph: {
+      auto *binding = node.binding.empty() ? nullptr : find_binding(view, node.binding);
+      if (!node.binding.empty() && binding == nullptr) {
+        *error = std::string(path) + " refers to a missing string binding";
+        return nullptr;
+      }
+      const auto &text = binding == nullptr ? node.text : binding->value;
       guard.widget = plainroot_ui_rich_text_create_v1(
           view->context, 0.0F, node.flex);
       if (guard.widget != nullptr &&
-          plainroot_ui_rich_text_append_v1(
-              guard.widget, node.text.data(),
-              static_cast<uint32_t>(node.text.size()),
-              PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0, nullptr, 0, nullptr,
-              nullptr) != PLAINROOT_UI_RESULT_OK) {
+          plainroot_ui_rich_text_set_plain_text_v1(
+              guard.widget, text.data(), static_cast<uint32_t>(text.size())) !=
+              PLAINROOT_UI_RESULT_OK) {
         *error = std::string(path) + " could not create wrapped text";
         return nullptr;
       }
+      if (guard.widget != nullptr && binding != nullptr)
+        binding->widgets.push_back(guard.widget);
       break;
+    }
     case NodeType::link: {
       auto* binding = register_link(view, node.action);
       guard.widget = plainroot_ui_link_create_v1(view->context, node.text.data(),
@@ -9248,7 +9252,7 @@ plainroot_toolkit_lua_view_form_reset_v1(plainroot_toolkit_lua_view *view,
         if (binding == nullptr)
           continue;
         for (auto *widget : binding->widgets)
-          (void)plainroot_ui_widget_set_text_v1(
+          (void)set_bound_text(
               widget, binding->value.data(),
               static_cast<uint32_t>(binding->value.size()));
       }
@@ -9258,7 +9262,7 @@ plainroot_toolkit_lua_view_form_reset_v1(plainroot_toolkit_lua_view *view,
       if (binding == nullptr)
         continue;
       for (auto *widget : binding->widgets) {
-        if (plainroot_ui_widget_set_text_v1(
+        if (set_bound_text(
                 widget, reset_values[index].data(),
                 static_cast<uint32_t>(reset_values[index].size())) !=
             PLAINROOT_UI_RESULT_OK) {
@@ -9572,12 +9576,12 @@ plainroot_toolkit_lua_view_set_string_v1(
     std::string new_value(value_utf8 == nullptr ? "" : value_utf8,
                           value_length);
     for (auto *widget : binding->widgets) {
-      if (plainroot_ui_widget_set_text_v1(
+      if (set_bound_text(
               widget, new_value.data(),
               static_cast<uint32_t>(new_value.size())) !=
           PLAINROOT_UI_RESULT_OK) {
         for (auto *rollback_widget : binding->widgets)
-          (void)plainroot_ui_widget_set_text_v1(
+          (void)set_bound_text(
               rollback_widget, binding->value.data(),
               static_cast<uint32_t>(binding->value.size()));
         set_error(error_buffer, error_buffer_size,
@@ -9600,7 +9604,7 @@ plainroot_toolkit_lua_view_set_string_v1(
         binding->value.swap(new_value);
         binding->dirty = binding->value != binding->initial_value;
         for (auto *widget : binding->widgets)
-          (void)plainroot_ui_widget_set_text_v1(
+          (void)set_bound_text(
               widget, binding->value.data(),
               static_cast<uint32_t>(binding->value.size()));
         set_error(error_buffer, error_buffer_size, state_error);
@@ -9614,7 +9618,7 @@ plainroot_toolkit_lua_view_set_string_v1(
       binding->value.swap(new_value);
       binding->dirty = binding->value != binding->initial_value;
       for (auto *widget : binding->widgets)
-        (void)plainroot_ui_widget_set_text_v1(
+        (void)set_bound_text(
             widget, binding->value.data(),
             static_cast<uint32_t>(binding->value.size()));
       set_error(error_buffer, error_buffer_size, form_error);

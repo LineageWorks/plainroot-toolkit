@@ -2657,6 +2657,33 @@ bool test_scoped_form_validation() {
                  "rejects only the submitted blank field");
 }
 
+bool test_bound_paragraph() {
+  Fixture fixture;
+  if (!fixture.initialize(R"(return { api_version = 1, root = {
+      type = 'column', children = {
+        { type = 'paragraph', text = 'Initial', binding = 'summary' },
+        { type = 'label', binding = 'summary' },
+      },
+    } })", nullptr, nullptr, 0, nullptr, nullptr, 0, 0, false, 225, 240))
+    return false;
+  auto *paragraph = view_child(fixture.view, 0);
+  auto *label = view_child(fixture.view, 1);
+  plainroot_ui_rect_v1 bounds{sizeof(bounds), 0, 0, 225, 240};
+  plainroot_ui_rect_v1 original{sizeof(original), 0, 0, 0, 0};
+  if (plainroot_ui_widget_bounds_v1(paragraph, &original) != PLAINROOT_UI_RESULT_OK)
+    return false;
+  const std::string message = "A longer graph summary keeps every word visible in a narrow application window.";
+  std::array<char, 512> error{};
+  plainroot_ui_rect_v1 wrapped{sizeof(wrapped), 0, 0, 0, 0};
+  return require(plainroot_toolkit_lua_view_set_string_v1(fixture.view, "summary", 7,
+                     message.data(), message.size(), error.data(), error.size()) ==
+                     PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
+                     plainroot_ui_context_layout_v1(fixture.context, &bounds) == PLAINROOT_UI_RESULT_OK &&
+                     plainroot_ui_widget_bounds_v1(paragraph, &wrapped) == PLAINROOT_UI_RESULT_OK &&
+                     wrapped.height > original.height && widget_accessible_name_is(label, message),
+                 "reflows a paragraph while updating another control that shares its binding");
+}
+
 bool test_manifest_view_validation() {
   Fixture fixture;
   if (!require(fixture.initialize(
@@ -3082,6 +3109,7 @@ int main() {
       !test_invalid_rich_text_documents() ||
       !test_responsive_view_document() ||
       !test_scoped_form_validation() ||
+      !test_bound_paragraph() ||
       !test_manifest_view_validation() ||
       !test_directory_manifest_view_reloads() ||
       !test_application_manifest_rejections_and_translation() ||

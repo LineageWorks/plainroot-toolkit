@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Lua paragraphs can share a live string binding and wrap the updated text.
 - Toolkit Lua 0.11.0 opens a bundle directory once for its manifest and views.
   It checks each candidate against the manifest and uses the retained directory
   for reloads.
