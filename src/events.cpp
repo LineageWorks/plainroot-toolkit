@@ -414,6 +414,7 @@ process_event(plainroot_toolkit_application *application,
       window->animation_tick_initialized = false;
       window->dirty = true;
       window->frame_pending = false;
+      window->reset_unavailable_frame_retry();
     }
     window->configured = (state.flags & PLAINROOT_WAYLAND_WINDOW_CONFIGURED) != 0;
     window->generation = state.generation;
@@ -468,6 +469,7 @@ process_event(plainroot_toolkit_application *application,
           window->dirty = true;
           window->frame_pending = false;
           window->renderer_reconcile_pending = true;
+          window->reset_unavailable_frame_retry();
         }
       } else if (window->renderer_instance_ready) {
         const auto prepare_result = prepare_window_renderer_surfaces(
@@ -490,6 +492,7 @@ process_event(plainroot_toolkit_application *application,
       ++window->frame_ready_sequence;
     window->frame_callback_armed = false;
     window->frame_pending = false;
+    window->reset_unavailable_frame_retry();
     notify_first_frame(window);
     if (!window->closed && window->frame_ready_callback)
       window->frame_ready_callback(window->frame_ready_user_data, window);
@@ -919,8 +922,8 @@ dispatch_events(plainroot_toolkit_application *application,
   for (const auto &window : application->windows) {
     if (window->closed) continue;
     if (window->configured && !window->suspended && window->dirty &&
-        window->reconcile_retry_at)
-      include_timeout(milliseconds_until(*window->reconcile_retry_at, now));
+        window->render_retry_at)
+      include_timeout(milliseconds_until(*window->render_retry_at, now));
     if (window->key_repeat_active)
       include_timeout(milliseconds_until(window->key_repeat_deadline, now));
     if (window->snackbar_deadline_active)

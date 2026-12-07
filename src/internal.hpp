@@ -311,7 +311,15 @@ struct plainroot_toolkit_window {
   // Target snapshots may change while graphics waits for presentation fences.
   // Reconcile the latest snapshot before submitting its generation or scale.
   bool renderer_reconcile_pending = false;
-  std::optional<std::chrono::steady_clock::time_point> reconcile_retry_at;
+  // Owner-thread deadline for pending reconciliation or an unavailable frame.
+  std::optional<std::chrono::steady_clock::time_point> render_retry_at;
+  std::chrono::milliseconds unavailable_frame_retry_delay{};
+
+  void reset_unavailable_frame_retry() {
+    if (unavailable_frame_retry_delay.count() == 0) return;
+    render_retry_at.reset();
+    unavailable_frame_retry_delay = {};
+  }
   bool dirty = true;
   bool ui_refresh_pending = false;
   bool animation_tick_initialized = false;

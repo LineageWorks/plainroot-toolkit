@@ -334,7 +334,8 @@ void close_window_backend(plainroot_toolkit_window *window) {
   window->frame_callback_armed = false;
   window->frame_pending = false;
   window->renderer_reconcile_pending = false;
-  window->reconcile_retry_at.reset();
+  window->render_retry_at.reset();
+  window->unavailable_frame_retry_delay = {};
 }
 
 void finalize_deferred_closes(plainroot_toolkit_application *application) {
@@ -561,10 +562,10 @@ plainroot_toolkit_result_v1 draw_window(plainroot_toolkit_window *window,
   if (window->renderer == nullptr || window->commands == nullptr ||
       !window->configured)
     return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
-  if (window->reconcile_retry_at &&
-      std::chrono::steady_clock::now() < *window->reconcile_retry_at)
+  if (window->render_retry_at &&
+      std::chrono::steady_clock::now() < *window->render_retry_at)
     return PLAINROOT_TOOLKIT_RESULT_OK;
-  window->reconcile_retry_at.reset();
+  window->render_retry_at.reset();
   if (window->render_in_flight)
     return PLAINROOT_TOOLKIT_RESULT_OK;
   if (profile_enabled()) {
@@ -616,7 +617,7 @@ plainroot_toolkit_result_v1 draw_window(plainroot_toolkit_window *window,
     // Retry through the event loop before submitting a new target generation.
     if (window->renderer_reconcile_pending) {
       // GPU fence completion has no descriptor in the Wayland event loop.
-      window->reconcile_retry_at =
+      window->render_retry_at =
           std::chrono::steady_clock::now() + std::chrono::milliseconds(8);
       profile_draw_phase("reconcile-pending", reconcile_started);
       return PLAINROOT_TOOLKIT_RESULT_OK;

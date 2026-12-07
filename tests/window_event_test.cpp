@@ -614,20 +614,67 @@ bool test_deferred_reconcile_wakes_idle_loop() {
     return plainroot::toolkit::dispatch_events(&application, timeout, nullptr, 0) ==
            PLAINROOT_TOOLKIT_RESULT_OK;
   };
-  window->reconcile_retry_at = std::chrono::steady_clock::now() +
-                               std::chrono::milliseconds(8);
+  window->render_retry_at = std::chrono::steady_clock::now() +
+                            std::chrono::milliseconds(8);
   const bool scheduled = poll(-1) && captured_dispatch_timeout >= 0 &&
                          captured_dispatch_timeout <= 8;
-  window->reconcile_retry_at = std::chrono::steady_clock::now();
+  window->render_retry_at = std::chrono::steady_clock::now();
   const bool due = poll(-1) && captured_dispatch_timeout == 0;
   window->suspended = true;
   const bool suspended = poll(-1) && captured_dispatch_timeout == -1;
   window->suspended = false;
-  window->reconcile_retry_at.reset();
+  window->render_retry_at.reset();
   const bool idle = poll(-1) && captured_dispatch_timeout == -1;
   g_main_context_unref(application.main_context);
   return require(scheduled && due && suspended && idle,
                  "deferred GPU reconciliation wakes a drawable window until retried");
+}
+
+bool test_unavailable_frame_retry_backs_off_until_compositor_progress() {
+  using namespace std::chrono_literals;
+  plainroot_toolkit_application application;
+  auto &window = application.windows.emplace_back(
+      std::make_unique<plainroot_toolkit_window>());
+  window->id = 1;
+  window->generation = 2;
+  const auto complete_unavailable = [&](uint64_t generation, uint64_t ready_sequence) {
+    auto &completion = window->renderer_completion.emplace();
+    completion.target_generation = generation;
+    completion.frame_ready_sequence = ready_sequence;
+    completion.command_revision = window->command_revision;
+    completion.frame_flags = PLAINROOT_GFX_VULKAN_FRAME_RESULT_RETRY_REQUIRED |
+                             PLAINROOT_GFX_VULKAN_FRAME_RESULT_TEMPORARILY_UNAVAILABLE;
+    window->dirty = false;
+    return plainroot::toolkit::dispatch_renderer_completions(&application, nullptr, 0) ==
+           PLAINROOT_TOOLKIT_RESULT_OK;
+  };
+  for (const auto delay : {2ms, 4ms, 8ms, 16ms, 32ms, 64ms, 128ms, 256ms,
+                           512ms, 1000ms, 1000ms}) {
+    const auto before = std::chrono::steady_clock::now();
+    if (!require(complete_unavailable(2, 0) && window->dirty &&
+                     window->unavailable_frame_retry_delay == delay &&
+                     window->render_retry_at && *window->render_retry_at >= before + delay,
+                 "unavailable frames retain content and use capped backoff"))
+      return false;
+  }
+
+  plainroot_wayland_event_v1 event{};
+  event.type = PLAINROOT_WAYLAND_EVENT_WINDOW_FRAME_READY;
+  event.window_id = window->id;
+  if (!require(plainroot::toolkit::process_event(&application, event, nullptr, 0) ==
+                   PLAINROOT_TOOLKIT_RESULT_OK && window->frame_ready_sequence == 1 &&
+                   !window->render_retry_at && window->dirty,
+               "a compositor callback makes a pending retry drawable immediately"))
+    return false;
+  if (!require(complete_unavailable(2, 0) && !window->render_retry_at,
+               "a completion queued before compositor progress cannot defer the retry"))
+    return false;
+  if (!require(complete_unavailable(2, 1) && window->unavailable_frame_retry_delay == 2ms,
+               "backoff restarts at its initial delay after compositor progress"))
+    return false;
+  return require(complete_unavailable(1, 1) && !window->render_retry_at &&
+                     window->renderer_reconcile_pending,
+                 "an obsolete target's completion cannot defer its replacement");
 }
 
 bool test_output_events_invalidate_snapshot() {
@@ -929,6 +976,7 @@ int main() {
       !test_keyboard_focus_observer() ||
       !test_first_frame_observer() || !test_window_gestures() ||
       !test_deferred_reconcile_wakes_idle_loop() ||
+      !test_unavailable_frame_retry_backs_off_until_compositor_progress() ||
       !test_snackbar_deadline_limits_event_wait())
     return 1;
   std::cout << "Toolkit window event and shortcut tests passed\n";
