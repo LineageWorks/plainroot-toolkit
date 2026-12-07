@@ -94,6 +94,9 @@ bool append_card(plainroot_ui_context *context, plainroot_ui_widget *parent,
          plainroot_ui_button_set_style_v1(
              launch, PLAINROOT_UI_BUTTON_STYLE_OUTLINED) ==
              PLAINROOT_UI_RESULT_OK &&
+         plainroot_ui_widget_set_tooltip_v1(
+             launch, detail_text, static_cast<uint32_t>(std::string_view(detail_text).size())) ==
+             PLAINROOT_UI_RESULT_OK &&
          add_child(parent, card, error) &&
          add_child(card, title, error) && add_child(card, detail, error) &&
          add_child(card, launch, error);

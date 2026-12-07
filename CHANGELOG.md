@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Demonstrate focus restoration from tooltip-bearing launch buttons in the
+  Showcase sheet examples.
 - Map custom terminal viewports to the AT-SPI Terminal role and publish their
   text after the render callback prepares the current viewport.
 - Restore keyboard and screen-reader focus to the invoking control when
