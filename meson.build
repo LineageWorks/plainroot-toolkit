@@ -126,11 +126,11 @@ pkg.generate(
 
 file_preview_feature = get_option('file_preview')
 if not file_preview_feature.disabled()
-  file_preview_version = '0.6.0'
-  preview_ui_dep = dependency('plainroot-ui', version: '>= 0.42.0', required: file_preview_feature)
+  file_preview_version = '0.6.1'
+  preview_ui_dep = dependency('plainroot-ui', version: '>= 0.49.1', required: file_preview_feature)
   preview_png_dep = dependency('libpng', required: file_preview_feature)
   preview_image_dep = dependency('plainroot-image', version: '>= 0.5.0', required: file_preview_feature)
-  preview_document_dep = dependency('plainroot-ui-mdviewer', version: '>= 0.3.0', required: file_preview_feature)
+  preview_document_dep = dependency('plainroot-ui-mdviewer', version: '>= 0.3.1', required: file_preview_feature)
   preview_source_dep = dependency('plainroot-source', version: '>= 0.2.0', required: file_preview_feature)
   video_deps = [
     dependency('libavformat', required: file_preview_feature),
@@ -161,7 +161,8 @@ if not file_preview_feature.disabled()
       subdir: 'plainroot/toolkit')
     pkg.generate(preview_lib, name: 'plainroot-toolkit-file-preview',
       description: 'Asynchronous local file preview pane for Toolkit applications',
-      version: file_preview_version, requires: ['plainroot-toolkit >= 0.30.0', 'plainroot-ui >= 0.45.0'], subdirs: '.')
+      version: file_preview_version, requires: ['plainroot-toolkit >= 0.30.0', 'plainroot-ui >= 0.49.1'],
+      requires_private: ['plainroot-ui-mdviewer >= 0.3.1'], subdirs: '.')
     preview_data_test = executable('file-preview-data-test', 'tests/file_preview_data_test.cpp',
       preview_data_sources, include_directories: include_directories('src'),
       dependencies: preview_data_deps, build_by_default: get_option('build_tests'))

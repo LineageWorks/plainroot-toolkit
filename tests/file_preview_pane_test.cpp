@@ -83,7 +83,7 @@ int main() {
     Fixture fixture;
     plainroot_toolkit_font_resolver_options_v1 font_options{};
     font_options.struct_size = sizeof(font_options);
-    font_options.language = "en";
+    font_options.language = "he-IL";
     auto *fonts = plainroot_toolkit_font_set_create_v1(&font_options);
     plainroot_ui_context_options_v5 options{};
     options.struct_size = sizeof(options);
@@ -92,8 +92,8 @@ int main() {
     options.base.base.base.struct_size = sizeof(options.base.base.base);
     auto &text = options.base.base.base.base;
     text.struct_size = sizeof(text);
-    text.language = "en";
-    text.text_direction = PLAINROOT_UI_TEXT_LTR;
+    text.language = "he-IL";
+    text.text_direction = PLAINROOT_UI_TEXT_RTL;
     std::unique_ptr<plainroot_ui_context, decltype(&plainroot_ui_context_destroy)> context(
         plainroot_toolkit_ui_context_create_with_fonts_v1(fonts, &options), plainroot_ui_context_destroy);
     plainroot_toolkit_font_set_destroy(fonts);
@@ -107,9 +107,10 @@ int main() {
     check(pane && plainroot_ui_widget_add_child_v1(root, plainroot_toolkit_file_preview_widget_v1(pane.get())) ==
                       PLAINROOT_UI_RESULT_OK &&
           plainroot_ui_context_set_root_v1(ctx, root) == PLAINROOT_UI_RESULT_OK, "attach preview");
-    const auto markdown = fixture.file("readme.md", "# Heading\n\n**Bold**");
+    const auto markdown = fixture.file("readme.md", "# Heading.\n\n**Bold.**\n\nאבג.\n");
     const auto code = fixture.file("script.py", "def greet():\n    return \"world\"\n");
-    const auto plain = fixture.file("note.txt", "**literal**");
+    const std::string plain_text = "English ends.\r\nאבג.\r\nSecond ends.\r\n**literal**";
+    const auto plain = fixture.file("note.txt", plain_text);
     const auto select = [&](const std::filesystem::path &path) {
       plainroot_toolkit_file_preview_select_v1(pane.get(), path.c_str());
     };
@@ -121,12 +122,20 @@ int main() {
     const auto wrapped = wait_for(ctx, "final_parameter");
     check(wrapped.baselines.size() > 1, "wrap a long source line in the preview");
     select(markdown);
-    auto document = wait_for(ctx, "Bold");
+    auto document = wait_for(ctx, "Bold.");
+    check(document.text.find("Heading.") != document.text.npos,
+          "English Markdown heading keeps its period at the end in an RTL interface");
     check(document.text.find('#') == document.text.npos && document.text.find('*') == document.text.npos,
           "render headings and emphasis");
     select(markdown);
     select(plain);
-    wait_for(ctx, "**literal**");
+    const auto mixed = wait_for(ctx, "Second ends.");
+    check(mixed.text.find("English ends.") != mixed.text.npos &&
+              mixed.text.find("**literal**") != mixed.text.npos && mixed.baselines.size() >= 4,
+          "plain text respects the content direction on either side of the Hebrew paragraph");
+    std::ifstream original(plain, std::ios::binary);
+    check(std::string(std::istreambuf_iterator<char>(original), {}) == plain_text,
+          "preview preserves the file bytes and line endings");
     select(fixture.file("empty.txt", ""));
     wait_for(ctx, "Empty");
     select(fixture.dir / "missing");

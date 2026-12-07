@@ -74,7 +74,8 @@ struct Pane : std::enable_shared_from_this<Pane> {
       plainroot_ui_mdviewer_options_v1 options{};
       options.struct_size = sizeof(options);
       options.extensions = PLAINROOT_UI_MDVIEWER_TABLES | PLAINROOT_UI_MDVIEWER_STRIKETHROUGH |
-                           PLAINROOT_UI_MDVIEWER_TASK_LISTS;
+                           PLAINROOT_UI_MDVIEWER_TASK_LISTS |
+                           PLAINROOT_UI_MDVIEWER_AUTO_PARAGRAPH_DIRECTION;
       options.code_viewport_width = document_width;
       Widget *document = nullptr;
       if (plainroot_ui_mdviewer_create_v1(context, text.data(), text.size(), &options,
@@ -82,6 +83,8 @@ struct Pane : std::enable_shared_from_this<Pane> {
         return document;
     }
     auto *body = plainroot_ui_rich_text_create_v1(context, document_width, 0);
+    if (!body) return nullptr;
+    (void)plainroot_ui_widget_set_text_direction_v1(body, PLAINROOT_UI_TEXT_DIRECTION_AUTO);
     if (plainroot_ui_rich_text_append_v1(body, text.data(), text.size(),
             PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0, nullptr, 0, nullptr, nullptr) != PLAINROOT_UI_RESULT_OK)
       return nullptr;

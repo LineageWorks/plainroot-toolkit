@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- File Preview 0.6.1 displays plain text and Markdown in each paragraph's
+  direction. English punctuation stays in place in Arabic and Hebrew sessions.
 - Lua paragraphs can share a live string binding and wrap the updated text.
 - Toolkit Lua 0.11.0 opens a bundle directory once for its manifest and views.
   It checks each candidate against the manifest and uses the retained directory
