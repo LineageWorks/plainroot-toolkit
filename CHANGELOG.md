@@ -7,3 +7,5 @@
   change lets the affected window retry immediately.
 - Preserve modal and window shortcut precedence when a held key repeats. The
   winning shortcut controls whether the repeat invokes an action.
+- File Preview 0.6.0 exposes a bounded GTK bookmarks reader for file browsers.
+  The reader preserves file order, user labels, and the original non-local URIs.

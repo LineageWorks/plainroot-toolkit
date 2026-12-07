@@ -126,6 +126,7 @@ pkg.generate(
 
 file_preview_feature = get_option('file_preview')
 if not file_preview_feature.disabled()
+  file_preview_version = '0.6.0'
   preview_ui_dep = dependency('plainroot-ui', version: '>= 0.42.0', required: file_preview_feature)
   preview_png_dep = dependency('libpng', required: file_preview_feature)
   preview_image_dep = dependency('plainroot-image', version: '>= 0.5.0', required: file_preview_feature)
@@ -147,19 +148,20 @@ if not file_preview_feature.disabled()
     preview_data_deps = [gio_dep, core_dep, preview_image_dep, preview_source_dep] + video_deps
     preview_lib = library('plainroot-toolkit-file-preview',
       'src/file_preview/pane.cpp', 'src/file_preview/actions.cpp', 'src/file_preview/file_copy.cpp',
-      'src/file_preview/directory_watch.cpp', 'src/file_preview/tile_images.cpp',
+      'src/file_preview/bookmarks.cpp', 'src/file_preview/directory_watch.cpp',
+      'src/file_preview/tile_images.cpp',
       'src/file_preview/thumbnail.cpp', preview_data_sources,
       dependencies: preview_data_deps + [preview_ui_dep, preview_document_dep, preview_png_dep],
       include_directories: include_directories('include'), link_with: toolkit_library,
       cpp_args: ['-DPLAINROOT_TOOLKIT_BUILD', '-fvisibility-inlines-hidden'],
-      version: '0.5.0', soversion: '0', gnu_symbol_visibility: 'hidden', install: true)
+      version: file_preview_version, soversion: '0', gnu_symbol_visibility: 'hidden', install: true)
     install_headers('include/plainroot/toolkit/file_preview.h', 'include/plainroot/toolkit/file_actions.h',
       'include/plainroot/toolkit/directory_watch.h', 'include/plainroot/toolkit/tile_images.h',
-      'include/plainroot/toolkit/browser_navigation.hpp',
+      'include/plainroot/toolkit/browser_navigation.hpp', 'include/plainroot/toolkit/file_bookmarks.h',
       subdir: 'plainroot/toolkit')
     pkg.generate(preview_lib, name: 'plainroot-toolkit-file-preview',
       description: 'Asynchronous local file preview pane for Toolkit applications',
-      version: '0.5.0', requires: ['plainroot-toolkit >= 0.30.0', 'plainroot-ui >= 0.45.0'], subdirs: '.')
+      version: file_preview_version, requires: ['plainroot-toolkit >= 0.30.0', 'plainroot-ui >= 0.45.0'], subdirs: '.')
     preview_data_test = executable('file-preview-data-test', 'tests/file_preview_data_test.cpp',
       preview_data_sources, include_directories: include_directories('src'),
       dependencies: preview_data_deps, build_by_default: get_option('build_tests'))
@@ -177,6 +179,10 @@ if not file_preview_feature.disabled()
       include_directories: include_directories('src'), dependencies: gio_dep,
       build_by_default: get_option('build_tests'))
     test('File actions copy and paste without overwriting', file_copy_test, timeout: 10)
+    file_bookmarks_test = executable('file-bookmarks-test', 'tests/file_bookmarks_test.cpp',
+      include_directories: include_directories('include'), dependencies: [ui_dep, render_dep, glib_dep],
+      link_with: preview_lib, build_by_default: get_option('build_tests'))
+    test('GTK bookmark order, local paths, and read bounds', file_bookmarks_test)
     preview_image_test = executable('file-preview-image-test', 'tests/file_preview_image_test.cpp',
       'src/file_preview/image_preview.cpp', include_directories: include_directories('src'),
       build_by_default: get_option('build_tests'))
