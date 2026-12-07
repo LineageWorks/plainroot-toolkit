@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Map custom terminal viewports to the AT-SPI Terminal role and publish their
+  text after the render callback prepares the current viewport.
 - Restore keyboard and screen-reader focus to the invoking control when
   returning from a portal file chooser.
 - File Preview 0.6.1 displays plain text and Markdown in each paragraph's

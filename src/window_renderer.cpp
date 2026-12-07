@@ -3,6 +3,7 @@
 #include "accessibility.hpp"
 
 #include <plainroot/render/text.h>
+#include <plainroot/ui/accessibility.h>
 
 #define VK_USE_PLATFORM_WAYLAND_KHR
 #include <vulkan/vulkan_wayland.h>
@@ -489,6 +490,7 @@ plainroot_toolkit_result_v1 refresh_window_ui(plainroot_toolkit_window *window,
   if (window->popup_parent != nullptr) window->popup_has_layout = true;
   record_profile(ProfileStage::layout, elapsed_ms(stage_started));
   sync_accessible_window(window);
+  const auto accessibility_revision = plainroot_ui_context_accessibility_revision_v1(window->ui_context);
   auto *next_commands = plainroot_render_command_list_v2_create();
   if (next_commands == nullptr) {
     set_error(error_buffer, error_buffer_size,
@@ -514,6 +516,8 @@ plainroot_toolkit_result_v1 refresh_window_ui(plainroot_toolkit_window *window,
     set_error(error_buffer, error_buffer_size, message);
     return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
   }
+  if (plainroot_ui_context_accessibility_revision_v1(window->ui_context) != accessibility_revision)
+    sync_accessible_window(window);
   sync_text_input(window);
   record_profile(ProfileStage::emit, elapsed_ms(stage_started));
   record_profile_commands(

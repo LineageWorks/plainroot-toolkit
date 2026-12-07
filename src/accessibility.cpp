@@ -294,9 +294,10 @@ AtkRole role_for(unsigned role, const plainroot_ui_accessible_details_v1 &d) {
     ATK_ROLE_ICON, ATK_ROLE_PANEL, ATK_ROLE_PUSH_BUTTON, ATK_ROLE_MENU, ATK_ROLE_MENU_ITEM,
     ATK_ROLE_SEPARATOR, ATK_ROLE_PROGRESS_BAR, ATK_ROLE_NOTIFICATION, ATK_ROLE_CALENDAR,
     ATK_ROLE_DATE_EDITOR, ATK_ROLE_LIST_ITEM, ATK_ROLE_TREE, ATK_ROLE_TREE_ITEM, ATK_ROLE_GROUPING,
-    ATK_ROLE_TABLE_ROW, ATK_ROLE_GROUPING, ATK_ROLE_PANEL, ATK_ROLE_TOOL_BAR
+    ATK_ROLE_TABLE_ROW, ATK_ROLE_GROUPING, ATK_ROLE_PANEL, ATK_ROLE_TOOL_BAR,
+    ATK_ROLE_TERMINAL
   };
-  static_assert(std::size(roles) == PLAINROOT_UI_WIDGET_TOOLBAR + 1);
+  static_assert(std::size(roles) == PLAINROOT_UI_WIDGET_TERMINAL + 1);
   if (d.protected_text) return ATK_ROLE_PASSWORD_TEXT;
   if (d.checkable && role == PLAINROOT_UI_WIDGET_MENU_ITEM) return ATK_ROLE_CHECK_MENU_ITEM;
   if (d.checkable && (role == PLAINROOT_UI_WIDGET_CHIP || role == PLAINROOT_UI_WIDGET_BUTTON))
@@ -424,7 +425,9 @@ void refresh_node(AtkObject *node, const plainroot_ui_widget *widget,
   states.set(ATK_STATE_EXPANDABLE, d.expandable);
   states.set(ATK_STATE_MODAL, role == ATK_ROLE_DIALOG);
   states.set(ATK_STATE_EDITABLE, d.editable);
-  states.set(ATK_STATE_MULTI_LINE, info.role == PLAINROOT_UI_WIDGET_TEXT_AREA);
+  states.set(ATK_STATE_MULTI_LINE, info.role == PLAINROOT_UI_WIDGET_TEXT_AREA ||
+      role == ATK_ROLE_TERMINAL);
+  states.set(ATK_STATE_READ_ONLY, role == ATK_ROLE_TERMINAL);
   states.set(ATK_STATE_SINGLE_LINE, info.role == PLAINROOT_UI_WIDGET_TEXT_FIELD);
   states.set(ATK_STATE_ENABLED, info.state & PLAINROOT_UI_WIDGET_STATE_ENABLED);
   states.set(ATK_STATE_SENSITIVE, states[ATK_STATE_ENABLED]);
