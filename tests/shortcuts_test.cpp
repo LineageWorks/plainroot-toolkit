@@ -140,5 +140,39 @@ int main() {
                    application, "help") == PLAINROOT_TOOLKIT_RESULT_OK &&
                    application->shortcuts.empty(),
                "removes an application binding by action ID")) return 1;
+
+  auto application_close = binding("application-close", PLAINROOT_TOOLKIT_KEY_ESCAPE, 0);
+  application_close.user_data = &application_calls;
+  application_close.flags = PLAINROOT_TOOLKIT_SHORTCUT_ALLOW_REPEAT;
+  if (!require(plainroot_toolkit_application_set_shortcuts_v1(
+                   application, &application_close, 1) == PLAINROOT_TOOLKIT_RESULT_OK &&
+                   plainroot_toolkit_window_set_shortcuts_v1(window, &close, 1) ==
+                       PLAINROOT_TOOLKIT_RESULT_OK,
+               "registers overlapping repeatable application and nonrepeatable window chords") ||
+      !require(plainroot::toolkit::invoke_shortcut(
+                   application, window, PLAINROOT_TOOLKIT_KEY_ESCAPE, 0, true) &&
+                   window_calls == 1 && application_calls == 1,
+               "a held window shortcut consumes the repeat without invoking the application action"))
+    return 1;
+
+  close.flags = PLAINROOT_TOOLKIT_SHORTCUT_ALLOW_REPEAT;
+  if (!require(plainroot_toolkit_window_set_shortcuts_v1(window, &close, 1) ==
+                   PLAINROOT_TOOLKIT_RESULT_OK &&
+                   plainroot::toolkit::invoke_shortcut(
+                       application, window, PLAINROOT_TOOLKIT_KEY_ESCAPE, 0, true) &&
+                   window_calls == 2 && application_calls == 1,
+               "repeats the winning window action when enabled")) return 1;
+
+  plainroot_toolkit_window parent;
+  window->modal_parent_window = &parent;
+  if (!require(plainroot::toolkit::invoke_shortcut(
+                   application, window, PLAINROOT_TOOLKIT_KEY_ESCAPE, 0, false) &&
+                   modal_calls == 1 && window_calls == 2 && application_calls == 1,
+               "the active modal chord shadows the window and application chords") ||
+      !require(plainroot::toolkit::invoke_shortcut(
+                   application, window, PLAINROOT_TOOLKIT_KEY_ESCAPE, 0, true) &&
+                   modal_calls == 1 && window_calls == 2 && application_calls == 1,
+               "a held modal shortcut consumes the repeat without reaching broader scopes"))
+    return 1;
   return 0;
 }
