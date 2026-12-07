@@ -16,3 +16,5 @@
   tree is updated when a modal opens or closes.
 - Share Todo validation, task updates, and list ordering between the native
   C++ and Lua examples and a headless fixture.
+- Preserve focus and text selection in bound Lua controls when a collection
+  refreshes the view. Lua Todo search keeps accepting input as results change.

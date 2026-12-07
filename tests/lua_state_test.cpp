@@ -2014,6 +2014,52 @@ bool test_host_model_repeat_and_refresh() {
   return true;
 }
 
+bool test_search_focus_after_collection_update() {
+  const std::string document = R"(return {api_version=1,root={type='column',children={
+    {type='search_field',accessible_name='Search tasks',binding='search',value='café'},
+    {type='repeat',collection='tasks',template={type='label',text={item='title'}}}
+  }}})";
+  using Field = plainroot_toolkit_model_field_definition_v1;
+  using Value = plainroot_toolkit_model_value_v1;
+  using Item = plainroot_toolkit_model_item_v1;
+  const Field fields[] = {{sizeof(Field), "title", 5, PLAINROOT_TOOLKIT_MODEL_VALUE_TEXT}};
+  Value title{sizeof(Value), PLAINROOT_TOOLKIT_MODEL_VALUE_TEXT, {}};
+  title.value.text = {"Draft", 5};
+  Value id{sizeof(Value), PLAINROOT_TOOLKIT_MODEL_VALUE_U64, {}};
+  id.value.u64 = 1;
+  const Item item{sizeof(Item), id, &title, 1};
+  plainroot_toolkit_model_collection_v1 collection{
+      sizeof(collection), "tasks", 5, PLAINROOT_TOOLKIT_MODEL_VALUE_U64,
+      fields, 1, &item, 1};
+  Fixture fixture;
+  if (!fixture.initialize(document, nullptr, nullptr, 0, nullptr, &collection, 1))
+    return false;
+  auto *search = view_child(fixture.view, 0);
+  if (!focus_widget(search) || plainroot_ui_widget_accessible_select_text_v1(search, 1, 5))
+    return false;
+  collection.items = nullptr;
+  collection.item_count = 0;
+  if (!require(plainroot_toolkit_lua_view_set_collection_v1(fixture.view, &collection,
+                 nullptr, 0) == PLAINROOT_TOOLKIT_LUA_RESULT_OK,
+               "replace a collection next to a focused search field"))
+    return false;
+
+  search = view_child(fixture.view, 0);
+  plainroot_ui_accessible_details_v1 detail{};
+  detail.struct_size = sizeof(detail);
+  if (!require(widget_is_focused(search) &&
+               !plainroot_ui_widget_accessible_details_v1(search, &detail) &&
+               detail.anchor_byte == 1 && detail.caret_byte == 5,
+               "collection replacement retains search focus and UTF-8 selection"))
+    return false;
+  if (plainroot_ui_context_insert_text_v1(fixture.context, "x", 1)) return false;
+  const char *value = nullptr;
+  uint32_t length = 0;
+  return require(!plainroot_toolkit_lua_view_get_string_v1(fixture.view, "search", 6,
+                     &value, &length, nullptr, 0) && std::string_view(value, length) == "cx",
+                 "typing continues in the search field after the replacement");
+}
+
 bool test_writable_repeat() {
   const std::string document = R"(return {api_version=1,root={
     type='repeat',collection='tasks',template={type='column',children={
@@ -2947,6 +2993,7 @@ int main() {
       !test_old_options_prefix() ||
       !test_typed_host_actions_and_reload() ||
       !test_host_model_repeat_and_refresh() ||
+      !test_search_focus_after_collection_update() ||
       !test_writable_repeat() || !test_numeric_row_edits() ||
       !test_repeat_expansion_byte_limit() ||
       !test_adaptive_grid_document() ||

@@ -7591,13 +7591,15 @@ plainroot_ui_widget *bound_widget(const plainroot_toolkit_lua_boolean_binding::W
 plainroot_ui_widget *bound_widget(const std::pair<plainroot_ui_widget *, bool> &peer) { return peer.first; }
 
 struct ModelFocusSnapshot {
-  bool valid = false;
+  enum class Binding { none, text, boolean, number };
+  bool in_row = false;
   std::string repeat_id;
   ModelScalar key;
   size_t position = 0;
   plainroot_ui_widget *widget = nullptr;
   std::vector<ModelScalar> old_keys;
-  std::string row_binding;
+  std::string binding_id;
+  Binding binding = Binding::none;
   size_t binding_peer = 0;
   size_t anchor = 0, caret = 0;
   bool editable = false;
@@ -7606,44 +7608,49 @@ struct ModelFocusSnapshot {
 ModelFocusSnapshot capture_model_focus(
     const plainroot_toolkit_lua_view *view) {
   ModelFocusSnapshot snapshot;
+  const auto capture_binding = [&snapshot](const auto &bindings,
+                                            ModelFocusSnapshot::Binding kind) {
+    for (const auto &[id, binding] : bindings) {
+      if (binding->row_field.has_value() != snapshot.in_row) continue;
+      for (size_t i = 0; i < binding->widgets.size(); ++i) {
+        if (bound_widget(binding->widgets[i]) != snapshot.widget) continue;
+        snapshot.binding_id = id;
+        snapshot.binding = kind;
+        snapshot.binding_peer = i;
+        return true;
+      }
+    }
+    return false;
+  };
   for (const auto &row : view->model_rows) {
     auto *focused = focused_widget_in_subtree(row.widget);
     if (focused == nullptr) continue;
-    snapshot.valid = true;
+    snapshot.in_row = true;
     snapshot.repeat_id = row.repeat_id;
     snapshot.key = row.key;
     snapshot.widget = focused;
-    const auto capture_binding = [&](const auto &bindings) {
-      for (const auto &[id, binding] : bindings) {
-        if (!binding->row_field) continue;
-        for (size_t i = 0; i < binding->widgets.size(); ++i) {
-          if (bound_widget(binding->widgets[i]) == focused) {
-            snapshot.row_binding = id;
-            snapshot.binding_peer = i;
-            return true;
-          }
-        }
-      }
-      return false;
-    };
-    if (capture_binding(view->bindings)) {
-      plainroot_ui_accessible_details_v1 detail{};
-      detail.struct_size = sizeof(detail);
-      if (!plainroot_ui_widget_accessible_details_v1(focused, &detail)) {
-        snapshot.editable = detail.editable;
-        snapshot.caret = detail.caret_byte;
-        snapshot.anchor = detail.anchor_byte;
-      }
-    } else if (!capture_binding(view->boolean_bindings)) {
-      capture_binding(view->number_bindings);
-    }
     for (const auto &same_repeat : view->model_rows) {
       if (same_repeat.repeat_id != row.repeat_id) continue;
       if (same_repeat.widget == row.widget)
         snapshot.position = snapshot.old_keys.size();
       snapshot.old_keys.push_back(same_repeat.key);
     }
-    return snapshot;
+    break;
+  }
+  if (!snapshot.in_row) snapshot.widget = focused_widget_in_subtree(view->root);
+  if (snapshot.widget != nullptr) {
+    using Binding = ModelFocusSnapshot::Binding;
+    if (capture_binding(view->bindings, Binding::text)) {
+      plainroot_ui_accessible_details_v1 detail{};
+      detail.struct_size = sizeof(detail);
+      if (!plainroot_ui_widget_accessible_details_v1(snapshot.widget, &detail)) {
+        snapshot.editable = detail.editable;
+        snapshot.caret = detail.caret_byte;
+        snapshot.anchor = detail.anchor_byte;
+      }
+    } else if (!capture_binding(view->boolean_bindings, Binding::boolean)) {
+      capture_binding(view->number_bindings, Binding::number);
+    }
   }
   return snapshot;
 }
@@ -7667,9 +7674,46 @@ const ModelRepeatWidget *find_model_repeat(
 
 void restore_model_focus(const plainroot_toolkit_lua_view *view,
                          const ModelFocusSnapshot &snapshot) {
-  if (!snapshot.valid) return;
-  const size_t same_row = find_model_row(view, snapshot.repeat_id,
-                                         snapshot.key);
+  if (snapshot.widget == nullptr) return;
+  const auto restore_binding = [&](const auto &bindings) {
+    auto binding = bindings.find(snapshot.binding_id);
+    if (binding == bindings.end() || binding->second->widgets.empty() ||
+        binding->second->row_field.has_value() != snapshot.in_row)
+      return false;
+    const auto &peers = binding->second->widgets;
+    auto *widget = bound_widget(peers[std::min(snapshot.binding_peer, peers.size() - 1)]);
+    if (plainroot_ui_widget_accessibility_perform_action_v1(widget, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS))
+      return false;
+    if (snapshot.editable) {
+      plainroot_ui_accessible_details_v1 detail{};
+      detail.struct_size = sizeof(detail);
+      if (!plainroot_ui_widget_accessible_details_v1(widget, &detail) && detail.editable) {
+        auto boundary = [&](size_t index) {
+          index = std::min(index, detail.text_length);
+          while (index && index < detail.text_length &&
+                 (static_cast<unsigned char>(detail.text_utf8[index]) & 0xc0) == 0x80) --index;
+          return index;
+        };
+        plainroot_ui_widget_accessible_select_text_v1(widget, boundary(snapshot.anchor), boundary(snapshot.caret));
+      }
+    }
+    return true;
+  };
+  const auto restore_bound_widget = [&] {
+    switch (snapshot.binding) {
+    case ModelFocusSnapshot::Binding::text: return restore_binding(view->bindings);
+    case ModelFocusSnapshot::Binding::boolean: return restore_binding(view->boolean_bindings);
+    case ModelFocusSnapshot::Binding::number: return restore_binding(view->number_bindings);
+    case ModelFocusSnapshot::Binding::none: return false;
+    }
+    return false;
+  };
+  // Replacing a collection also replaces bound controls outside its repeat.
+  if (!snapshot.in_row) {
+    (void)restore_bound_widget();
+    return;
+  }
+  const size_t same_row = find_model_row(view, snapshot.repeat_id, snapshot.key);
   if (same_row != std::numeric_limits<size_t>::max()) {
     auto *row = view->model_rows[same_row].widget;
     if (widget_in_subtree(row, snapshot.widget) &&
@@ -7677,31 +7721,7 @@ void restore_model_focus(const plainroot_toolkit_lua_view *view,
             snapshot.widget, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS) ==
             PLAINROOT_UI_RESULT_OK)
       return;
-    const auto restore_binding = [&](const auto &bindings) {
-      auto binding = bindings.find(snapshot.row_binding);
-      if (binding == bindings.end() || binding->second->widgets.empty()) return false;
-      const auto &peers = binding->second->widgets;
-      auto *widget = bound_widget(peers[std::min(snapshot.binding_peer, peers.size() - 1)]);
-      if (plainroot_ui_widget_accessibility_perform_action_v1(widget, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS))
-        return false;
-      if (snapshot.editable) {
-        plainroot_ui_accessible_details_v1 detail{};
-        detail.struct_size = sizeof(detail);
-        if (!plainroot_ui_widget_accessible_details_v1(widget, &detail) && detail.editable) {
-          auto boundary = [&](size_t index) {
-            index = std::min(index, detail.text_length);
-            while (index && index < detail.text_length &&
-                   (static_cast<unsigned char>(detail.text_utf8[index]) & 0xc0) == 0x80) --index;
-            return index;
-          };
-          plainroot_ui_widget_accessible_select_text_v1(widget, boundary(snapshot.anchor), boundary(snapshot.caret));
-        }
-      }
-      return true;
-    };
-    if (!snapshot.row_binding.empty() && (restore_binding(view->bindings) || restore_binding(view->boolean_bindings) ||
-                                          restore_binding(view->number_bindings))) return;
-    if (try_focus_subtree(row, false)) return;
+    if (restore_bound_widget() || try_focus_subtree(row, false)) return;
   }
 
   for (size_t index = snapshot.position + 1;
