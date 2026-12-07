@@ -1,6 +1,8 @@
 #include "internal.hpp"
 
+#include <fontconfig/fontconfig.h>
 #include <glib.h>
+#include <plainroot/ui/accessibility.h>
 #include <systemd/sd-bus.h>
 
 #include <atomic>
@@ -10,7 +12,9 @@
 #include <cerrno>
 #include <cstdio>
 #include <cstring>
+#include <fstream>
 #include <iostream>
+#include <iterator>
 #include <memory>
 #include <mutex>
 #include <poll.h>
@@ -531,9 +535,12 @@ struct Completion {
   std::string local_path;
   std::string error;
   std::thread::id callback_thread;
+  bool queue_focus_transfer = false;
 };
 
-void completed(void *user_data, plainroot_toolkit_window *,
+std::deque<plainroot_wayland_event_v1> queued_wayland_events;
+
+void completed(void *user_data, plainroot_toolkit_window *window,
                plainroot_toolkit_file_chooser_result_v1 result,
                const plainroot_toolkit_file_selection_v1 *selections,
                uint32_t selection_count, const char *error) {
@@ -541,6 +548,15 @@ void completed(void *user_data, plainroot_toolkit_window *,
   ++completion.calls;
   completion.result = result;
   completion.callback_thread = std::this_thread::get_id();
+  if (completion.queue_focus_transfer) {
+    plainroot_wayland_event_v1 event{};
+    event.struct_size = sizeof(event);
+    event.window_id = window->id;
+    event.type = PLAINROOT_WAYLAND_EVENT_KEYBOARD_FOCUS_OUT;
+    queued_wayland_events.push_back(event);
+    event.type = PLAINROOT_WAYLAND_EVENT_KEYBOARD_FOCUS_IN;
+    queued_wayland_events.push_back(event);
+  }
   if (selection_count != 0U && selections != nullptr) {
     for (uint32_t index = 0; index < selection_count; ++index) {
       if (selections[index].uri_utf8 != nullptr)
@@ -799,6 +815,71 @@ bool test_portal_dismissal(MockPortal &portal) {
          require(completion.result == PLAINROOT_TOOLKIT_FILE_CHOOSER_CANCELLED,
                  "portal dismissal maps to cancelled") &&
          require(completion.calls == 1U, "dismissal callback runs once");
+}
+
+bool test_portal_focus_restore(MockPortal &portal) {
+  FcPattern *query = FcNameParse(reinterpret_cast<const FcChar8 *>("sans-serif"));
+  FcConfigSubstitute(nullptr, query, FcMatchPattern);
+  FcDefaultSubstitute(query);
+  FcResult match_result;
+  FcPattern *match = FcFontMatch(nullptr, query, &match_result);
+  FcPatternDestroy(query);
+  FcChar8 *filename = nullptr;
+  const bool found = match && FcPatternGetString(match, FC_FILE, 0, &filename) == FcResultMatch;
+  std::ifstream input(found ? reinterpret_cast<const char *>(filename) : "", std::ios::binary);
+  if (match) FcPatternDestroy(match);
+  if (!require(input.is_open(), "load a fixture font")) return false;
+  std::vector<char> font{std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
+  plainroot_ui_context_options_v1 options{};
+  options.struct_size = sizeof(options);
+  options.font_data = font.data();
+  options.font_data_size = font.size();
+  options.text_direction = PLAINROOT_UI_TEXT_LTR;
+  const std::unique_ptr<plainroot_ui_context, decltype(&plainroot_ui_context_destroy)>
+      context(plainroot_ui_context_create_v1(&options), plainroot_ui_context_destroy);
+  if (!require(context != nullptr, "create a caller UI context")) return false;
+  auto *root = plainroot_ui_box_create_v1(context.get(), PLAINROOT_UI_AXIS_VERTICAL, 0, 1);
+  auto *opener = plainroot_ui_button_create_v1(context.get(), "Open", 4, 0, nullptr, nullptr);
+  if (!require(root && opener && plainroot_ui_widget_add_child_v1(root, opener) == PLAINROOT_UI_RESULT_OK &&
+                   plainroot_ui_context_set_root_v1(context.get(), root) == PLAINROOT_UI_RESULT_OK,
+               "install the invoking control")) return false;
+  uint64_t id = 0;
+  plainroot_ui_widget_get_accessibility_id_v1(opener, &id);
+  if (!require(id != 0, "invoking control has an accessibility ID")) return false;
+
+  Fixture fixture;
+  fixture.window->ui_context = context.get();
+  using namespace plainroot::toolkit;
+  const auto focus_event = [&](auto type) {
+    plainroot_wayland_event_v1 event{};
+    event.struct_size = sizeof(event);
+    event.window_id = fixture.window->id;
+    event.type = type;
+    return process_event(&fixture.application, event, nullptr, 0) == PLAINROOT_TOOLKIT_RESULT_OK;
+  };
+  Completion completion;
+  focus_control(context.get(), id);
+  const auto previous_requests = portal.requests();
+  if (!require(focused_control_id(context.get()) == id &&
+                   show(fixture, completion, "focus") == PLAINROOT_TOOLKIT_RESULT_OK &&
+                   wait_for_open_call(fixture, portal, previous_requests + 1U),
+               "focused caller opens a chooser") ||
+      !require(focus_event(PLAINROOT_WAYLAND_EVENT_KEYBOARD_FOCUS_OUT) &&
+                   focused_control_id(context.get()) == 0,
+               "caller relinquishes focus while the chooser is open") ||
+      !require(plainroot_toolkit_window_cancel_file_chooser_v1(fixture.window) == PLAINROOT_TOOLKIT_RESULT_OK &&
+                   completion.calls == 1U && !fixture.window->active_file_chooser,
+               "request finishes before the compositor returns focus") ||
+      !require(focus_event(PLAINROOT_WAYLAND_EVENT_KEYBOARD_FOCUS_IN) &&
+                   focused_control_id(context.get()) == id,
+               "focus returns to the invoking control")) return false;
+
+  Completion early_response;
+  early_response.queue_focus_transfer = true;
+  return require(show(fixture, early_response, "dismiss") == PLAINROOT_TOOLKIT_RESULT_OK &&
+                     pump_until(fixture, [&] { return early_response.calls == 1U; }) &&
+                     queued_wayland_events.empty() && focused_control_id(context.get()) == id,
+                 "focus returns when a portal response precedes queued compositor focus events");
 }
 
 bool test_save_files(MockPortal &portal) {
@@ -1072,8 +1153,11 @@ extern "C" int plainroot_wayland_display_dispatch_with_fds_v1(
 }
 
 extern "C" int plainroot_wayland_display_next_event(
-    plainroot_wayland_display *, plainroot_wayland_event_v1 *) {
-  return 0;
+    plainroot_wayland_display *, plainroot_wayland_event_v1 *event) {
+  if (queued_wayland_events.empty()) return 0;
+  *event = queued_wayland_events.front();
+  queued_wayland_events.pop_front();
+  return 1;
 }
 
 extern "C" int plainroot_wayland_display_next_presentation_feedback_v1(
@@ -1092,6 +1176,7 @@ int main() {
                  test_extended_chooser_cancellation(portal) &&
                  test_extended_chooser_rejects_invalid_filter_index(portal) &&
                  test_portal_dismissal(portal) &&
+                 test_portal_focus_restore(portal) &&
                  test_save_files(portal) &&
                  test_save_files_rejects_paths(portal) &&
                  test_explicit_cancel(portal) &&

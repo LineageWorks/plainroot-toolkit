@@ -232,6 +232,8 @@ struct plainroot_toolkit_window {
   std::unique_ptr<plainroot_toolkit_dialog_state> active_dialog;
   std::unique_ptr<plainroot_toolkit_sheet_state> active_sheet;
   std::shared_ptr<plainroot_toolkit_file_chooser_state> active_file_chooser;
+  uint64_t file_chooser_restore_focus_id = 0;
+  bool file_chooser_completed_before_wayland_dispatch = false;
   plainroot_render_image_id about_logo_image_id = 0;
   uint64_t about_logo_image_revision = 0;
   void *user_data = nullptr;
@@ -413,6 +415,8 @@ void dispatch_settings(plainroot_toolkit_application *application);
 void sync_window_theme(plainroot_toolkit_window &window);
 bool profile_enabled();
 bool transient_blocks_input(const plainroot_toolkit_window *window);
+uint64_t focused_control_id(plainroot_ui_context *context);
+void focus_control(plainroot_ui_context *context, uint64_t id);
 void initialize_dialog_focus(plainroot_toolkit_window *dialog);
 void attach_modal_dialog(plainroot_toolkit_window *parent, plainroot_toolkit_window *dialog);
 void detach_modal_dialog(plainroot_toolkit_window *dialog);

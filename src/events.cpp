@@ -520,15 +520,25 @@ process_event(plainroot_toolkit_application *application,
     if (window->closed) return PLAINROOT_TOOLKIT_RESULT_OK;
     return request_window_ui_refresh(window, error_buffer, error_buffer_size);
   }
-  case PLAINROOT_WAYLAND_EVENT_KEYBOARD_FOCUS_IN:
+  case PLAINROOT_WAYLAND_EVENT_KEYBOARD_FOCUS_IN: {
     window->keyboard_focused = true;
-    if (window->modal_parent_window && !transient_blocks_input(window)) initialize_dialog_focus(window);
-    if (window->keyboard_focus_callback != nullptr)
+    const auto chooser_focus = std::exchange(window->file_chooser_restore_focus_id, 0);
+    if (!transient_blocks_input(window)) {
+      if (chooser_focus && !focused_control_id(window->ui_context))
+        focus_control(window->ui_context, chooser_focus);
+      if (!window->closed && window->modal_parent_window) initialize_dialog_focus(window);
+    }
+    if (!window->closed && window->keyboard_focus_callback != nullptr)
       window->keyboard_focus_callback(window->keyboard_focus_user_data, window, 1);
     if (window->configured && !window->closed && window->ui_context && window->commands)
       return request_window_ui_refresh(window, error_buffer, error_buffer_size);
     return PLAINROOT_TOOLKIT_RESULT_OK;
+  }
   case PLAINROOT_WAYLAND_EVENT_KEYBOARD_FOCUS_OUT: {
+    if (window->active_file_chooser || window->file_chooser_completed_before_wayland_dispatch) {
+      if (const auto focused = focused_control_id(window->ui_context))
+        window->file_chooser_restore_focus_id = focused;
+    }
     window->keyboard_focused = false;
     reset_compose(window);
     if (window->ime_entered && window->ui_context) plainroot_ui_context_clear_preedit_v1(window->ui_context);
@@ -983,6 +993,8 @@ dispatch_events(plainroot_toolkit_application *application,
     if (result != PLAINROOT_TOOLKIT_RESULT_OK)
       return result;
   }
+  for (const auto &window : application->windows)
+    window->file_chooser_completed_before_wayland_dispatch = false;
   plainroot_wayland_presentation_feedback_v1 presentation{};
   presentation.struct_size = sizeof(presentation);
   while (plainroot_wayland_display_next_presentation_feedback_v1(

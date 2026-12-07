@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Restore keyboard and screen-reader focus to the invoking control when
+  returning from a portal file chooser.
 - File Preview 0.6.1 displays plain text and Markdown in each paragraph's
   direction. English punctuation stays in place in Arabic and Hebrew sessions.
 - Lua paragraphs can share a live string binding and wrap the updated text.

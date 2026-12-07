@@ -25,6 +25,19 @@ static plainroot_ui_widget *focused_control(plainroot_ui_context *context) {
   return nullptr;
 }
 
+uint64_t focused_control_id(plainroot_ui_context *context) {
+  uint64_t id = 0;
+  if (auto *focused = focused_control(context))
+    plainroot_ui_widget_get_accessibility_id_v1(focused, &id);
+  return id;
+}
+
+void focus_control(plainroot_ui_context *context, uint64_t id) {
+  if (!context || !id) return;
+  if (auto *widget = plainroot_ui_context_accessible_widget_v1(context, id))
+    plainroot_ui_widget_accessibility_perform_action_v1(widget, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
+}
+
 void initialize_dialog_focus(plainroot_toolkit_window *dialog) {
   if (!focused_control(dialog->ui_context))
     model::try_focus_subtree(active_surface(dialog->ui_context, 0), false);
@@ -38,8 +51,7 @@ void attach_modal_dialog(plainroot_toolkit_window *parent, plainroot_toolkit_win
   parent->pointer_button_down = false;
   parent->compose_field = 0;
   if (parent->compose) xkb_compose_state_reset(parent->compose.get());
-  if (auto *focused = focused_control(parent->ui_context))
-    plainroot_ui_widget_get_accessibility_id_v1(focused, &dialog->restore_focus_id);
+  dialog->restore_focus_id = focused_control_id(parent->ui_context);
   // Focus and gesture callbacks may close either window during attachment.
   const bool dispatching = parent->application->dispatching;
   parent->application->dispatching = true;
@@ -63,11 +75,7 @@ void detach_modal_dialog(plainroot_toolkit_window *dialog) {
   dialog->modal_parent_window = nullptr;
   parent->modal_child_window = nullptr;
   if (parent->closed || parent->application->shutting_down) return;
-  if (dialog->restore_focus_id && parent->ui_context) {
-    if (auto *widget = plainroot_ui_context_accessible_widget_v1(
-            parent->ui_context, dialog->restore_focus_id))
-      plainroot_ui_widget_accessibility_perform_action_v1(widget, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
-  }
+  focus_control(parent->ui_context, dialog->restore_focus_id);
   parent->ui_refresh_pending = true;
 }
 

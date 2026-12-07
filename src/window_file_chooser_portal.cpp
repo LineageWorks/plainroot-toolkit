@@ -675,8 +675,11 @@ void complete_chooser(const StateRef &state,
   state->completed_v2 = nullptr;
   state->user_data = nullptr;
   state->notify = false;
-  if (window != nullptr && window->active_file_chooser.get() == state.get())
+  if (window != nullptr && window->active_file_chooser.get() == state.get()) {
+    // The portal response can be dispatched before queued Wayland focus events.
+    window->file_chooser_completed_before_wayland_dispatch = true;
     window->active_file_chooser.reset();
+  }
   if (!notify || (callback == nullptr && callback_v2 == nullptr) ||
       window == nullptr)
     return;
