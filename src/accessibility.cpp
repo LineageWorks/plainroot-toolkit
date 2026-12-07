@@ -12,6 +12,7 @@
 #include <cmath>
 #include <cstring>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -24,6 +25,7 @@ struct Payload {
   std::vector<AtkObject *> children; // Window cache holds each child's reference.
   States states;
   bool published = false;
+  bool pending_focus = false;
   plainroot_ui_rect_v1 bounds{};
   std::vector<uint32_t> actions;
   std::string text, value_text;
@@ -320,13 +322,25 @@ std::vector<uint32_t> actions_for(AtkRole role, bool expandable) {
 }
 
 void set_states(AtkObject *node, const States &states) {
-  auto previous = data(node).states;
-  data(node).states = states;
-  if (!data(node).published) return;
-  auto changed = previous ^ states;
+  auto &payload = data(node);
+  auto changed = payload.states ^ states;
+  payload.states = states;
+  if (changed[ATK_STATE_FOCUSED]) {
+    payload.pending_focus = states[ATK_STATE_FOCUSED];
+    if (payload.pending_focus) changed.reset(ATK_STATE_FOCUSED);
+  }
+  if (!payload.published) return;
   for (size_t i = 1; i < changed.size(); ++i)
     if (changed[i]) atk_object_notify_state_change(node, i, states[i]);
 }
+
+void notify_focus(AtkObject *node) {
+  auto &payload = data(node);
+  if (std::exchange(payload.pending_focus, false))
+    atk_object_notify_state_change(node, ATK_STATE_FOCUSED, TRUE);
+  for (auto *child : payload.children) notify_focus(child);
+}
+
 void publish_subtree(AtkObject *node) {
   if (data(node).published) return;
   data(node).published = true;
@@ -623,6 +637,9 @@ void attach(plainroot_toolkit_window *window, WindowTree &tree) {
     detach(it->second);
     it = tree.nodes.erase(it);
   }
+  // A focused control can enter the tree with a modal or when a modal closes.
+  // Let AT-SPI clients discover it before announcing the focus change.
+  notify_focus(tree.frame);
   plainroot_ui_accessibility_event_v1 event{};
   event.struct_size = sizeof(event);
   while (plainroot_ui_context_next_accessibility_event_v1(window->ui_context, &event) == PLAINROOT_UI_RESULT_OK &&

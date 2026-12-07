@@ -12,3 +12,5 @@
 - Add the optional Shortcut Config 0.1.0 companion for loading and validating
   shortcut overrides before applying them in one operation. Showcase uses it
   for its existing Lua configuration.
+- Announce the newly focused control to screen readers after the accessible
+  tree is updated when a modal opens or closes.
