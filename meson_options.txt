@@ -34,3 +34,6 @@ option('build_tests', type: 'boolean', value: false,
 
 option('file_preview', type: 'feature', value: 'auto',
        description: 'Build the selected-file preview pane for Toolkit consumers')
+
+option('shortcut_config', type: 'feature', value: 'auto',
+       description: 'Build the Lua shortcut configuration companion')

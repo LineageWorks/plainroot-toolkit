@@ -3,14 +3,10 @@
 #include "demo_ui.hpp"
 #include "i18n.hpp"
 
-#include <plainroot/config/config.hpp>
-#include <plainroot/core/filesystem.hpp>
-
 #include <array>
 #include <cstdio>
-#include <cstdlib>
-#include <iterator>
 #include <string_view>
+#include <utility>
 
 namespace showcase {
 namespace {
@@ -19,76 +15,24 @@ constexpr std::string_view kHelpAction = "help";
 constexpr std::string_view kAboutAction = "about";
 constexpr std::string_view kReloadAction = "reload-shortcuts";
 
-const plainroot_config_schema_node_v1 &shortcut_schema() {
-  static const plainroot_config_schema_node_v1 members[] = {
-      {sizeof(plainroot_config_schema_node_v1), "help",
-       PLAINROOT_CONFIG_VALUE_STRING,
-       PLAINROOT_CONFIG_SCHEMA_HAS_MIN_COUNT |
-           PLAINROOT_CONFIG_SCHEMA_HAS_MAX_COUNT,
-       0.0, 0.0, 1, 64, nullptr, 0, nullptr},
-      {sizeof(plainroot_config_schema_node_v1), "about",
-       PLAINROOT_CONFIG_VALUE_STRING,
-       PLAINROOT_CONFIG_SCHEMA_HAS_MIN_COUNT |
-           PLAINROOT_CONFIG_SCHEMA_HAS_MAX_COUNT,
-       0.0, 0.0, 1, 64, nullptr, 0, nullptr},
-      {sizeof(plainroot_config_schema_node_v1), "reload",
-       PLAINROOT_CONFIG_VALUE_STRING,
-       PLAINROOT_CONFIG_SCHEMA_HAS_MIN_COUNT |
-           PLAINROOT_CONFIG_SCHEMA_HAS_MAX_COUNT,
-       0.0, 0.0, 1, 64, nullptr, 0, nullptr},
-  };
-  static const plainroot_config_schema_node_v1 root{
-      sizeof(plainroot_config_schema_node_v1),
-      nullptr,
-      PLAINROOT_CONFIG_VALUE_OBJECT,
-      PLAINROOT_CONFIG_SCHEMA_HAS_MAX_COUNT,
-      0.0,
-      0.0,
-      0,
-      3,
-      members,
-      std::size(members),
-      nullptr};
-  return root;
-}
-
-void format_diagnostics(const plainroot::config::Diagnostics &diagnostics,
-                        std::string *error) {
-  for (size_t index = 0; index < diagnostics.size(); ++index) {
-    const auto [path, message] = diagnostics.at(index);
-    if (!error->empty())
-      *error += '\n';
-    *error += std::string(path) + ": " + std::string(message);
-  }
-}
-
-struct ParsedChord {
-  uint32_t key = 0;
-  uint32_t modifiers = 0;
+constexpr plainroot_toolkit_shortcut_config_default_v1 kDefaults[] = {
+    {sizeof(plainroot_toolkit_shortcut_config_default_v1), "help", "F1"},
+    {sizeof(plainroot_toolkit_shortcut_config_default_v1), "about", "Ctrl+Shift+A"},
+    {sizeof(plainroot_toolkit_shortcut_config_default_v1), "reload", "Ctrl+Shift+R"},
 };
 
-bool parse_chord(std::string_view chord, ParsedChord *parsed,
-                 std::string *error) {
-  const std::string owned(chord);
-  if (plainroot_toolkit_shortcut_parse_v1(owned.c_str(), &parsed->key,
-                                          &parsed->modifiers) ==
+std::string chord_label(const std::string &chord) {
+  uint32_t key = 0;
+  uint32_t modifiers = 0;
+  if (plainroot_toolkit_shortcut_parse_v1(chord.c_str(), &key, &modifiers) !=
       PLAINROOT_TOOLKIT_RESULT_OK)
-    return true;
-  *error = "invalid shortcut chord: " + owned;
-  return false;
-}
-
-std::string chord_label(std::string_view chord) {
-  ParsedChord parsed;
-  std::string error;
-  if (!parse_chord(chord, &parsed, &error))
-    return std::string(chord);
+    return chord;
   std::array<char, 128> buffer{};
   size_t written = 0;
   if (plainroot_toolkit_shortcut_format_v1(
-          parsed.key, parsed.modifiers, buffer.data(), buffer.size(),
+          key, modifiers, buffer.data(), buffer.size(),
           &written) != PLAINROOT_TOOLKIT_RESULT_OK)
-    return std::string(chord);
+    return chord;
   return std::string(buffer.data(), written);
 }
 
@@ -110,19 +54,16 @@ bool dismiss_active_modal(plainroot_toolkit_window *window,
 } // namespace
 
 std::string default_shortcut_config_path() {
-  std::string config_home;
-  if (const char *xdg = std::getenv("XDG_CONFIG_HOME");
-      xdg != nullptr && xdg[0] == '/') {
-    config_home = xdg;
-  } else if (const char *home = std::getenv("HOME");
-             home != nullptr && home[0] != '\0') {
-    config_home = home;
-    config_home += "/.config";
-  } else {
+  constexpr char directory[] = "toolkit-showcase";
+  const auto size =
+      plainroot_toolkit_shortcut_config_default_path_v1(directory, nullptr, 0);
+  if (size == 0) return {};
+  std::string path(size, '\0');
+  if (plainroot_toolkit_shortcut_config_default_path_v1(
+          directory, path.data(), path.size()) != size)
     return {};
-  }
-  config_home += "/plainroot/toolkit-showcase/shortcuts.lua";
-  return config_home;
+  path.pop_back();
+  return path;
 }
 
 bool ShortcutBindings::initialize(plainroot_toolkit_application *application,
@@ -139,85 +80,11 @@ bool ShortcutBindings::initialize(plainroot_toolkit_application *application,
   return reload(error);
 }
 
-bool ShortcutBindings::load_settings(Settings *settings, bool *loaded_file,
-                                     std::string *error) const {
-  if (settings == nullptr || loaded_file == nullptr || error == nullptr)
-    return false;
-  *settings = Settings{};
-  *loaded_file = false;
-  error->clear();
-  if (config_path_.empty())
-    return true;
-
-  plainroot::core::filesystem::Metadata metadata;
-  const auto stat_result =
-      plainroot::core::filesystem::stat(config_path_, metadata, true);
-  if (stat_result == PLAINROOT_CORE_FS_NOT_FOUND)
-    return true;
-  if (stat_result != PLAINROOT_CORE_FS_OK) {
-    *error = "unable to inspect shortcut config: " + config_path_;
-    return false;
-  }
-  if (metadata.kind != PLAINROOT_CORE_FS_ENTRY_REGULAR_FILE) {
-    *error = "shortcut config is not a regular file: " + config_path_;
-    return false;
-  }
-
-  plainroot_config_load_options_v1 load_options{};
-  load_options.struct_size = sizeof(load_options);
-  load_options.max_memory_bytes = 2U * 1024U * 1024U;
-  load_options.max_instructions = 100000;
-  load_options.max_source_bytes = 64U * 1024U;
-  load_options.max_include_depth = 4;
-  plainroot::config::Document document;
-  if (!plainroot::config::Document::load_lua(config_path_, &document, error,
-                                             &load_options))
-    return false;
-
-  plainroot::config::Diagnostics diagnostics;
-  if (!document.validate(shortcut_schema(), &diagnostics)) {
-    format_diagnostics(diagnostics, error);
-    if (error->empty())
-      *error = "shortcut config validation failed";
-    return false;
-  }
-
-  const auto root = document.root();
-  const auto read_override = [&](std::string_view key, std::string *output) {
-    const auto value = root.get(key);
-    if (value.valid())
-      output->assign(value.string());
-  };
-  read_override("help", &settings->help);
-  read_override("about", &settings->about);
-  read_override("reload", &settings->reload);
-
-  std::array<ParsedChord, 3> parsed{};
-  const std::array<std::string_view, 3> chords = {
-      settings->help, settings->about, settings->reload};
-  for (size_t index = 0; index < chords.size(); ++index) {
-    if (!parse_chord(chords[index], &parsed[index], error))
-      return false;
-    for (size_t previous = 0; previous < index; ++previous) {
-      if (parsed[index].key == parsed[previous].key &&
-          parsed[index].modifiers == parsed[previous].modifiers) {
-        *error = "shortcut chords must be unique within the application: " +
-                 std::string(chords[index]);
-        return false;
-      }
-    }
-  }
-  *loaded_file = true;
-  return true;
-}
-
-bool ShortcutBindings::apply_settings(const Settings &settings,
-                                      std::string *error) {
+bool ShortcutBindings::apply_settings(
+    const plainroot_toolkit_shortcut_config_binding_v1 *settings) {
   std::array<plainroot_toolkit_shortcut_v1, 3> bindings{};
   const std::array<std::string_view, 3> ids = {kHelpAction, kAboutAction,
                                                kReloadAction};
-  const std::array<std::string_view, 3> chords = {settings.help, settings.about,
-                                                  settings.reload};
   const std::array<const char *, 3> descriptions = {
       _("Show help"), _("Show About information"),
       _("Reload keyboard shortcuts")};
@@ -225,44 +92,70 @@ bool ShortcutBindings::apply_settings(const Settings &settings,
       help_activated, about_activated, reload_activated};
 
   for (size_t index = 0; index < bindings.size(); ++index) {
-    ParsedChord parsed;
-    if (!parse_chord(chords[index], &parsed, error))
-      return false;
     auto &binding = bindings[index];
     binding.struct_size = sizeof(binding);
     // The toolkit copies action IDs and labels synchronously during this call.
     binding.action_id = ids[index].data();
     binding.description = descriptions[index];
-    binding.key = parsed.key;
-    binding.modifiers = parsed.modifiers;
+    binding.key = settings[index].key;
+    binding.modifiers = settings[index].modifiers;
     binding.callback = callbacks[index];
     binding.user_data = this;
   }
 
-  if (plainroot_toolkit_application_set_shortcuts_v1(
-          application_, bindings.data(), bindings.size()) !=
-      PLAINROOT_TOOLKIT_RESULT_OK) {
-    *error = "unable to apply shortcut bindings";
-    return false;
-  }
-  return true;
+  return plainroot_toolkit_application_set_shortcuts_v1(
+             application_, bindings.data(), bindings.size()) ==
+         PLAINROOT_TOOLKIT_RESULT_OK;
 }
 
 bool ShortcutBindings::reload(std::string *error) {
-  Settings candidate;
-  bool loaded_file = false;
-  if (!load_settings(&candidate, &loaded_file, error))
-    return false;
-  if (!apply_settings(candidate, error))
-    return false;
-  active_settings_ = std::move(candidate);
-  if (loaded_file)
-    std::fprintf(stderr,
-                 "plainroot-toolkit-showcase: loaded shortcuts from %s\n",
-                 config_path_.c_str());
-  if (error != nullptr)
+  std::array<char, 2048> diagnostic{};
+  const auto result = plainroot_toolkit_shortcut_config_reload_v1(
+      config_path_.c_str(), kDefaults, std::size(kDefaults),
+      [](void *data,
+         const plainroot_toolkit_shortcut_config_binding_v1 *bindings, size_t,
+         uint32_t loaded_file) -> int {
+        auto *self = static_cast<ShortcutBindings *>(data);
+        Settings candidate{bindings[0].chord, bindings[1].chord, bindings[2].chord};
+        if (!self->apply_settings(bindings)) return 0;
+        self->active_settings_ = std::move(candidate);
+        if (loaded_file)
+          std::fprintf(stderr,
+                       "plainroot-toolkit-showcase: loaded shortcuts from %s\n",
+                       self->config_path_.c_str());
+        return 1;
+      },
+      this, diagnostic.data(), diagnostic.size());
+
+  if (!error) return result == PLAINROOT_TOOLKIT_SHORTCUT_CONFIG_OK;
+  switch (result) {
+  case PLAINROOT_TOOLKIT_SHORTCUT_CONFIG_OK:
     error->clear();
-  return true;
+    return true;
+  case PLAINROOT_TOOLKIT_SHORTCUT_CONFIG_STAT_FAILED:
+    *error = "unable to inspect shortcut config: " + config_path_;
+    break;
+  case PLAINROOT_TOOLKIT_SHORTCUT_CONFIG_NOT_REGULAR:
+    *error = "shortcut config is not a regular file: " + config_path_;
+    break;
+  case PLAINROOT_TOOLKIT_SHORTCUT_CONFIG_LOAD_FAILED:
+    *error = diagnostic.data();
+    break;
+  case PLAINROOT_TOOLKIT_SHORTCUT_CONFIG_SCHEMA_FAILED:
+    *error = diagnostic.front() ? diagnostic.data() : "shortcut config validation failed";
+    break;
+  case PLAINROOT_TOOLKIT_SHORTCUT_CONFIG_INVALID_CHORD:
+    *error = std::string("invalid shortcut chord: ") + diagnostic.data();
+    break;
+  case PLAINROOT_TOOLKIT_SHORTCUT_CONFIG_CONFLICT:
+    *error = std::string("shortcut chords must be unique within the application: ") +
+             diagnostic.data();
+    break;
+  default:
+    *error = "unable to apply shortcut bindings";
+    break;
+  }
+  return false;
 }
 
 void ShortcutBindings::show_help(plainroot_toolkit_window *window) {

@@ -897,9 +897,8 @@ first, then active modal bindings, window bindings, and application bindings
 are checked in order. A more specific scope shadows the same chord in broader
 scopes. Bindings in one scope cannot share a chord. Replacing a scope's full
 binding list is atomic and is suitable for applying an app-owned configuration
-reload; `plainroot-toolkit` never reads or writes that configuration. Editable
-controls reserve Ctrl+C, Ctrl+X, and Ctrl+V so application shortcuts cannot
-intercept text editing. The toolkit transfers UTF-8 text through the Wayland
+reload. Editable controls reserve Ctrl+C, Ctrl+X, and Ctrl+V for text editing.
+The toolkit transfers UTF-8 text through the Wayland
 data-device clipboard. A focused UI callback may return
 `PLAINROOT_UI_EVENT_HANDLED_NO_DEFAULT` to consume a clipboard shortcut without
 transferring the widget's current selection, for example when a virtual editor
@@ -927,9 +926,22 @@ help.callback = show_help;
 plainroot_toolkit_application_set_shortcuts_v1(application, &help, 1);
 ```
 
-Applications can replace the descriptor array at runtime after loading their
-own defaults and overrides with `plainroot-config`. The showcase demonstrates
-this with Help, About, and Reload shortcuts. It loads optional overrides from
+Link the optional `plainroot-toolkit-shortcut-config` package and include
+`<plainroot/toolkit/shortcut_config.h>` to use the shared Lua loader.
+`-Dshortcut_config=enabled` requires the companion and its
+`plainroot-config` dependency. The default `auto` builds it when that
+dependency is available. Use `-Dshortcut_config=disabled` for a build without
+the companion. Showcase requires it.
+
+Pass configuration keys, default chords, and an apply callback to
+`plainroot_toolkit_shortcut_config_reload_v1`. The callback receives parsed
+chords in declaration order after the entire table passes validation. Use the
+callback to replace the scope's bindings and then commit any app-owned
+state, such as the chords displayed in Help. The application owns action IDs,
+localized labels, and registration policy.
+
+Showcase demonstrates this with Help, About, and Reload shortcuts. It loads
+optional overrides from
 `$XDG_CONFIG_HOME/plainroot/toolkit-showcase/shortcuts.lua` (falling back to
 `~/.config/plainroot/toolkit-showcase/shortcuts.lua`) and keeps built-in defaults
 when the file is absent. Copy `examples/showcase/shortcuts.lua` to that path, or

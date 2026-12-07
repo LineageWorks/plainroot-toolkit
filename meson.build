@@ -456,14 +456,37 @@ if not toolkit_lua_canvas_feature.disabled()
   endif
 endif
 
+shortcut_config_feature = get_option('shortcut_config')
+shortcut_config_dep = dependency('plainroot-config', version: '>= 0.2.0',
+  required: shortcut_config_feature)
+if shortcut_config_dep.found()
+  shortcut_config_lib = library('plainroot-toolkit-shortcut-config',
+    'src/shortcut_config.cpp',
+    dependencies: [ui_dep, core_dep, shortcut_config_dep],
+    include_directories: include_directories('include'), link_with: toolkit_library,
+    cpp_args: ['-DPLAINROOT_TOOLKIT_BUILD', '-fvisibility-inlines-hidden'],
+    version: '0.1.0', soversion: '0', gnu_symbol_visibility: 'hidden', install: true)
+  install_headers('include/plainroot/toolkit/shortcut_config.h', subdir: 'plainroot/toolkit')
+  pkg.generate(shortcut_config_lib, name: 'plainroot-toolkit-shortcut-config',
+    description: 'Optional Lua shortcut configuration for Plainroot Toolkit',
+    version: '0.1.0', requires: ['plainroot-toolkit'], subdirs: '.')
+  shortcut_config_test = executable('plainroot-toolkit-shortcut-config-test',
+    'tests/shortcut_config_test.c', dependencies: ui_dep,
+    include_directories: include_directories('include'), link_with: shortcut_config_lib,
+    build_by_default: get_option('build_tests'))
+  test('Toolkit shortcut configuration', shortcut_config_test)
+endif
+
 if get_option('build_showcase')
+  if not shortcut_config_dep.found()
+    error('Toolkit Showcase requires the optional shortcut_config companion')
+  endif
   showcase_ui_dep = dependency('plainroot-ui', version: '>= 0.47.0')
   subdir('po')
   system_info_dep = dependency('plainroot-system-info', version: '>= 0.1.0')
   i18n_dep = dependency('plainroot-i18n', version: '>= 0.1.0')
   mdviewer_dep = dependency('plainroot-ui-mdviewer', version: '>= 0.1.0')
   showcase_validation_dep = dependency('plainroot-validation', version: '>= 0.1.0')
-  showcase_config_dep = dependency('plainroot-config', version: '>= 0.2.0')
   threads_dep = dependency('threads')
   showcase_readme_path = meson.current_source_dir() / 'README.md'
   showcase_stylesheet_path = meson.current_source_dir() / \
@@ -500,10 +523,9 @@ if get_option('build_showcase')
     cpp_args: [showcase_readme_define, showcase_stylesheet_define,
                showcase_version_define] +
       toolkit_lua_showcase_cpp_args,
-    link_with: [toolkit_library] + toolkit_lua_showcase_link_with,
+    link_with: [toolkit_library, shortcut_config_lib] + toolkit_lua_showcase_link_with,
     dependencies: [showcase_ui_dep, mdviewer_dep, system_info_dep, core_dep, i18n_dep,
-                   state_dep, showcase_validation_dep, showcase_config_dep,
-                   threads_dep] +
+                   state_dep, showcase_validation_dep, threads_dep] +
       toolkit_lua_showcase_dependencies,
     install: false,
   )

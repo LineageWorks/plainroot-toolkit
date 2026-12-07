@@ -1,6 +1,6 @@
 #pragma once
 
-#include <plainroot/toolkit/toolkit.h>
+#include <plainroot/toolkit/shortcut_config.h>
 
 #include <string>
 
@@ -22,9 +22,8 @@ private:
     std::string reload = "Ctrl+Shift+R";
   };
 
-  bool load_settings(Settings *settings, bool *loaded_file,
-                     std::string *error) const;
-  bool apply_settings(const Settings &settings, std::string *error);
+  bool apply_settings(
+      const plainroot_toolkit_shortcut_config_binding_v1 *settings);
   void show_help(plainroot_toolkit_window *window);
   void show_about(plainroot_toolkit_window *window);
 
