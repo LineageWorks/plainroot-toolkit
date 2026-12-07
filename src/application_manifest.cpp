@@ -1,9 +1,12 @@
-#include <plainroot/toolkit_lua/toolkit_lua.h>
+#include "application_manifest_internal.hpp"
+#include "model_collection_internal.hpp"
 
 #include <plainroot/config/config.hpp>
+#include <plainroot/core/filesystem.hpp>
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -73,6 +76,8 @@ struct Form {
 }  // namespace plainroot_toolkit_lua_manifest_internal
 
 struct plainroot_toolkit_lua_application_manifest {
+  mutable std::atomic<size_t> references{1};
+  plainroot::core::filesystem::DirectoryRoot directory;
   std::string id;
   std::string name;
   std::string version;
@@ -303,9 +308,10 @@ bool read_localized_text(
 
 bool valid_relative_path(std::string_view path) noexcept {
   if (path.empty() || path.size() > kMaxResourcePathBytes ||
-      path.front() == '/' || path.front() == '\\' ||
+      path.front() == '/' || path.back() == '/' ||
       path.find('\\') != std::string_view::npos ||
-      path.find(':') != std::string_view::npos || !valid_utf8(path))
+      path.find(':') != std::string_view::npos ||
+      path.find('\0') != std::string_view::npos || !valid_utf8(path))
     return false;
   size_t start = 0;
   while (start < path.size()) {
@@ -689,11 +695,8 @@ bool valid_output(const T *output) noexcept {
   return output != nullptr && output->struct_size >= sizeof(T);
 }
 
-}  // namespace
-
-extern "C" plainroot_toolkit_lua_result_v1
-plainroot_toolkit_lua_application_manifest_load_v1(
-    const char *path_utf8,
+plainroot_toolkit_lua_result_v1 load_manifest(
+    const char *directory, const char *path_utf8,
     const plainroot_toolkit_lua_application_manifest_options_v1 *options,
     plainroot_toolkit_lua_application_manifest **manifest,
     char *error_buffer, size_t error_buffer_size) {
@@ -739,6 +742,14 @@ plainroot_toolkit_lua_application_manifest_load_v1(
       }
     }
 
+    auto candidate = std::make_unique<plainroot_toolkit_lua_application_manifest>();
+    if (directory != nullptr && candidate->directory.open(directory) !=
+                                    PLAINROOT_CORE_FS_OK) {
+      set_error(error_buffer, error_buffer_size,
+                "unable to open the application bundle directory");
+      return PLAINROOT_TOOLKIT_LUA_RESULT_LOAD_ERROR;
+    }
+
     plainroot_config_load_options_v1 load_options{};
     load_options.struct_size = sizeof(load_options);
     load_options.max_memory_bytes = 4U * 1024U * 1024U;
@@ -747,14 +758,15 @@ plainroot_toolkit_lua_application_manifest_load_v1(
     load_options.max_include_depth = 8;
     plainroot::config::Document document;
     std::string error;
-    if (!plainroot::config::Document::load_lua(path, &document, &error,
-                                               &load_options)) {
+    const auto *root = candidate->directory.c_handle();
+    const bool loaded = root == nullptr
+        ? plainroot::config::Document::load_lua(path, &document, &error, &load_options)
+        : plainroot::config::Document::load_lua_at(root, path, &document, &error, &load_options);
+    if (!loaded) {
       set_error(error_buffer, error_buffer_size, error);
       return PLAINROOT_TOOLKIT_LUA_RESULT_LOAD_ERROR;
     }
 
-    auto candidate = std::make_unique<
-        plainroot_toolkit_lua_application_manifest>();
     if (!parse_manifest(document.root(), candidate.get(), options,
                         supported_capabilities, &error)) {
       set_error(error_buffer, error_buffer_size, error);
@@ -773,9 +785,99 @@ plainroot_toolkit_lua_application_manifest_load_v1(
   }
 }
 
+}  // namespace
+
+void plainroot::toolkit::lua::retain_manifest(
+    const plainroot_toolkit_lua_application_manifest *manifest) noexcept {
+  manifest->references.fetch_add(1, std::memory_order_relaxed);
+}
+
+void plainroot::toolkit::lua::release_manifest(
+    const plainroot_toolkit_lua_application_manifest *manifest) noexcept {
+  if (manifest != nullptr &&
+      manifest->references.fetch_sub(1, std::memory_order_acq_rel) == 1)
+    delete manifest;
+}
+
+bool plainroot::toolkit::lua::manifest_models_match(
+    const plainroot_toolkit_lua_application_manifest *manifest,
+    std::span<const model::ModelCollection> models, std::string *error) {
+  for (const auto &collection : models) {
+    const auto declared = std::ranges::find(manifest->models, collection.name, &Model::id);
+    if (declared == manifest->models.end() || declared->key_type != collection.key_type ||
+        declared->maximum_items < collection.items.size() ||
+        declared->fields.size() != collection.fields.size() ||
+        !std::ranges::all_of(declared->fields, [&](const auto &field) {
+          const auto *supplied = model::find_model_field(&collection, field.id);
+          return supplied != nullptr && supplied->value_type == field.value_type;
+        })) {
+      *error = "model collection '" + collection.name + "' does not match its manifest declaration";
+      return false;
+    }
+  }
+  return true;
+}
+
+extern "C" plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_application_manifest_load_v1(
+    const char *path_utf8,
+    const plainroot_toolkit_lua_application_manifest_options_v1 *options,
+    plainroot_toolkit_lua_application_manifest **manifest,
+    char *error_buffer, size_t error_buffer_size) {
+  return load_manifest(nullptr, path_utf8, options, manifest,
+                       error_buffer, error_buffer_size);
+}
+
+extern "C" plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_application_manifest_load_from_directory_v1(
+    const char *directory, const char *relative_path_utf8,
+    const plainroot_toolkit_lua_application_manifest_options_v1 *options,
+    plainroot_toolkit_lua_application_manifest **manifest,
+    char *error_buffer, size_t error_buffer_size) {
+  if (directory == nullptr || directory[0] == '\0') {
+    if (manifest != nullptr) *manifest = nullptr;
+    set_error(error_buffer, error_buffer_size, "an application bundle directory is required");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
+  }
+  return load_manifest(directory, relative_path_utf8, options, manifest,
+                       error_buffer, error_buffer_size);
+}
+
+extern "C" const plainroot_core_fs_root *
+plainroot_toolkit_lua_application_manifest_get_directory_root_v1(
+    const plainroot_toolkit_lua_application_manifest *manifest) {
+  return manifest == nullptr ? nullptr : manifest->directory.c_handle();
+}
+
+extern "C" plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_application_manifest_create_view_v1(
+    const plainroot_toolkit_lua_application_manifest *manifest,
+    plainroot_ui_context *context, plainroot_ui_widget *parent,
+    const char *resource_id_utf8, uint32_t resource_id_length,
+    const plainroot_toolkit_lua_view_options_v1 *options,
+    plainroot_toolkit_lua_view **output, char *error_buffer,
+    size_t error_buffer_size) {
+  if (output != nullptr) *output = nullptr;
+  if (plainroot_toolkit_lua_application_manifest_get_directory_root_v1(manifest) == nullptr ||
+      resource_id_utf8 == nullptr || resource_id_length == 0 ||
+      resource_id_length > kMaxIdentifierBytes) {
+    set_error(error_buffer, error_buffer_size, "a directory-backed manifest and view resource ID are required");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
+  }
+  const std::string_view resource_id(resource_id_utf8, resource_id_length);
+  const auto resource = std::ranges::find(manifest->resources, resource_id, &Resource::id);
+  if (resource == manifest->resources.end()) {
+    set_error(error_buffer, error_buffer_size, "unknown manifest view resource");
+    return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
+  }
+  return plainroot::toolkit::lua::create_manifest_view(manifest, resource_id,
+      resource->path.c_str(), context, parent, options, output, error_buffer,
+      error_buffer_size);
+}
+
 extern "C" void plainroot_toolkit_lua_application_manifest_release_v1(
     plainroot_toolkit_lua_application_manifest *manifest) {
-  delete manifest;
+  plainroot::toolkit::lua::release_manifest(manifest);
 }
 
 extern "C" plainroot_toolkit_lua_result_v1

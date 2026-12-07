@@ -2742,6 +2742,86 @@ bool test_manifest_view_validation() {
   return true;
 }
 
+bool test_directory_manifest_view_reloads() {
+  char pattern[] = "/tmp/plainroot-toolkit-bundle-XXXXXX";
+  if (!require(::mkdtemp(pattern) != nullptr, "creates a private view bundle"))
+    return false;
+  struct Directory {
+    std::filesystem::path path;
+    ~Directory() {
+      std::error_code ignored;
+      std::filesystem::remove_all(path, ignored);
+    }
+  } directory{pattern};
+  const auto path = directory.path / "bundle";
+  std::filesystem::create_directory(path);
+  if (!require(write_file(path / "application.lua", make_manifest_document("name")) &&
+               write_file(path / "view.lua", make_manifest_view_document("items", "name", "home")),
+               "writes the manifest and view"))
+    return false;
+  std::filesystem::create_symlink("view.lua", path / "home.ui.lua");
+
+  ManifestLease manifest;
+  std::array<char, 1024> error{};
+  const auto loaded = plainroot_toolkit_lua_application_manifest_load_from_directory_v1(
+      path.c_str(), "application.lua", nullptr, &manifest.manifest,
+      error.data(), error.size());
+  if (!require(loaded == PLAINROOT_TOOLKIT_LUA_RESULT_OK, error.data())) return false;
+
+  struct EditDuringTranslation {
+    std::filesystem::path path;
+    std::string replacement;
+    bool written = false;
+  } edit{path / "view.lua", make_manifest_view_document("items", "other", "home")};
+  const plainroot_toolkit_lua_model_field_definition_v1 field{
+      sizeof(field), "title", 5, PLAINROOT_TOOLKIT_MODEL_VALUE_TEXT};
+  const plainroot_toolkit_lua_model_collection_v1 collection{
+      sizeof(collection), "items", 5, PLAINROOT_TOOLKIT_MODEL_VALUE_U64,
+      &field, 1, nullptr, 0};
+  plainroot_toolkit_lua_view_options_v1 options{};
+  options.struct_size = sizeof(options);
+  options.model_collections = &collection;
+  options.model_collection_count = 1;
+  options.user_data = &edit;
+  options.translate = [](void *data, const char *, uint32_t,
+                         const char *, uint32_t, uint32_t *) -> const char * {
+    auto &edit = *static_cast<EditDuringTranslation *>(data);
+    if (!edit.written) edit.written = write_file(edit.path, edit.replacement);
+    return nullptr;
+  };
+
+  Fixture fixture;
+  if (!require(fixture.initialize(
+        "return { api_version = 1, root = { type = 'column' } }"),
+        "creates a UI context for a directory-backed view")) return false;
+  const auto created = plainroot_toolkit_lua_application_manifest_create_view_v1(
+      manifest.manifest, fixture.context, fixture.parent, "home", 4,
+      &options, &fixture.secondary_view, error.data(), error.size());
+  if (!require(created == PLAINROOT_TOOLKIT_LUA_RESULT_OK && edit.written,
+               "attaches the validated candidate even when its source changes during translation")) {
+    std::cerr << error.data() << '\n';
+    return false;
+  }
+
+  plainroot_toolkit_lua_application_manifest_release_v1(manifest.manifest);
+  manifest.manifest = nullptr;
+  const auto *root = plainroot_toolkit_lua_view_get_root_v1(fixture.secondary_view);
+  const auto rejected = plainroot_toolkit_lua_view_reload_v1(
+      fixture.secondary_view, error.data(), error.size());
+  if (!require(rejected == PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT &&
+               plainroot_toolkit_lua_view_get_root_v1(fixture.secondary_view) == root,
+               "retains the live tree when new source disagrees with the manifest"))
+    return false;
+
+  if (!require(write_file(edit.path, make_manifest_view_document("items", "name", "home")),
+               "restores a view matching the manifest")) return false;
+  const auto reloaded = plainroot_toolkit_lua_view_reload_v1(
+      fixture.secondary_view, error.data(), error.size());
+  return require(reloaded == PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
+                 plainroot_toolkit_lua_view_get_root_v1(fixture.secondary_view) != root,
+                 "reloads through its retained manifest and directory after host release");
+}
+
 bool test_application_manifest_rejections_and_translation() {
   TemporaryLuaFile manifest_file("plainroot-toolkit-lua-manifest-matrix");
   std::array<char, 1024> error{};
@@ -3003,6 +3083,7 @@ int main() {
       !test_responsive_view_document() ||
       !test_scoped_form_validation() ||
       !test_manifest_view_validation() ||
+      !test_directory_manifest_view_reloads() ||
       !test_application_manifest_rejections_and_translation() ||
       !test_lua_todos_application_manifest())
     return 1;

@@ -3,3 +3,10 @@ PLAINROOT_TOOLKIT_LUA_0.1 {
     plainroot_toolkit_lua_*;
   local: *;
 };
+
+PLAINROOT_TOOLKIT_LUA_0.11 {
+  global:
+    plainroot_toolkit_lua_application_manifest_load_from_directory_v1;
+    plainroot_toolkit_lua_application_manifest_get_directory_root_v1;
+    plainroot_toolkit_lua_application_manifest_create_view_v1;
+} PLAINROOT_TOOLKIT_LUA_0.1;

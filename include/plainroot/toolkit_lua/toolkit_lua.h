@@ -34,6 +34,7 @@ typedef struct plainroot_state_form plainroot_state_form;
 typedef struct plainroot_state_form_snapshot plainroot_state_form_snapshot;
 typedef struct plainroot_toolkit_lua_application_manifest
     plainroot_toolkit_lua_application_manifest;
+struct plainroot_core_fs_root;
 
 typedef enum plainroot_toolkit_lua_result_v1 {
   PLAINROOT_TOOLKIT_LUA_RESULT_OK = 0,
@@ -156,6 +157,22 @@ plainroot_toolkit_lua_application_manifest_load_v1(
     const plainroot_toolkit_lua_application_manifest_options_v1 *options,
     plainroot_toolkit_lua_application_manifest **manifest,
     char *error_buffer, size_t error_buffer_size);
+
+/* Opens a bundle directory and loads its manifest and includes beneath that
+ * directory. Resource paths in the manifest are relative to the bundle root.
+ * The manifest owns the opened directory. */
+PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_application_manifest_load_from_directory_v1(
+    const char *directory, const char *relative_path_utf8,
+    const plainroot_toolkit_lua_application_manifest_options_v1 *options,
+    plainroot_toolkit_lua_application_manifest **manifest,
+    char *error_buffer, size_t error_buffer_size);
+
+/* Borrow the bundle directory for other bundle readers. Keep the manifest
+ * alive while using the root. Path-based manifests return NULL. */
+PLAINROOT_TOOLKIT_LUA_API const struct plainroot_core_fs_root *
+plainroot_toolkit_lua_application_manifest_get_directory_root_v1(
+    const plainroot_toolkit_lua_application_manifest *manifest);
 
 PLAINROOT_TOOLKIT_LUA_API void
 plainroot_toolkit_lua_application_manifest_release_v1(
@@ -484,16 +501,30 @@ typedef struct plainroot_toolkit_lua_manifest_view_source_v1 {
   const plainroot_toolkit_lua_view_options_v1 *view_options;
 } plainroot_toolkit_lua_manifest_view_source_v1;
 
-/* Validates every declared view exactly once using a detached staging
- * container, then destroys the temporary views. Call on the UI thread and
- * only while the context has no open modal. This does not activate or replace
- * application UI. */
+/* Validates every declared view in a path-based manifest using a detached
+ * staging container, then destroys the temporary views. Call on the UI thread
+ * and only while the context has no open modal. Directory-backed manifests use
+ * plainroot_toolkit_lua_application_manifest_create_view_v1. */
 PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
 plainroot_toolkit_lua_application_manifest_validate_views_v1(
     const plainroot_toolkit_lua_application_manifest *manifest,
     plainroot_ui_context *context,
     const plainroot_toolkit_lua_manifest_view_source_v1 *sources,
     uint32_t source_count, char *error_buffer, size_t error_buffer_size);
+
+/* Constructs a named resource from a directory-backed manifest on the UI
+ * thread. Only a candidate that satisfies the manifest is attached. Routes
+ * come from the manifest. Any supplied model collections must match their
+ * manifest declarations. The view retains the manifest and uses the same
+ * opened directory when reloading or rebuilding the view. */
+PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
+plainroot_toolkit_lua_application_manifest_create_view_v1(
+    const plainroot_toolkit_lua_application_manifest *manifest,
+    plainroot_ui_context *context, plainroot_ui_widget *parent,
+    const char *resource_id_utf8, uint32_t resource_id_length,
+    const plainroot_toolkit_lua_view_options_v1 *options,
+    plainroot_toolkit_lua_view **output, char *error_buffer,
+    size_t error_buffer_size);
 
 PLAINROOT_TOOLKIT_LUA_API uint32_t plainroot_toolkit_lua_abi_version(void);
 

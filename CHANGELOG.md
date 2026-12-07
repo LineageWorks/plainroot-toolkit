@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Toolkit Lua 0.11.0 opens a bundle directory once for its manifest and views.
+  It checks each candidate against the manifest and uses the retained directory
+  for reloads.
 - Back off rendering retries when a window's swapchain is unavailable. Other
   windows keep rendering, and the compositor's next frame callback or target
   change lets the affected window retry immediately.

@@ -1,5 +1,6 @@
 #include <plainroot/toolkit_lua/toolkit_lua.h>
 
+#include "application_manifest_internal.hpp"
 #include "model_collection_internal.hpp"
 
 #include <plainroot/config/config.hpp>
@@ -203,6 +204,12 @@ using plainroot::toolkit::model::ModelCollection;
 using plainroot::toolkit::model::ModelItem;
 using plainroot::toolkit::model::ModelScalar;
 
+struct ManifestRelease {
+  void operator()(const plainroot_toolkit_lua_application_manifest *manifest) const noexcept {
+    plainroot::toolkit::lua::release_manifest(manifest);
+  }
+};
+
 struct plainroot_toolkit_lua_view {
   plainroot_toolkit_lua_view() = default;
   plainroot_toolkit_lua_view(const plainroot_toolkit_lua_view &) = delete;
@@ -215,6 +222,8 @@ struct plainroot_toolkit_lua_view {
   plainroot_ui_widget *parent = nullptr;
   plainroot_ui_widget *root = nullptr;
   std::string source_path;
+  std::unique_ptr<const plainroot_toolkit_lua_application_manifest, ManifestRelease> manifest;
+  std::string resource_id;
   uint32_t maximum_nodes = 0;
   uint32_t maximum_depth = 0;
   plainroot_toolkit_lua_translate_fn translate = nullptr;
@@ -8036,6 +8045,14 @@ void rollback_model_row_reconciliation(
   }
 }
 
+plainroot_toolkit_lua_result_v1 create_view(
+    plainroot_ui_context *context, plainroot_ui_widget *parent,
+    const char *path_utf8,
+    const plainroot_toolkit_lua_view_options_v1 *options,
+    const plainroot_toolkit_lua_application_manifest *manifest,
+    std::string_view resource_id, plainroot_toolkit_lua_view **output,
+    char *error_buffer, size_t error_buffer_size);
+
 plainroot_toolkit_lua_result_v1 replace_view(
     plainroot_toolkit_lua_view *view,
     const std::vector<ModelCollection> &model_collections,
@@ -8131,9 +8148,10 @@ plainroot_toolkit_lua_result_v1 replace_view(
         static_cast<uint32_t>(route_definitions.size());
 
     plainroot_toolkit_lua_view *replacement_raw = nullptr;
-    const auto create_result = plainroot_toolkit_lua_view_create_v1(
+    const auto create_result = create_view(
         view->context, view->parent, view->source_path.c_str(), &options,
-        &replacement_raw, error_buffer, error_buffer_size);
+        view->manifest.get(), view->resource_id, &replacement_raw,
+        error_buffer, error_buffer_size);
     if (create_result != PLAINROOT_TOOLKIT_LUA_RESULT_OK) return create_result;
     replacement.reset(replacement_raw);
 
@@ -8242,13 +8260,15 @@ extern "C" uint32_t plainroot_toolkit_lua_abi_version(void) {
   return PLAINROOT_TOOLKIT_LUA_ABI_VERSION;
 }
 
-extern "C" plainroot_toolkit_lua_result_v1
-plainroot_toolkit_lua_view_create_v1(
+namespace {
+
+plainroot_toolkit_lua_result_v1 create_view(
     plainroot_ui_context *context, plainroot_ui_widget *parent,
     const char *path_utf8,
     const plainroot_toolkit_lua_view_options_v1 *options,
-    plainroot_toolkit_lua_view **output, char *error_buffer,
-    size_t error_buffer_size) {
+    const plainroot_toolkit_lua_application_manifest *manifest,
+    std::string_view resource_id, plainroot_toolkit_lua_view **output,
+    char *error_buffer, size_t error_buffer_size) {
   if (output != nullptr) *output = nullptr;
   plainroot_toolkit_lua_view_options_v1 copied_options{};
   if (options != nullptr) {
@@ -8306,6 +8326,19 @@ plainroot_toolkit_lua_view_create_v1(
   }
 
   try {
+    std::unique_ptr<const plainroot_toolkit_lua_application_manifest, ManifestRelease> manifest_owner;
+    std::vector<plainroot_toolkit_lua_route_definition_v1> manifest_routes;
+    if (manifest != nullptr) {
+      plainroot::toolkit::lua::retain_manifest(manifest);
+      manifest_owner.reset(manifest);
+      if (!plainroot::toolkit::lua::manifest_route_schema(manifest, &manifest_routes)) {
+        set_error(error_buffer, error_buffer_size, "unable to read manifest routes");
+        return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT;
+      }
+      copied_options.route_definitions = manifest_routes.data();
+      copied_options.route_definition_count = static_cast<uint32_t>(manifest_routes.size());
+      options = &copied_options;
+    }
     std::string error;
     std::vector<plainroot_toolkit_lua_action_definition> action_definitions;
     std::vector<plainroot_toolkit_lua_route_definition> route_definitions;
@@ -8322,6 +8355,11 @@ plainroot_toolkit_lua_view_create_v1(
         !copy_model_collections(options->model_collections,
                                 options->model_collection_count,
                                 &model_collections, &error)) {
+      set_error(error_buffer, error_buffer_size, error);
+      return PLAINROOT_TOOLKIT_LUA_RESULT_MODEL_ERROR;
+    }
+    if (manifest != nullptr && !plainroot::toolkit::lua::manifest_models_match(
+                                    manifest, model_collections, &error)) {
       set_error(error_buffer, error_buffer_size, error);
       return PLAINROOT_TOOLKIT_LUA_RESULT_MODEL_ERROR;
     }
@@ -8356,8 +8394,12 @@ plainroot_toolkit_lua_view_create_v1(
 
     plainroot::config::Document document;
     std::string load_error;
-    if (!plainroot::config::Document::load_lua(path_utf8, &document,
-                                                &load_error)) {
+    const bool loaded = manifest == nullptr
+        ? plainroot::config::Document::load_lua(path_utf8, &document, &load_error)
+        : plainroot::config::Document::load_lua_at(
+              plainroot_toolkit_lua_application_manifest_get_directory_root_v1(manifest),
+              path_utf8, &document, &load_error);
+    if (!loaded) {
       set_error(error_buffer, error_buffer_size, load_error);
       return PLAINROOT_TOOLKIT_LUA_RESULT_LOAD_ERROR;
     }
@@ -8560,6 +8602,8 @@ plainroot_toolkit_lua_view_create_v1(
     view->context = context;
     view->parent = parent;
     view->source_path = path_utf8;
+    view->manifest = std::move(manifest_owner);
+    view->resource_id = resource_id;
     view->maximum_nodes = maximum_nodes;
     view->maximum_depth = maximum_depth;
     view->translate = options == nullptr ? nullptr : options->translate;
@@ -8662,6 +8706,14 @@ plainroot_toolkit_lua_view_create_v1(
         return projection_result;
       }
     }
+    if (manifest != nullptr) {
+      const auto result = plainroot::toolkit::lua::validate_manifest_view(
+          manifest, view->resource_id, view.get(), &error);
+      if (result != PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
+        set_error(error_buffer, error_buffer_size, error);
+        return result;
+      }
+    }
     if (plainroot_ui_widget_add_child_v1(parent, built_root.widget) !=
         PLAINROOT_UI_RESULT_OK) {
       set_error(error_buffer, error_buffer_size,
@@ -8686,6 +8738,29 @@ plainroot_toolkit_lua_view_create_v1(
               "unexpected error while creating toolkit Lua view");
     return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT;
   }
+}
+
+}  // namespace
+
+plainroot_toolkit_lua_result_v1 plainroot::toolkit::lua::create_manifest_view(
+    const plainroot_toolkit_lua_application_manifest *manifest,
+    std::string_view resource_id, const char *path,
+    plainroot_ui_context *context, plainroot_ui_widget *parent,
+    const plainroot_toolkit_lua_view_options_v1 *options,
+    plainroot_toolkit_lua_view **output, char *error_buffer,
+    size_t error_buffer_size) {
+  return create_view(context, parent, path, options, manifest, resource_id,
+                     output, error_buffer, error_buffer_size);
+}
+
+extern "C" plainroot_toolkit_lua_result_v1 plainroot_toolkit_lua_view_create_v1(
+    plainroot_ui_context *context, plainroot_ui_widget *parent,
+    const char *path_utf8,
+    const plainroot_toolkit_lua_view_options_v1 *options,
+    plainroot_toolkit_lua_view **output, char *error_buffer,
+    size_t error_buffer_size) {
+  return create_view(context, parent, path_utf8, options, nullptr, {}, output,
+                     error_buffer, error_buffer_size);
 }
 
 extern "C" plainroot_ui_widget *plainroot_toolkit_lua_view_get_root_v1(

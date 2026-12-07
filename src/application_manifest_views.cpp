@@ -1,4 +1,4 @@
-#include <plainroot/toolkit_lua/toolkit_lua.h>
+#include "application_manifest_internal.hpp"
 
 #include <plainroot/state/form.h>
 
@@ -373,18 +373,28 @@ plainroot_toolkit_lua_result_v1 validate_one_view(
     return create_result;
   }
 
-  const auto navigation_result =
-      validate_navigation(manifest, resource_id, candidate.view, error);
-  if (navigation_result != PLAINROOT_TOOLKIT_LUA_RESULT_OK)
-    return navigation_result;
-  const auto forms_result =
-      validate_forms(manifest, resource_id, candidate.view, error);
-  if (forms_result != PLAINROOT_TOOLKIT_LUA_RESULT_OK)
-    return forms_result;
+  const auto result = plainroot::toolkit::lua::validate_manifest_view(
+      manifest, resource_id, candidate.view, error);
+  if (result != PLAINROOT_TOOLKIT_LUA_RESULT_OK) return result;
   return candidate.reset(view_error.data(), view_error.size());
 }
 
 }  // namespace
+
+bool plainroot::toolkit::lua::manifest_route_schema(
+    const plainroot_toolkit_lua_application_manifest *manifest,
+    std::vector<plainroot_toolkit_lua_route_definition_v1> *routes) {
+  return route_schema(manifest, routes);
+}
+
+plainroot_toolkit_lua_result_v1 plainroot::toolkit::lua::validate_manifest_view(
+    const plainroot_toolkit_lua_application_manifest *manifest,
+    std::string_view resource_id, const plainroot_toolkit_lua_view *view,
+    std::string *error) {
+  const auto result = validate_navigation(manifest, resource_id, view, error);
+  if (result != PLAINROOT_TOOLKIT_LUA_RESULT_OK) return result;
+  return validate_forms(manifest, resource_id, view, error);
+}
 
 extern "C" plainroot_toolkit_lua_result_v1
 plainroot_toolkit_lua_application_manifest_validate_views_v1(
@@ -393,9 +403,10 @@ plainroot_toolkit_lua_application_manifest_validate_views_v1(
     const plainroot_toolkit_lua_manifest_view_source_v1 *sources,
     uint32_t source_count, char *error_buffer, size_t error_buffer_size) {
   set_error(error_buffer, error_buffer_size, "");
-  if (manifest == nullptr || context == nullptr || sources == nullptr) {
+  if (manifest == nullptr || context == nullptr || sources == nullptr ||
+      plainroot_toolkit_lua_application_manifest_get_directory_root_v1(manifest) != nullptr) {
     set_error(error_buffer, error_buffer_size,
-              "invalid application manifest view validation arguments");
+              "view validation requires a path-based manifest and resolved sources");
     return PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_ARGUMENT;
   }
   const uint32_t resource_count =
