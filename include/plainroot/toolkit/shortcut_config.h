@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief Loading and applying optional application shortcut overrides from Lua.
+ */
+
 #ifndef PLAINROOT_TOOLKIT_SHORTCUT_CONFIG_H
 #define PLAINROOT_TOOLKIT_SHORTCUT_CONFIG_H
 
@@ -33,7 +38,7 @@ typedef struct plainroot_toolkit_shortcut_config_binding_v1 {
   uint32_t modifiers;
 } plainroot_toolkit_shortcut_config_binding_v1;
 
-/* The validated bindings are in the same order as the defaults. The array
+/** The validated bindings are in the same order as the defaults. The array
  * and chord strings are borrowed until the callback returns. Return nonzero
  * after replacing the live bindings and committing consumer-owned state.
  * On failure, leave that state intact. loaded_file is zero for defaults. */
@@ -41,7 +46,7 @@ typedef int (*plainroot_toolkit_shortcut_config_apply_fn_v1)(
     void *user_data, const plainroot_toolkit_shortcut_config_binding_v1 *bindings,
     size_t count, uint32_t loaded_file);
 
-/* Load an optional flat Lua file and validate all chords before applying once.
+/** Load an optional flat Lua file and validate all chords before applying once.
  * Supply one to 128 unique keys with default chords of one to 64 bytes.
  * Empty and missing paths use defaults. The callback does not run for a
  * rejected candidate. Diagnostic text is optional and always NUL-terminated
@@ -52,7 +57,7 @@ plainroot_toolkit_shortcut_config_reload_v1(
     size_t count, plainroot_toolkit_shortcut_config_apply_fn_v1 apply,
     void *user_data, char *diagnostic, size_t diagnostic_size);
 
-/* Resolve $XDG_CONFIG_HOME/plainroot/<app_directory>/shortcuts.lua with the
+/** Resolve `$XDG_CONFIG_HOME/plainroot/<app_directory>/shortcuts.lua` with the
  * standard $HOME/.config fallback. app_directory is one path component.
  * Return the required byte count including NUL, or zero without a usable
  * path. A caller may query the size with a null buffer. A supplied,

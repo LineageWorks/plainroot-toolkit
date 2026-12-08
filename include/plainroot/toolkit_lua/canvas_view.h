@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief Binding Canvas Lua programs to Toolkit custom widgets.
+ */
+
 #ifndef PLAINROOT_TOOLKIT_LUA_CANVAS_VIEW_H
 #define PLAINROOT_TOOLKIT_LUA_CANVAS_VIEW_H
 
@@ -36,7 +41,7 @@ typedef enum plainroot_toolkit_lua_canvas_result_v1 {
   PLAINROOT_TOOLKIT_LUA_CANVAS_RESULT_OUT_OF_MEMORY = 4,
 } plainroot_toolkit_lua_canvas_result_v1;
 
-/* Called synchronously from the UI render callback. The context is initialized
+/** Called synchronously from the UI render callback. The context is initialized
  * with widget-local bounds, the UI theme, and monotonic time. A provider may
  * set area.scale, delta_seconds, frame_index, data, data_count, text_layouts,
  * text_layout_count, images, and image_count. The context struct_size includes
@@ -53,7 +58,7 @@ typedef int (*plainroot_toolkit_lua_canvas_frame_fn)(
 PLAINROOT_TOOLKIT_LUA_CANVAS_API uint32_t
 plainroot_toolkit_lua_canvas_abi_version(void);
 
-/* Creates and loads a Canvas view. If options is null, Canvas defaults apply.
+/** Creates and loads a Canvas view. If options is null, Canvas defaults apply.
  * The frame callback and its user_data remain caller-owned. All view operations
  * and UI render callbacks must run on the UI thread. */
 PLAINROOT_TOOLKIT_LUA_CANVAS_API plainroot_toolkit_lua_canvas_result_v1
@@ -67,19 +72,19 @@ plainroot_toolkit_lua_canvas_view_create_v1(
 PLAINROOT_TOOLKIT_LUA_CANVAS_API void plainroot_toolkit_lua_canvas_view_destroy(
     plainroot_toolkit_lua_canvas_view *view);
 
-/* Transactionally loads a source. On failure the current script remains
+/** Transactionally loads a source. On failure the current script remains
  * active. Call after any in-progress UI emission has returned. */
 PLAINROOT_TOOLKIT_LUA_CANVAS_API plainroot_toolkit_lua_canvas_result_v1
 plainroot_toolkit_lua_canvas_view_load_v1(
     plainroot_toolkit_lua_canvas_view *view, const char *source_path_utf8,
     char *error_buffer, size_t error_buffer_size);
 
-/* Returns the active script's requested bar count, or zero for static views. */
+/** Returns the active script's requested bar count, or zero for static views. */
 PLAINROOT_TOOLKIT_LUA_CANVAS_API plainroot_toolkit_lua_canvas_result_v1
 plainroot_toolkit_lua_canvas_view_get_bar_count_v1(
     const plainroot_toolkit_lua_canvas_view *view, uint32_t *bar_count);
 
-/* Pass this callback and the view as user_data to
+/** Pass this callback and the view as user_data to
  * plainroot_ui_widget_set_render_callback_v1(). The UI owns a temporary command
  * list, clips it to the widget and ancestors, then copies its commands. Keep
  * the view alive until widget emission has stopped or clear the callback first.
@@ -92,7 +97,7 @@ plainroot_toolkit_lua_canvas_view_render_callback_v1(
     const plainroot_ui_theme_v1 *theme,
     plainroot_render_command_list_v2 *commands);
 
-/* Copies the latest load/render diagnostic into the caller's buffer. */
+/** Copies the latest load/render diagnostic into the caller's buffer. */
 PLAINROOT_TOOLKIT_LUA_CANVAS_API plainroot_toolkit_lua_canvas_result_v1
 plainroot_toolkit_lua_canvas_view_get_error_v1(
     const plainroot_toolkit_lua_canvas_view *view, char *error_buffer,

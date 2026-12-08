@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief C++ convenience helpers for integrating graph widgets into Toolkit applications.
+ */
+
 #ifndef PLAINROOT_TOOLKIT_GRAPH_GRAPH_VIEW_HPP
 #define PLAINROOT_TOOLKIT_GRAPH_GRAPH_VIEW_HPP
 

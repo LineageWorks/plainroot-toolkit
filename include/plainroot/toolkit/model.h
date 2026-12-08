@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief Application-supplied model tables, typed fields, and row collections for Toolkit views.
+ */
+
 #ifndef PLAINROOT_TOOLKIT_MODEL_H
 #define PLAINROOT_TOOLKIT_MODEL_H
 
@@ -7,7 +12,7 @@
 extern "C" {
 #endif
 
-/* Immutable, call-scoped model descriptors shared by native and Lua views.
+/** Immutable, call-scoped model descriptors shared by native and Lua views.
  * The original Lua names are retained for source and ABI compatibility. */
 typedef enum plainroot_toolkit_lua_model_value_type_v1 {
   PLAINROOT_TOOLKIT_MODEL_VALUE_TEXT = 1,
@@ -59,7 +64,7 @@ typedef struct plainroot_toolkit_lua_model_collection_v1 {
   uint32_t struct_size;
   const char *name_utf8;
   uint32_t name_length;
-  /* Every item key has this type; only text, i64, and u64 are supported. */
+  /** Every item key has this type; only text, i64, and u64 are supported. */
   uint32_t key_type;
   const plainroot_toolkit_model_field_definition_v1 *fields;
   uint32_t field_count;
@@ -68,7 +73,7 @@ typedef struct plainroot_toolkit_lua_model_collection_v1 {
 } plainroot_toolkit_model_collection_v1;
 typedef plainroot_toolkit_model_collection_v1 plainroot_toolkit_lua_model_collection_v1;
 
-/* Builds a keyboard-scrollable viewport containing an initially empty
+/** Builds a keyboard-scrollable viewport containing an initially empty
  * native data table. The caller owns the viewport. The returned table pointer
  * is borrowed from the viewport and is valid for its lifetime. */
 PLAINROOT_TOOLKIT_API plainroot_ui_widget *plainroot_toolkit_model_table_create_v1(
@@ -76,7 +81,7 @@ PLAINROOT_TOOLKIT_API plainroot_ui_widget *plainroot_toolkit_model_table_create_
     uint32_t column_count, const char *name_utf8, uint32_t name_length,
     float flex_weight, plainroot_ui_widget **out_table);
 
-/* Replaces rows using a snapshot and an ordered projection of text fields.
+/** Replaces rows using a snapshot and an ordered projection of text fields.
  * Field names and values are copied during the call. Duplicate item keys,
  * invalid values, or missing projected fields leave the previous rows intact.
  * Call on the UI thread outside of widget callbacks and rendering. */
@@ -88,7 +93,7 @@ plainroot_toolkit_model_table_set_collection_v1(
 
 typedef struct plainroot_toolkit_model_repeat plainroot_toolkit_model_repeat;
 
-/* Mount the template content into the supplied detached row box. The item,
+/** Mount the template content into the supplied detached row box. The item,
  * collection schema, and their strings are borrowed until the callback
  * returns. The callback may return an owned lease for the row's event data
  * through out_row_data. Supply a release callback when returning a lease.
@@ -114,7 +119,7 @@ typedef struct plainroot_toolkit_model_repeat_options_v1 {
   void *user_data;
 } plainroot_toolkit_model_repeat_options_v1;
 
-/* Creates an empty detached repeat box. Attach the widget returned by
+/** Creates an empty detached repeat box. Attach the widget returned by
  * get_root to focus_parent, which is borrowed and may be NULL when sibling
  * focus recovery is unnecessary. The UI context owns the widget tree.
  * The controller manages the box's children and owns their row event
@@ -128,7 +133,7 @@ plainroot_toolkit_model_repeat_create_v1(
 PLAINROOT_TOOLKIT_API plainroot_ui_widget *plainroot_toolkit_model_repeat_get_root_v1(
     const plainroot_toolkit_model_repeat *repeat);
 
-/* Publish a validated snapshot on the UI thread outside of widget callbacks,
+/** Publish a validated snapshot on the UI thread outside of widget callbacks,
  * rendering, and event dispatch. The first successful snapshot fixes the
  * schema. Unchanged keys and fields retain their native row widgets.
  * Invalid snapshots and failed row builds preserve the previous view. */
@@ -138,7 +143,7 @@ plainroot_toolkit_model_repeat_set_collection_v1(
     const plainroot_toolkit_model_collection_v1 *collection,
     char *error_buffer, size_t error_buffer_size);
 
-/* Release the controller after its repeat box and row widgets have been
+/** Release the controller after its repeat box and row widgets have been
  * destroyed or their UI context has been destroyed. This call does not
  * access the widget tree. */
 PLAINROOT_TOOLKIT_API void plainroot_toolkit_model_repeat_release_v1(

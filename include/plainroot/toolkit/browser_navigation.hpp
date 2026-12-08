@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief C++ state and navigation history for Toolkit file browsers.
+ */
+
 #pragma once
 
 #include <plainroot/ui/widgets.h>

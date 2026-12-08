@@ -1,3 +1,13 @@
+/**
+ * @file
+ * @brief Loading declarative Lua views and binding their data and actions to a Toolkit host.
+ *
+ * The view owns its generated widget tree. Model data and host commands enter
+ * through explicit bindings. A successful reload can retain compatible
+ * bindings and local state. A rejected candidate leaves the active tree
+ * available.
+ */
+
 #ifndef PLAINROOT_TOOLKIT_LUA_TOOLKIT_LUA_H
 #define PLAINROOT_TOOLKIT_LUA_TOOLKIT_LUA_H
 
@@ -51,7 +61,7 @@ typedef enum plainroot_toolkit_lua_result_v1 {
   PLAINROOT_TOOLKIT_LUA_RESULT_MODEL_ERROR = 11,
 } plainroot_toolkit_lua_result_v1;
 
-/* Called synchronously while a Lua view or application manifest is being
+/** Called synchronously while a Lua view or application manifest is being
  * loaded. Return UTF-8 whose bytes remain readable until the adapter copies
  * them immediately after this callback returns. Returning NULL or an empty
  * string uses the source message. Do not throw across this callback boundary. */
@@ -121,7 +131,7 @@ typedef struct plainroot_toolkit_lua_manifest_model_v1 {
   uint32_t struct_size;
   const char *id_utf8;
   uint32_t id_length;
-  uint32_t key_type; /* Text, signed 64-bit, or unsigned 64-bit model value. */
+  uint32_t key_type; /**< Text, signed 64-bit, or unsigned 64-bit model value. */
   uint32_t maximum_items;
   uint32_t field_count;
 } plainroot_toolkit_lua_manifest_model_v1;
@@ -130,7 +140,7 @@ typedef struct plainroot_toolkit_lua_manifest_model_field_v1 {
   uint32_t struct_size;
   const char *id_utf8;
   uint32_t id_length;
-  uint32_t value_type; /* plainroot_toolkit_lua_model_value_type_v1 */
+  uint32_t value_type; /**< plainroot_toolkit_lua_model_value_type_v1 */
 } plainroot_toolkit_lua_manifest_model_field_v1;
 
 typedef struct plainroot_toolkit_lua_manifest_form_v1 {
@@ -148,7 +158,7 @@ typedef struct plainroot_toolkit_lua_manifest_form_field_v1 {
   uint32_t binding_id_length;
 } plainroot_toolkit_lua_manifest_form_field_v1;
 
-/* Loads and validates a bounded, data-only application manifest. Required
+/** Loads and validates a bounded, data-only application manifest. Required
  * capability IDs must be present in options->capabilities. The host retains
  * ownership of capability definitions and translation data. */
 PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
@@ -158,7 +168,7 @@ plainroot_toolkit_lua_application_manifest_load_v1(
     plainroot_toolkit_lua_application_manifest **manifest,
     char *error_buffer, size_t error_buffer_size);
 
-/* Opens a bundle directory and loads its manifest and includes beneath that
+/** Opens a bundle directory and loads its manifest and includes beneath that
  * directory. Resource paths in the manifest are relative to the bundle root.
  * The manifest owns the opened directory. */
 PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
@@ -168,7 +178,7 @@ plainroot_toolkit_lua_application_manifest_load_from_directory_v1(
     plainroot_toolkit_lua_application_manifest **manifest,
     char *error_buffer, size_t error_buffer_size);
 
-/* Borrow the bundle directory for other bundle readers. Keep the manifest
+/** Borrow the bundle directory for other bundle readers. Keep the manifest
  * alive while using the root. Path-based manifests return NULL. */
 PLAINROOT_TOOLKIT_LUA_API const struct plainroot_core_fs_root *
 plainroot_toolkit_lua_application_manifest_get_directory_root_v1(
@@ -178,7 +188,7 @@ PLAINROOT_TOOLKIT_LUA_API void
 plainroot_toolkit_lua_application_manifest_release_v1(
     plainroot_toolkit_lua_application_manifest *manifest);
 
-/* Returned strings are borrowed from the immutable manifest and remain valid
+/** Returned strings are borrowed from the immutable manifest and remain valid
  * until its release. Getter outputs must be initialized with struct_size. */
 PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
 plainroot_toolkit_lua_application_manifest_get_identity_v1(
@@ -237,7 +247,7 @@ plainroot_toolkit_lua_application_manifest_get_capability_v1(
     const plainroot_toolkit_lua_application_manifest *manifest,
     uint32_t index, const char **id_utf8, uint32_t *id_length);
 
-/* Invoked on the UI thread when a scripted button is activated. Do not throw
+/** Invoked on the UI thread when a scripted button is activated. Do not throw
  * exceptions across this C callback boundary. */
 typedef void (*plainroot_toolkit_lua_action_fn)(
     void *user_data, const char *action_id_utf8, uint32_t action_id_length);
@@ -301,7 +311,7 @@ typedef enum plainroot_toolkit_lua_command_status_v1 {
 typedef struct plainroot_toolkit_lua_action_response_v1 {
   uint32_t struct_size;
   uint32_t status;
-  const char *message_utf8; /* Optional, localized by the host. */
+  const char *message_utf8; /**< Optional, localized by the host. */
   uint32_t message_length;
 } plainroot_toolkit_lua_action_response_v1;
 
@@ -310,7 +320,7 @@ typedef void (*plainroot_toolkit_lua_action_event_v2_fn)(
     plainroot_toolkit_lua_action_request *request,
     plainroot_toolkit_lua_action_response_v1 *response);
 
-/* Receives immediate results on the UI thread and asynchronous completions
+/** Receives immediate results on the UI thread and asynchronous completions
  * after they are posted to the application thread. The host may publish
  * busy/status/message values through its application-owned state store. */
 typedef void (*plainroot_toolkit_lua_action_result_fn)(
@@ -318,13 +328,13 @@ typedef void (*plainroot_toolkit_lua_action_result_fn)(
     uint64_t request_id, uint32_t status, const char *message_utf8,
     uint32_t message_length);
 
-/* Invoked on the UI thread for an allowlisted action. Event data and text
+/** Invoked on the UI thread for an allowlisted action. Event data and text
  * arguments are borrowed only for the callback. Do not throw across this C
  * callback boundary. */
 typedef void (*plainroot_toolkit_lua_action_event_fn)(
     void *user_data, const plainroot_toolkit_lua_action_event_v1 *event);
 
-/* Invoked on the UI thread when a declared route button is activated. The
+/** Invoked on the UI thread when a declared route button is activated. The
  * route ID must be registered in the view options. */
 typedef void (*plainroot_toolkit_lua_route_fn)(
     void *user_data, const char *route_id_utf8, uint32_t route_id_length);
@@ -356,8 +366,8 @@ typedef struct plainroot_toolkit_lua_navigation_destination_v1 {
   uint32_t route_id_length;
   const char *label_utf8;
   uint32_t label_length;
-  uint32_t icon; /* A plainroot-ui icon identifier; zero means no icon. */
-  const char *page_id_utf8; /* Empty when this destination contains tabs. */
+  uint32_t icon; /**< A plainroot-ui icon identifier; zero means no icon. */
+  const char *page_id_utf8; /**< Empty when this destination contains tabs. */
   uint32_t page_id_length;
   uint32_t tab_count;
 } plainroot_toolkit_lua_navigation_destination_v1;
@@ -376,7 +386,7 @@ typedef struct plainroot_toolkit_lua_navigation_action_v1 {
   uint32_t action_id_length;
   const char *label_utf8;
   uint32_t label_length;
-  const char *destination_route_utf8; /* Empty for a global app-bar action. */
+  const char *destination_route_utf8; /**< Empty for a global app-bar action. */
   uint32_t destination_route_length;
   uint32_t icon;
 } plainroot_toolkit_lua_navigation_action_v1;
@@ -385,7 +395,7 @@ typedef struct plainroot_toolkit_lua_dialog_fragment_v1 {
   uint32_t struct_size;
   const char *id_utf8;
   uint32_t id_length;
-  plainroot_ui_widget *widget; /* Borrowed and owned by the view. */
+  plainroot_ui_widget *widget; /**< Borrowed and owned by the view. */
 } plainroot_toolkit_lua_dialog_fragment_v1;
 
 /* Optional document.navigation metadata:
@@ -417,23 +427,23 @@ typedef struct plainroot_toolkit_lua_dialog_fragment_v1 {
  * host still creates page widgets and owns route activation and lifecycle.
  */
 
-/* Reports edits to a bound text field on the UI thread. Binding and value
+/** Reports edits to a bound text field on the UI thread. Binding and value
  * bytes are borrowed only for this callback. */
 typedef void (*plainroot_toolkit_lua_string_changed_fn)(
     void *user_data, const char *binding_id_utf8, uint32_t binding_id_length,
     const char *value_utf8, uint32_t value_length);
 
-/* Reports user changes to a bound switch on the UI thread. */
+/** Reports user changes to a bound switch on the UI thread. */
 typedef void (*plainroot_toolkit_lua_boolean_changed_fn)(
     void *user_data, const char *binding_id_utf8, uint32_t binding_id_length,
     uint32_t checked);
 
-/* Reports user changes to a bound slider or number stepper on the UI thread. */
+/** Reports user changes to a bound slider or number stepper on the UI thread. */
 typedef void (*plainroot_toolkit_lua_number_changed_fn)(
     void *user_data, const char *binding_id_utf8, uint32_t binding_id_length,
     double value);
 
-/* A user edit proposes a new value for one field of a host-owned item.
+/** A user edit proposes a new value for one field of a host-owned item.
  * All pointers are borrowed for this synchronous UI-thread callback. Copy
  * what you need and publish the accepted snapshot after event dispatch. */
 typedef struct plainroot_toolkit_lua_row_edit_v1 {
@@ -450,46 +460,46 @@ typedef void (*plainroot_toolkit_lua_row_edit_fn)(
 
 typedef struct plainroot_toolkit_lua_view_options_v1 {
   uint32_t struct_size;
-  uint32_t maximum_nodes; /* Zero selects 1024; hard maximum is 4096. */
-  uint32_t maximum_depth; /* Zero selects 24; hard maximum is 32. */
+  uint32_t maximum_nodes; /**< Zero selects 1024; hard maximum is 4096. */
+  uint32_t maximum_depth; /**< Zero selects 24; hard maximum is 32. */
   plainroot_toolkit_lua_translate_fn translate;
   plainroot_toolkit_lua_action_fn action;
-  void *user_data; /* Borrowed until the view and its widget subtree are destroyed. */
-  /* Optional application-owned state adapter. Both pointers are borrowed and
+  void *user_data; /**< Borrowed until the view and its widget subtree are destroyed. */
+  /** Optional application-owned state adapter. Both pointers are borrowed and
    * must outlive the view. */
   plainroot_toolkit_application *application;
   plainroot_state_store *state_store;
-  /* Optional additive action API. When set, every document action must match
+  /** Optional additive action API. When set, every document action must match
    * one of these copied definitions. Existing v1 action callbacks remain
    * supported when this callback is null. */
   plainroot_toolkit_lua_action_event_fn action_event;
   const plainroot_toolkit_lua_action_definition_v1 *action_definitions;
   uint32_t action_definition_count;
-  /* Optional immutable host-provided collections. The adapter copies and
+  /** Optional immutable host-provided collections. The adapter copies and
    * validates snapshots before it creates any widgets. */
   const plainroot_toolkit_lua_model_collection_v1 *model_collections;
   uint32_t model_collection_count;
-  /* Optional host-owned route dispatch. A button may name either an action or
+  /** Optional host-owned route dispatch. A button may name either an action or
    * a destination; destinations must match one of these definitions. */
   plainroot_toolkit_lua_route_fn route;
   const plainroot_toolkit_lua_route_definition_v1 *route_definitions;
   uint32_t route_definition_count;
-  /* Additive result-bearing action handler. It replaces action/action_event
+  /** Additive result-bearing action handler. It replaces action/action_event
    * for documents that use it. Handlers set response.status and may return a
    * localized response.message. Before returning PENDING, retain request if
    * asynchronous work will complete it. `application` and `action_result` are
    * required for pending work. */
   plainroot_toolkit_lua_action_event_v2_fn action_event_v2;
   plainroot_toolkit_lua_action_result_fn action_result;
-  /* Optional app-owned plainroot-state form controller. The view retains it
+  /** Optional app-owned plainroot-state form controller. The view retains it
    * while it is alive. If form_field nodes are present, their binding IDs
    * must exactly match the controller's field names. */
   plainroot_state_form *form_controller;
-  /* Required by writable repeat templates, called with options.user_data. */
+  /** Required by writable repeat templates, called with options.user_data. */
   plainroot_toolkit_lua_row_edit_fn row_edit;
 } plainroot_toolkit_lua_view_options_v1;
 
-/* A host-resolved source for one manifest view. The host must resolve the
+/** A host-resolved source for one manifest view. The host must resolve the
  * manifest's relative path within its application bundle before supplying
  * resolved_path_utf8. view_options supplies callbacks and state services;
  * manifest model schemas and route IDs replace the corresponding fields. */
@@ -501,7 +511,7 @@ typedef struct plainroot_toolkit_lua_manifest_view_source_v1 {
   const plainroot_toolkit_lua_view_options_v1 *view_options;
 } plainroot_toolkit_lua_manifest_view_source_v1;
 
-/* Validates every declared view in a path-based manifest using a detached
+/** Validates every declared view in a path-based manifest using a detached
  * staging container, then destroys the temporary views. Call on the UI thread
  * and only while the context has no open modal. Directory-backed manifests use
  * plainroot_toolkit_lua_application_manifest_create_view_v1. */
@@ -512,7 +522,7 @@ plainroot_toolkit_lua_application_manifest_validate_views_v1(
     const plainroot_toolkit_lua_manifest_view_source_v1 *sources,
     uint32_t source_count, char *error_buffer, size_t error_buffer_size);
 
-/* Constructs a named resource from a directory-backed manifest on the UI
+/** Constructs a named resource from a directory-backed manifest on the UI
  * thread. Only a candidate that satisfies the manifest is attached. Routes
  * come from the manifest. Any supplied model collections must match their
  * manifest declarations. The view retains the manifest and uses the same
@@ -528,7 +538,7 @@ plainroot_toolkit_lua_application_manifest_create_view_v1(
 
 PLAINROOT_TOOLKIT_LUA_API uint32_t plainroot_toolkit_lua_abi_version(void);
 
-/* Loads a trusted, data-only Lua view document, validates its complete tree,
+/** Loads a trusted, data-only Lua view document, validates its complete tree,
  * creates the corresponding public plainroot-ui widgets, and attaches the
  * root to parent. The file returns:
  *
@@ -704,12 +714,12 @@ plainroot_toolkit_lua_view_create_v1(
     plainroot_toolkit_lua_view **view, char *error_buffer,
     size_t error_buffer_size);
 
-/* Borrowed until view destruction. */
+/** Borrowed until view destruction. */
 PLAINROOT_TOOLKIT_LUA_API plainroot_ui_widget *
 plainroot_toolkit_lua_view_get_root_v1(
     const plainroot_toolkit_lua_view *view);
 
-/* Returns the borrowed container for a declared `slot` node, or nullptr when
+/** Returns the borrowed container for a declared `slot` node, or nullptr when
  * the ID is unknown. The widget is valid until a successful view reload or
  * destruction. */
 PLAINROOT_TOOLKIT_LUA_API plainroot_ui_widget *
@@ -717,7 +727,7 @@ plainroot_toolkit_lua_view_get_slot_v1(
     const plainroot_toolkit_lua_view *view, const char *slot_id_utf8,
     uint32_t slot_id_length);
 
-/* Returns the borrowed native progress indicator for its binding, or nullptr
+/** Returns the borrowed native progress indicator for its binding, or nullptr
  * when unknown. Use UI progress APIs to publish task updates on the UI thread.
  * Reacquire the widget after a successful view reload or replacement. */
 PLAINROOT_TOOLKIT_LUA_API plainroot_ui_widget *
@@ -725,14 +735,14 @@ plainroot_toolkit_lua_view_get_progress_indicator_v1(
     const plainroot_toolkit_lua_view *view, const char *binding_utf8,
     uint32_t binding_length);
 
-/* Borrow a pagination widget or carousel by page_binding. Reacquire the
+/** Borrow a pagination widget or carousel by page_binding. Reacquire the
  * pointer and register any observers again after a successful view reload. */
 PLAINROOT_TOOLKIT_LUA_API plainroot_ui_widget *
 plainroot_toolkit_lua_view_get_paged_widget_v1(
     const plainroot_toolkit_lua_view *view, const char *binding_utf8,
     uint32_t binding_length);
 
-/* Borrow a date or time picker by binding. Use the native UI API to read,
+/** Borrow a date or time picker by binding. Use the native UI API to read,
  * write or observe the selected value. Reacquire the pointer and register
  * observers again after a successful view reload. */
 PLAINROOT_TOOLKIT_LUA_API plainroot_ui_widget *
@@ -740,7 +750,7 @@ plainroot_toolkit_lua_view_get_date_time_picker_v1(
     const plainroot_toolkit_lua_view *view, const char *binding_utf8,
     uint32_t binding_length);
 
-/* Supply a renderer image to every current widget with the given resource ID.
+/** Supply a renderer image to every current widget with the given resource ID.
  * The host retains ownership and keeps the resource alive through submitted
  * frames. Use zero with positive dimensions to clear the images. Call on the
  * UI thread. Reapply resources after successful reload or model refresh. */
@@ -749,7 +759,7 @@ plainroot_toolkit_lua_view_set_image_resource_v1(
     plainroot_toolkit_lua_view *view, const char *resource_utf8, uint32_t resource_length,
     plainroot_render_image_id image_id, uint32_t source_width, uint32_t source_height);
 
-/* Read or select the zero-based page of a declared view_switcher by its
+/** Read or select the zero-based page of a declared view_switcher by its
  * page_binding. Selection uses the authored transition and UI motion policy.
  * Reload creates a fresh selection from the authored initial_index. */
 PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
@@ -761,7 +771,7 @@ plainroot_toolkit_lua_view_select_page_v1(
     plainroot_toolkit_lua_view *view, const char *binding_utf8,
     uint32_t binding_length, uint32_t index);
 
-/* Navigation strings are localized during view creation. Returned text
+/** Navigation strings are localized during view creation. Returned text
  * pointers are borrowed until the view is reloaded or destroyed. A document
  * without navigation metadata returns a valid manifest with zero destinations. */
 PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
@@ -780,7 +790,7 @@ PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
 plainroot_toolkit_lua_view_get_navigation_action_v1(
     const plainroot_toolkit_lua_view *view, uint32_t index,
     plainroot_toolkit_lua_navigation_action_v1 *action);
-/* Fragment IDs and widgets are borrowed until a successful reload or view
+/** Fragment IDs and widgets are borrowed until a successful reload or view
  * destruction. The host presents fragment widgets using the owning UI context. */
 PLAINROOT_TOOLKIT_LUA_API uint32_t
 plainroot_toolkit_lua_view_dialog_fragment_count_v1(
@@ -789,7 +799,7 @@ PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
 plainroot_toolkit_lua_view_get_dialog_fragment_v1(
     const plainroot_toolkit_lua_view *view, uint32_t index,
     plainroot_toolkit_lua_dialog_fragment_v1 *fragment);
-/* Action requests are reference counted. A handler must retain a request
+/** Action requests are reference counted. A handler must retain a request
  * before returning PENDING if a worker will complete it later. Completion may
  * be called from any thread; its result callback runs on the application
  * thread. Reload or destruction invalidates the view target, so late results
@@ -808,7 +818,7 @@ plainroot_toolkit_lua_action_request_complete_v1(
     plainroot_toolkit_lua_action_request *request, uint32_t status,
     const char *message_utf8, uint32_t message_length);
 
-/* Evaluates all declared form-field rules and updates their visible errors.
+/** Evaluates all declared form-field rules and updates their visible errors.
  * Invalid input is a successful operation with valid set to zero. If the
  * output is null or rule evaluation or UI feedback fails, returns an error.
  * Calls must be made on the UI thread; this is safe from a host action callback
@@ -824,7 +834,7 @@ plainroot_toolkit_lua_view_validate_field_v1(
     uint32_t binding_id_length, uint32_t *valid, char *error_buffer,
     size_t error_buffer_size);
 
-/* Acquires an immutable typed projection of the Lua view's form state. The
+/** Acquires an immutable typed projection of the Lua view's form state. The
  * returned snapshot is owned by the caller and released with
  * plainroot_state_form_snapshot_release_v1. Views without form_field nodes
  * return VALIDATION_ERROR. */
@@ -834,27 +844,27 @@ plainroot_toolkit_lua_view_form_snapshot_v1(
     plainroot_state_form_snapshot **snapshot, char *error_buffer,
     size_t error_buffer_size);
 
-/* Accepts the current drafts as the new local baseline after the host's save
+/** Accepts the current drafts as the new local baseline after the host's save
  * or command succeeds. The host must validate first. */
 PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
 plainroot_toolkit_lua_view_form_accept_v1(
     plainroot_toolkit_lua_view *view, char *error_buffer,
     size_t error_buffer_size);
 
-/* Restores accepted baselines to the view's form fields and clears feedback. */
+/** Restores accepted baselines to the view's form fields and clears feedback. */
 PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
 plainroot_toolkit_lua_view_form_reset_v1(
     plainroot_toolkit_lua_view *view, char *error_buffer,
     size_t error_buffer_size);
 
-/* Refreshes form widgets from their retained form controller. Hosts call this
+/** Refreshes form widgets from their retained form controller. Hosts call this
  * on the UI thread after changing an app-owned controller directly. */
 PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
 plainroot_toolkit_lua_view_refresh_form_v1(
     plainroot_toolkit_lua_view *view, char *error_buffer,
     size_t error_buffer_size);
 
-/* Clears form-field validation feedback without changing any binding values.
+/** Clears form-field validation feedback without changing any binding values.
  * This resets the post-submit revalidation behavior. Calls must be made on
  * the UI thread. */
 PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
@@ -862,7 +872,7 @@ plainroot_toolkit_lua_view_reset_validation_v1(
     plainroot_toolkit_lua_view *view, char *error_buffer,
     size_t error_buffer_size);
 
-/* Reloads the view's original document path using its original translation,
+/** Reloads the view's original document path using its original translation,
  * action, and resource-limit options. On success the view handle remains
  * stable and its widget subtree is replaced. Clean local bindings use the new
  * document's defaults. Compatible dirty local bindings keep their values;
@@ -878,7 +888,7 @@ plainroot_toolkit_lua_view_reload_v1(
     plainroot_toolkit_lua_view *view, char *error_buffer,
     size_t error_buffer_size);
 
-/* Replaces one declared host model collection and rebuilds this view using the
+/** Replaces one declared host model collection and rebuilds this view using the
  * new immutable snapshot. The named collection must already be supplied to
  * view creation. Data is copied before activation. On failure, the old model
  * and view remain live. Calls must be made on the UI thread after any current
@@ -891,7 +901,7 @@ plainroot_toolkit_lua_view_set_collection_v1(
     const plainroot_toolkit_lua_model_collection_v1 *collection,
     char *error_buffer, size_t error_buffer_size);
 
-/* Resets one local binding to its initial value in the view's current
+/** Resets one local binding to its initial value in the view's current
  * document. External state bindings return
  * PLAINROOT_TOOLKIT_LUA_RESULT_EXTERNAL_STATE_BINDING; update the store
  * instead. Resetting does not invoke change callbacks. Calls must be made on
@@ -902,7 +912,7 @@ plainroot_toolkit_lua_view_reset_binding_v1(
     uint32_t binding_id_length, char *error_buffer,
     size_t error_buffer_size);
 
-/* Sets the optional native notification for user edits to bound text fields.
+/** Sets the optional native notification for user edits to bound text fields.
  * Call on the UI thread before input dispatch begins. The callback must not
  * destroy the view or its UI context. Its user_data must remain valid until
  * the callback is cleared or the view is destroyed. */
@@ -912,7 +922,7 @@ plainroot_toolkit_lua_view_set_string_changed_v1(
     plainroot_toolkit_lua_string_changed_fn changed, void *user_data,
     char *error_buffer, size_t error_buffer_size);
 
-/* Sets the optional notification for bound switch edits. This callback runs
+/** Sets the optional notification for bound switch edits. This callback runs
  * synchronously on the UI thread. Do not destroy the view or context from it.
  * Its user_data must remain valid until cleared or view destruction. */
 PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
@@ -921,7 +931,7 @@ plainroot_toolkit_lua_view_set_boolean_changed_v1(
     plainroot_toolkit_lua_boolean_changed_fn changed, void *user_data,
     char *error_buffer, size_t error_buffer_size);
 
-/* Sets the optional notification for bound range and selection edits.
+/** Sets the optional notification for bound range and selection edits.
  * The binding ID bytes are borrowed for the callback. It runs synchronously on
  * the UI thread. Do not destroy the view or context from it. Its user_data
  * must remain valid until cleared or view destruction. */
@@ -931,7 +941,7 @@ plainroot_toolkit_lua_view_set_number_changed_v1(
     plainroot_toolkit_lua_number_changed_fn changed, void *user_data,
     char *error_buffer, size_t error_buffer_size);
 
-/* Reads a string binding on the UI thread. The returned bytes are borrowed
+/** Reads a string binding on the UI thread. The returned bytes are borrowed
  * until the next view operation or view destruction. */
 PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
 plainroot_toolkit_lua_view_get_string_v1(
@@ -939,7 +949,7 @@ plainroot_toolkit_lua_view_get_string_v1(
     uint32_t binding_id_length, const char **value_utf8,
     uint32_t *value_length, char *error_buffer, size_t error_buffer_size);
 
-/* Updates every label and text field that uses this string binding. For an
+/** Updates every label and text field that uses this string binding. For an
  * external binding, the value is committed to its state key. This does not
  * invoke the string-changed callback. Calls must be made on the UI thread. */
 PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
@@ -948,7 +958,7 @@ plainroot_toolkit_lua_view_set_string_v1(
     uint32_t binding_id_length, const char *value_utf8, uint32_t value_length,
     char *error_buffer, size_t error_buffer_size);
 
-/* Reads a boolean binding on the UI thread. `checked` is set to 0 or 1 on
+/** Reads a boolean binding on the UI thread. `checked` is set to 0 or 1 on
  * success. */
 PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
 plainroot_toolkit_lua_view_get_boolean_v1(
@@ -956,7 +966,7 @@ plainroot_toolkit_lua_view_get_boolean_v1(
     uint32_t binding_id_length, uint32_t *checked, char *error_buffer,
     size_t error_buffer_size);
 
-/* Updates all switches using this binding. For an external binding, the value
+/** Updates all switches using this binding. For an external binding, the value
  * is committed to its state key. This does not invoke the change callback.
  * Calls must be made on the UI thread; checked must be 0 or 1. */
 PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
@@ -965,14 +975,14 @@ plainroot_toolkit_lua_view_set_boolean_v1(
     uint32_t binding_id_length, uint32_t checked, char *error_buffer,
     size_t error_buffer_size);
 
-/* Reads a numeric binding on the UI thread. */
+/** Reads a numeric binding on the UI thread. */
 PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
 plainroot_toolkit_lua_view_get_number_v1(
     plainroot_toolkit_lua_view *view, const char *binding_id_utf8,
     uint32_t binding_id_length, double *value, char *error_buffer,
     size_t error_buffer_size);
 
-/* Updates every numeric control using this binding. For an external binding,
+/** Updates every numeric control using this binding. For an external binding,
  * the value is committed to its state key. This does not invoke the
  * number-changed callback. Range controls clamp and snap to their range and
  * step. Selection controls require an integer that matches an option value.
@@ -983,7 +993,7 @@ plainroot_toolkit_lua_view_set_number_v1(
     uint32_t binding_id_length, double value, char *error_buffer,
     size_t error_buffer_size);
 
-/* Detaches and destroys the view's widget subtree, then releases callback
+/** Detaches and destroys the view's widget subtree, then releases callback
  * records. Call after the window has stopped dispatching UI events. */
 PLAINROOT_TOOLKIT_LUA_API plainroot_toolkit_lua_result_v1
 plainroot_toolkit_lua_view_destroy_v1(

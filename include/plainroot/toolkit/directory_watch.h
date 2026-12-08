@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief Directory change watches for Toolkit applications.
+ */
+
 #ifndef PLAINROOT_TOOLKIT_DIRECTORY_WATCH_H
 #define PLAINROOT_TOOLKIT_DIRECTORY_WATCH_H
 
@@ -8,7 +13,7 @@ extern "C" {
 #endif
 
 typedef struct plainroot_toolkit_directory_watch plainroot_toolkit_directory_watch;
-/* Batches best-effort Core watcher hints on the creating thread's GLib main
+/** Batches best-effort Core watcher hints on the creating thread's GLib main
  * context. Rescan the directory when notified. If unavailable is set, the
  * root watch has ended. Destroy on the creating thread, including from the
  * callback. A NULL return means watching could not be established. */
