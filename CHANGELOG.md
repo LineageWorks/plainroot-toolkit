@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Expose explicit Expand and Collapse actions for disclosures and dropdowns
+  through AT-SPI while preserving their existing activation action. Provide
+  localized display names for all accessible actions.
 - Expose custom viewport text bounds and point lookups through AT-SPI so screen
   readers can review visible lines and positions.
 - Send an AT-SPI active-descendant event when a sortable table header gains

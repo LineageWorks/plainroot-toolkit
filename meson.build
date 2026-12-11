@@ -15,6 +15,7 @@ project(
 ui_dep = dependency('plainroot-ui', version: '>= 0.52.0')
 render_dep = dependency('plainroot-render', version: '>= 0.6.0')
 core_dep = dependency('plainroot-core', version: '>= 0.5.0')
+toolkit_i18n_dep = dependency('plainroot-i18n', version: '>= 0.1.0')
 wayland_dep = dependency('plainroot-wayland', version: '>= 0.14.0')
 gfx_vulkan_dep = dependency('plainroot-gfx-vulkan', version: '>= 0.5.1')
 vulkan_dep = dependency('vulkan', version: '>= 1.2')
@@ -28,6 +29,9 @@ systemd_dep = dependency('libsystemd')
 atk_bridge_dep = dependency('atk-bridge-2.0', version: '>= 2.56')
 atk_dep = dependency('atk', version: '>= 2.56')
 a11y_icu_dep = dependency('icu-uc')
+toolkit_dl_dep = meson.get_compiler('cpp').find_library('dl', required: false)
+
+subdir('po/accessibility')
 
 toolkit_model_internal = static_library(
   'plainroot-toolkit-model-internal',
@@ -78,7 +82,8 @@ toolkit_library = library(
   ],
   dependencies: [ui_dep, render_dep, core_dep, wayland_dep, gfx_vulkan_dep,
                  vulkan_dep, settings_client_dep, state_dep, glib_dep, gio_dep,
-                 xkbcommon_dep, fontconfig_dep, atk_dep, atk_bridge_dep, a11y_icu_dep],
+                 xkbcommon_dep, fontconfig_dep, atk_dep, atk_bridge_dep, a11y_icu_dep,
+                 toolkit_i18n_dep, toolkit_dl_dep],
   link_with: toolkit_model_internal,
   include_directories: include_directories('include'),
   cpp_args: ['-DPLAINROOT_TOOLKIT_VERSION="' + meson.project_version() + '"', '-DPLAINROOT_TOOLKIT_BUILD', '-fvisibility-inlines-hidden'],
@@ -111,6 +116,7 @@ pkg.generate(
   requires_private: [
     'plainroot-gfx-vulkan >= 0.5.1',
     'plainroot-core >= 0.5.0',
+    'plainroot-i18n >= 0.1.0',
     'vulkan >= 1.2',
     'xkbcommon',
     'fontconfig >= 2.13.0',

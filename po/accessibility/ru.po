@@ -1,0 +1,30 @@
+# Plainroot Toolkit accessibility action labels.
+# SPDX-License-Identifier: LGPL-3.0-or-later
+msgid ""
+msgstr ""
+"Project-Id-Version: plainroot-toolkit 0.32.2\n"
+"Language: ru\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Activate"
+msgstr "Активировать"
+
+msgid "Focus"
+msgstr "Перевести фокус"
+
+msgid "Increase"
+msgstr "Увеличить"
+
+msgid "Decrease"
+msgstr "Уменьшить"
+
+msgid "Expand"
+msgstr "Развернуть"
+
+msgid "Collapse"
+msgstr "Свернуть"
+
+msgid "Select"
+msgstr "Выбрать"

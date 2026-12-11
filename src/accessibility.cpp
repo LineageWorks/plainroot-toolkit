@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: LGPL-3.0-or-later */
 #include "accessibility.hpp"
 #include "internal.hpp"
+#include <plainroot/i18n/i18n.h>
 #include <plainroot/ui/accessibility.h>
 #include <atk/atk.h>
 #include <atk-bridge.h>
@@ -11,6 +12,8 @@
 #include <bitset>
 #include <cmath>
 #include <cstring>
+#include <dlfcn.h>
+#include <filesystem>
 #include <limits>
 #include <unordered_map>
 #include <utility>
@@ -126,6 +129,22 @@ void action_init(gpointer type, gpointer) {
     static const char *const names[] = {"", "activate", "focus", "increment", "decrement", "expand", "collapse", "select"};
     const auto &actions = data(o).actions;
     return i >= 0 && static_cast<size_t>(i) < actions.size() ? names[actions[i]] : nullptr;
+  };
+  iface->get_localized_name = [](AtkAction *o, int i) -> const char * {
+    const auto &actions = data(o).actions;
+    if (i < 0 || static_cast<size_t>(i) >= actions.size()) return nullptr;
+    constexpr auto domain = "plainroot-toolkit-accessibility";
+    using enum plainroot_ui_accessibility_action_v1;
+    switch (actions[i]) {
+      case PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT: return plainroot_i18n_gettext_v1(domain, "Activate");
+      case PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS: return plainroot_i18n_gettext_v1(domain, "Focus");
+      case PLAINROOT_UI_ACCESSIBILITY_ACTION_INCREMENT: return plainroot_i18n_gettext_v1(domain, "Increase");
+      case PLAINROOT_UI_ACCESSIBILITY_ACTION_DECREMENT: return plainroot_i18n_gettext_v1(domain, "Decrease");
+      case PLAINROOT_UI_ACCESSIBILITY_ACTION_EXPAND: return plainroot_i18n_gettext_v1(domain, "Expand");
+      case PLAINROOT_UI_ACCESSIBILITY_ACTION_COLLAPSE: return plainroot_i18n_gettext_v1(domain, "Collapse");
+      case PLAINROOT_UI_ACCESSIBILITY_ACTION_SELECT: return plainroot_i18n_gettext_v1(domain, "Select");
+      default: return nullptr;
+    }
   };
   iface->do_action = [](AtkAction *o, int i) -> gboolean {
     const auto &actions = data(o).actions;
@@ -671,8 +690,12 @@ AtkObject *visit(plainroot_toolkit_window *window, WindowTree &tree,
   auto actions = actions_for(role, d.expandable);
   if (info.role == PLAINROOT_UI_WIDGET_LIST_BOX_OPTION || info.role == PLAINROOT_UI_WIDGET_NAVIGATION_DRAWER_ITEM)
     actions = {PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT};
-  if (info.role == PLAINROOT_UI_WIDGET_SPLIT_BUTTON)
+  if (info.role == PLAINROOT_UI_WIDGET_DISCLOSURE || info.role == PLAINROOT_UI_WIDGET_DROPDOWN) {
     actions.push_back(PLAINROOT_UI_ACCESSIBILITY_ACTION_EXPAND);
+    actions.push_back(PLAINROOT_UI_ACCESSIBILITY_ACTION_COLLAPSE);
+  } else if (info.role == PLAINROOT_UI_WIDGET_SPLIT_BUTTON) {
+    actions.push_back(PLAINROOT_UI_ACCESSIBILITY_ACTION_EXPAND);
+  }
   const unsigned interfaces = (info.role == PLAINROOT_UI_WIDGET_TABLE ? Table : 0) | (actions.empty() ? 0 : Action) | (d.has_text ? Text : 0) |
       (info.has_value && info.role != PLAINROOT_UI_WIDGET_DATE_PICKER ? Value : 0);
   auto &node = tree.nodes[id];
@@ -780,6 +803,17 @@ void enable() {
   if (!b.root) {
     // Another toolkit embedded in this process can own ATK's global root.
     if (atk_get_root()) return;
+    // Uninstalled builds use the catalog beside the running Toolkit library.
+    Dl_info location{};
+    std::error_code error;
+    std::filesystem::path locale_directory;
+    if (dladdr(reinterpret_cast<const void *>(enable), &location) && location.dli_fname) {
+      const auto directory = std::filesystem::absolute(location.dli_fname, error).parent_path();
+      if (!error && std::filesystem::exists(directory / "meson-private/coredata.dat", error))
+        locale_directory = directory / "po/accessibility";
+    }
+    plainroot_i18n_bind_domain_v1("plainroot-toolkit-accessibility",
+        locale_directory.empty() ? nullptr : locale_directory.c_str(), nullptr, 0);
     // Keep the adapter and its root for the process lifetime. AT-SPI can
     // continue delivering session-bus callbacks after adaptor cleanup.
     auto *util = ATK_UTIL_CLASS(g_type_class_ref(ATK_TYPE_UTIL));
