@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Retain an installed emoji-capable fallback after the bounded system font list.
+
 - Expose graph views as charts through AT-SPI.
 
 - Deliver function keys and Insert as focused-widget key events.

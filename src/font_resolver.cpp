@@ -27,7 +27,8 @@ struct plainroot_toolkit_font_set {
 
 namespace {
 
-constexpr std::size_t kMaximumFaces = 16;
+constexpr std::size_t kMaximumGeneralFaces = 16;
+constexpr std::size_t kMaximumFaces = kMaximumGeneralFaces + 1;
 constexpr std::uintmax_t kMaximumFaceBytes = 32U * 1024U * 1024U;
 constexpr std::uintmax_t kMaximumTotalBytes = 96U * 1024U * 1024U;
 
@@ -75,6 +76,20 @@ std::string pattern_string(FcPattern* pattern, const char* object) {
       value == nullptr)
     return {};
   return reinterpret_cast<const char*>(value);
+}
+
+FcPattern* emoji_fallback(const FcFontSet& sorted) {
+  constexpr FcChar32 paperclip = 0x1f4ce;
+  constexpr FcChar32 grinning_face = 0x1f600;
+  for (int index = 0; index < sorted.nfont; ++index) {
+    FcPattern* candidate = sorted.fonts[index];
+    FcCharSet* coverage = nullptr;
+    if (FcPatternGetCharSet(candidate, FC_CHARSET, 0, &coverage) == FcResultMatch &&
+        coverage != nullptr && FcCharSetHasChar(coverage, paperclip) &&
+        FcCharSetHasChar(coverage, grinning_face))
+      return candidate;
+  }
+  return nullptr;
 }
 
 constexpr std::array<uint32_t, 3> emphasis_styles{
@@ -135,23 +150,21 @@ std::unique_ptr<plainroot_toolkit_font_set> resolve_fonts(
       seen.emplace_back(options->font_file_utf8, 0);
       resolved->faces.push_back(std::move(face));
     }
-    for (int index = 0; index < sorted->nfont &&
-                        resolved->faces.size() < kMaximumFaces; ++index) {
-      FcPattern* candidate = sorted->fonts[index];
+    const auto add_candidate = [&](FcPattern* candidate) {
       FcChar8* file = nullptr;
       int font_index = 0;
       if (FcPatternGetString(candidate, FC_FILE, 0, &file) != FcResultMatch ||
           file == nullptr || FcPatternGetInteger(candidate, FC_INDEX, 0,
                                                  &font_index) != FcResultMatch)
-        continue;
+        return;
       const std::string path(reinterpret_cast<const char*>(file));
       const int collection_index = font_index & 0xffff;
       const auto identity = std::make_pair(path, collection_index);
-      if (std::find(seen.begin(), seen.end(), identity) != seen.end()) continue;
+      if (std::find(seen.begin(), seen.end(), identity) != seen.end()) return;
       std::vector<std::uint8_t> bytes;
       if (!load_font_file(path.c_str(), &bytes) ||
           total_bytes + bytes.size() > kMaximumTotalBytes)
-        continue;
+        return;
       plainroot_toolkit_font_set::Face face;
       face.bytes = std::move(bytes);
       face.face_index = static_cast<std::uint32_t>(collection_index);
@@ -161,7 +174,15 @@ std::unique_ptr<plainroot_toolkit_font_set> resolve_fonts(
       total_bytes += face.bytes.size();
       seen.push_back(identity);
       resolved->faces.push_back(std::move(face));
-    }
+    };
+    for (int index = 0; index < sorted->nfont &&
+                        resolved->faces.size() < kMaximumGeneralFaces; ++index)
+      add_candidate(sorted->fonts[index]);
+
+    // Retain an emoji-capable face when it ranks below the bounded fallback
+    // list. Leave the primary face and the earlier script priorities intact.
+    if (auto* emoji = emoji_fallback(*sorted))
+      add_candidate(emoji);
     if (resolved->faces.empty()) return nullptr;
     return resolved;
   } catch (...) {
