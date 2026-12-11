@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Expose direct AT-SPI editing for standard text fields and text areas.
 - Expose explicit Expand and Collapse actions for disclosures and dropdowns
   through AT-SPI while preserving their existing activation action. Provide
   localized display names for all accessible actions.

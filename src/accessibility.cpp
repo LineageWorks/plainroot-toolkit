@@ -15,6 +15,7 @@
 #include <dlfcn.h>
 #include <filesystem>
 #include <limits>
+#include <optional>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -171,6 +172,99 @@ gboolean set_text_selection(AtkText *o, int start, int end) {
   if (p.window) plainroot_toolkit_window_request_redraw(p.window);
   return true;
 }
+struct EditableRange {
+  plainroot_ui_widget *widget;
+  std::string_view text;
+  size_t start, end;
+};
+
+std::optional<EditableRange> editable_range(Payload &p, int start, int end) {
+  auto *widget = resolve(p);
+  if (!widget || !plainroot_ui_widget_supports_accessible_text_edit_v1(widget) || start < 0)
+    return std::nullopt;
+
+  plainroot_ui_accessibility_info_v1 info{};
+  info.struct_size = sizeof(info);
+  constexpr auto available = PLAINROOT_UI_WIDGET_STATE_ENABLED | PLAINROOT_UI_WIDGET_STATE_SHOWING;
+  if (plainroot_ui_widget_accessibility_v1(widget, &info) || (info.state & available) != available)
+    return std::nullopt;
+
+  plainroot_ui_accessible_details_v1 details{};
+  details.struct_size = sizeof(details);
+  if (plainroot_ui_widget_accessible_details_v1(widget, &details)) return std::nullopt;
+  const auto *text = details.text_utf8;
+  const auto count = g_utf8_strlen(text, details.text_length);
+  if (count > G_MAXINT) return std::nullopt;
+  if (end == -1) end = static_cast<int>(count);
+  if (end < start || end > count) return std::nullopt;
+
+  return EditableRange{widget, {text, details.text_length},
+                       static_cast<size_t>(g_utf8_offset_to_pointer(text, start) - text),
+                       static_cast<size_t>(g_utf8_offset_to_pointer(text, end) - text)};
+}
+
+bool replace_editable_range(Payload &p, const EditableRange &range, std::string_view replacement) {
+  if (replacement.size() > UINT32_MAX ||
+      plainroot_ui_widget_accessible_replace_text_v1(
+          range.widget, range.start, range.end, replacement.data(),
+          static_cast<uint32_t>(replacement.size())) != PLAINROOT_UI_RESULT_OK)
+    return false;
+  if (p.window) plainroot_toolkit_window_request_redraw(p.window);
+  return true;
+}
+
+void copy_editable_range(AtkEditableText *object, int start, int end, bool cut) {
+  auto &p = data(object);
+  const auto range = editable_range(p, start, end);
+  if (!range || range->start == range->end || !p.window->keyboard_focused) return;
+  const auto copied = range->text.substr(range->start, range->end - range->start);
+  if (plainroot_wayland_display_set_clipboard_text_v1(
+          p.window->application->display, copied.data(), copied.size(), nullptr, 0) && cut)
+    replace_editable_range(p, *range, {});
+}
+
+void editable_text_init(gpointer type, gpointer) {
+  auto *iface = static_cast<AtkEditableTextIface *>(type);
+  iface->set_text_contents = [](AtkEditableText *object, const gchar *replacement) {
+    auto &p = data(object);
+    if (const auto range = editable_range(p, 0, -1); range && replacement)
+      replace_editable_range(p, *range, replacement);
+  };
+  iface->insert_text = [](AtkEditableText *object, const gchar *text, gint bytes, gint *position) {
+    if (!text || !position || bytes < -1) return;
+    auto &p = data(object);
+    const auto range = editable_range(p, *position, *position);
+    std::string_view replacement(text);
+    if (bytes >= 0) replacement = replacement.substr(0, static_cast<size_t>(bytes));
+    if (!range || !g_utf8_validate(replacement.data(), replacement.size(), nullptr)) return;
+    const auto inserted = g_utf8_strlen(replacement.data(), replacement.size());
+    if (inserted <= G_MAXINT - *position && replace_editable_range(p, *range, replacement))
+      *position += static_cast<int>(inserted);
+  };
+  iface->delete_text = [](AtkEditableText *object, int start, int end) {
+    auto &p = data(object);
+    if (const auto range = editable_range(p, start, end))
+      replace_editable_range(p, *range, {});
+  };
+  iface->copy_text = [](AtkEditableText *object, int start, int end) {
+    copy_editable_range(object, start, end, false);
+  };
+  iface->cut_text = [](AtkEditableText *object, int start, int end) {
+    copy_editable_range(object, start, end, true);
+  };
+  iface->paste_text = [](AtkEditableText *object, int position) {
+    auto &p = data(object);
+    if (!editable_range(p, position, position) || !p.window->keyboard_focused) return;
+    const char *clipboard = nullptr;
+    size_t size = 0;
+    if (!plainroot_wayland_display_get_clipboard_text_v1(
+            p.window->application->display, 1000, &clipboard, &size, nullptr, 0) || !size)
+      return;
+    if (const auto range = editable_range(p, position, position))
+      replace_editable_range(p, *range, {clipboard, size});
+  };
+}
+
 gchar *string_at_offset(AtkText *o, int offset, AtkTextGranularity granularity,
                         int *start, int *end) {
   const auto &s = data(o).text;
@@ -353,10 +447,10 @@ void table_init(gpointer type, gpointer) {
   };
 }
 // AT-SPI infers supported interfaces from each instance's GType.
-enum { Action = 1, Text = 2, Value = 4, Window = 8, Table = 16 };
+enum { Action = 1, Text = 2, Value = 4, Window = 8, Table = 16, EditableText = 32 };
 GType accessible_type(unsigned mask) {
   if (!mask) return plain_node_get_type();
-  static GType types[32]{};
+  static GType types[64]{};
   if (!types[mask]) {
     const auto name = "PlainrootAccessible" + std::to_string(mask);
     const auto type = g_type_register_static_simple(plain_node_get_type(), name.c_str(),
@@ -369,6 +463,7 @@ GType accessible_type(unsigned mask) {
     };
     add(Action, ATK_TYPE_ACTION, action_init);
     add(Text, ATK_TYPE_TEXT, text_init);
+    add(EditableText, ATK_TYPE_EDITABLE_TEXT, editable_text_init);
     add(Value, ATK_TYPE_VALUE, value_init);
     add(Window, ATK_TYPE_WINDOW, nullptr);
     add(Table, ATK_TYPE_TABLE, table_init);
@@ -697,7 +792,8 @@ AtkObject *visit(plainroot_toolkit_window *window, WindowTree &tree,
     actions.push_back(PLAINROOT_UI_ACCESSIBILITY_ACTION_EXPAND);
   }
   const unsigned interfaces = (info.role == PLAINROOT_UI_WIDGET_TABLE ? Table : 0) | (actions.empty() ? 0 : Action) | (d.has_text ? Text : 0) |
-      (info.has_value && info.role != PLAINROOT_UI_WIDGET_DATE_PICKER ? Value : 0);
+      (info.has_value && info.role != PLAINROOT_UI_WIDGET_DATE_PICKER ? Value : 0) |
+      (plainroot_ui_widget_supports_accessible_text_edit_v1(widget) ? EditableText : 0);
   auto &node = tree.nodes[id];
   if (node && G_OBJECT_TYPE(node) != accessible_type(interfaces)) {
     // A widget may gain or lose an interface, e.g. determinate progress.
