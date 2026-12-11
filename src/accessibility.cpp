@@ -590,7 +590,7 @@ struct WindowTree {
 struct Bridge {
   AtkObject *root = nullptr;
   std::unordered_map<plainroot_toolkit_window *, WindowTree> windows;
-  bool enabled = false;
+  std::optional<bool> enabled;
   GDBusProxy *status = nullptr;
   bool watching = false;
 };
@@ -833,6 +833,19 @@ AtkObject *visit(plainroot_toolkit_window *window, WindowTree &tree,
   return node;
 }
 
+void drain_events(plainroot_ui_context *context, const WindowTree *tree) {
+  plainroot_ui_accessibility_event_v1 event{};
+  event.struct_size = sizeof(event);
+  while (plainroot_ui_context_next_accessibility_event_v1(context, &event) == PLAINROOT_UI_RESULT_OK &&
+         event.changes) {
+    if (!tree || !event.message_utf8 || !(event.changes & PLAINROOT_UI_ACCESSIBILITY_CHANGE_ANNOUNCEMENT)) continue;
+    const auto it = tree->nodes.find(event.node_id);
+    auto *source = it == tree->nodes.end() ? tree->frame : it->second;
+    g_signal_emit_by_name(source, "notification", event.message_utf8,
+        event.priority == PLAINROOT_UI_ACCESSIBILITY_ANNOUNCEMENT_ASSERTIVE ? ATK_LIVE_ASSERTIVE : ATK_LIVE_POLITE);
+  }
+}
+
 void attach(plainroot_toolkit_window *window, WindowTree &tree) {
   auto *root = bridge().root;
   if (!tree.frame) {
@@ -881,16 +894,7 @@ void attach(plainroot_toolkit_window *window, WindowTree &tree) {
   // A focused control can enter the tree with a modal or when a modal closes.
   // Let AT-SPI clients discover it before announcing the focus change.
   notify_focus(tree.frame);
-  plainroot_ui_accessibility_event_v1 event{};
-  event.struct_size = sizeof(event);
-  while (plainroot_ui_context_next_accessibility_event_v1(window->ui_context, &event) == PLAINROOT_UI_RESULT_OK &&
-         event.changes) {
-    if (!event.message_utf8 || !(event.changes & PLAINROOT_UI_ACCESSIBILITY_CHANGE_ANNOUNCEMENT)) continue;
-    const auto it = tree.nodes.find(event.node_id);
-    auto *source = it == tree.nodes.end() ? tree.frame : it->second;
-    g_signal_emit_by_name(source, "notification", event.message_utf8,
-        event.priority == PLAINROOT_UI_ACCESSIBILITY_ANNOUNCEMENT_ASSERTIVE ? ATK_LIVE_ASSERTIVE : ATK_LIVE_POLITE);
-  }
+  drain_events(window->ui_context, &tree);
 }
 
 void enable() {
@@ -937,27 +941,35 @@ void unpublish_windows() {
   }
 }
 void check_status(GDBusProxy *proxy) {
+  bool enabled = false;
   for (const char *key : {"IsEnabled", "ScreenReaderEnabled"}) {
     auto *value = g_dbus_proxy_get_cached_property(proxy, key);
     if (!value) continue;
-    bool enabled = g_variant_get_boolean(value);
+    enabled = g_variant_get_boolean(value);
     g_variant_unref(value);
-    if (enabled) {
-      bridge().enabled = true;
-      enable();
-      return;
-    }
+    if (enabled) break;
   }
-  bridge().enabled = false;
-  unpublish_windows();
+  auto &b = bridge();
+  // Status can change before the next layout has drained disabled events.
+  if (!enabled || b.enabled == false)
+    for (const auto &entry : b.windows) drain_events(entry.first->ui_context, nullptr);
+  b.enabled = enabled;
+  if (enabled) enable();
+  else unpublish_windows();
 }
 } // namespace
 
 void plainroot::toolkit::sync_accessible_window(plainroot_toolkit_window *window) {
   auto &b = bridge();
   auto &tree = b.windows[window];
-  if (b.root) { if (b.enabled) attach(window, tree); return; }
-  if (b.status) { if (b.enabled) enable(); return; }
+  if (b.status) {
+    // Keep the queue available while status is being discovered. Once
+    // disabled, drop live events and publish a fresh snapshot on enable.
+    if (b.enabled == false) drain_events(window->ui_context, nullptr);
+    else if (b.root) attach(window, tree);
+    else enable();
+    return;
+  }
   if (b.watching) return;
   b.watching = true;
   g_dbus_proxy_new_for_bus(G_BUS_TYPE_SESSION, G_DBUS_PROXY_FLAGS_NONE, nullptr, "org.a11y.Bus",

@@ -1097,7 +1097,9 @@ Password fields expose an empty string and no selection offsets.
 Once started, the process-wide AT-SPI adapter stays active until process exit.
 Disabling session accessibility removes the window trees. Enabling
 accessibility or a screen reader publishes the live windows again, including
-after the accessibility service restarts.
+after the accessibility service restarts. Live announcements are discarded
+while session accessibility is disabled. Current widget text and state are
+published when the tree returns.
 
 The modal subtree replaces background controls during a dialog or sheet.
 Detached popup menus and snackbars join the accessible window. Table headers
