@@ -21,11 +21,13 @@ struct Payload {
   plainroot_toolkit_window *window = nullptr;
   uint64_t id = 0, part = 0;
   std::unordered_map<uint64_t, AtkObject *> parts;
+  uint64_t active_descendant = 0;
   unsigned columns = 0, rows = 0;
   std::vector<AtkObject *> children; // Window cache holds each child's reference.
   States states;
   bool published = false;
   bool pending_focus = false;
+  bool pending_active_descendant = false;
   plainroot_ui_rect_v1 bounds{};
   std::vector<uint32_t> actions;
   std::string text, value_text;
@@ -339,6 +341,11 @@ void notify_focus(AtkObject *node) {
   auto &payload = data(node);
   if (std::exchange(payload.pending_focus, false))
     atk_object_notify_state_change(node, ATK_STATE_FOCUSED, TRUE);
+  if (std::exchange(payload.pending_active_descendant, false)) {
+    auto active = payload.parts.find(payload.active_descendant);
+    if (active != payload.parts.end())
+      g_signal_emit_by_name(node, "active-descendant-changed", active->second);
+  }
   for (auto *child : payload.children) notify_focus(child);
 }
 
@@ -417,6 +424,7 @@ void refresh_node(AtkObject *node, const plainroot_ui_widget *widget,
   States states;
   states.set(ATK_STATE_VISIBLE);
   states.set(ATK_STATE_SHOWING, window_is_showing(p.window) && (info.state & PLAINROOT_UI_WIDGET_STATE_SHOWING));
+  states.set(ATK_STATE_MANAGES_DESCENDANTS, p.states[ATK_STATE_MANAGES_DESCENDANTS]);
   states.set(ATK_STATE_FOCUSABLE, d.focusable || role == ATK_ROLE_TREE_ITEM);
   states.set(ATK_STATE_SELECTABLE, role == ATK_ROLE_PAGE_TAB || role == ATK_ROLE_TREE_ITEM ||
       role == ATK_ROLE_RADIO_BUTTON || info.role == PLAINROOT_UI_WIDGET_LIST_BOX_OPTION ||
@@ -490,6 +498,8 @@ void refresh_parts(AtkObject *owner, const plainroot_ui_widget *widget,
     AtkObject *owner;
     std::vector<AtkObject *> &children;
     std::unordered_set<uint64_t> seen;
+    uint64_t active_header = 0;
+    bool sortable = false;
   } parts{owner, children, {}};
   auto &p = data(owner);
   p.rows = p.columns = 0;
@@ -497,11 +507,12 @@ void refresh_parts(AtkObject *owner, const plainroot_ui_widget *widget,
     auto &parts = *static_cast<Parts *>(user);
     auto &parent = data(parts.owner);
     auto &node = parent.parts[part->key];
+    const bool header = part->role == PLAINROOT_UI_ACCESSIBLE_TABLE_HEADER;
     const bool interactive = part->role == PLAINROOT_UI_ACCESSIBLE_LINK ||
-        part->role == PLAINROOT_UI_ACCESSIBLE_DATE || part->role == PLAINROOT_UI_ACCESSIBLE_TABLE_HEADER;
+        part->role == PLAINROOT_UI_ACCESSIBLE_DATE || header;
     if (!node) {
       AtkRole role = ATK_ROLE_TABLE_CELL;
-      if (part->role == PLAINROOT_UI_ACCESSIBLE_TABLE_HEADER) role = ATK_ROLE_TABLE_COLUMN_HEADER;
+      if (header) role = ATK_ROLE_TABLE_COLUMN_HEADER;
       if (part->role == PLAINROOT_UI_ACCESSIBLE_LINK) role = ATK_ROLE_LINK;
       if (part->role == PLAINROOT_UI_ACCESSIBLE_DATE) role = ATK_ROLE_PUSH_BUTTON;
       node = make_node(interactive ? Action : 0, role);
@@ -520,12 +531,20 @@ void refresh_parts(AtkObject *owner, const plainroot_ui_widget *widget,
     states.set(ATK_STATE_SHOWING, parent.states[ATK_STATE_SHOWING] && (part->state & PLAINROOT_UI_WIDGET_STATE_SHOWING));
     states.set(ATK_STATE_ENABLED, parent.states[ATK_STATE_ENABLED] && (part->state & PLAINROOT_UI_WIDGET_STATE_ENABLED));
     states.set(ATK_STATE_SENSITIVE, states[ATK_STATE_ENABLED]);
-    states.set(ATK_STATE_FOCUSED, parent.window->keyboard_focused && (part->state & PLAINROOT_UI_WIDGET_STATE_FOCUSED));
+    const bool focused = parent.window->keyboard_focused &&
+                         (part->state & PLAINROOT_UI_WIDGET_STATE_FOCUSED);
+    const bool active_header = header && part->actionable && focused &&
+                               parent.states[ATK_STATE_FOCUSED] && states[ATK_STATE_ENABLED];
+    states.set(ATK_STATE_FOCUSED, focused && !header);
+    states.set(ATK_STATE_ACTIVE, active_header);
     states.set(ATK_STATE_SELECTED, part->state & PLAINROOT_UI_WIDGET_STATE_SELECTED);
     if (part->role == PLAINROOT_UI_ACCESSIBLE_DATE) states.set(ATK_STATE_SELECTABLE);
     set_states(node, states);
-    if (part->role == PLAINROOT_UI_ACCESSIBLE_TABLE_HEADER)
+    if (header) {
       parent.columns = std::max(parent.columns, part->column + 1);
+      parts.sortable |= part->actionable;
+      if (active_header) parts.active_header = part->key;
+    }
     if (part->role == PLAINROOT_UI_ACCESSIBLE_TABLE_CELL)
       parent.rows = std::max(parent.rows, part->row + 1);
     parts.children.push_back(node);
@@ -536,6 +555,17 @@ void refresh_parts(AtkObject *owner, const plainroot_ui_widget *widget,
     if (parts.seen.contains(it->first)) { ++it; continue; }
     detach(it->second);
     it = p.parts.erase(it);
+  }
+  if (p.states[ATK_STATE_MANAGES_DESCENDANTS] != parts.sortable) {
+    auto states = p.states;
+    states.set(ATK_STATE_MANAGES_DESCENDANTS, parts.sortable);
+    set_states(owner, states);
+  }
+  // Keep input focus on the table and announce a header after its accessible
+  // child is published. Periodic row updates preserve the same header key.
+  if (p.active_descendant != parts.active_header) {
+    p.active_descendant = parts.active_header;
+    p.pending_active_descendant = p.active_descendant != 0;
   }
 }
 AtkObject *visit(plainroot_toolkit_window *window, WindowTree &tree,

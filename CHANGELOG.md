@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Send an AT-SPI active-descendant event when a sortable table header gains
+  virtual keyboard focus.
 - Demonstrate focus restoration from tooltip-bearing launch buttons in the
   Showcase sheet examples.
 - Map custom terminal viewports to the AT-SPI Terminal role and publish their
