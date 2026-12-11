@@ -231,7 +231,20 @@ uint32_t ui_key_from_wayland(const plainroot_wayland_event_v1 &event) {
       {XKB_KEY_Page_Down, KEY_PAGEDOWN, PLAINROOT_UI_KEY_PAGE_DOWN},
       {XKB_KEY_Up, KEY_UP, PLAINROOT_UI_KEY_UP},
       {XKB_KEY_Down, KEY_DOWN, PLAINROOT_UI_KEY_DOWN},
+      {XKB_KEY_Insert, KEY_INSERT, PLAINROOT_UI_KEY_INSERT},
+      {XKB_KEY_KP_Insert, KEY_INSERT, PLAINROOT_UI_KEY_INSERT},
+      {XKB_KEY_F1, KEY_F1, PLAINROOT_UI_KEY_F1},
       {XKB_KEY_F2, KEY_F2, PLAINROOT_UI_KEY_F2},
+      {XKB_KEY_F3, KEY_F3, PLAINROOT_UI_KEY_F3},
+      {XKB_KEY_F4, KEY_F4, PLAINROOT_UI_KEY_F4},
+      {XKB_KEY_F5, KEY_F5, PLAINROOT_UI_KEY_F5},
+      {XKB_KEY_F6, KEY_F6, PLAINROOT_UI_KEY_F6},
+      {XKB_KEY_F7, KEY_F7, PLAINROOT_UI_KEY_F7},
+      {XKB_KEY_F8, KEY_F8, PLAINROOT_UI_KEY_F8},
+      {XKB_KEY_F9, KEY_F9, PLAINROOT_UI_KEY_F9},
+      {XKB_KEY_F10, KEY_F10, PLAINROOT_UI_KEY_F10},
+      {XKB_KEY_F11, KEY_F11, PLAINROOT_UI_KEY_F11},
+      {XKB_KEY_F12, KEY_F12, PLAINROOT_UI_KEY_F12},
   };
   // The compositor's keymap also covers remapped and virtual keyboards.
   for (const auto &key : keys) {

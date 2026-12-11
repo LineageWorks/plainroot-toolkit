@@ -327,7 +327,15 @@ bool test_widget_keys_follow_compositor_keymap() {
          require(mapped(KEY_TAB, XKB_KEY_x) == PLAINROOT_UI_KEY_CHARACTER_BASE_V1 + 'x',
                  "a keymap may put printable text on a navigation key") &&
          require(mapped(KEY_ESC, XKB_KEY_NoSymbol) == PLAINROOT_UI_KEY_ESCAPE,
-                 "special physical keys provide a fallback without a keysym");
+                 "special physical keys provide a fallback without a keysym") &&
+         require(mapped(KEY_A, XKB_KEY_F1) == PLAINROOT_UI_KEY_F1 &&
+                     mapped(KEY_F1, XKB_KEY_F2) == PLAINROOT_UI_KEY_F2 &&
+                     mapped(KEY_F12, XKB_KEY_NoSymbol) == PLAINROOT_UI_KEY_F12,
+                 "function keys use widget identifiers and respect keymap remapping") &&
+         require(mapped(KEY_A, XKB_KEY_Insert) == PLAINROOT_UI_KEY_INSERT &&
+                     mapped(KEY_KP0, XKB_KEY_KP_Insert) == PLAINROOT_UI_KEY_INSERT &&
+                     mapped(KEY_INSERT, XKB_KEY_NoSymbol) == PLAINROOT_UI_KEY_INSERT,
+                 "Insert has a widget identifier for remapped and keypad keys");
 }
 
 bool test_live_key_repeat() {
