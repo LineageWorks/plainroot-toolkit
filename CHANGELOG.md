@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Expose graph views as charts through AT-SPI.
+
 - Deliver function keys and Insert as focused-widget key events.
 - Expose direct AT-SPI editing for standard text fields and text areas.
 - Expose explicit Expand and Collapse actions for disclosures and dropdowns

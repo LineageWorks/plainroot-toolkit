@@ -231,6 +231,7 @@ bool test_live_cartesian_view() {
   const bool accessible =
       plainroot_ui_widget_accessibility_v1(view.widget(), &accessibility) ==
           PLAINROOT_UI_RESULT_OK &&
+      accessibility.role == PLAINROOT_UI_WIDGET_CHART &&
       accessibility.name_utf8 != nullptr &&
       std::string(accessibility.name_utf8, accessibility.name_length) == name;
 

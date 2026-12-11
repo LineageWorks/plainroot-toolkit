@@ -1,7 +1,7 @@
 project(
   'plainroot-toolkit',
   ['c', 'cpp'],
-  version: '0.32.4',
+  version: '0.32.5',
   license: 'LGPL-3.0-or-later',
   license_files: ['LICENSE', 'COPYING'],
   meson_version: '>= 1.3.0',
@@ -12,7 +12,7 @@ project(
   ],
 )
 
-ui_dep = dependency('plainroot-ui', version: '>= 0.54.0')
+ui_dep = dependency('plainroot-ui', version: '>= 0.56.0')
 render_dep = dependency('plainroot-render', version: '>= 0.6.0')
 core_dep = dependency('plainroot-core', version: '>= 0.5.0')
 toolkit_i18n_dep = dependency('plainroot-i18n', version: '>= 0.1.0')
@@ -112,7 +112,7 @@ pkg.generate(
   # Propagate Wayland at link time as toolkit's versioned Wayland references
   # must resolve for consumers using --no-undefined, including uninstalled
   # workspace builds.
-  requires: ['plainroot-ui >= 0.54.0', 'plainroot-wayland >= 0.14.0'],
+  requires: ['plainroot-ui >= 0.56.0', 'plainroot-wayland >= 0.14.0'],
   requires_private: [
     'plainroot-gfx-vulkan >= 0.5.1',
     'plainroot-core >= 0.5.0',
@@ -268,7 +268,7 @@ if not toolkit_graph_view_feature.disabled()
       version: '0.1.0',
       subdirs: '.',
       requires: [
-        'plainroot-ui >= 0.28.0',
+        'plainroot-ui >= 0.56.0',
         'plainroot-render >= 0.6.0',
         'plainroot-graph >= 0.1.0',
         'plainroot-graph-lua >= 0.1.0',

@@ -1109,6 +1109,8 @@ plainroot_toolkit_graph_view_create_v1(
             view->widget, view->accessible_description.data(),
             static_cast<uint32_t>(view->accessible_description.size())) !=
             PLAINROOT_UI_RESULT_OK ||
+        plainroot_ui_widget_set_accessibility_role_v1(
+            view->widget, PLAINROOT_UI_WIDGET_CHART) != PLAINROOT_UI_RESULT_OK ||
         plainroot_ui_widget_set_render_callback_v1(
             view->widget, render_graph, view.get()) != PLAINROOT_UI_RESULT_OK ||
         plainroot_ui_widget_set_input_callbacks_v1(
