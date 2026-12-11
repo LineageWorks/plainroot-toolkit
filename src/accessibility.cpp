@@ -11,6 +11,7 @@
 #include <bitset>
 #include <cmath>
 #include <cstring>
+#include <limits>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -31,6 +32,7 @@ struct Payload {
   plainroot_ui_rect_v1 bounds{};
   std::vector<uint32_t> actions;
   std::string text, value_text;
+  std::vector<plainroot_ui_accessible_text_span_v1> text_spans;
   int anchor = 0, caret = 0;
   double value = 0, minimum = 0, maximum = 0, step = 0;
   unsigned level = 0, position = 0, size = 0;
@@ -185,10 +187,90 @@ gchar *string_at_offset(AtkText *o, int offset, AtkTextGranularity granularity,
   }
   return *start < 0 ? nullptr : text_range(o, *start, *end);
 }
+AtkTextRectangle text_extents(AtkText *object, int start, int end, AtkCoordType coordinates) {
+  const auto &p = data(object);
+  AtkTextRectangle result{-1, -1, 0, 0};
+  if (p.text_spans.empty() || !p.states[ATK_STATE_SHOWING] ||
+      start < 0 || end <= start || end > length(p.text))
+    return result;
+  const auto *text = p.text.c_str();
+  const auto first = g_utf8_offset_to_pointer(text, start) - text;
+  const auto last = g_utf8_offset_to_pointer(text, end) - text;
+  auto span = std::upper_bound(p.text_spans.begin(), p.text_spans.end(), first,
+      [](auto byte, const auto &entry) { return byte < entry.end_byte; });
+  if (span == p.text_spans.end() || span->start_byte >= last) return result;
+
+  float left = span->bounds.x, top = span->bounds.y;
+  float right = left + span->bounds.width, bottom = top + span->bounds.height;
+  for (++span; span != p.text_spans.end() && span->start_byte < last; ++span) {
+    const auto &bounds = span->bounds;
+    left = std::min(left, bounds.x);
+    top = std::min(top, bounds.y);
+    right = std::max(right, bounds.x + bounds.width);
+    bottom = std::max(bottom, bounds.y + bounds.height);
+  }
+  if (coordinates == ATK_XY_PARENT) {
+    if (auto *parent = atk_object_get_parent(ATK_OBJECT(object))) {
+      const auto &bounds = data(parent).bounds;
+      left -= bounds.x;
+      right -= bounds.x;
+      top -= bounds.y;
+      bottom -= bounds.y;
+    }
+  }
+  const auto floor_left = std::floor(left), floor_top = std::floor(top);
+  const auto width = std::ceil(right) - floor_left, height = std::ceil(bottom) - floor_top;
+  constexpr double minimum = std::numeric_limits<int>::min();
+  constexpr double maximum = std::numeric_limits<int>::max();
+  const auto valid_coordinate = [](double value) { return value >= minimum && value <= maximum; };
+  if (!valid_coordinate(floor_left) || !valid_coordinate(floor_top) ||
+      !valid_coordinate(width) || !valid_coordinate(height))
+    return result;
+  // Compositor-neutral Wayland clients cannot resolve absolute screen positions.
+  result.x = coordinates == ATK_XY_SCREEN ? G_MININT : static_cast<int>(floor_left);
+  result.y = coordinates == ATK_XY_SCREEN ? G_MININT : static_cast<int>(floor_top);
+  result.width = static_cast<int>(width);
+  result.height = static_cast<int>(height);
+  return result;
+}
+
+int text_offset_at_point(AtkText *object, int x, int y, AtkCoordType coordinates) {
+  const auto &p = data(object);
+  if (coordinates == ATK_XY_SCREEN || !p.states[ATK_STATE_SHOWING]) return -1;
+  float window_x = x, window_y = y;
+  if (coordinates == ATK_XY_PARENT) {
+    if (auto *parent = atk_object_get_parent(ATK_OBJECT(object))) {
+      window_x += data(parent).bounds.x;
+      window_y += data(parent).bounds.y;
+    }
+  }
+  for (const auto &span : p.text_spans) {
+    const auto &bounds = span.bounds;
+    if (window_x >= bounds.x && window_x < bounds.x + bounds.width &&
+        window_y >= bounds.y && window_y < bounds.y + bounds.height)
+      return g_utf8_pointer_to_offset(p.text.c_str(), p.text.c_str() + span.start_byte);
+  }
+  return -1;
+}
+
 void text_init(gpointer type, gpointer) {
   auto *iface = static_cast<AtkTextIface *>(type);
   iface->get_text = text_range;
   iface->get_string_at_offset = string_at_offset;
+  iface->get_character_extents = [](AtkText *o, int offset, int *x, int *y, int *width,
+                                    int *height, AtkCoordType coordinates) {
+    const auto bounds = offset == G_MAXINT ? AtkTextRectangle{-1, -1, 0, 0}
+                                           : text_extents(o, offset, offset + 1, coordinates);
+    if (x) *x = bounds.x;
+    if (y) *y = bounds.y;
+    if (width) *width = bounds.width;
+    if (height) *height = bounds.height;
+  };
+  iface->get_range_extents = [](AtkText *o, int start, int end, AtkCoordType coordinates,
+                                AtkTextRectangle *bounds) {
+    if (bounds) *bounds = text_extents(o, start, end, coordinates);
+  };
+  iface->get_offset_at_point = text_offset_at_point;
   iface->set_caret_offset = [](AtkText *o, int i) { return set_text_selection(o, i, i); };
   iface->set_selection = [](AtkText *o, int index, int start, int end) -> gboolean {
     return index == 0 && set_text_selection(o, start, end);
@@ -448,6 +530,13 @@ void refresh_node(AtkObject *node, const plainroot_ui_widget *widget,
   states.set(ATK_STATE_EXPANDED, info.state & PLAINROOT_UI_WIDGET_STATE_EXPANDED);
   states.set(ATK_STATE_BUSY, info.state & PLAINROOT_UI_WIDGET_STATE_BUSY);
   if (d.has_text) {
+    const plainroot_ui_accessible_text_span_v1 *spans = nullptr;
+    size_t span_count = 0;
+    if (plainroot_ui_widget_accessible_text_geometry_v1(widget, &spans, &span_count) ==
+            PLAINROOT_UI_RESULT_OK && span_count)
+      p.text_spans.assign(spans, spans + span_count);
+    else
+      p.text_spans.clear();
     if (p.text.compare(0, p.text.size(), d.text_utf8, d.text_length)) {
       // Report the edited span. Keep byte comparisons on UTF-8 boundaries
       // before converting to the character offsets required by AT-SPI.

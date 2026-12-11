@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Expose custom viewport text bounds and point lookups through AT-SPI so screen
+  readers can review visible lines and positions.
 - Send an AT-SPI active-descendant event when a sortable table header gains
   virtual keyboard focus.
 - Demonstrate focus restoration from tooltip-bearing launch buttons in the
