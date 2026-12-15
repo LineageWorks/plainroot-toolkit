@@ -875,7 +875,7 @@ direct action. The page demonstrates both menus together, one enabled action,
 a disabled page action, the global menu by itself, and Home/Back leading-action
 replacement. The page information action opens a panel with guidance for the active
 destination. The application menu opens the separate About dialog. Labels ship in
-English, German, Russian, Arabic, and Hebrew.
+English, German, Italian, Russian, Arabic, and Hebrew.
 
 Bottom and side sheets accept consumer-composed, detached UI containers. The
 toolkit handles modal input, Escape and backdrop dismissal, animated dismissal,
@@ -1001,7 +1001,7 @@ multiline, and limited to 2,048 bytes. Tasks have Low, Medium, or High priority.
 Search filters by title and description, ignoring ASCII letter case. Tasks show
 their creation time in the local time zone and can be sorted by priority or
 creation time, ascending or descending. It includes English-source, German,
-Russian, Arabic, and Hebrew catalogs. Run it with `just run-lua-todos`; pass
+Italian, Russian, Arabic, and Hebrew catalogs. Run it with `just run-lua-todos`; pass
 `--ui FILE` to load another trusted view document. Tasks remain in memory.
 
 Both Todo examples follow the Tasks v1.0 reference layout. See the

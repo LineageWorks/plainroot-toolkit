@@ -1,0 +1,2422 @@
+# Italian translations for plainroot-toolkit-showcase package.
+# Copyright (C) 2026 THE plainroot-toolkit-showcase'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the plainroot-toolkit-showcase package.
+# Automatically generated, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: plainroot-toolkit-showcase 0.8.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-10-25 20:36+0200\n"
+"PO-Revision-Date: 2026-12-09 11:26+0200\n"
+"Last-Translator: PlainrootDE contributors\n"
+"Language-Team: Italian\n"
+"Language: it\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: examples/showcase/main.cpp:49
+msgid "unable to set the preview image"
+msgstr "impossibile impostare l'immagine di anteprima"
+
+#: examples/showcase/main.cpp:140 examples/showcase/main.cpp:169
+#: examples/showcase/demo_ui.cpp:1006
+#: examples/showcase/demo_range_media.cpp:107
+msgid "PlainrootDE Toolkit Showcase"
+msgstr "Vetrina di PlainrootDE Toolkit"
+
+#: examples/showcase/main.cpp:142
+msgid "An interactive showcase of PlainrootDE toolkit components."
+msgstr "Una vetrina interattiva dei componenti di PlainrootDE Toolkit."
+
+#: examples/showcase/main.cpp:194
+msgid "unable to attach the showcase navigation host"
+msgstr "impossibile collegare il contenitore di navigazione della vetrina"
+
+#: examples/showcase/main.cpp:202
+msgid "unable to register window ready callback"
+msgstr "impossibile registrare la callback di finestra pronta"
+
+#: examples/showcase/main.cpp:242
+msgid "system information polling is unavailable"
+msgstr "il monitoraggio delle informazioni di sistema non è disponibile"
+
+#: examples/showcase/main.cpp:245
+msgid "sample task could not be started"
+msgstr "impossibile avviare l'attività di esempio"
+
+#: examples/showcase/demo_ui.cpp:38
+msgid "unable to add a widget to the showcase window"
+msgstr "impossibile aggiungere un widget alla finestra della vetrina"
+
+#: examples/showcase/demo_ui.cpp:145 examples/showcase/demo_status.cpp:129
+#: examples/showcase/demo_range_media.cpp:229
+msgid "Pause"
+msgstr "Pausa"
+
+#: examples/showcase/demo_ui.cpp:145
+msgid "Start"
+msgstr "Inizio"
+
+#: examples/showcase/demo_ui.cpp:208 examples/showcase/demo_ui.cpp:231
+msgid "unable to show the About dialog"
+msgstr "impossibile mostrare la finestra Informazioni"
+
+#: examples/showcase/demo_ui.cpp:211
+#: examples/showcase/shortcut_bindings.cpp:274
+msgid "About"
+msgstr "Informazioni"
+
+#: examples/showcase/demo_ui.cpp:212
+msgid "Version"
+msgstr "Versione"
+
+#: examples/showcase/demo_ui.cpp:213
+msgid "Credits"
+msgstr "Riconoscimenti"
+
+#: examples/showcase/demo_ui.cpp:214
+#: examples/showcase/demo_icons_buttons.cpp:244
+#: examples/showcase/shortcut_bindings.cpp:280
+msgid "Close"
+msgstr "Chiudi"
+
+#: examples/showcase/demo_ui.cpp:246
+msgid "unable to create the default UI theme"
+msgstr "impossibile creare il tema predefinito dell'interfaccia"
+
+#: examples/showcase/demo_ui.cpp:277
+msgid "unable to resolve system fonts for the active language"
+msgstr "Impossibile individuare i font di sistema per la lingua attiva."
+
+#: examples/showcase/demo_ui.cpp:287
+msgid "unable to create the UI context"
+msgstr "impossibile creare il contesto dell'interfaccia"
+
+#: examples/showcase/demo_ui.cpp:295
+msgid "unable to build the showcase UI screen"
+msgstr "impossibile creare la schermata della vetrina"
+
+#: examples/showcase/demo_ui.cpp:340
+#, c-format
+msgid "Settings saved for %s"
+msgstr "Impostazioni salvate per %s"
+
+#: examples/showcase/demo_ui.cpp:363
+msgid "Changes discarded"
+msgstr "Modifiche scartate"
+
+#: examples/showcase/demo_ui.cpp:456 examples/showcase/demo_ui.cpp:492
+#: examples/showcase/demo_status.cpp:145
+msgid "Start progress"
+msgstr "Avvia avanzamento"
+
+#: examples/showcase/demo_ui.cpp:466 examples/showcase/demo_ui.cpp:478
+msgid "Pause progress"
+msgstr "Metti in pausa avanzamento"
+
+#: examples/showcase/demo_ui.cpp:505
+msgid "Unable to show the snackbar."
+msgstr "Impossibile mostrare la notifica temporanea."
+
+#: examples/showcase/demo_ui.cpp:515
+msgid "Unable to dismiss the snackbar."
+msgstr "Impossibile chiudere la notifica temporanea."
+
+#: examples/showcase/demo_ui.cpp:518
+msgid "Snackbar dismissed."
+msgstr "Notifica temporanea chiusa."
+
+#: examples/showcase/demo_ui.cpp:525 examples/showcase/demo_status.cpp:165
+#: examples/showcase/demo_status.cpp:166
+msgid "File saved"
+msgstr "File salvato"
+
+#: examples/showcase/demo_ui.cpp:533 examples/showcase/demo_status.cpp:170
+#: examples/showcase/demo_status.cpp:172
+msgid "Synchronization complete"
+msgstr "Sincronizzazione completata"
+
+#: examples/showcase/demo_ui.cpp:545
+msgid "Last save undone."
+msgstr "Ultimo salvataggio annullato."
+
+#: examples/showcase/demo_ui.cpp:595
+msgid "unable to show the alert dialog"
+msgstr "impossibile mostrare la finestra di avviso"
+
+#: examples/showcase/demo_ui.cpp:602
+msgid "unable to show the confirmation dialog"
+msgstr "impossibile mostrare la finestra di conferma"
+
+#: examples/showcase/demo_ui.cpp:609
+msgid "Alert acknowledged."
+msgstr "Avviso confermato."
+
+#: examples/showcase/demo_ui.cpp:616 examples/showcase/demo_ui.cpp:639
+msgid "Draft kept."
+msgstr "Bozza conservata."
+
+#: examples/showcase/demo_ui.cpp:623
+msgid "Draft discarded in this demo."
+msgstr "Bozza scartata in questa dimostrazione."
+
+#: examples/showcase/demo_ui.cpp:637
+msgid "Alert dismissed."
+msgstr "Avviso chiuso."
+
+#: examples/showcase/demo_ui.cpp:664
+msgid "unable to open the bottom sheet"
+msgstr "impossibile aprire il pannello inferiore"
+
+#: examples/showcase/demo_ui.cpp:671
+msgid "unable to open the side sheet"
+msgstr "impossibile aprire il pannello laterale"
+
+#: examples/showcase/demo_ui.cpp:802
+msgid "unable to navigate forward from the motion showcase"
+msgstr "impossibile passare alla schermata successiva della vetrina delle animazioni"
+
+#: examples/showcase/demo_ui.cpp:828
+msgid "unable to navigate backward from the motion showcase"
+msgstr "impossibile tornare alla schermata precedente della vetrina delle animazioni"
+
+#: examples/showcase/demo_ui.cpp:834
+msgid "Link copied in this demo."
+msgstr "Collegamento copiato in questa dimostrazione."
+
+#: examples/showcase/demo_ui.cpp:840
+msgid "Details closed."
+msgstr "Dettagli chiusi."
+
+#: examples/showcase/demo_ui.cpp:850
+msgid "Sheet dismissed."
+msgstr "Pannello chiuso."
+
+#: examples/showcase/demo_ui.cpp:881
+msgid "unable to close the sheet"
+msgstr "impossibile chiudere il pannello"
+
+#: examples/showcase/demo_ui.cpp:904
+msgid "Connection restored"
+msgstr "Connessione ripristinata"
+
+#: examples/showcase/demo_ui.cpp:905
+msgid "You're back online. Your changes are syncing."
+msgstr "Sei di nuovo online. Le modifiche sono in sincronizzazione."
+
+#: examples/showcase/demo_ui.cpp:906
+msgid "Got it"
+msgstr "Ho capito"
+
+#: examples/showcase/demo_ui.cpp:918
+msgid "Discard this draft?"
+msgstr "Scartare questa bozza?"
+
+#: examples/showcase/demo_ui.cpp:919
+msgid "Your unsaved changes will be permanently discarded."
+msgstr "Le modifiche non salvate verranno eliminate definitivamente."
+
+#: examples/showcase/demo_ui.cpp:920
+msgid "Discard"
+msgstr "Scarta"
+
+#: examples/showcase/demo_ui.cpp:921
+msgid "Keep editing"
+msgstr "Continua a modificare"
+
+#: examples/showcase/demo_ui.cpp:974
+msgid "unable to clear the previous UI screen"
+msgstr "impossibile cancellare la schermata precedente"
+
+#: examples/showcase/demo_ui.cpp:1015 examples/showcase/demo_ui.cpp:1029
+#: examples/showcase/demo_ui.cpp:1040
+msgid "unable to create the showcase navigation layout"
+msgstr "impossibile creare il layout di navigazione della vetrina"
+
+#: examples/showcase/demo_ui.cpp:1032
+msgid "Open navigation"
+msgstr "Apri la navigazione"
+
+#: examples/showcase/demo_ui.cpp:1033
+msgid "Close navigation"
+msgstr "Chiudi la navigazione"
+
+#: examples/showcase/demo_ui.cpp:1125 examples/showcase/demo_app_bar.cpp:48
+#: examples/showcase/demo_app_bar.cpp:67
+msgid "Text & forms"
+msgstr "Testo e moduli"
+
+#: examples/showcase/demo_ui.cpp:1127
+msgid "Choices"
+msgstr "Scelte"
+
+#: examples/showcase/demo_ui.cpp:1129
+msgid "Range"
+msgstr "Intervallo"
+
+#: examples/showcase/demo_ui.cpp:1131
+msgid "Media"
+msgstr "Contenuti multimediali"
+
+#: examples/showcase/demo_ui.cpp:1133
+msgid "Markdown"
+msgstr "Markdown"
+
+#: examples/showcase/demo_ui.cpp:1135
+msgid "System info"
+msgstr "Informazioni di sistema"
+
+#: examples/showcase/demo_ui.cpp:1137
+msgid "Styling"
+msgstr "Stili"
+
+#: examples/showcase/demo_ui.cpp:1139
+msgid "Icons & buttons"
+msgstr "Icone e pulsanti"
+
+#: examples/showcase/demo_ui.cpp:1141
+msgid "Cards and chips"
+msgstr "Schede e chip"
+
+#: examples/showcase/demo_ui.cpp:1143
+msgid "Menus & tooltips"
+msgstr "Menu e descrizioni"
+
+#: examples/showcase/demo_ui.cpp:1145
+msgid "Progress & feedback"
+msgstr "Avanzamento e feedback"
+
+#: examples/showcase/demo_ui.cpp:1147 examples/showcase/demo_dialogs.cpp:92
+msgid "Dialogs"
+msgstr "Finestre di dialogo"
+
+#: examples/showcase/demo_ui.cpp:1149 examples/showcase/demo_sheets.cpp:124
+msgid "Sheets"
+msgstr "Pannelli"
+
+#: examples/showcase/demo_ui.cpp:1151
+msgid "Date & time"
+msgstr "Data e ora"
+
+#: examples/showcase/demo_ui.cpp:1153
+msgid "Motion"
+msgstr "Animazioni"
+
+#: examples/showcase/demo_ui.cpp:1155 examples/showcase/demo_ui.cpp:1160
+msgid "unable to add a showcase destination"
+msgstr "impossibile aggiungere una destinazione alla vetrina"
+
+#: examples/showcase/demo_ui.cpp:1159
+msgid "Lua UI"
+msgstr "Interfaccia Lua"
+
+#: examples/showcase/demo_ui.cpp:1206
+msgid "unable to create the date and time showcase"
+msgstr "impossibile creare la vetrina di data e ora"
+
+#: examples/showcase/demo_ui.cpp:1267
+msgid "Display name"
+msgstr "Nome visualizzato"
+
+#: examples/showcase/demo_ui.cpp:1268
+msgid "Enter a name for this device."
+msgstr "Inserisci un nome per questo dispositivo."
+
+#: examples/showcase/demo_ui.cpp:1269
+msgid "e.g. Workstation"
+msgstr "ad es. Workstation"
+
+#: examples/showcase/demo_ui.cpp:1282
+msgid "Notes"
+msgstr "Note"
+
+#: examples/showcase/demo_ui.cpp:1284
+msgid ""
+"Scroll to browse all lines. Double-click a word or triple-click a line, then "
+"drag to extend the selection."
+msgstr "Scorri per esplorare tutte le righe. Fai doppio clic su una parola o triplo clic su una riga, poi trascina per estendere la selezione."
+
+#: examples/showcase/demo_ui.cpp:1286
+msgid "Write a few lines..."
+msgstr "Scrivi alcune righe..."
+
+#: examples/showcase/demo_ui.cpp:1288
+msgid ""
+"First line\n"
+"Second line\n"
+"Third line\n"
+"Fourth line\n"
+"Fifth line\n"
+"Sixth line\n"
+"Seventh line\n"
+"Eighth line"
+msgstr "Prima riga\nSeconda riga\nTerza riga\nQuarta riga\nQuinta riga\nSesta riga\nSettima riga\nOttava riga"
+
+#: examples/showcase/demo_ui.cpp:1303
+msgid "Start with the desktop"
+msgstr "Avvia con il desktop"
+
+#: examples/showcase/demo_ui.cpp:1311
+msgid "Enable notifications"
+msgstr "Attiva notifiche"
+
+#: examples/showcase/demo_ui.cpp:1319
+msgid "Startup behavior"
+msgstr "Comportamento all'avvio"
+
+#: examples/showcase/demo_ui.cpp:1327 examples/showcase/demo_ui.cpp:1328
+msgid "Restore last session"
+msgstr "Ripristina ultima sessione"
+
+#: examples/showcase/demo_ui.cpp:1331 examples/showcase/demo_ui.cpp:1332
+msgid "Open a clean session"
+msgstr "Apri una sessione pulita"
+
+#: examples/showcase/demo_ui.cpp:1340
+msgid "unable to create the list box example"
+msgstr "impossibile creare l'esempio della casella di riepilogo"
+
+#: examples/showcase/demo_ui.cpp:1344
+msgid "Appearance preset"
+msgstr "Preimpostazione aspetto"
+
+#: examples/showcase/demo_ui.cpp:1350 examples/showcase/demo_ui.cpp:1351
+msgid "Choose a preset"
+msgstr "Scegli una preimpostazione"
+
+#: examples/showcase/demo_ui.cpp:1353
+msgid "Wallpaper colors"
+msgstr "Colori dello sfondo"
+
+#: examples/showcase/demo_ui.cpp:1353 examples/showcase/demo_ui.cpp:1412
+msgid "Dark"
+msgstr "Scuro"
+
+#: examples/showcase/demo_ui.cpp:1353 examples/showcase/demo_ui.cpp:1412
+msgid "Light"
+msgstr "Chiaro"
+
+#: examples/showcase/demo_ui.cpp:1367
+msgid "unable to select the initial dropdown option"
+msgstr "impossibile selezionare l'opzione iniziale del menu a discesa"
+
+#: examples/showcase/demo_ui.cpp:1371
+msgid "Password"
+msgstr "Password"
+
+#: examples/showcase/demo_ui.cpp:1372
+msgid "The value is masked while editing."
+msgstr "Il valore è nascosto durante la modifica."
+
+#: examples/showcase/demo_ui.cpp:1380 examples/showcase/demo_ui.cpp:1381
+msgid "Enter a password"
+msgstr "Inserisci una password"
+
+#: examples/showcase/demo_ui.cpp:1387
+#: examples/showcase/demo_icons_buttons.cpp:240
+msgid "Search"
+msgstr "Cerca"
+
+#: examples/showcase/demo_ui.cpp:1389
+msgid "Search fields use the same UTF-8 editing contract."
+msgstr "I campi di ricerca usano lo stesso comportamento di modifica UTF-8."
+
+#: examples/showcase/demo_ui.cpp:1391 examples/showcase/demo_ui.cpp:1392
+msgid "Search settings"
+msgstr "Cerca impostazioni"
+
+#: examples/showcase/demo_ui.cpp:1402
+msgid "Color preference"
+msgstr "Preferenza colore"
+
+#: examples/showcase/demo_ui.cpp:1412
+msgid "System"
+msgstr "Sistema"
+
+#: examples/showcase/demo_ui.cpp:1423
+msgid "unable to select the initial color preference"
+msgstr "impossibile selezionare la preferenza colore iniziale"
+
+#: examples/showcase/demo_ui.cpp:1431
+msgid "unable to set the showcase window content"
+msgstr "impossibile impostare il contenuto della finestra della vetrina"
+
+#: examples/showcase/demo_ui.cpp:1444
+msgid "unable to apply the selected theme"
+msgstr "impossibile applicare il tema selezionato"
+
+#: examples/showcase/demo_app_bar.cpp:48
+msgid "Back to Text & forms"
+msgstr "Torna a Testo e moduli"
+
+#: examples/showcase/demo_app_bar.cpp:56 examples/showcase/demo_app_bar.cpp:69
+msgid "About this demo"
+msgstr "Informazioni su questa dimostrazione"
+
+#: examples/showcase/demo_app_bar.cpp:57 examples/showcase/demo_app_bar.cpp:81
+msgid "Change theme"
+msgstr "Cambia tema"
+
+#: examples/showcase/demo_app_bar.cpp:62
+msgid "Unable to update app bar actions."
+msgstr "Impossibile aggiornare le azioni della barra dell'applicazione."
+
+#: examples/showcase/demo_app_bar.cpp:72
+msgid "Unable to configure the app bar."
+msgstr "Impossibile configurare la barra dell'applicazione."
+
+#: examples/showcase/demo_app_bar.cpp:87
+msgid "App bar actions"
+msgstr "Azioni della barra dell'applicazione"
+
+#: examples/showcase/demo_app_bar.cpp:89
+msgid ""
+"Application options stay available on every destination. This page also has "
+"its own menu. The leading navigation action returns to Text & forms."
+msgstr "Le opzioni dell'applicazione sono disponibili in ogni destinazione. Questa pagina ha anche un menu dedicato. L'azione di navigazione iniziale torna a Testo e moduli."
+
+#: examples/showcase/demo_app_bar.cpp:98
+msgid "Toggle Home/Back action"
+msgstr "Attiva o disattiva l'azione Home/Indietro"
+
+#: examples/showcase/demo_app_bar.cpp:99
+msgid "One action"
+msgstr "Un'azione"
+
+#: examples/showcase/demo_app_bar.cpp:100
+msgid "Show both menus"
+msgstr "Mostra entrambi i menu"
+
+#: examples/showcase/demo_app_bar.cpp:101
+msgid "Disable page action"
+msgstr "Disattiva azione della pagina"
+
+#: examples/showcase/demo_app_bar.cpp:102
+msgid "Global menu only"
+msgstr "Solo menu globale"
+
+#: examples/showcase/demo_datetime.cpp:14
+msgid "unable to build the date and time showcase"
+msgstr "impossibile creare la vetrina di data e ora"
+
+#: examples/showcase/demo_datetime.cpp:87
+msgid "Cancel"
+msgstr "Annulla"
+
+#: examples/showcase/demo_datetime.cpp:89 examples/showcase/demo_sheets.cpp:140
+msgid "Done"
+msgstr "Fine"
+
+#: examples/showcase/demo_datetime.cpp:169
+msgid "Date and time"
+msgstr "Data e ora"
+
+#: examples/showcase/demo_datetime.cpp:172
+msgid ""
+"Choose a calendar date or a wall-clock time. The examples open modal pickers "
+"and use the system's local date and time."
+msgstr "Scegli una data di calendario o un'ora. Gli esempi aprono selettori modali e usano la data e l'ora locali del sistema."
+
+#: examples/showcase/demo_datetime.cpp:175
+msgid "Choose a picker example."
+msgstr "Scegli un esempio di selettore."
+
+#: examples/showcase/demo_datetime.cpp:193
+msgid "January"
+msgstr "Gennaio"
+
+#: examples/showcase/demo_datetime.cpp:193
+msgid "February"
+msgstr "Febbraio"
+
+#: examples/showcase/demo_datetime.cpp:193
+msgid "March"
+msgstr "Marzo"
+
+#: examples/showcase/demo_datetime.cpp:193
+msgid "April"
+msgstr "Aprile"
+
+#: examples/showcase/demo_datetime.cpp:193
+msgid "May"
+msgstr "Maggio"
+
+#: examples/showcase/demo_datetime.cpp:194
+msgid "June"
+msgstr "Giugno"
+
+#: examples/showcase/demo_datetime.cpp:194
+msgid "July"
+msgstr "Luglio"
+
+#: examples/showcase/demo_datetime.cpp:194
+msgid "August"
+msgstr "Agosto"
+
+#: examples/showcase/demo_datetime.cpp:194
+msgid "September"
+msgstr "Settembre"
+
+#: examples/showcase/demo_datetime.cpp:194
+msgid "October"
+msgstr "Ottobre"
+
+#: examples/showcase/demo_datetime.cpp:195
+msgid "November"
+msgstr "Novembre"
+
+#: examples/showcase/demo_datetime.cpp:195
+msgid "December"
+msgstr "Dicembre"
+
+#: examples/showcase/demo_datetime.cpp:201
+msgid "Su"
+msgstr "Do"
+
+#: examples/showcase/demo_datetime.cpp:201
+msgid "Mo"
+msgstr "Lu"
+
+#: examples/showcase/demo_datetime.cpp:201
+msgid "Tu"
+msgstr "Ma"
+
+#: examples/showcase/demo_datetime.cpp:201
+msgid "We"
+msgstr "Me"
+
+#: examples/showcase/demo_datetime.cpp:201
+msgid "Th"
+msgstr "Gi"
+
+#: examples/showcase/demo_datetime.cpp:201
+msgid "Fr"
+msgstr "Ve"
+
+#: examples/showcase/demo_datetime.cpp:201
+msgid "Sa"
+msgstr "Sa"
+
+#: examples/showcase/demo_datetime.cpp:218
+#: examples/showcase/demo_datetime.cpp:322
+msgid "Date picker"
+msgstr "Selettore di data"
+
+#: examples/showcase/demo_datetime.cpp:227
+#: examples/showcase/demo_datetime.cpp:463
+msgid "AM"
+msgstr "AM"
+
+#: examples/showcase/demo_datetime.cpp:228
+#: examples/showcase/demo_datetime.cpp:464
+msgid "PM"
+msgstr "PM"
+
+#: examples/showcase/demo_datetime.cpp:229
+msgid "Clock dial"
+msgstr "Quadrante dell'orologio"
+
+#: examples/showcase/demo_datetime.cpp:230
+msgid "Text input"
+msgstr "Input di testo"
+
+#: examples/showcase/demo_datetime.cpp:231
+#: examples/showcase/demo_datetime.cpp:325
+msgid "Time picker"
+msgstr "Selettore di ora"
+
+#: examples/showcase/demo_datetime.cpp:263
+msgid "Select date"
+msgstr "Seleziona data"
+
+#: examples/showcase/demo_datetime.cpp:265
+msgid "Select time"
+msgstr "Seleziona ora"
+
+#: examples/showcase/demo_datetime.cpp:267
+msgid "Calendar system"
+msgstr "Sistema di calendario"
+
+#: examples/showcase/demo_datetime.cpp:275
+msgid "Gregorian"
+msgstr "Gregoriano"
+
+#: examples/showcase/demo_datetime.cpp:276
+msgid "Islamic Civil"
+msgstr "Islamico civile"
+
+#: examples/showcase/demo_datetime.cpp:277
+msgid "Hebrew"
+msgstr "Ebraico"
+
+#: examples/showcase/demo_datetime.cpp:323
+msgid "Select a date from a localized calendar."
+msgstr "Seleziona una data da un calendario localizzato."
+
+#: examples/showcase/demo_datetime.cpp:324
+msgid "Choose date"
+msgstr "Scegli data"
+
+#: examples/showcase/demo_datetime.cpp:326
+msgid "Choose a wall-clock time with a clock dial or text input."
+msgstr "Scegli un'ora usando il quadrante dell'orologio o l'input di testo."
+
+#: examples/showcase/demo_datetime.cpp:327
+msgid "Choose time"
+msgstr "Scegli ora"
+
+#: examples/showcase/demo_datetime.cpp:348
+msgid "Date selection updated."
+msgstr "Selezione della data aggiornata."
+
+#: examples/showcase/demo_datetime.cpp:366
+msgid "Calendar system changed."
+msgstr "Sistema di calendario cambiato."
+
+#: examples/showcase/demo_datetime.cpp:367
+msgid "Unable to change calendar system."
+msgstr "Impossibile cambiare il sistema di calendario."
+
+#: examples/showcase/demo_datetime.cpp:373
+msgid "Time selection updated."
+msgstr "Selezione dell'ora aggiornata."
+
+#: examples/showcase/demo_datetime.cpp:379
+msgid "Date selection canceled."
+msgstr "Selezione della data annullata."
+
+#: examples/showcase/demo_datetime.cpp:384
+msgid "Date selected."
+msgstr "Data selezionata."
+
+#: examples/showcase/demo_datetime.cpp:389
+msgid "Time selection canceled."
+msgstr "Selezione dell'ora annullata."
+
+#: examples/showcase/demo_datetime.cpp:394
+msgid "Time selected."
+msgstr "Ora selezionata."
+
+#: examples/showcase/demo_datetime.cpp:405
+msgid "Picker closed."
+msgstr "Selettore chiuso."
+
+#: examples/showcase/demo_datetime.cpp:423
+msgid "Unable to open the date picker."
+msgstr "Impossibile aprire il selettore di data."
+
+#: examples/showcase/demo_datetime.cpp:424
+msgid "Unable to open the time picker."
+msgstr "Impossibile aprire il selettore di ora."
+
+#: examples/showcase/demo_datetime.cpp:429
+msgid "Choose a date."
+msgstr "Scegli una data."
+
+#: examples/showcase/demo_datetime.cpp:429
+msgid "Choose a time."
+msgstr "Scegli un'ora."
+
+#: examples/showcase/demo_datetime.cpp:438
+msgid "Unable to close the picker."
+msgstr "Impossibile chiudere il selettore."
+
+#: examples/showcase/demo_datetime.cpp:449
+msgid "Selected date:"
+msgstr "Data selezionata:"
+
+#: examples/showcase/demo_datetime.cpp:465
+msgid "Selected time:"
+msgstr "Ora selezionata:"
+
+#: examples/showcase/demo_cards.cpp:16
+msgid "unable to build the Cards showcase"
+msgstr "impossibile creare la vetrina delle schede"
+
+#: examples/showcase/demo_cards.cpp:32
+msgid "Action chip activated"
+msgstr "Chip azione attivato"
+
+#: examples/showcase/demo_cards.cpp:35
+msgid "Filter selected"
+msgstr "Filtro selezionato"
+
+#: examples/showcase/demo_cards.cpp:35
+msgid "Filter cleared"
+msgstr "Filtro cancellato"
+
+#: examples/showcase/demo_cards.cpp:62
+msgid "Remove token"
+msgstr "Rimuovi elemento"
+
+#: examples/showcase/demo_cards.cpp:64
+msgid "Press Enter, Space, Backspace, or Delete to remove this token."
+msgstr "Premi Invio, Spazio, Backspace o Canc per rimuovere questo elemento."
+
+#: examples/showcase/demo_cards.cpp:96
+msgid ""
+"Cards group related content. These non-interactive examples show the three "
+"Material 3 surface treatments."
+msgstr "Le schede raggruppano contenuti correlati. Questi esempi non interattivi mostrano i tre stili di superficie Material 3."
+
+#: examples/showcase/demo_cards.cpp:98
+msgid "Cards"
+msgstr "Schede"
+
+#: examples/showcase/demo_cards.cpp:104
+msgid "Chips"
+msgstr "Chip"
+
+#: examples/showcase/demo_cards.cpp:106
+msgid ""
+"Assist and suggestion chips perform actions. Filter chips toggle criteria on "
+"or off."
+msgstr "I chip di assistenza e suggerimento eseguono azioni. I chip filtro attivano o disattivano i criteri."
+
+#: examples/showcase/demo_cards.cpp:112
+msgid "Assist"
+msgstr "Assistenza"
+
+#: examples/showcase/demo_cards.cpp:115
+msgid "Filters"
+msgstr "Filtri"
+
+#: examples/showcase/demo_cards.cpp:118
+msgid "Suggestions"
+msgstr "Suggerimenti"
+
+#: examples/showcase/demo_cards.cpp:122
+msgid "Input chips"
+msgstr "Chip di input"
+
+#: examples/showcase/demo_cards.cpp:124
+msgid ""
+"Click the close icon, or focus a token and press Enter, Space, Backspace, or "
+"Delete to remove it."
+msgstr "Fai clic sull'icona di chiusura oppure seleziona un elemento e premi Invio, Spazio, Backspace o Canc per rimuoverlo."
+
+#: examples/showcase/demo_cards.cpp:131
+msgid "Activate a chip to see its action or filter state here."
+msgstr "Attiva un chip per visualizzarne qui l'azione o lo stato del filtro."
+
+#: examples/showcase/demo_cards.cpp:146
+#: examples/showcase/demo_icons_buttons.cpp:147
+#: examples/showcase/demo_icons_buttons.cpp:148
+#: examples/showcase/demo_icons_buttons.cpp:186
+msgid "Elevated"
+msgstr "In rilievo"
+
+#: examples/showcase/demo_cards.cpp:147
+msgid "Uses the low surface container with a subtle shadow."
+msgstr "Usa il contenitore di superficie basso con un'ombra discreta."
+
+#: examples/showcase/demo_cards.cpp:149
+#: examples/showcase/demo_icons_buttons.cpp:139
+#: examples/showcase/demo_icons_buttons.cpp:140
+#: examples/showcase/demo_icons_buttons.cpp:183
+msgid "Filled"
+msgstr "Pieno"
+
+#: examples/showcase/demo_cards.cpp:150
+msgid "Uses a higher surface container for emphasis."
+msgstr "Usa un contenitore di superficie più alto per evidenziare."
+
+#: examples/showcase/demo_cards.cpp:151
+#: examples/showcase/demo_icons_buttons.cpp:151
+#: examples/showcase/demo_icons_buttons.cpp:152
+#: examples/showcase/demo_icons_buttons.cpp:188
+msgid "Outlined"
+msgstr "Contorno"
+
+#: examples/showcase/demo_cards.cpp:152
+msgid "Uses the surface with an outline variant boundary."
+msgstr "Usa la superficie con un bordo della variante contorno."
+
+#: examples/showcase/demo_cards.cpp:159
+msgid "Add reminder"
+msgstr "Aggiungi promemoria"
+
+#: examples/showcase/demo_cards.cpp:161
+msgid "Schedule event"
+msgstr "Pianifica evento"
+
+#: examples/showcase/demo_cards.cpp:164 examples/showcase/demo_cards.cpp:179
+msgid "Work"
+msgstr "Lavoro"
+
+#: examples/showcase/demo_cards.cpp:167 examples/showcase/demo_cards.cpp:180
+msgid "Personal"
+msgstr "Personale"
+
+#: examples/showcase/demo_cards.cpp:168 examples/showcase/demo_cards.cpp:181
+msgid "Travel"
+msgstr "Viaggio"
+
+#: examples/showcase/demo_cards.cpp:173
+msgid "Search nearby"
+msgstr "Cerca nelle vicinanze"
+
+#: examples/showcase/demo_cards.cpp:175
+msgid "Try another query"
+msgstr "Prova un'altra query"
+
+#: examples/showcase/demo_dialogs.cpp:12
+msgid "unable to build the dialogs showcase"
+msgstr "impossibile creare la vetrina delle finestre di dialogo"
+
+#: examples/showcase/demo_dialogs.cpp:95
+msgid ""
+"Use an alert to share important information. Use a confirmation when an "
+"action needs a clear choice."
+msgstr "Usa un avviso per comunicare informazioni importanti. Usa una conferma quando un'azione richiede una scelta chiara."
+
+#: examples/showcase/demo_dialogs.cpp:97
+msgid "Choose a dialog example."
+msgstr "Scegli un esempio di finestra di dialogo."
+
+#: examples/showcase/demo_dialogs.cpp:106
+msgid "Alert dialog"
+msgstr "Finestra di dialogo di avviso"
+
+#: examples/showcase/demo_dialogs.cpp:107
+msgid ""
+"An alert explains important information and gives the user one clear way to "
+"acknowledge it."
+msgstr "Un avviso spiega informazioni importanti e offre un solo modo chiaro per confermarle."
+
+#: examples/showcase/demo_dialogs.cpp:109
+msgid "Show alert"
+msgstr "Mostra avviso"
+
+#: examples/showcase/demo_dialogs.cpp:110
+msgid "Confirmation dialog"
+msgstr "Finestra di dialogo di conferma"
+
+#: examples/showcase/demo_dialogs.cpp:111
+msgid ""
+"A confirmation describes the outcome and lets the user continue or cancel."
+msgstr "Una conferma descrive il risultato e consente di continuare o annullare."
+
+#: examples/showcase/demo_dialogs.cpp:113
+msgid "Discard draft"
+msgstr "Scarta bozza"
+
+#: examples/showcase/demo_sheets.cpp:12
+msgid "unable to build the sheets showcase"
+msgstr "impossibile creare la vetrina dei pannelli"
+
+#: examples/showcase/demo_sheets.cpp:126
+msgid ""
+"Sheets present supplementary content in a focused surface. Use a bottom "
+"sheet for a compact task and an end sheet for details alongside the current "
+"page."
+msgstr "I pannelli mostrano contenuti aggiuntivi in una superficie dedicata. Usa un pannello inferiore per un'attività breve o un pannello laterale finale per i dettagli accanto alla pagina corrente."
+
+#: examples/showcase/demo_sheets.cpp:129
+msgid "Choose a sheet example."
+msgstr "Scegli un esempio di pannello."
+
+#: examples/showcase/demo_sheets.cpp:132
+msgid "Share this item"
+msgstr "Condividi questo elemento"
+
+#: examples/showcase/demo_sheets.cpp:133
+msgid ""
+"Choose how you would like to share this item. This is a showcase example; no "
+"data will be sent."
+msgstr "Scegli come condividere questo elemento. È un esempio dimostrativo: non verrà inviato alcun dato."
+
+#: examples/showcase/demo_sheets.cpp:135
+msgid "Copy link"
+msgstr "Copia collegamento"
+
+#: examples/showcase/demo_sheets.cpp:137
+msgid "Item details"
+msgstr "Dettagli elemento"
+
+#: examples/showcase/demo_sheets.cpp:138
+msgid ""
+"This side sheet keeps supplementary information close to the page while "
+"giving it room to breathe."
+msgstr "Questo pannello laterale mantiene le informazioni aggiuntive vicine alla pagina e lascia spazio sufficiente per leggerle."
+
+#: examples/showcase/demo_sheets.cpp:149
+msgid "Bottom sheet"
+msgstr "Pannello inferiore"
+
+#: examples/showcase/demo_sheets.cpp:150
+msgid "A modal sheet rises from the bottom for a focused, short task."
+msgstr "Un pannello modale sale dal basso per un'attività breve e mirata."
+
+#: examples/showcase/demo_sheets.cpp:152
+msgid "Show bottom sheet"
+msgstr "Mostra pannello inferiore"
+
+#: examples/showcase/demo_sheets.cpp:154
+msgid "Side sheet"
+msgstr "Pannello laterale"
+
+#: examples/showcase/demo_sheets.cpp:155
+msgid ""
+"A modal sheet enters from the logical end edge for supplementary details."
+msgstr "Un pannello modale entra dal bordo finale logico per mostrare dettagli aggiuntivi."
+
+#: examples/showcase/demo_sheets.cpp:157
+msgid "Show side sheet"
+msgstr "Mostra pannello laterale"
+
+#: examples/showcase/demo_menus.cpp:17
+msgid "unable to build the menus and tooltips showcase"
+msgstr "impossibile creare la vetrina di menu e descrizioni"
+
+#: examples/showcase/demo_menus.cpp:58
+msgid "Selected action: "
+msgstr "Azione selezionata: "
+
+#: examples/showcase/demo_menus.cpp:90
+msgid "Menus and tooltips"
+msgstr "Menu e descrizioni"
+
+#: examples/showcase/demo_menus.cpp:93
+msgid ""
+"Menus group related actions on a temporary surface. Hover an icon or move "
+"keyboard focus to reveal its tooltip."
+msgstr "I menu raggruppano azioni correlate in una superficie temporanea. Passa il puntatore su un'icona o sposta lì il focus da tastiera per visualizzarne la descrizione."
+
+#: examples/showcase/demo_menus.cpp:97
+msgid "Action menu"
+msgstr "Menu azioni"
+
+#: examples/showcase/demo_menus.cpp:99
+msgid "Choose a menu item."
+msgstr "Scegli una voce di menu."
+
+#: examples/showcase/demo_menus.cpp:103 examples/showcase/demo_menus.cpp:104
+msgid "File actions"
+msgstr "Azioni file"
+
+#: examples/showcase/demo_menus.cpp:108 examples/showcase/demo_menus.cpp:109
+msgid "Open positioned menu"
+msgstr "Apri menu posizionato"
+
+#: examples/showcase/demo_menus.cpp:113
+msgid "Menus can also open at logical pointer coordinates for context actions."
+msgstr "I menu possono aprirsi anche alle coordinate logiche del puntatore per le azioni contestuali."
+
+#: examples/showcase/demo_menus.cpp:115
+msgid "Nested menu"
+msgstr "Menu annidato"
+
+#: examples/showcase/demo_menus.cpp:119
+msgid ""
+"Hover a menu item or focus it and press the arrow key toward its submenu."
+msgstr "Passa il puntatore su una voce o selezionala e premi la freccia verso il sottomenu."
+
+#: examples/showcase/demo_menus.cpp:124 examples/showcase/demo_menus.cpp:125
+msgid "Open nested menu"
+msgstr "Apri menu annidato"
+
+#: examples/showcase/demo_menus.cpp:129
+msgid "Scrollable menu"
+msgstr "Menu scorrevole"
+
+#: examples/showcase/demo_menus.cpp:133
+msgid "Scroll with the wheel or use Up and Down; keyboard focus stays visible."
+msgstr "Scorri con la rotellina o usa Su e Giù; il focus da tastiera resta visibile."
+
+#: examples/showcase/demo_menus.cpp:137 examples/showcase/demo_menus.cpp:138
+msgid "Open long menu"
+msgstr "Apri menu lungo"
+
+#: examples/showcase/demo_menus.cpp:143
+msgid "Tooltips"
+msgstr "Descrizioni"
+
+#: examples/showcase/demo_menus.cpp:146 examples/showcase/demo_menus.cpp:147
+msgid "Search files"
+msgstr "Cerca file"
+
+#: examples/showcase/demo_menus.cpp:150 examples/showcase/demo_menus.cpp:151
+#: examples/showcase/demo_icons_buttons.cpp:223
+#: examples/showcase/demo_icons_buttons.cpp:224
+msgid "Favorite"
+msgstr "Preferito"
+
+#: examples/showcase/demo_menus.cpp:154 examples/showcase/demo_menus.cpp:155
+#: examples/showcase/demo_menus.cpp:193 examples/showcase/demo_menus.cpp:194
+msgid "Export report"
+msgstr "Esporta rapporto"
+
+#: examples/showcase/demo_menus.cpp:159
+msgid ""
+"Tooltips add a brief hint; each control still has its own accessible name."
+msgstr "Le descrizioni aggiungono un breve suggerimento; ogni controllo mantiene il proprio nome accessibile."
+
+#: examples/showcase/demo_menus.cpp:178 examples/showcase/demo_menus.cpp:180
+msgid "Open file actions"
+msgstr "Apri azioni file"
+
+#: examples/showcase/demo_menus.cpp:183 examples/showcase/demo_menus.cpp:185
+msgid "Search for files and folders"
+msgstr "Cerca file e cartelle"
+
+#: examples/showcase/demo_menus.cpp:188 examples/showcase/demo_menus.cpp:190
+msgid "Add or remove from favorites"
+msgstr "Aggiungi o rimuovi dai preferiti"
+
+#: examples/showcase/demo_menus.cpp:195 examples/showcase/demo_menus.cpp:197
+msgid "Create a PDF copy with the current charts and source data."
+msgstr "Crea una copia PDF con i grafici e i dati sorgente correnti."
+
+#: examples/showcase/demo_menus.cpp:230
+msgid "Open"
+msgstr "Apri"
+
+#: examples/showcase/demo_menus.cpp:231
+msgid "Duplicate"
+msgstr "Duplica"
+
+#: examples/showcase/demo_menus.cpp:235
+msgid "Delete"
+msgstr "Elimina"
+
+#: examples/showcase/demo_menus.cpp:236
+msgid "Paste"
+msgstr "Incolla"
+
+#: examples/showcase/demo_menus.cpp:237 examples/showcase/demo_menus.cpp:258
+msgid "Select all"
+msgstr "Seleziona tutto"
+
+#: examples/showcase/demo_menus.cpp:239 examples/showcase/demo_menus.cpp:249
+msgid "Preferences"
+msgstr "Preferenze"
+
+#: examples/showcase/demo_menus.cpp:244
+msgid "Open recent"
+msgstr "Apri recenti"
+
+#: examples/showcase/demo_menus.cpp:248
+msgid "New window"
+msgstr "Nuova finestra"
+
+#: examples/showcase/demo_menus.cpp:250
+msgid "Project Alpha"
+msgstr "Progetto Alfa"
+
+#: examples/showcase/demo_menus.cpp:251
+msgid "Project Beta"
+msgstr "Progetto Beta"
+
+#: examples/showcase/demo_menus.cpp:252
+msgid "Downloads"
+msgstr "Download"
+
+#: examples/showcase/demo_menus.cpp:256
+msgid "Sort by name"
+msgstr "Ordina per nome"
+
+#: examples/showcase/demo_menus.cpp:256
+msgid "Sort by date"
+msgstr "Ordina per data"
+
+#: examples/showcase/demo_menus.cpp:256
+msgid "Sort by type"
+msgstr "Ordina per tipo"
+
+#: examples/showcase/demo_menus.cpp:257
+msgid "Show hidden files"
+msgstr "Mostra i file nascosti"
+
+#: examples/showcase/demo_menus.cpp:257
+msgid "Compact view"
+msgstr "Vista compatta"
+
+#: examples/showcase/demo_menus.cpp:257
+msgid "Details view"
+msgstr "Vista dettagliata"
+
+#: examples/showcase/demo_menus.cpp:258
+msgid "Refresh"
+msgstr "Aggiorna"
+
+#: examples/showcase/demo_menus.cpp:258
+msgid "Properties"
+msgstr "Proprietà"
+
+#: examples/showcase/demo_menus.cpp:259
+msgid "Invert selection"
+msgstr "Inverti selezione"
+
+#: examples/showcase/demo_motion.cpp:101
+msgid "unable to build the motion showcase"
+msgstr "impossibile creare la vetrina delle animazioni"
+
+#: examples/showcase/demo_motion.cpp:186
+msgid "Motion and transitions"
+msgstr "Animazioni e transizioni"
+
+#: examples/showcase/demo_motion.cpp:190
+msgid ""
+"Destination changes use fade-through. Use these controls to replay a local "
+"fade or move through related pages with a shared-axis transition."
+msgstr "Il cambio di destinazione usa una dissolvenza passante. Usa questi controlli per ripetere una dissolvenza locale o spostarti tra pagine correlate con una transizione su asse condiviso."
+
+#: examples/showcase/demo_motion.cpp:194
+msgid "Transition preview settings"
+msgstr "Impostazioni anteprima transizione"
+
+#: examples/showcase/demo_motion.cpp:198
+msgid ""
+"These controls affect the samples below only. A scale of 0 switches "
+"instantly; larger values run slower. The theme's reduced-motion setting is "
+"always respected."
+msgstr "Questi controlli influiscono solo sugli esempi qui sotto. Una scala pari a 0 avvia la transizione istantaneamente; valori maggiori la rallentano. L'impostazione del tema per ridurre le animazioni viene sempre rispettata."
+
+#: examples/showcase/demo_motion.cpp:202
+msgid "Reduce motion for samples"
+msgstr "Riduci animazioni negli esempi"
+
+#: examples/showcase/demo_motion.cpp:207
+msgid "Duration scale"
+msgstr "Scala durata"
+
+#: examples/showcase/demo_motion.cpp:214
+msgid "Fade visibility"
+msgstr "Visibilità dissolvenza"
+
+#: examples/showcase/demo_motion.cpp:218
+msgid ""
+"The sample stays in layout while fading out, then returns with the same "
+"retained state."
+msgstr "L'esempio resta nel layout mentre scompare, poi riappare mantenendo lo stesso stato."
+
+#: examples/showcase/demo_motion.cpp:221
+msgid "A retained sample card"
+msgstr "Scheda di esempio mantenuta"
+
+#: examples/showcase/demo_motion.cpp:225
+msgid "Replay either direction to inspect the transition more than once."
+msgstr "Ripeti in entrambe le direzioni per esaminare la transizione più volte."
+
+#: examples/showcase/demo_motion.cpp:228
+msgid "Shared-axis navigation"
+msgstr "Navigazione su asse condiviso"
+
+#: examples/showcase/demo_motion.cpp:232
+msgid ""
+"Forward and backward are explicit intents. The inline motion mirrors for "
+"right-to-left locales."
+msgstr "Avanti e indietro sono azioni esplicite. L'animazione in linea si inverte nelle lingue da destra a sinistra."
+
+#: examples/showcase/demo_motion.cpp:235
+msgid "Crossfade between pages"
+msgstr "Dissolvenza incrociata tra pagine"
+
+#: examples/showcase/demo_motion.cpp:238
+msgid ""
+"The retained pages crossfade. Each card includes overlapping custom-drawn "
+"shapes."
+msgstr "Le pagine mantenute si dissolvono una nell'altra. Ogni scheda include forme sovrapposte disegnate su misura."
+
+#: examples/showcase/demo_motion.cpp:244
+msgid "First sample"
+msgstr "Primo esempio"
+
+#: examples/showcase/demo_motion.cpp:250
+msgid "Second sample"
+msgstr "Secondo esempio"
+
+#: examples/showcase/demo_motion.cpp:254
+msgid "Switch sample"
+msgstr "Cambia esempio"
+
+#: examples/showcase/demo_motion.cpp:287
+msgid "Fade in"
+msgstr "Dissolvenza in entrata"
+
+#: examples/showcase/demo_motion.cpp:288
+msgid "Fade out"
+msgstr "Dissolvenza in uscita"
+
+#: examples/showcase/demo_motion.cpp:293
+msgid "Forward to dialogs"
+msgstr "Avanti alle finestre di dialogo"
+
+#: examples/showcase/demo_motion.cpp:294
+msgid "Back to icons and buttons"
+msgstr "Torna a icone e pulsanti"
+
+#: examples/showcase/demo_status.cpp:15
+msgid "unable to build the progress and feedback showcase"
+msgstr "impossibile creare la vetrina di avanzamento e feedback"
+
+#: examples/showcase/demo_status.cpp:89
+msgid "Progress and feedback"
+msgstr "Avanzamento e feedback"
+
+#: examples/showcase/demo_status.cpp:93
+msgid ""
+"Progress indicators show task status without adding another blocking dialog."
+msgstr "Gli indicatori di avanzamento mostrano lo stato di un'attività senza aggiungere un'altra finestra di dialogo bloccante."
+
+#: examples/showcase/demo_status.cpp:95
+msgid "Progress indicators"
+msgstr "Indicatori di avanzamento"
+
+#: examples/showcase/demo_status.cpp:97
+msgid "Indeterminate progress"
+msgstr "Avanzamento indeterminato"
+
+#: examples/showcase/demo_status.cpp:100 examples/showcase/demo_status.cpp:136
+msgid "Standard"
+msgstr "Standard"
+
+#: examples/showcase/demo_status.cpp:108 examples/showcase/demo_status.cpp:117
+msgid "Wavy"
+msgstr "Ondulato"
+
+#: examples/showcase/demo_status.cpp:130
+msgid "Stop"
+msgstr "Interrompi"
+
+#: examples/showcase/demo_status.cpp:133
+msgid "Determinate progress"
+msgstr "Avanzamento determinato"
+
+#: examples/showcase/demo_status.cpp:147
+msgid "Restart progress"
+msgstr "Riavvia avanzamento"
+
+#: examples/showcase/demo_status.cpp:151
+msgid "Snackbars"
+msgstr "Notifiche temporanee"
+
+#: examples/showcase/demo_status.cpp:155
+msgid "Snackbars provide brief updates and allow a single optional action."
+msgstr "Le notifiche temporanee mostrano brevi aggiornamenti e consentono una sola azione facoltativa."
+
+#: examples/showcase/demo_status.cpp:158
+msgid "Show snackbar with action"
+msgstr "Mostra notifica temporanea con azione"
+
+#: examples/showcase/demo_status.cpp:161
+msgid "Show persistent snackbar"
+msgstr "Mostra notifica temporanea persistente"
+
+#: examples/showcase/demo_status.cpp:162
+msgid "Dismiss snackbar"
+msgstr "Chiudi notifica temporanea"
+
+#: examples/showcase/demo_status.cpp:167
+msgid "Undo"
+msgstr "Annulla"
+
+#: examples/showcase/demo_status.cpp:174
+msgid "Choose a snackbar example."
+msgstr "Scegli un esempio di notifica temporanea."
+
+#: examples/showcase/demo_status.cpp:199
+msgid "Sample task progress, linear"
+msgstr "Avanzamento attività di esempio, lineare"
+
+#: examples/showcase/demo_status.cpp:200
+msgid "Sample task progress, circular"
+msgstr "Avanzamento attività di esempio, circolare"
+
+#: examples/showcase/demo_status.cpp:201
+msgid "Loading progress"
+msgstr "Avanzamento caricamento"
+
+#: examples/showcase/demo_status.cpp:202
+msgid "Background task progress"
+msgstr "Avanzamento attività in background"
+
+#: examples/showcase/demo_status.cpp:216
+msgid "Wavy loading progress"
+msgstr "Avanzamento caricamento ondulato"
+
+#: examples/showcase/demo_status.cpp:218
+msgid "Wavy background task progress"
+msgstr "Avanzamento attività in background ondulato"
+
+#: examples/showcase/demo_status.cpp:220
+msgid "Wavy sample task progress, linear"
+msgstr "Avanzamento attività di esempio, lineare e ondulato"
+
+#: examples/showcase/demo_status.cpp:222
+msgid "Wavy sample task progress, circular"
+msgstr "Avanzamento attività di esempio, circolare e ondulato"
+
+#: examples/showcase/demo_icons_buttons.cpp:21
+#: examples/showcase/demo_icons_buttons.cpp:75
+#: examples/showcase/demo_icons_buttons.cpp:92
+#: examples/showcase/demo_icons_buttons.cpp:107
+msgid "unable to build the icons and buttons page"
+msgstr "impossibile creare la pagina di icone e pulsanti"
+
+#: examples/showcase/demo_icons_buttons.cpp:115
+msgid "Primary action activated."
+msgstr "Azione principale attivata."
+
+#: examples/showcase/demo_icons_buttons.cpp:129
+msgid "Icons and buttons"
+msgstr "Icone e pulsanti"
+
+#: examples/showcase/demo_icons_buttons.cpp:132
+msgid ""
+"Tab through the controls, then use Enter or Space. Icon buttons have "
+"accessible names; Favorite toggles its selected state."
+msgstr "Esplora i controlli con Tab, poi usa Invio o Spazio. I pulsanti icona hanno nomi accessibili; Preferito attiva o disattiva lo stato selezionato."
+
+#: examples/showcase/demo_icons_buttons.cpp:136
+msgid "Button styles"
+msgstr "Stili dei pulsanti"
+
+#: examples/showcase/demo_icons_buttons.cpp:143
+#: examples/showcase/demo_icons_buttons.cpp:144
+#: examples/showcase/demo_icons_buttons.cpp:184
+msgid "Tonal"
+msgstr "Tonale"
+
+#: examples/showcase/demo_icons_buttons.cpp:155
+#: examples/showcase/demo_icons_buttons.cpp:156
+#: examples/showcase/demo_icons_buttons.cpp:159
+#: examples/showcase/demo_icons_buttons.cpp:160
+#: examples/showcase/demo_icons_buttons.cpp:189
+msgid "Text"
+msgstr "Testo"
+
+#: examples/showcase/demo_icons_buttons.cpp:163
+#: examples/showcase/demo_styling.cpp:306
+msgid "Button color roles"
+msgstr "Ruoli colore dei pulsanti"
+
+#: examples/showcase/demo_icons_buttons.cpp:169
+#: examples/showcase/demo_styling.cpp:310
+msgid "Text color roles"
+msgstr "Ruoli colore del testo"
+
+#: examples/showcase/demo_icons_buttons.cpp:174
+#: examples/showcase/demo_icons_buttons.cpp:195
+#: examples/showcase/demo_styling.cpp:314
+#: examples/showcase/demo_styling.cpp:325
+msgid "Primary"
+msgstr "Primario"
+
+#: examples/showcase/demo_icons_buttons.cpp:175
+#: examples/showcase/demo_styling.cpp:315
+msgid "Secondary"
+msgstr "Secondario"
+
+#: examples/showcase/demo_icons_buttons.cpp:176
+#: examples/showcase/demo_icons_buttons.cpp:196
+#: examples/showcase/demo_styling.cpp:316
+#: examples/showcase/demo_styling.cpp:326
+msgid "Tertiary"
+msgstr "Terziario"
+
+#: examples/showcase/demo_icons_buttons.cpp:177
+#: examples/showcase/demo_styling.cpp:317
+msgid "Danger"
+msgstr "Pericolo"
+
+#: examples/showcase/demo_icons_buttons.cpp:178
+#: examples/showcase/demo_icons_buttons.cpp:198
+#: examples/showcase/demo_styling.cpp:318
+#: examples/showcase/demo_styling.cpp:328
+msgid "Success"
+msgstr "Operazione riuscita"
+
+#: examples/showcase/demo_icons_buttons.cpp:179
+#: examples/showcase/demo_icons_buttons.cpp:199
+#: examples/showcase/demo_styling.cpp:319
+#: examples/showcase/demo_styling.cpp:329
+msgid "Warning"
+msgstr "Avviso"
+
+#: examples/showcase/demo_icons_buttons.cpp:180
+#: examples/showcase/demo_icons_buttons.cpp:200
+#: examples/showcase/demo_styling.cpp:320
+#: examples/showcase/demo_styling.cpp:330
+msgid "Info"
+msgstr "Informazioni"
+
+#: examples/showcase/demo_icons_buttons.cpp:192
+#: examples/showcase/demo_styling.cpp:323
+msgid "On surface"
+msgstr "Sul piano"
+
+#: examples/showcase/demo_icons_buttons.cpp:193
+#: examples/showcase/demo_styling.cpp:324
+msgid "On surface variant"
+msgstr "Su superficie variante"
+
+#: examples/showcase/demo_icons_buttons.cpp:197
+#: examples/showcase/demo_styling.cpp:327
+msgid "Error"
+msgstr "Errore"
+
+#: examples/showcase/demo_icons_buttons.cpp:202
+msgid "Material Symbols Outlined"
+msgstr "Material Symbols Outlined"
+
+#: examples/showcase/demo_icons_buttons.cpp:206
+msgid "Icon buttons"
+msgstr "Pulsanti icona"
+
+#: examples/showcase/demo_icons_buttons.cpp:210
+msgid "Floating action buttons"
+msgstr "Pulsanti di azione mobile"
+
+#: examples/showcase/demo_icons_buttons.cpp:213
+msgid "FABs highlight a screen's primary action. Use Tab, then Enter or Space."
+msgstr "I pulsanti di azione mobile evidenziano l'azione principale di una schermata. Usa Tab, poi Invio o Spazio."
+
+#: examples/showcase/demo_icons_buttons.cpp:216
+msgid "Try a floating action button."
+msgstr "Prova un pulsante di azione mobile."
+
+#: examples/showcase/demo_icons_buttons.cpp:219
+#: examples/showcase/demo_icons_buttons.cpp:220
+#: examples/showcase/demo_icons_buttons.cpp:245
+msgid "More options"
+msgstr "Altre opzioni"
+
+msgid "The app bar has two trailing action slots. This example swaps the page menu for one direct page action while keeping application options visible."
+msgstr "La barra dell'applicazione ha due slot per le azioni finali. Questo esempio sostituisce il menu della pagina con un'azione diretta, mantenendo visibili le opzioni dell'applicazione."
+
+msgid "Desktop header"
+msgstr "Intestazione desktop"
+
+msgid "unable to select the requested showcase page"
+msgstr "impossibile selezionare la pagina della vetrina richiesta"
+
+msgid "unable to create the Tree showcase"
+msgstr "impossibile creare l'albero della vetrina"
+
+msgid "Application options"
+msgstr "Opzioni dell'applicazione"
+
+msgid "Page options"
+msgstr "Opzioni pagina"
+
+#: examples/showcase/demo_icons_buttons.cpp:227
+#: examples/showcase/demo_icons_buttons.cpp:228
+msgid "Add item"
+msgstr "Aggiungi elemento"
+
+#: examples/showcase/demo_icons_buttons.cpp:231
+#: examples/showcase/demo_icons_buttons.cpp:232
+#: examples/showcase/demo_icons_buttons.cpp:235
+#: examples/showcase/demo_icons_buttons.cpp:236
+msgid "Create note"
+msgstr "Crea nota"
+
+#: examples/showcase/demo_icons_buttons.cpp:239
+msgid "Home"
+msgstr "Home"
+
+#: examples/showcase/demo_icons_buttons.cpp:241
+msgid "Settings"
+msgstr "Impostazioni"
+
+#: examples/showcase/demo_icons_buttons.cpp:242
+msgid "Add"
+msgstr "Aggiungi"
+
+#: examples/showcase/demo_icons_buttons.cpp:243
+msgid "Confirm"
+msgstr "Conferma"
+
+#: examples/showcase/demo_icons_buttons.cpp:246
+#: examples/showcase/demo_range_media.cpp:123
+#: examples/showcase/demo_range_media.cpp:124
+msgid "Next"
+msgstr "Successivo"
+
+#: examples/showcase/demo_icons_buttons.cpp:256
+msgid "3 unread notifications"
+msgstr "3 notifiche non lette"
+
+#: examples/showcase/demo_icons_buttons.cpp:257
+msgid "New notifications available"
+msgstr "Nuove notifiche disponibili"
+
+#: examples/showcase/demo_markdown.cpp:52
+#: examples/showcase/demo_markdown.cpp:137
+msgid "unable to build the Markdown showcase view"
+msgstr "impossibile creare la vista della vetrina Markdown"
+
+#: examples/showcase/demo_markdown.cpp:57
+msgid "Markdown link:"
+msgstr "Collegamento Markdown:"
+
+#: examples/showcase/demo_markdown.cpp:69
+msgid "plainroot-toolkit/README.md is too large to display"
+msgstr "plainroot-toolkit/README.md è troppo grande per essere visualizzato"
+
+#: examples/showcase/demo_markdown.cpp:73
+msgid "unable to open plainroot-toolkit/README.md"
+msgstr "impossibile aprire plainroot-toolkit/README.md"
+
+#: examples/showcase/demo_markdown.cpp:78
+msgid "unable to read plainroot-toolkit/README.md"
+msgstr "impossibile leggere plainroot-toolkit/README.md"
+
+#: examples/showcase/demo_markdown.cpp:98
+#: examples/showcase/demo_markdown.cpp:99
+msgid "Source"
+msgstr "Origine"
+
+#: examples/showcase/demo_markdown.cpp:101
+#: examples/showcase/demo_markdown.cpp:102
+msgid "Preview"
+msgstr "Anteprima"
+
+#: examples/showcase/demo_markdown.cpp:125
+msgid "unable to render plainroot-toolkit/README.md"
+msgstr "impossibile visualizzare plainroot-toolkit/README.md"
+
+#: examples/showcase/demo_markdown.cpp:155
+msgid "Browse the toolkit README as Markdown source or as a rendered document."
+msgstr "Esplora il README di Toolkit come sorgente Markdown o come documento renderizzato."
+
+#: examples/showcase/demo_markdown.cpp:158
+#: examples/showcase/demo_markdown.cpp:159
+msgid "Markdown viewer"
+msgstr "Visualizzatore Markdown"
+
+#: examples/showcase/demo_range_media.cpp:18
+#: examples/showcase/demo_range_media.cpp:61
+#: examples/showcase/demo_range_media.cpp:191
+msgid "unable to build the Range and Media showcase"
+msgstr "impossibile creare la vetrina Intervallo e contenuti multimediali"
+
+#: examples/showcase/demo_range_media.cpp:66
+msgid "Range controls"
+msgstr "Controlli di intervallo"
+
+#: examples/showcase/demo_range_media.cpp:68
+msgid "Adjust these controls with a pointer or keyboard."
+msgstr "Regola questi controlli con il puntatore o la tastiera."
+
+#: examples/showcase/demo_range_media.cpp:74
+#: examples/showcase/demo_range_media.cpp:75
+msgid "Output level"
+msgstr "Livello di uscita"
+
+#: examples/showcase/demo_range_media.cpp:78
+#: examples/showcase/demo_range_media.cpp:79
+msgid "Zoom"
+msgstr "Zoom"
+
+#: examples/showcase/demo_range_media.cpp:82
+#: examples/showcase/demo_range_media.cpp:83
+msgid "Scale"
+msgstr "Scala"
+
+#: examples/showcase/demo_range_media.cpp:87
+msgid "Media controls"
+msgstr "Controlli multimediali"
+
+#: examples/showcase/demo_range_media.cpp:90
+msgid "This player is an interactive demo. It does not play audio."
+msgstr "Questo lettore è una dimostrazione interattiva. Non riproduce audio."
+
+#: examples/showcase/demo_range_media.cpp:99
+#: examples/showcase/demo_range_media.cpp:100
+msgid "Sample track artwork"
+msgstr "Copertina del brano di esempio"
+
+#: examples/showcase/demo_range_media.cpp:105
+#: examples/showcase/demo_range_media.cpp:234
+msgid "Night ambience"
+msgstr "Atmosfera notturna"
+
+#: examples/showcase/demo_range_media.cpp:110
+#: examples/showcase/demo_range_media.cpp:111
+msgid "Track position"
+msgstr "Posizione del brano"
+
+#: examples/showcase/demo_range_media.cpp:115
+#: examples/showcase/demo_range_media.cpp:116
+msgid "Previous"
+msgstr "Precedente"
+
+#: examples/showcase/demo_range_media.cpp:119
+#: examples/showcase/demo_range_media.cpp:120
+#: examples/showcase/demo_range_media.cpp:229
+msgid "Play"
+msgstr "Riproduci"
+
+#: examples/showcase/demo_range_media.cpp:127
+#: examples/showcase/demo_range_media.cpp:128
+msgid "Volume"
+msgstr "Volume"
+
+#: examples/showcase/demo_range_media.cpp:130
+#: examples/showcase/demo_range_media.cpp:228
+msgid "Playback paused"
+msgstr "Riproduzione in pausa"
+
+#: examples/showcase/demo_range_media.cpp:166
+msgid "Continuous slider"
+msgstr "Cursore continuo"
+
+#: examples/showcase/demo_range_media.cpp:167
+msgid "Values move freely between the limits."
+msgstr "I valori cambiano liberamente entro i limiti."
+
+#: examples/showcase/demo_range_media.cpp:169
+msgid "Stepped slider"
+msgstr "Cursore a passi"
+
+#: examples/showcase/demo_range_media.cpp:170
+msgid "Values snap to fixed increments."
+msgstr "I valori scattano a incrementi fissi."
+
+#: examples/showcase/demo_range_media.cpp:172
+msgid "Number stepper"
+msgstr "Selettore numerico"
+
+#: examples/showcase/demo_range_media.cpp:173
+msgid "Change the value with arrow keys or the buttons."
+msgstr "Modifica il valore con i tasti freccia o i pulsanti."
+
+#: examples/showcase/demo_range_media.cpp:228
+msgid "Playing demo"
+msgstr "Riproduzione dimostrativa"
+
+#: examples/showcase/demo_range_media.cpp:234
+msgid "Morning light"
+msgstr "Luce del mattino"
+
+#: examples/showcase/demo_range_media.cpp:234
+msgid "Quiet orbit"
+msgstr "Orbita silenziosa"
+
+#: examples/showcase/demo_styling.cpp:128
+msgid "showcase stylesheet is too large"
+msgstr "Il foglio di stile della vetrina è troppo grande"
+
+#: examples/showcase/demo_styling.cpp:133
+msgid "unable to open showcase stylesheet: "
+msgstr "impossibile aprire il foglio di stile della vetrina: "
+
+#: examples/showcase/demo_styling.cpp:152
+#: examples/showcase/demo_styling.cpp:186
+#: examples/showcase/demo_styling.cpp:197
+msgid "unable to build the styling showcase"
+msgstr "impossibile creare la vetrina degli stili"
+
+#: examples/showcase/demo_styling.cpp:252
+msgid "unable to parse showcase stylesheet"
+msgstr "impossibile analizzare il foglio di stile della vetrina"
+
+#: examples/showcase/demo_styling.cpp:258
+msgid "Style the toolkit with CSS"
+msgstr "Personalizza Toolkit con CSS"
+
+#: examples/showcase/demo_styling.cpp:262
+msgid ""
+"Each example pairs a live widget with the CSS rules that style it. Theme "
+"variables keep colors and spacing consistent across themes."
+msgstr "Ogni esempio abbina un widget attivo alle regole CSS che lo definiscono. Le variabili del tema mantengono coerenti colori e spaziature tra i temi."
+
+#: examples/showcase/demo_styling.cpp:271
+msgid "Surface container"
+msgstr "Contenitore di superficie"
+
+#: examples/showcase/demo_styling.cpp:273
+msgid "Semantic colors, a subtle outline, and theme-based padding."
+msgstr "Colori semantici, un contorno discreto e spaziatura interna basata sul tema."
+
+#: examples/showcase/demo_styling.cpp:281
+#: examples/showcase/demo_styling.cpp:283
+msgid "Try hover, focus, or press"
+msgstr "Prova puntatore, focus o pressione"
+
+#: examples/showcase/demo_styling.cpp:285
+msgid "Tab to focus the button"
+msgstr "Premi Tab per portare il pulsante in primo piano"
+
+#: examples/showcase/demo_styling.cpp:291
+#: examples/showcase/demo_styling.cpp:292
+msgid "First"
+msgstr "Primo"
+
+#: examples/showcase/demo_styling.cpp:295
+#: examples/showcase/demo_styling.cpp:296
+msgid "Second"
+msgstr "Secondo"
+
+#: examples/showcase/demo_styling.cpp:299
+#: examples/showcase/demo_styling.cpp:300
+msgid "Third"
+msgstr "Terzo"
+
+#: examples/showcase/demo_styling.cpp:357
+msgid "Cards and theme tokens"
+msgstr "Schede e token del tema"
+
+#: examples/showcase/demo_styling.cpp:358
+msgid ""
+"Use semantic color and spacing variables to adapt with the active theme."
+msgstr "Usa variabili semantiche di colore e spaziatura per adattarti al tema attivo."
+
+#: examples/showcase/demo_styling.cpp:361
+msgid "Button interaction states"
+msgstr "Stati di interazione del pulsante"
+
+#: examples/showcase/demo_styling.cpp:362
+msgid ""
+"State selectors let hover, keyboard focus, and press each have clear "
+"feedback."
+msgstr "I selettori di stato forniscono riscontri chiari al passaggio del puntatore, al focus da tastiera e alla pressione."
+
+#: examples/showcase/demo_styling.cpp:365
+msgid "Consistent spacing"
+msgstr "Spaziatura coerente"
+
+#: examples/showcase/demo_styling.cpp:366
+msgid "A single gap rule keeps controls evenly spaced as content changes."
+msgstr "Una sola regola di spaziatura mantiene i controlli uniformi quando i contenuti cambiano."
+
+#: examples/showcase/demo_styling.cpp:383
+msgid "Semantic color roles"
+msgstr "Ruoli semantici dei colori"
+
+#: examples/showcase/demo_styling.cpp:384
+msgid ""
+"Pair button labels with their matching on-colors. Keep regular text on "
+"surface roles; use error for destructive actions. Success, warning, and info "
+"are additional Plainroot status roles."
+msgstr "Abbina le etichette dei pulsanti ai rispettivi colori di contrasto. Mantieni il testo normale sui ruoli di superficie; usa il colore di errore per le azioni distruttive. Successo, avviso e informazione sono altri ruoli di stato di Plainroot."
+
+#: examples/showcase/demo_system_info.cpp:16
+msgid "unable to add system information widget"
+msgstr "impossibile aggiungere il widget delle informazioni di sistema"
+
+#: examples/showcase/demo_system_info.cpp:34
+msgid "CPU usage: collecting first sample…"
+msgstr "Uso CPU: raccolta del primo campione…"
+
+#: examples/showcase/demo_system_info.cpp:35
+msgid "Memory: reading system information…"
+msgstr "Memoria: lettura delle informazioni di sistema…"
+
+#: examples/showcase/demo_system_info.cpp:45
+msgid "Live, read-only host metrics sampled from Linux procfs."
+msgstr "Metriche dell'host aggiornate in tempo reale e di sola lettura, campionate da procfs di Linux."
+
+#: examples/showcase/demo_system_info.cpp:64
+#, c-format
+msgid "CPU usage: %s%%"
+msgstr "Uso CPU: %s%%"
+
+#: examples/showcase/demo_system_info.cpp:67
+msgid "CPU usage: collecting sample…"
+msgstr "Uso CPU: raccolta del campione…"
+
+#: examples/showcase/demo_system_info.cpp:78
+#, c-format
+msgid "Memory: %s / %s MiB used"
+msgstr "Memoria: %s / %s MiB utilizzati"
+
+#: examples/showcase/demo_system_info.cpp:81
+msgid "Memory: unavailable"
+msgstr "Memoria: non disponibile"
+
+#: examples/showcase/system_info_poller.cpp:71
+msgid "unable to post system information update"
+msgstr "impossibile inviare l'aggiornamento delle informazioni di sistema"
+
+#: examples/showcase/shortcut_bindings.cpp:222
+msgid "Show help"
+msgstr "Mostra la guida"
+
+#: examples/showcase/shortcut_bindings.cpp:222
+msgid "Show About information"
+msgstr "Mostra informazioni su"
+
+#: examples/showcase/shortcut_bindings.cpp:223
+msgid "Reload keyboard shortcuts"
+msgstr "Ricarica le scorciatoie da tastiera"
+
+#: examples/showcase/shortcut_bindings.cpp:273
+msgid "Help"
+msgstr "Guida"
+
+#: examples/showcase/shortcut_bindings.cpp:276
+msgid "Reload shortcuts"
+msgstr "Ricarica scorciatoie"
+
+#: examples/showcase/shortcut_bindings.cpp:278
+msgid "Edit shortcuts.lua, then press the reload shortcut to apply changes."
+msgstr "Modifica shortcuts.lua, poi premi la scorciatoia di ricarica per applicare le modifiche."
+
+#: examples/showcase/shortcut_bindings.cpp:279
+msgid "Keyboard shortcuts"
+msgstr "Scorciatoie da tastiera"
+
+#: examples/showcase/shortcut_bindings.cpp:297
+msgid "unable to show the Help dialog"
+msgstr "impossibile mostrare la finestra di dialogo della guida"
+
+#~ msgid "The current page fades out while the next one fades in."
+#~ msgstr ""
+#~ "Die aktuelle Seite wird ausgeblendet, während die nächste eingeblendet "
+#~ "wird."
+
+#~ msgid "Usage: plainroot-toolkit-showcase [FONT_PATH]"
+#~ msgstr "Usage: plainroot-toolkit-showcase [FONT_PATH]"
+
+#~ msgid "invalid Help shortcut"
+#~ msgstr "invalid Help shortcut"
+
+#~ msgid "Show help and About information"
+#~ msgstr "Hilfe und Informationen anzeigen"
+
+#~ msgid "unable to register Help shortcut"
+#~ msgstr "unable to register Help shortcut"
+
+#~ msgid "Close the help dialog"
+#~ msgstr "Hilfedialog schließen"
+
+#~ msgid "unable to register modal Help shortcut"
+#~ msgstr "unable to register modal Help shortcut"
+
+#~ msgid "audio source discovery is unavailable"
+#~ msgstr "audio source discovery is unavailable"
+
+#~ msgid "Image widget"
+#~ msgstr "Bild-Widget"
+
+#~ msgid "Color gradient preview"
+#~ msgstr "Farbverlauf-Vorschau"
+
+#~ msgid "unable to create the showcase modal dialog"
+#~ msgstr "unable to create the showcase modal dialog"
+
+#~ msgid "This in-window modal keeps focus here until you close it."
+#~ msgstr "Dieser Dialog behält den Fokus, bis Sie ihn schließen."
+
+#~ msgid "Close dialog"
+#~ msgstr "Dialog schließen"
+
+#~ msgid "unable to show the showcase modal dialog"
+#~ msgstr "unable to show the showcase modal dialog"
+
+#~ msgid "unable to close the showcase modal dialog"
+#~ msgstr "unable to close the showcase modal dialog"
+
+#~ msgid "unable to read showcase stylesheet"
+#~ msgstr "unable to read showcase stylesheet"
+
+#~ msgctxt "sample Lua view heading"
+#~ msgid "Account settings"
+#~ msgstr "Kontoeinstellungen"
+
+#~ msgctxt "sample Lua view description"
+#~ msgid "This view is described in Lua and uses native toolkit widgets."
+#~ msgstr ""
+#~ "Diese Ansicht ist in Lua beschrieben und verwendet native Toolkit-Widgets."
+
+#~ msgctxt "sample Lua view action"
+#~ msgid "Save"
+#~ msgstr "Speichern"
+
+#~ msgctxt "sample Lua view action"
+#~ msgid "Cancel"
+#~ msgstr "Abbrechen"
+
+#~ msgid "Settings saved"
+#~ msgstr "Einstellungen gespeichert"
+
+#~ msgid "unable to create the showcase window layout"
+#~ msgstr "unable to create the showcase window layout"
+
+#~ msgid ""
+#~ "Choose a section from the sidebar to browse widgets and toolkit features."
+#~ msgstr ""
+#~ "Wählen Sie in der Seitenleiste einen Bereich mit Widgets und Toolkit-"
+#~ "Funktionen."
+
+#~ msgid "Sections"
+#~ msgstr "Bereiche"
+
+#~ msgid "unable to close the dialog"
+#~ msgstr "Der Dialog konnte nicht geschlossen werden."
+
+#~ msgid "Open dialog"
+#~ msgstr "Dialog öffnen"
+
+#~ msgid "Wavy progress"
+#~ msgstr "Wellenförmiger Fortschritt"
+
+#~ msgctxt "Lua binding example text field"
+#~ msgid "Type a display name"
+#~ msgstr "Geben Sie einen Anzeigenamen ein"
+
+#~ msgctxt "Lua binding example text field"
+#~ msgid "Display name"
+#~ msgstr "Anzeigename"
+
+#~ msgctxt "Lua binding example preview label"
+#~ msgid "Preview"
+#~ msgstr "Vorschau"
+
+#~ msgctxt "Lua boolean binding example switch"
+#~ msgid "Enable notifications"
+#~ msgstr "Benachrichtigungen aktivieren"
+
+#~ msgctxt "Lua numeric binding slider"
+#~ msgid "Notification level"
+#~ msgstr "Benachrichtigungsstufe"
+
+#~ msgctxt "Lua numeric binding number stepper"
+#~ msgid "Notification level"
+#~ msgstr "Benachrichtigungsstufe"
+
+#~ msgid "Unable to build the todo list example."
+#~ msgstr "Das Aufgabenlisten-Beispiel konnte nicht erstellt werden."
+
+#~ msgid "Enter a valid title."
+#~ msgstr "Geben Sie einen gültigen Titel ein."
+
+#~ msgid "Enter a valid description."
+#~ msgstr "Geben Sie eine gültige Beschreibung ein."
+
+#~ msgid "Check the title and try again."
+#~ msgstr "Überprüfen Sie den Titel und versuchen Sie es erneut."
+
+#~ msgid "Check the description and try again."
+#~ msgstr "Überprüfen Sie die Beschreibung und versuchen Sie es erneut."
+
+#~ msgid "Enter a title."
+#~ msgstr "Geben Sie einen Titel ein."
+
+#~ msgid "Title must be at most 80 characters and 256 bytes."
+#~ msgstr "Der Titel darf höchstens 80 Zeichen und 256 Byte umfassen."
+
+#~ msgid "Description must be at most 2048 bytes."
+#~ msgstr "Die Beschreibung darf höchstens 2048 Byte umfassen."
+
+#~ msgid "Unable to create todo application state."
+#~ msgstr "Der Zustand der Aufgabenanwendung konnte nicht erstellt werden."
+
+#~ msgid "Unable to initialize todo application state."
+#~ msgstr ""
+#~ "Der Zustand der Aufgabenanwendung konnte nicht initialisiert werden."
+
+#~ msgid "Tasks"
+#~ msgstr "Aufgaben"
+
+#~ msgid ""
+#~ "Create and manage tasks with a title, an optional description, and a "
+#~ "priority."
+#~ msgstr ""
+#~ "Erstellen und verwalten Sie Aufgaben mit Titel, optionaler Beschreibung "
+#~ "und Priorität."
+
+#~ msgid "New task"
+#~ msgstr "Neue Aufgabe"
+
+#~ msgid "Task list"
+#~ msgstr "Aufgabenliste"
+
+#~ msgid "No tasks yet. Add one above."
+#~ msgstr "Noch keine Aufgaben. Fügen Sie oben eine hinzu."
+
+#~ msgid "Unable to update task state."
+#~ msgstr "Der Aufgabenstatus konnte nicht aktualisiert werden."
+
+#~ msgid "Unable to read the todo form state."
+#~ msgstr "Der Zustand des Aufgabenformulars konnte nicht gelesen werden."
+
+#~ msgid "Title"
+#~ msgstr "Titel"
+
+#~ msgid "Description"
+#~ msgstr "Beschreibung"
+
+#~ msgid "Priority"
+#~ msgstr "Priorität"
+
+#~ msgid "Choose how urgent this task is."
+#~ msgstr "Wählen Sie die Dringlichkeit dieser Aufgabe."
+
+#~ msgid "Choose a priority"
+#~ msgstr "Priorität auswählen"
+
+#~ msgid "What needs to be done?"
+#~ msgstr "Was muss erledigt werden?"
+
+#~ msgid "Add a few details"
+#~ msgstr "Ein paar Details hinzufügen"
+
+#~ msgid "Unable to build the todo task form."
+#~ msgstr "Das Aufgabenformular konnte nicht erstellt werden."
+
+#~ msgid "Low"
+#~ msgstr "Niedrig"
+
+#~ msgid "Medium"
+#~ msgstr "Mittel"
+
+#~ msgid "High"
+#~ msgstr "Hoch"
+
+#~ msgid "Edit task"
+#~ msgstr "Aufgabe bearbeiten"
+
+#~ msgid "Unable to read the todo list state."
+#~ msgstr "Der Zustand der Aufgabenliste konnte nicht gelesen werden."
+
+#~ msgid "Unable to update the todo list view."
+#~ msgstr "Die Aufgabenliste konnte nicht aktualisiert werden."
+
+#~ msgid "Tasks: "
+#~ msgstr "Aufgaben: "
+
+#~ msgid "No description provided."
+#~ msgstr "Keine Beschreibung angegeben."
+
+#~ msgid "Low priority"
+#~ msgstr "Niedrige Priorität"
+
+#~ msgid "High priority"
+#~ msgstr "Hohe Priorität"
+
+#~ msgid "Medium priority"
+#~ msgstr "Mittlere Priorität"
+
+#~ msgid "Edit"
+#~ msgstr "Bearbeiten"
+
+#~ msgid "Remove"
+#~ msgstr "Entfernen"
+
+#~ msgid "Fix the marked fields before saving."
+#~ msgstr "Korrigieren Sie die markierten Felder, bevor Sie speichern."
+
+#~ msgid "The task list can contain up to 50 tasks."
+#~ msgstr "Die Aufgabenliste kann bis zu 50 Aufgaben enthalten."
+
+#~ msgid "Task updated."
+#~ msgstr "Aufgabe aktualisiert."
+
+#~ msgid "Task added."
+#~ msgstr "Aufgabe hinzugefügt."
+
+#~ msgid "Editing canceled."
+#~ msgstr "Bearbeitung abgebrochen."
+
+#~ msgid "Task completed."
+#~ msgstr "Aufgabe erledigt."
+
+#~ msgid "Task reopened."
+#~ msgstr "Aufgabe wieder geöffnet."
+
+#~ msgid "Editing task."
+#~ msgstr "Aufgabe wird bearbeitet."
+
+#~ msgid "Task removed."
+#~ msgstr "Aufgabe entfernt."
+
+#~ msgid "unable to open the Tasks page"
+#~ msgstr "Die Aufgabenansicht konnte nicht geöffnet werden."
+
+#: examples/showcase/demo_styling.cpp:331
+msgid "Resize the window to see the card padding change."
+msgstr "Ridimensiona la finestra per vedere cambiare la spaziatura interna della scheda."
+
+#: examples/showcase/demo_styling.cpp:423
+msgid "Window-size media rules"
+msgstr "Regole multimediali basate sulle dimensioni della finestra"
+
+#: examples/showcase/demo_styling.cpp:424
+msgid "Spacing changes at compact, medium, and expanded logical widths."
+msgstr "La spaziatura cambia alle larghezze logiche compatta, media ed estesa."
+
+#: examples/showcase/demo_styling.cpp:336
+msgid "Title large"
+msgstr "Titolo grande"
+
+#: examples/showcase/demo_styling.cpp:338
+msgid "Body small"
+msgstr "Testo piccolo"
+
+#: examples/showcase/demo_styling.cpp:341 examples/showcase/demo_styling.cpp:343
+msgid "Hover to see opacity transition"
+msgstr "Passa il puntatore per vedere la transizione di opacità"
+
+#: examples/showcase/demo_styling.cpp:427
+msgid "Typography and motion tokens"
+msgstr "Tipografia e token di animazione"
+
+#: examples/showcase/demo_styling.cpp:428
+msgid "Semantic type roles adapt to width. Opacity feedback uses the active motion and reduced-motion settings."
+msgstr "I ruoli tipografici semantici si adattano alla larghezza. Il feedback di opacità rispetta le impostazioni attive per animazioni e riduzione del movimento."
+
+#: examples/showcase/demo_cards.cpp
+msgid "List rows"
+msgstr "Righe di elenco"
+
+#: examples/showcase/demo_cards.cpp
+msgid "List row variants use 56, 72, and 88 logical-unit minimum heights. One- and two-line content is centered; three-line content is top aligned."
+msgstr "Le varianti delle righe di elenco usano altezze minime di 56, 72 e 88 unità logiche. I contenuti su una o due righe sono centrati; quelli su tre righe sono allineati in alto."
+
+#: examples/showcase/demo_cards.cpp
+msgid "Recent files"
+msgstr "File recenti"
+
+#: examples/showcase/demo_cards.cpp
+msgid "Workspace"
+msgstr "Area di lavoro"
+
+#: examples/showcase/demo_cards.cpp
+msgid "Updated just now"
+msgstr "Aggiornato proprio ora"
+
+#: examples/showcase/demo_cards.cpp
+msgid "Release notes"
+msgstr "Note di rilascio"
+
+#: examples/showcase/demo_cards.cpp
+msgid "Plainroot Toolkit"
+msgstr "Plainroot Toolkit"
+
+#: examples/showcase/demo_cards.cpp
+msgid "Updated yesterday"
+msgstr "Aggiornato ieri"
+
+#: examples/showcase/demo_adaptive_content.cpp:32
+#: examples/showcase/demo_adaptive_content.cpp:57
+#: examples/showcase/demo_adaptive_content.cpp:243
+msgid "unable to build the adaptive content showcase"
+msgstr "impossibile creare la vetrina dei contenuti adattivi"
+
+#: examples/showcase/demo_adaptive_content.cpp:119
+msgid "Selected item details appear here."
+msgstr "I dettagli dell'elemento selezionato appaiono qui."
+
+#: examples/showcase/demo_adaptive_content.cpp:134
+#: examples/showcase/demo_adaptive_content.cpp:137
+msgid "Related information"
+msgstr "Informazioni correlate"
+
+#: examples/showcase/demo_adaptive_content.cpp:141
+msgid "Related context stays beside the selected item when space permits."
+msgstr "Quando lo spazio lo consente, il contesto correlato resta accanto all'elemento selezionato."
+
+#: examples/showcase/demo_adaptive_content.cpp:208
+#: examples/showcase/demo_ui.cpp:1191
+msgid "Adaptive content"
+msgstr "Contenuti adattivi"
+
+#: examples/showcase/demo_adaptive_content.cpp:212
+msgid "The layout changes from a single feed to list and detail panes, then adds supporting content as the window grows."
+msgstr "Il layout passa da un unico flusso a riquadri per elenco e dettagli, poi aggiunge contenuti di supporto quando la finestra si allarga."
+
+#: examples/showcase/demo_adaptive_content.cpp:231
+#: examples/showcase/demo_adaptive_content.cpp:235
+msgid "Details"
+msgstr "Dettagli"
+
+#: examples/showcase/demo_adaptive_content.cpp:281
+msgid "unable to configure the adaptive content showcase"
+msgstr "impossibile configurare la vetrina dei contenuti adattivi"
+
+#: examples/showcase/demo_ui.cpp:1137
+msgid "unable to create the adaptive content showcase"
+msgstr "impossibile creare la vetrina dei contenuti adattivi"
+
+#: examples/showcase/demo_adaptive_content.cpp:170
+msgid "View details"
+msgstr "Visualizza dettagli"
+
+#: examples/showcase/demo_adaptive_content.cpp:174
+#, c-format
+msgid "Open details for %s"
+msgstr "Apri i dettagli di %s"
+
+#: examples/showcase/demo_icons_buttons.cpp
+msgid "Image icon button"
+msgstr "Pulsante icona immagine"
+
+#: examples/showcase/demo_ui.cpp
+msgid "Bold text"
+msgstr "Testo in grassetto"
+
+#: examples/showcase/demo_ui.cpp
+msgid "Italic text"
+msgstr "Testo in corsivo"
+
+#: examples/showcase/demo_ui.cpp
+msgid "Underlined text"
+msgstr "Testo sottolineato"
+
+#: examples/showcase/demo_range_media.cpp
+msgid "Carousel"
+msgstr "Carosello"
+
+#: examples/showcase/demo_ui.cpp:1167
+msgid "Tree"
+msgstr "Albero"
+
+#: examples/showcase/demo_tree.cpp:16
+msgid "unable to build the Tree showcase"
+msgstr "impossibile creare la vetrina dell'albero"
+
+#: examples/showcase/demo_tree.cpp:88
+msgid "Tree view"
+msgstr "Vista ad albero"
+
+#: examples/showcase/demo_tree.cpp:90
+msgid "Browse nested items with the keyboard or pointer. Expand lazy nodes to see loading, error, and retry behavior."
+msgstr "Esplora elementi annidati con la tastiera o il puntatore. Espandi i nodi caricati su richiesta per vedere il caricamento, gli errori e i nuovi tentativi."
+
+#: examples/showcase/demo_tree.cpp:93
+msgid "Up/Down moves focus · Left/Right collapses or expands · Space selects · Enter activates · F2 toggles row actions · Left/Right moves between actions"
+msgstr "Su/Giù sposta il focus · Sinistra/Destra comprime o espande · Spazio seleziona · Invio attiva · F2 attiva o disattiva le azioni di riga · Sinistra/Destra sposta tra le azioni"
+
+#: examples/showcase/demo_tree.cpp:100
+msgid "Select a row or expand a folder."
+msgstr "Seleziona una riga o espandi una cartella."
+
+#: examples/showcase/demo_tree.cpp:103
+msgid "Project files tree"
+msgstr "Albero dei file del progetto"
+
+#: examples/showcase/demo_tree.cpp:119
+msgid "Open file"
+msgstr "Apri file"
+
+#: examples/showcase/demo_tree.cpp:120
+msgid "More file actions"
+msgstr "Altre azioni file"
+
+#: examples/showcase/demo_tree.cpp:140
+msgid "Tree showcase"
+msgstr "Vetrina dell'albero"
+
+#: examples/showcase/demo_tree.cpp:142
+msgid "third_party (load on demand)"
+msgstr "third_party (caricamento su richiesta)"
+
+#: examples/showcase/demo_tree.cpp:144
+msgid "Remote archive (fails once)"
+msgstr "Archivio remoto (fallisce una volta)"
+
+#: examples/showcase/demo_tree.cpp:146
+msgid "Empty folder"
+msgstr "Cartella vuota"
+
+#: examples/showcase/demo_tree.cpp:148
+msgid "Disabled example"
+msgstr "Esempio disattivato"
+
+#: examples/showcase/demo_tree.cpp:151
+msgid "A deliberately long label that should remain inside the row and ellipsize before trailing actions"
+msgstr "Un'etichetta volutamente lunga che deve restare nella riga e abbreviarsi con puntini di sospensione prima delle azioni finali"
+
+#: examples/showcase/demo_tree.cpp:158
+msgid "unable to populate the Tree showcase"
+msgstr "impossibile popolare la vetrina dell'albero"
+
+#: examples/showcase/demo_tree.cpp:177
+msgid "Primary tree row activated."
+msgstr "Riga principale dell'albero attivata."
+
+#: examples/showcase/demo_tree.cpp:180
+msgid "Trailing row action activated."
+msgstr "Azione finale della riga attivata."
+
+#: examples/showcase/demo_tree.cpp:183
+msgid "Tree selection changed."
+msgstr "Selezione nell'albero modificata."
+
+#: examples/showcase/demo_tree.cpp:186
+msgid "Pointer is over a tree row."
+msgstr "Il puntatore è sopra una riga dell'albero."
+
+#: examples/showcase/demo_tree.cpp:191
+msgid "The example source is unavailable. Expand to retry."
+msgstr "Il sorgente di esempio non è disponibile. Espandi per riprovare."
+
+#: examples/showcase/demo_tree.cpp:197
+msgid "Simulated load error. Expand the row again to retry."
+msgstr "Errore di caricamento simulato. Espandi di nuovo la riga per riprovare."
+
+#: examples/showcase/demo_tree.cpp:203
+msgid "Archive index"
+msgstr "Indice dell'archivio"
+
+#: examples/showcase/demo_tree.cpp:204
+msgid "Source files"
+msgstr "File sorgente"
+
+#: examples/showcase/demo_tree.cpp:220
+msgid "Retry loaded successfully."
+msgstr "Nuovo tentativo di caricamento riuscito."
+
+#: examples/showcase/demo_tree.cpp:221
+msgid "Lazy children loaded successfully."
+msgstr "Nodi secondari caricati su richiesta."
+
+#: examples/showcase/demo_tree.cpp:124
+msgid "plainroot-desktop"
+msgstr "plainroot-desktop"
+
+#: examples/showcase/demo_tree.cpp:126
+msgid "plainroot-ui"
+msgstr "plainroot-ui"
+
+#: examples/showcase/demo_tree.cpp:128
+msgid "include/plainroot/ui/tree.h"
+msgstr "include/plainroot/ui/tree.h"
+
+#: examples/showcase/demo_tree.cpp:131
+msgid "src/widget_tree_view.cpp"
+msgstr "src/widget_tree_view.cpp"
+
+#: examples/showcase/demo_tree.cpp:135
+msgid "src/widget_tree_view_input.cpp"
+msgstr "src/widget_tree_view_input.cpp"
+
+#: examples/showcase/demo_tree.cpp:138
+msgid "examples"
+msgstr "examples"
+
+#: examples/showcase/demo_tree.cpp:203
+msgid "LICENSES"
+msgstr "LICENSES"
+
+#: examples/showcase/demo_tree.cpp:204
+msgid "patches"
+msgstr "patches"
+
+#: examples/showcase/demo_app_bar.cpp
+msgid "Page information"
+msgstr "Informazioni sulla pagina"
+
+#: examples/showcase/demo_app_bar.cpp
+msgid "Unable to open page information."
+msgstr "Impossibile aprire le informazioni sulla pagina."
+
+#: examples/showcase/demo_ui.cpp
+msgid "Compare single and multiple selection controls."
+msgstr "Confronta i controlli di selezione singola e multipla."
+
+#: examples/showcase/demo_ui.cpp
+msgid "Compare alerts and confirmations and try their keyboard actions."
+msgstr "Confronta avvisi e conferme e prova le relative azioni da tastiera."
+
+#: examples/showcase/demo_ui.cpp
+msgid "Explore controls declared in Lua and connected to application state."
+msgstr "Esplora i controlli dichiarati in Lua e collegati allo stato dell'applicazione."

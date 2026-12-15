@@ -1,0 +1,340 @@
+# Italian translations for plainroot-toolkit-todos package.
+# Copyright (C) 2026 THE plainroot-toolkit-todos'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the plainroot-toolkit-todos package.
+# Automatically generated, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: plainroot-toolkit-todos 0.1.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-10-22 21:13+0300\n"
+"PO-Revision-Date: 2026-12-09 11:26+0200\n"
+"Last-Translator: PlainrootDE contributors\n"
+"Language-Team: Italian\n"
+"Language: it\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: examples/todos/main.cpp:91
+msgid "Usage: plainroot-toolkit-todos [FONT_PATH]\n"
+msgstr "Uso: plainroot-toolkit-todos [FONT_PATH]\n"
+
+#: examples/todos/main.cpp:103
+msgid "Unable to create a UI context for the active language."
+msgstr "Impossibile creare un contesto dell'interfaccia per la lingua attiva."
+
+#: examples/todos/main.cpp:118
+msgid "Unable to create the task list layout."
+msgstr "Impossibile creare il layout dell'elenco attività."
+
+#: examples/todos/main.cpp:127
+msgid "Unable to create the task list view."
+msgstr "Impossibile creare la vista dell'elenco attività."
+
+#: examples/todos/main.cpp:144
+msgid "Unable to follow the active theme."
+msgstr "Impossibile seguire il tema attivo."
+
+#: examples/todos/main.cpp:149 examples/todos/todo_list.cpp:427
+msgid "Tasks"
+msgstr "Attività"
+
+#: examples/todos/main.cpp:175
+msgid "The Tasks application stopped."
+msgstr "L'applicazione Attività si è arrestata."
+
+#: examples/todos/todo_list.cpp:31
+msgid "Unable to build the todo list example."
+msgstr "Impossibile creare l'esempio dell'elenco attività."
+
+#: examples/todos/todo_list.cpp:98 examples/todos/todo_list.cpp:104
+msgid "Creation time unavailable."
+msgstr "Ora di creazione non disponibile."
+
+#: examples/todos/todo_list.cpp:232
+msgid "Enter a valid title."
+msgstr "Inserisci un titolo valido."
+
+#: examples/todos/todo_list.cpp:233
+msgid "Enter a valid description."
+msgstr "Inserisci una descrizione valida."
+
+#: examples/todos/todo_list.cpp:236 examples/todos/todo_list.cpp:240
+msgid "Check the title and try again."
+msgstr "Controlla il titolo e riprova."
+
+#: examples/todos/todo_list.cpp:237 examples/todos/todo_list.cpp:241
+msgid "Check the description and try again."
+msgstr "Controlla la descrizione e riprova."
+
+#: examples/todos/todo_list.cpp:244
+msgid "Enter a title."
+msgstr "Inserisci un titolo."
+
+#: examples/todos/todo_list.cpp:246
+msgid "Title must be 3–80 characters and at most 256 bytes."
+msgstr "Il titolo deve contenere da 3 a 80 caratteri e al massimo 256 byte."
+
+#: examples/todos/todo_list.cpp:247
+msgid "Description must be at most 2048 bytes."
+msgstr "La descrizione deve contenere al massimo 2048 byte."
+
+#: examples/todos/todo_list.cpp:365
+msgid "Unable to create todo application state."
+msgstr "Impossibile creare lo stato dell'applicazione Attività."
+
+#: examples/todos/todo_list.cpp:397
+msgid "Unable to initialize todo application state."
+msgstr "Impossibile inizializzare lo stato dell'applicazione Attività."
+
+#: examples/todos/todo_list.cpp:419 examples/todos/todo_list.cpp:743
+msgid "Unable to read task list settings."
+msgstr "Impossibile leggere le impostazioni dell'elenco attività."
+
+#: examples/todos/todo_list.cpp:429
+msgid ""
+"Create and manage tasks with a title, an optional description, and a "
+"priority."
+msgstr "Crea e gestisci attività con un titolo, una descrizione facoltativa e una priorità."
+
+#: examples/todos/todo_list.cpp:436 examples/todos/todo_list.cpp:713
+#: examples/todos/todo_list.cpp:715 examples/todos/todo_list.cpp:1280
+msgid "New task"
+msgstr "Nuova attività"
+
+#: examples/todos/todo_list.cpp:438
+msgid "Task list"
+msgstr "Elenco attività"
+
+#: examples/todos/todo_list.cpp:442
+msgid "Add task"
+msgstr "Aggiungi attività"
+
+#: examples/todos/todo_list.cpp:449
+msgid "Search tasks"
+msgstr "Cerca attività"
+
+#: examples/todos/todo_list.cpp:451
+msgid "Search task titles and descriptions."
+msgstr "Cerca nei titoli e nelle descrizioni delle attività."
+
+#: examples/todos/todo_list.cpp:458
+msgid "Search title or description"
+msgstr "Cerca titolo o descrizione"
+
+#: examples/todos/todo_list.cpp:467
+msgid "Sort by"
+msgstr "Ordina per"
+
+#: examples/todos/todo_list.cpp:468
+msgid "Choose priority or creation time."
+msgstr "Scegli la priorità o l'ora di creazione."
+
+#: examples/todos/todo_list.cpp:476 examples/todos/todo_list.cpp:477
+#: examples/todos/todo_list.cpp:534 examples/todos/todo_list.cpp:626
+msgid "Priority"
+msgstr "Priorità"
+
+#: examples/todos/todo_list.cpp:479
+msgid "Order"
+msgstr "Ordine"
+
+#: examples/todos/todo_list.cpp:480
+msgid "Choose ascending or descending order."
+msgstr "Scegli l'ordine crescente o decrescente."
+
+#: examples/todos/todo_list.cpp:488 examples/todos/todo_list.cpp:489
+#: examples/todos/todo_list.cpp:542
+msgid "Ascending"
+msgstr "Crescente"
+
+#: examples/todos/todo_list.cpp:491
+msgid "No tasks yet. Add one above."
+msgstr "Ancora nessuna attività. Aggiungine una qui sopra."
+
+#: examples/todos/todo_list.cpp:492
+msgid "No tasks match your search."
+msgstr "Nessuna attività corrisponde alla ricerca."
+
+#: examples/todos/todo_list.cpp:534
+msgid "Creation time"
+msgstr "Ora di creazione"
+
+#: examples/todos/todo_list.cpp:542
+msgid "Descending"
+msgstr "Decrescente"
+
+#: examples/todos/todo_list.cpp:558
+msgid "Unable to initialize task sorting."
+msgstr "Impossibile inizializzare l'ordinamento delle attività."
+
+#: examples/todos/todo_list.cpp:575 examples/todos/todo_list.cpp:856
+#: examples/todos/todo_list.cpp:869 examples/todos/todo_list.cpp:880
+#: examples/todos/todo_list.cpp:890 examples/todos/todo_list.cpp:901
+#: examples/todos/todo_list.cpp:912 examples/todos/todo_list.cpp:922
+#: examples/todos/todo_list.cpp:932 examples/todos/todo_list.cpp:945
+#: examples/todos/todo_list.cpp:955 examples/todos/todo_list.cpp:966
+#: examples/todos/todo_list.cpp:976 examples/todos/todo_list.cpp:987
+#: examples/todos/todo_list.cpp:1223
+msgid "Unable to update task state."
+msgstr "Impossibile aggiornare lo stato dell'attività."
+
+#: examples/todos/todo_list.cpp:620
+msgid "Unable to read the todo form state."
+msgstr "Impossibile leggere lo stato del modulo dell'attività."
+
+#: examples/todos/todo_list.cpp:624
+msgid "Title"
+msgstr "Titolo"
+
+#: examples/todos/todo_list.cpp:625
+msgid "Description"
+msgstr "Descrizione"
+
+#: examples/todos/todo_list.cpp:627
+msgid "Choose how urgent this task is."
+msgstr "Scegli il livello di urgenza dell'attività."
+
+#: examples/todos/todo_list.cpp:628
+msgid "Choose a priority"
+msgstr "Scegli una priorità"
+
+#: examples/todos/todo_list.cpp:635 examples/todos/todo_list.cpp:636
+msgid "What needs to be done?"
+msgstr "Che cosa bisogna fare?"
+
+#: examples/todos/todo_list.cpp:646 examples/todos/todo_list.cpp:647
+msgid "Add a few details"
+msgstr "Aggiungi alcuni dettagli"
+
+#: examples/todos/todo_list.cpp:663 examples/todos/todo_list.cpp:1276
+msgid "Add"
+msgstr "Aggiungi"
+
+#: examples/todos/todo_list.cpp:663 examples/todos/todo_list.cpp:1276
+msgid "Save"
+msgstr "Salva"
+
+#: examples/todos/todo_list.cpp:665
+msgid "Cancel"
+msgstr "Annulla"
+
+#: examples/todos/todo_list.cpp:683 examples/todos/todo_list.cpp:703
+msgid "Unable to build the todo task form."
+msgstr "Impossibile creare il modulo dell'attività."
+
+#: examples/todos/todo_list.cpp:689
+msgid "Low"
+msgstr "Bassa"
+
+#: examples/todos/todo_list.cpp:689
+msgid "Medium"
+msgstr "Medio"
+
+#: examples/todos/todo_list.cpp:689
+msgid "High"
+msgstr "Alta"
+
+#: examples/todos/todo_list.cpp:713 examples/todos/todo_list.cpp:715
+#: examples/todos/todo_list.cpp:1280
+msgid "Edit task"
+msgstr "Modifica attività"
+
+#: examples/todos/todo_list.cpp:731
+msgid "Unable to read the todo list state."
+msgstr "Impossibile leggere lo stato dell'elenco attività."
+
+#: examples/todos/todo_list.cpp:785 examples/todos/todo_list.cpp:796
+msgid "Unable to update the todo list view."
+msgstr "Impossibile aggiornare la vista dell'elenco attività."
+
+#: examples/todos/todo_list.cpp:788
+msgid "Showing %1 of %2 tasks"
+msgstr "Visualizzate %1 di %2 attività"
+
+#: examples/todos/todo_list.cpp:811
+msgid "No description provided."
+msgstr "Nessuna descrizione fornita."
+
+#: examples/todos/todo_list.cpp:814
+msgid "Created: %1"
+msgstr "Creata: %1"
+
+#: examples/todos/todo_list.cpp:820
+msgid "Low priority"
+msgstr "Priorità bassa"
+
+#: examples/todos/todo_list.cpp:821
+msgid "High priority"
+msgstr "Priorità alta"
+
+#: examples/todos/todo_list.cpp:822
+msgid "Medium priority"
+msgstr "Priorità media"
+
+#: examples/todos/todo_list.cpp:827
+msgid "Edit"
+msgstr "Modifica"
+
+#: examples/todos/todo_list.cpp:829
+msgid "Remove"
+msgstr "Rimuovi"
+
+#: examples/todos/todo_list.cpp:943 examples/todos/todo_list.cpp:1199
+msgid "Unable to close the task form."
+msgstr "Impossibile chiudere il modulo dell'attività."
+
+#: examples/todos/todo_list.cpp:1184
+msgid "Fix the marked fields before saving."
+msgstr "Correggi i campi contrassegnati prima di salvare."
+
+#: examples/todos/todo_list.cpp:1189
+msgid "The task list can contain up to 50 tasks."
+msgstr "L'elenco può contenere fino a 50 attività."
+
+#: examples/todos/todo_list.cpp:1206
+msgid "Task updated."
+msgstr "Attività aggiornata."
+
+#: examples/todos/todo_list.cpp:1206
+msgid "Task added."
+msgstr "Attività aggiunta."
+
+#: examples/todos/todo_list.cpp:1214
+msgid "Task form canceled."
+msgstr "Modulo dell'attività annullato."
+
+#: examples/todos/todo_list.cpp:1241
+msgid "Unable to open the task form."
+msgstr "Impossibile aprire il modulo dell'attività."
+
+#: examples/todos/todo_list.cpp:1354
+msgid "Task completed."
+msgstr "Attività completata."
+
+#: examples/todos/todo_list.cpp:1354
+msgid "Task reopened."
+msgstr "Attività riaperta."
+
+#: examples/todos/todo_list.cpp:1389
+msgid "Task removed."
+msgstr "Attività rimossa."
+
+#~ msgid "Editing canceled."
+#~ msgstr "Bearbeitung abgebrochen."
+
+#~ msgid "Editing task."
+#~ msgstr "Aufgabe wird bearbeitet."
+
+#~ msgid "Tasks: "
+#~ msgstr "Aufgaben: "
+
+#: examples/todos/todo_list.cpp
+msgid "%1 pending · %2 completed"
+msgstr "%1 in sospeso · %2 completate"
+
+#: examples/todos/todo_list.cpp
+msgid "Save task"
+msgstr "Salva attività"

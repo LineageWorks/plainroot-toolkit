@@ -1,7 +1,7 @@
 i18n = import('i18n')
 i18n.gettext(
   'plainroot-toolkit-todos',
-  languages: ['ar', 'de', 'he', 'ru'],
+  languages: ['ar', 'de', 'he', 'ru', 'it'],
   args: [
     '--keyword=_',
     '--keyword=plainroot_i18n_ngettext_v1:2,3',
