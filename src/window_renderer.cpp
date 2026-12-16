@@ -290,6 +290,15 @@ void close_window_backend(plainroot_toolkit_window *window) {
   if (window == nullptr)
     return;
   window->closed = true;
+  // Middle callbacks can use public window operations. Keep destruction
+  // deferred until the close operation releases its window pointers.
+  if (auto *application = window->application) {
+    const bool dispatching = std::exchange(application->dispatching, true);
+    cancel_middle_interaction(window);
+    application->dispatching = dispatching;
+  } else {
+    cancel_middle_interaction(window);
+  }
   if (auto *child = window->modal_child_window) {
     // A parent going away cannot receive focus back from its descendants.
     window->modal_child_window = nullptr;

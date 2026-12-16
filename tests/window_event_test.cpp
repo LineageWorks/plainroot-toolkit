@@ -13,6 +13,7 @@
 #include <linux/input-event-codes.h>
 #include <memory>
 #include <string>
+#include <vector>
 #include <glib.h>
 
 namespace {
@@ -98,12 +99,39 @@ uint32_t clipboard_writes = 0;
 uint32_t text_insertions = 0;
 std::string inserted_text;
 uint64_t focused_field = 1;
+std::vector<uint32_t> middle_events;
+plainroot_ui_scroll_input_v1 captured_axis{};
+bool tracking_middle = false;
+bool middle_owned = false;
 }  // namespace
 
 extern "C" plainroot_ui_result_v1 plainroot_ui_context_handle_event_v2(
     plainroot_ui_context *, const plainroot_ui_event_v1 *, uint8_t *handled) {
   ++ui_event_dispatches;
   if (handled != nullptr) *handled = injected_ui_handling;
+  return PLAINROOT_UI_RESULT_OK;
+}
+
+extern "C" plainroot_ui_result_v1 plainroot_ui_context_handle_middle_v1(
+    plainroot_ui_context*, uint32_t phase, float, float, uint8_t* delivered) {
+  bool dispatched = false;
+  if (tracking_middle) {
+    if (phase == PLAINROOT_UI_MIDDLE_BEGIN && !middle_owned) {
+      middle_owned = dispatched = true;
+    } else if (phase != PLAINROOT_UI_MIDDLE_BEGIN && middle_owned) {
+      dispatched = true;
+      if (phase == PLAINROOT_UI_MIDDLE_END || phase == PLAINROOT_UI_MIDDLE_CANCEL)
+        middle_owned = false;
+    }
+    if (dispatched) middle_events.push_back(phase);
+  }
+  if (delivered) *delivered = dispatched;
+  return PLAINROOT_UI_RESULT_OK;
+}
+
+extern "C" plainroot_ui_result_v1 plainroot_ui_context_handle_scroll_v2(
+    plainroot_ui_context*, const plainroot_ui_scroll_input_v1* event) {
+  captured_axis = *event;
   return PLAINROOT_UI_RESULT_OK;
 }
 
@@ -918,6 +946,46 @@ bool test_local_dialog_focus() {
                  "removing the invoker while the dialog is open leaves its replacement unfocused");
 }
 
+bool test_axis_context_and_middle_dispatch() {
+  plainroot_toolkit_application application;
+  auto window = std::make_unique<plainroot_toolkit_window>();
+  auto *live = window.get();
+  live->application = &application;
+  live->id = 31;
+  live->ui_context = reinterpret_cast<plainroot_ui_context *>(live);
+  application.windows.push_back(std::move(window));
+  tracking_middle = true;
+  middle_owned = false;
+  middle_events.clear();
+  plainroot_wayland_event_v1 event{};
+  event.struct_size = sizeof(event);
+  event.window_id = live->id;
+  event.x = 12;
+  event.y = 18;
+  const auto send = [&](uint32_t type, uint32_t code = 0, uint32_t flags = 0) {
+    event.type = type;
+    event.code = code;
+    event.flags = flags;
+    return plainroot::toolkit::process_event(&application, event, nullptr, 0) ==
+        PLAINROOT_TOOLKIT_RESULT_OK;
+  };
+  event.modifiers = PLAINROOT_WAYLAND_MODIFIER_CONTROL;
+  event.delta_y = -4.5F;
+  const bool sent = send(PLAINROOT_WAYLAND_EVENT_POINTER_ENTER) &&
+      send(PLAINROOT_WAYLAND_EVENT_POINTER_AXIS) &&
+      send(PLAINROOT_WAYLAND_EVENT_POINTER_BUTTON, BTN_MIDDLE, PLAINROOT_WAYLAND_EVENT_FLAG_PRESSED) &&
+      send(PLAINROOT_WAYLAND_EVENT_POINTER_MOTION) &&
+      send(PLAINROOT_WAYLAND_EVENT_POINTER_LEAVE) &&
+      send(PLAINROOT_WAYLAND_EVENT_POINTER_BUTTON, BTN_MIDDLE, PLAINROOT_WAYLAND_EVENT_FLAG_RELEASED);
+  tracking_middle = false;
+  return require(sent && captured_axis.modifiers == PLAINROOT_UI_MODIFIER_CONTROL &&
+                 captured_axis.x == 12 && captured_axis.y == 18 && captured_axis.delta_y == -4.5F,
+                 "Toolkit forwards the effective modifier and surface position") &&
+         require(middle_events == std::vector<uint32_t>{PLAINROOT_UI_MIDDLE_BEGIN,
+             PLAINROOT_UI_MIDDLE_UPDATE, PLAINROOT_UI_MIDDLE_CANCEL},
+             "Toolkit sends middle phases and cancels on pointer loss");
+}
+
 bool test_first_frame_observer() {
   plainroot_toolkit_application application;
   auto window = std::make_unique<plainroot_toolkit_window>();
@@ -973,7 +1041,7 @@ int main() {
       !test_ready_callback_creates_windows() ||
       !test_deferred_ui_handling_skips_stale_refresh() ||
       !test_output_events_invalidate_snapshot() ||
-      !test_keyboard_focus_observer() ||
+      !test_keyboard_focus_observer() || !test_axis_context_and_middle_dispatch() ||
       !test_first_frame_observer() || !test_window_gestures() ||
       !test_deferred_reconcile_wakes_idle_loop() ||
       !test_unavailable_frame_retry_backs_off_until_compositor_progress() ||

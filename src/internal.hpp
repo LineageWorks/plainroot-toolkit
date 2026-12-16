@@ -457,6 +457,7 @@ plainroot_toolkit_result_v1 expire_window_snackbar_if_due(
 plainroot_toolkit_result_v1 draw_window(plainroot_toolkit_window *window,
                                       char *error_buffer,
                                       size_t error_buffer_size);
+void cancel_middle_interaction(plainroot_toolkit_window *window);
 void close_window_backend(plainroot_toolkit_window *window);
 bool start_window_renderer_worker(plainroot_toolkit_window *window,
                                   char *error_buffer,

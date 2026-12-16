@@ -228,21 +228,44 @@ plainroot_toolkit_result_v1 send_ui_event(plainroot_toolkit_window *window,
 }
 
 plainroot_toolkit_result_v1 send_ui_scroll(plainroot_toolkit_window *window,
-                                         float delta_x, float delta_y,
+                                         const plainroot_wayland_event_v1 &axis,
                                          char *error_buffer,
                                          size_t error_buffer_size) {
   if (window->ui_context == nullptr ||
       (window->popup_parent != nullptr && !window->popup_has_layout))
     return PLAINROOT_TOOLKIT_RESULT_OK;
-  if (plainroot_ui_context_handle_scroll_v1(
-          window->ui_context, window->pointer_x, window->pointer_y,
-          delta_x, delta_y) != PLAINROOT_UI_RESULT_OK) {
+  // Pointer motion and enter carry the same surface-local position. Use the
+  // cache so the default route also works with previous Wayland builds.
+  const plainroot_ui_scroll_input_v1 event{
+      sizeof(event), map_ui_modifiers(axis.modifiers), window->pointer_x,
+      window->pointer_y, axis.delta_x, axis.delta_y};
+  if (plainroot_ui_context_handle_scroll_v2(window->ui_context, &event) !=
+      PLAINROOT_UI_RESULT_OK) {
     plainroot::toolkit::set_error(error_buffer, error_buffer_size,
                                 "the UI context rejected pointer scrolling");
     return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
   }
+  if (window->closed) return PLAINROOT_TOOLKIT_RESULT_OK;
   return plainroot::toolkit::request_window_ui_refresh(
       window, error_buffer, error_buffer_size);
+}
+
+plainroot_toolkit_result_v1 send_ui_middle(
+    plainroot_toolkit_window *window, uint32_t phase, float x, float y,
+    char *error_buffer, std::size_t error_buffer_size) {
+  if (window->ui_context == nullptr ||
+      (window->popup_parent != nullptr && !window->popup_has_layout))
+    return PLAINROOT_TOOLKIT_RESULT_OK;
+  uint8_t delivered = 0;
+  if (plainroot_ui_context_handle_middle_v1(window->ui_context, phase, x, y,
+                                           &delivered) != PLAINROOT_UI_RESULT_OK) {
+    plainroot::toolkit::set_error(error_buffer, error_buffer_size,
+                                 "the UI context rejected middle-button input");
+    return PLAINROOT_TOOLKIT_RESULT_UI_ERROR;
+  }
+  if (!delivered || window->closed) return PLAINROOT_TOOLKIT_RESULT_OK;
+  return plainroot::toolkit::request_window_ui_refresh(window, error_buffer,
+                                                        error_buffer_size);
 }
 
 bool input_profile_enabled() {
@@ -253,6 +276,12 @@ bool input_profile_enabled() {
 } // namespace
 
 namespace plainroot::toolkit {
+
+void cancel_middle_interaction(plainroot_toolkit_window *window) {
+  if (window->ui_context != nullptr)
+    (void)plainroot_ui_context_handle_middle_v1(window->ui_context,
+        PLAINROOT_UI_MIDDLE_CANCEL, 0.0F, 0.0F, nullptr);
+}
 
 void sync_text_input(plainroot_toolkit_window *window, bool from_ime) {
   if (transient_blocks_input(window)) {
@@ -758,17 +787,22 @@ process_event(plainroot_toolkit_application *application,
     return send_ui_event(window, PLAINROOT_UI_EVENT_POINTER_MOVE, 0, 0,
                          event.x, event.y, error_buffer,
                          error_buffer_size);
-  case PLAINROOT_WAYLAND_EVENT_POINTER_MOTION:
+  case PLAINROOT_WAYLAND_EVENT_POINTER_MOTION: {
     window->pointer_x = event.x;
     window->pointer_y = event.y;
-    return send_ui_event(window, PLAINROOT_UI_EVENT_POINTER_MOVE, 0, 0,
-                         event.x, event.y, error_buffer,
-                         error_buffer_size);
-  case PLAINROOT_WAYLAND_EVENT_POINTER_AXIS:
-    return send_ui_scroll(window, event.delta_x, event.delta_y,
+    const auto result = send_ui_event(window, PLAINROOT_UI_EVENT_POINTER_MOVE,
+                                      0, 0, event.x, event.y, error_buffer,
+                                      error_buffer_size);
+    if (result != PLAINROOT_TOOLKIT_RESULT_OK || window->closed) return result;
+    return send_ui_middle(window, PLAINROOT_UI_MIDDLE_UPDATE, event.x, event.y,
                           error_buffer, error_buffer_size);
+  }
+  case PLAINROOT_WAYLAND_EVENT_POINTER_AXIS:
+    return send_ui_scroll(window, event, error_buffer, error_buffer_size);
   case PLAINROOT_WAYLAND_EVENT_POINTER_LEAVE:
     window->pointer_button_down = false;
+    cancel_middle_interaction(window);
+    if (window->closed) return PLAINROOT_TOOLKIT_RESULT_OK;
     if (window->pointer_presence_callback != nullptr)
       window->pointer_presence_callback(window->pointer_presence_user_data, window, 0);
     if (window->closed) return PLAINROOT_TOOLKIT_RESULT_OK;
@@ -789,6 +823,11 @@ process_event(plainroot_toolkit_application *application,
         return request_window_ui_refresh(window, error_buffer, error_buffer_size);
       }
       return PLAINROOT_TOOLKIT_RESULT_OK;
+    }
+    if (event.code == BTN_MIDDLE) {
+      const auto phase = (event.flags & PLAINROOT_WAYLAND_EVENT_FLAG_PRESSED) != 0
+          ? PLAINROOT_UI_MIDDLE_BEGIN : PLAINROOT_UI_MIDDLE_END;
+      return send_ui_middle(window, phase, event.x, event.y, error_buffer, error_buffer_size);
     }
     if (event.code == BTN_LEFT) {
       window->pointer_x = event.x;
