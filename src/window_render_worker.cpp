@@ -7,6 +7,16 @@
 #include <sys/eventfd.h>
 #include <unistd.h>
 
+extern "C" void plainroot_a01_vulkan_scope_begin(
+    const char *, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t,
+    uint64_t) __attribute__((weak, visibility("default")));
+extern "C" void plainroot_a01_vulkan_scope_end(void)
+    __attribute__((weak, visibility("default")));
+
+using plainroot::toolkit::a01_trace_enabled;
+using plainroot::toolkit::a01_trace_event;
+using plainroot::toolkit::a01_trace_run_id;
+
 namespace {
 
 constexpr auto kUnavailableRetryInitialDelay = std::chrono::milliseconds(2);
@@ -120,6 +130,23 @@ void render_worker_main(plainroot_toolkit_window *window) noexcept {
                           : message.data());
       }
     } else {
+      const bool a01_worker_scope = a01_trace_enabled();
+      if (a01_worker_scope)
+        a01_trace_event(
+            "{\"kind\":\"worker\",\"phase\":\"begin\",\"run\":\"%s\","
+            "\"target\":%llu,\"generation\":%llu,\"job\":%llu,"
+            "\"worker_sequence\":%llu,\"refresh\":%llu,"
+            "\"command_revision\":%llu,\"presentation_sequence\":%llu,"
+            "\"thread\":%d}\n",
+            a01_trace_run_id(),
+            static_cast<unsigned long long>(job.target_id),
+            static_cast<unsigned long long>(job.target_generation),
+            static_cast<unsigned long long>(job.sequence),
+            static_cast<unsigned long long>(job.sequence),
+            static_cast<unsigned long long>(job.a01_refresh_ordinal),
+            static_cast<unsigned long long>(job.command_revision),
+            static_cast<unsigned long long>(job.presentation_sequence),
+            gettid());
       const auto api_lock_started = std::chrono::steady_clock::now();
       std::lock_guard api_lock(window->renderer_api_mutex);
       completion.renderer_api_lock_wait_ms =
@@ -134,6 +161,11 @@ void render_worker_main(plainroot_toolkit_window *window) noexcept {
       frame.commands = job.commands;
 
       std::array<char, 512> message{};
+      if (a01_worker_scope && plainroot_a01_vulkan_scope_begin != nullptr)
+        plainroot_a01_vulkan_scope_begin(
+            a01_trace_run_id(), job.target_id, job.target_generation,
+            job.sequence, job.command_revision, job.a01_refresh_ordinal,
+            job.presentation_sequence);
       const auto submit_started = std::chrono::steady_clock::now();
       const bool submitted = plainroot_gfx_vulkan_renderer_submit_frame_v2(
           window->renderer, &frame, message.data(), message.size());
@@ -169,6 +201,25 @@ void render_worker_main(plainroot_toolkit_window *window) noexcept {
              PLAINROOT_GFX_VULKAN_FRAME_RESULT_RECREATE_REQUIRED) != 0 ||
             plainroot_gfx_vulkan_renderer_needs_recreate(window->renderer) != 0;
       }
+      if (a01_worker_scope && plainroot_a01_vulkan_scope_end != nullptr)
+        plainroot_a01_vulkan_scope_end();
+      if (a01_worker_scope)
+        a01_trace_event(
+            "{\"kind\":\"worker\",\"phase\":\"end\",\"run\":\"%s\","
+            "\"target\":%llu,\"generation\":%llu,\"job\":%llu,"
+            "\"worker_sequence\":%llu,\"refresh\":%llu,"
+            "\"command_revision\":%llu,\"presentation_sequence\":%llu,"
+            "\"success\":%s,\"frame_flags\":%u,\"thread\":%d}\n",
+            a01_trace_run_id(),
+            static_cast<unsigned long long>(job.target_id),
+            static_cast<unsigned long long>(job.target_generation),
+            static_cast<unsigned long long>(job.sequence),
+            static_cast<unsigned long long>(job.sequence),
+            static_cast<unsigned long long>(job.a01_refresh_ordinal),
+            static_cast<unsigned long long>(job.command_revision),
+            static_cast<unsigned long long>(job.presentation_sequence),
+            completion.result == PLAINROOT_TOOLKIT_RESULT_OK ? "true" : "false",
+            completion.frame_flags, gettid());
     }
 
     job.reset();
@@ -293,10 +344,30 @@ plainroot_toolkit_result_v1 queue_window_renderer_frame(
     const plainroot_gfx_vulkan_frame_v2 &frame,
     uint64_t presentation_sequence, char *error_buffer,
     size_t error_buffer_size) {
+  uint64_t a01_attempt = 0;
+  if (window != nullptr && a01_trace_enabled()) {
+    if (++window->a01_queue_attempt_ordinal == 0)
+      ++window->a01_queue_attempt_ordinal;
+    a01_attempt = window->a01_queue_attempt_ordinal;
+  }
   if (window == nullptr || window->renderer == nullptr ||
       window->application == nullptr || frame.commands == nullptr ||
       !window->renderer_ready || !window->renderer_worker.joinable() ||
       window->render_in_flight) {
+    if (window != nullptr && a01_trace_enabled())
+      a01_trace_event(
+          "{\"kind\":\"queue\",\"run\":\"%s\",\"refresh\":%llu,"
+          "\"target\":%llu,\"generation\":%llu,\"command_revision\":%llu,"
+          "\"presentation_sequence\":%llu,\"job\":\"rejected-%llu\","
+          "\"worker_sequence\":%llu,\"accepted\":false}\n",
+          a01_trace_run_id(),
+          static_cast<unsigned long long>(window->a01_command_refresh_ordinal),
+          static_cast<unsigned long long>(frame.target_id),
+          static_cast<unsigned long long>(frame.target_generation),
+          static_cast<unsigned long long>(window->command_revision),
+          static_cast<unsigned long long>(presentation_sequence),
+          static_cast<unsigned long long>(a01_attempt),
+          static_cast<unsigned long long>(a01_attempt));
     set_error(error_buffer, error_buffer_size,
               "renderer worker is not ready for another frame");
     return PLAINROOT_TOOLKIT_RESULT_INVALID_ARGUMENT;
@@ -305,6 +376,20 @@ plainroot_toolkit_result_v1 queue_window_renderer_frame(
   plainroot_toolkit_renderer_frame_job job;
   job.commands = copy_commands(frame.commands);
   if (job.commands == nullptr) {
+    if (a01_trace_enabled())
+      a01_trace_event(
+          "{\"kind\":\"queue\",\"run\":\"%s\",\"refresh\":%llu,"
+          "\"target\":%llu,\"generation\":%llu,\"command_revision\":%llu,"
+          "\"presentation_sequence\":%llu,\"job\":\"rejected-%llu\","
+          "\"worker_sequence\":%llu,\"accepted\":false}\n",
+          a01_trace_run_id(),
+          static_cast<unsigned long long>(window->a01_command_refresh_ordinal),
+          static_cast<unsigned long long>(frame.target_id),
+          static_cast<unsigned long long>(frame.target_generation),
+          static_cast<unsigned long long>(window->command_revision),
+          static_cast<unsigned long long>(presentation_sequence),
+          static_cast<unsigned long long>(a01_attempt),
+          static_cast<unsigned long long>(a01_attempt));
     set_error(error_buffer, error_buffer_size,
               "unable to snapshot commands for asynchronous rendering");
     return PLAINROOT_TOOLKIT_RESULT_OUT_OF_MEMORY;
@@ -316,9 +401,11 @@ plainroot_toolkit_result_v1 queue_window_renderer_frame(
   job.command_revision = window->command_revision;
   job.presentation_sequence = presentation_sequence;
   job.frame_ready_sequence = window->frame_ready_sequence;
+  job.a01_refresh_ordinal = window->a01_command_refresh_ordinal;
   job.queued_at = std::chrono::steady_clock::now();
   if (++window->render_sequence == 0) ++window->render_sequence;
   job.sequence = window->render_sequence;
+  const auto a01_job_sequence = job.sequence;
 
   if (profile_enabled()) {
     std::fprintf(stderr,
@@ -343,6 +430,20 @@ plainroot_toolkit_result_v1 queue_window_renderer_frame(
     if (window->renderer_worker_stop ||
         window->pending_renderer_job.has_value() ||
         window->renderer_completion.has_value()) {
+      if (a01_trace_enabled())
+        a01_trace_event(
+            "{\"kind\":\"queue\",\"run\":\"%s\",\"refresh\":%llu,"
+            "\"target\":%llu,\"generation\":%llu,\"command_revision\":%llu,"
+            "\"presentation_sequence\":%llu,\"job\":\"rejected-%llu\","
+            "\"worker_sequence\":%llu,\"accepted\":false}\n",
+            a01_trace_run_id(),
+            static_cast<unsigned long long>(window->a01_command_refresh_ordinal),
+            static_cast<unsigned long long>(frame.target_id),
+            static_cast<unsigned long long>(frame.target_generation),
+            static_cast<unsigned long long>(window->command_revision),
+            static_cast<unsigned long long>(presentation_sequence),
+            static_cast<unsigned long long>(a01_attempt),
+            static_cast<unsigned long long>(a01_attempt));
       set_error(error_buffer, error_buffer_size,
                 "renderer worker already has a frame awaiting completion");
       return PLAINROOT_TOOLKIT_RESULT_INTERNAL_ERROR;
@@ -351,6 +452,20 @@ plainroot_toolkit_result_v1 queue_window_renderer_frame(
     window->dirty = false;
     window->pending_renderer_job.emplace(std::move(job));
   }
+  if (a01_trace_enabled())
+    a01_trace_event(
+        "{\"kind\":\"queue\",\"run\":\"%s\",\"refresh\":%llu,"
+        "\"target\":%llu,\"generation\":%llu,\"command_revision\":%llu,"
+        "\"presentation_sequence\":%llu,\"job\":%llu,"
+        "\"worker_sequence\":%llu,\"accepted\":true}\n",
+        a01_trace_run_id(),
+        static_cast<unsigned long long>(window->a01_command_refresh_ordinal),
+        static_cast<unsigned long long>(frame.target_id),
+        static_cast<unsigned long long>(frame.target_generation),
+        static_cast<unsigned long long>(window->command_revision),
+        static_cast<unsigned long long>(presentation_sequence),
+        static_cast<unsigned long long>(a01_job_sequence),
+        static_cast<unsigned long long>(a01_job_sequence));
   window->renderer_worker_condition.notify_one();
   return PLAINROOT_TOOLKIT_RESULT_OK;
 }

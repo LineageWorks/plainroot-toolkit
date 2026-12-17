@@ -17,6 +17,7 @@
 #include <cstdlib>
 #include <functional>
 #include <string_view>
+#include <unistd.h>
 
 namespace {
 
@@ -236,6 +237,52 @@ int create_surface(void *data, VkInstance instance,
 } // namespace
 
 namespace plainroot::toolkit {
+
+bool a01_trace_enabled() noexcept {
+  static const int descriptor = [] {
+    const char *value = std::getenv("PLAINROOT_A01_TRACE_FD");
+    if (value == nullptr || value[0] == '\0') return -1;
+    char *end = nullptr;
+    const long parsed = std::strtol(value, &end, 10);
+    return end != value && *end == '\0' && parsed >= 3 && parsed <= 1024
+               ? static_cast<int>(parsed)
+               : -1;
+  }();
+  if (descriptor < 0) return false;
+  const char *run = std::getenv("PLAINROOT_A01_RUN_ID");
+  if (run == nullptr || run[0] == '\0' || std::strlen(run) > 64) return false;
+  for (const char *value = run; *value; ++value) {
+    const char c = *value;
+    if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+          (c >= '0' && c <= '9') || c == '-' || c == '_' || c == '.'))
+      return false;
+  }
+  return true;
+}
+
+const char *a01_trace_run_id() noexcept {
+  const char *value = std::getenv("PLAINROOT_A01_RUN_ID");
+  return value != nullptr ? value : "";
+}
+
+void a01_trace_event(const char *format, ...) noexcept {
+  if (!a01_trace_enabled() || format == nullptr) return;
+  static const int descriptor = [] {
+    const char *value = std::getenv("PLAINROOT_A01_TRACE_FD");
+    return value != nullptr ? static_cast<int>(std::strtol(value, nullptr, 10))
+                            : -1;
+  }();
+  if (descriptor < 0) return;
+  std::array<char, 1536> line{};
+  va_list arguments;
+  va_start(arguments, format);
+  const int count = std::vsnprintf(line.data(), line.size(), format, arguments);
+  va_end(arguments);
+  if (count <= 0 || static_cast<std::size_t>(count) >= line.size()) return;
+  const auto written =
+      ::write(descriptor, line.data(), static_cast<std::size_t>(count));
+  (void)written;
+}
 
 bool profile_enabled() { return profile_metrics().enabled; }
 
@@ -473,6 +520,17 @@ plainroot_toolkit_result_v1 refresh_window_ui(plainroot_toolkit_window *window,
     sync_accessible_window(window);
     return PLAINROOT_TOOLKIT_RESULT_OK;
   }
+  if (a01_trace_enabled()) {
+    if (++window->a01_refresh_ordinal == 0)
+      ++window->a01_refresh_ordinal;
+    a01_trace_event(
+        "{\"kind\":\"refresh_begin\",\"run\":\"%s\",\"refresh\":%llu,"
+        "\"target\":%llu,\"generation\":%llu}\n",
+        a01_trace_run_id(),
+        static_cast<unsigned long long>(window->a01_refresh_ordinal),
+        static_cast<unsigned long long>(window->id),
+        static_cast<unsigned long long>(window->generation));
+  }
   const plainroot_ui_rect_v1 bounds = window_content_bounds(window);
   auto stage_started = std::chrono::steady_clock::now();
   const plainroot_ui_result_v1 layout_result =
@@ -528,18 +586,40 @@ plainroot_toolkit_result_v1 refresh_window_ui(plainroot_toolkit_window *window,
     record_profile(ProfileStage::compare, elapsed_ms(stage_started));
     record_profile_refresh_completed(
         window, plainroot_render_command_list_v2_count(window->commands), false);
+    if (a01_trace_enabled())
+      a01_trace_event(
+          "{\"kind\":\"refresh_end\",\"run\":\"%s\",\"refresh\":%llu,"
+          "\"target\":%llu,\"generation\":%llu,\"command_revision\":%llu,"
+          "\"changed\":false}\n",
+          a01_trace_run_id(),
+          static_cast<unsigned long long>(window->a01_refresh_ordinal),
+          static_cast<unsigned long long>(window->id),
+          static_cast<unsigned long long>(window->generation),
+          static_cast<unsigned long long>(window->command_revision));
     return PLAINROOT_TOOLKIT_RESULT_OK;
   }
   record_profile(ProfileStage::compare, elapsed_ms(stage_started));
   auto *previous_commands = window->commands;
   window->commands = next_commands;
   if (++window->command_revision == 0) ++window->command_revision;
+  if (a01_trace_enabled())
+    window->a01_command_refresh_ordinal = window->a01_refresh_ordinal;
   trace_command_changes(window->id, window->command_revision, previous_commands,
                         next_commands);
   plainroot_render_command_list_v2_destroy(previous_commands);
   window->dirty = true;
   record_profile_refresh_completed(
       window, plainroot_render_command_list_v2_count(window->commands), true);
+  if (a01_trace_enabled())
+    a01_trace_event(
+        "{\"kind\":\"refresh_end\",\"run\":\"%s\",\"refresh\":%llu,"
+        "\"target\":%llu,\"generation\":%llu,\"command_revision\":%llu,"
+        "\"changed\":true}\n",
+        a01_trace_run_id(),
+        static_cast<unsigned long long>(window->a01_refresh_ordinal),
+        static_cast<unsigned long long>(window->id),
+        static_cast<unsigned long long>(window->generation),
+        static_cast<unsigned long long>(window->command_revision));
   return PLAINROOT_TOOLKIT_RESULT_OK;
 }
 

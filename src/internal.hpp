@@ -9,6 +9,7 @@
 #include <chrono>
 #include <atomic>
 #include <condition_variable>
+#include <cstdarg>
 #include <list>
 #include <memory>
 #include <deque>
@@ -136,6 +137,7 @@ struct plainroot_toolkit_renderer_frame_job {
   uint64_t presentation_sequence = 0;
   uint64_t frame_ready_sequence = 0;
   uint64_t target_id = 0;
+  uint64_t a01_refresh_ordinal = 0;
   void *user_tag = nullptr;
   float scale = 1.0F;
   std::chrono::steady_clock::time_point queued_at{};
@@ -155,7 +157,9 @@ struct plainroot_toolkit_renderer_frame_job {
         command_revision(other.command_revision),
         presentation_sequence(other.presentation_sequence),
         frame_ready_sequence(other.frame_ready_sequence),
-        target_id(other.target_id), user_tag(other.user_tag), scale(other.scale),
+        target_id(other.target_id),
+        a01_refresh_ordinal(other.a01_refresh_ordinal),
+        user_tag(other.user_tag), scale(other.scale),
         queued_at(other.queued_at) {}
   plainroot_toolkit_renderer_frame_job &operator=(
       plainroot_toolkit_renderer_frame_job &&other) noexcept {
@@ -170,6 +174,7 @@ struct plainroot_toolkit_renderer_frame_job {
     presentation_sequence = other.presentation_sequence;
     frame_ready_sequence = other.frame_ready_sequence;
     target_id = other.target_id;
+    a01_refresh_ordinal = other.a01_refresh_ordinal;
     user_tag = other.user_tag;
     scale = other.scale;
     queued_at = other.queued_at;
@@ -298,6 +303,9 @@ struct plainroot_toolkit_window {
   uint64_t frame_ready_sequence = 0;
   uint64_t command_revision = 1;
   uint64_t render_sequence = 0;
+  uint64_t a01_refresh_ordinal = 0;
+  uint64_t a01_command_refresh_ordinal = 0;
+  uint64_t a01_queue_attempt_ordinal = 0;
   std::mutex renderer_worker_mutex;
   std::condition_variable renderer_worker_condition;
   std::mutex renderer_api_mutex;
@@ -408,6 +416,9 @@ inline plainroot_toolkit_result_v1 renderer_failure_result(
 }
 
 void set_error(char *buffer, size_t size, const char *message);
+bool a01_trace_enabled() noexcept;
+const char *a01_trace_run_id() noexcept;
+void a01_trace_event(const char *format, ...) noexcept;
 bool on_owner_thread(const plainroot_toolkit_application *application);
 void detach_application_state_stores(
     plainroot_toolkit_application *application) noexcept;

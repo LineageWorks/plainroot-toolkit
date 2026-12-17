@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <limits>
+#include <time.h>
 #include <unistd.h>
 #include <vector>
 
@@ -1001,6 +1002,38 @@ dispatch_events(plainroot_toolkit_application *application,
       application->display, &presentation)) {
     auto *window = find_window(application, presentation.window_id);
     if (window == nullptr) continue;
+    if (a01_trace_enabled()) {
+      const char *outcome =
+          presentation.outcome == PLAINROOT_TOOLKIT_PRESENTATION_PRESENTED
+              ? "presented"
+              : presentation.outcome == PLAINROOT_TOOLKIT_PRESENTATION_DISCARDED
+                    ? "discarded"
+                    : "unknown";
+      const char *clock =
+          presentation.clock_id == static_cast<uint32_t>(CLOCK_MONOTONIC)
+              ? "MONOTONIC"
+              : "OTHER";
+      const uint64_t output_sequence =
+          (static_cast<uint64_t>(presentation.sequence_high) << 32) |
+          presentation.sequence_low;
+      a01_trace_event(
+          "{\"kind\":\"feedback\",\"run\":\"%s\",\"target\":%llu,"
+          "\"presentation_sequence\":%llu,\"frame_sequence\":%llu,"
+          "\"outcome\":\"%s\",\"clock_id\":\"%s\","
+          "\"clock_id_value\":%u,\"output_sequence\":%llu,"
+          "\"timestamp_seconds_high\":%u,\"timestamp_seconds_low\":%u,"
+          "\"timestamp_nanoseconds\":%u,\"refresh_nanoseconds\":%u,"
+          "\"flags\":%u}\n",
+          a01_trace_run_id(),
+          static_cast<unsigned long long>(window->id),
+          static_cast<unsigned long long>(presentation.frame_sequence),
+          static_cast<unsigned long long>(presentation.frame_sequence),
+          outcome, clock, presentation.clock_id,
+          static_cast<unsigned long long>(output_sequence),
+          presentation.seconds_high, presentation.seconds_low,
+          presentation.nanoseconds, presentation.refresh_nanoseconds,
+          presentation.flags);
+    }
     if (profile_enabled()) {
       const auto now = std::chrono::steady_clock::now();
       const auto steady_ns = std::chrono::duration_cast<
